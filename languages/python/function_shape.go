@@ -17,9 +17,7 @@ func (h *PyHandler) emitPyFunctionShape(ownerID string, funcNode *sitter.Node, s
 	if params := funcNode.ChildByFieldName("parameters"); params != nil {
 		h.emitPyParamNodes(ownerID, params, src, em, declLine)
 	}
-	if rt := pyReturnTypeRaw(funcNode, src); rt != "" {
-		h.emitPyReturnEdges(ownerID, rt, pyReturnAnnotationNode(funcNode), src, declLine, em)
-	}
+	h.emitPyReturnEdges(ownerID, pyReturnTypeRaw(funcNode, src), pyReturnAnnotationNode(funcNode), src, declLine, em)
 	h.emitPyGenericParamNodes(ownerID, funcNode, src, em, declLine)
 }
 
@@ -222,7 +220,7 @@ func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	if raw == "" {
 		return basetypes.DeclaredTypeRef{
 			Annotation: basetypes.TypeAnnotationAbsent,
-			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguagePython},
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguagePython},
 			Reason:     basetypes.TypeDecisionMissingAnnotation,
 		}
 	}
@@ -230,7 +228,7 @@ func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 		return basetypes.DeclaredTypeRef{
 			Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite,
 			Annotation: basetypes.TypeAnnotationComposite,
-			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguagePython},
 			Reason:     basetypes.TypeDecisionCompositeType,
 		}
 	}
@@ -249,7 +247,7 @@ func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 		return basetypes.DeclaredTypeRef{
 			Raw: raw, Shape: basetypes.DeclaredTypeShapeUnknown,
 			Annotation: basetypes.TypeAnnotationUnresolved,
-			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguagePython},
 			Reason:     basetypes.TypeDecisionParseFailure,
 		}
 	}
@@ -257,7 +255,7 @@ func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 		Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, PkgName: pkgName, Language: basetypes.LanguagePython},
 		Classification: basetypes.UnresolvedTargetClassification(), Shape: shape,
 		Annotation: basetypes.TypeAnnotationExplicit,
-		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguagePython},
+		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguagePython},
 		EmitEdge:   true, Reason: basetypes.TypeDecisionUnresolvedTarget,
 	}
 }
@@ -305,14 +303,23 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
 		tn.StartLine = line
 		gpID := em.ToNodeID(tn)
-		meta := declare.DeclaredTypeMetadata(pyDeclaredTypeRef(""))
-		result.AddNode(em.Node(tsemitter.NodeSpec{
+		ref := pyUnboundedGenericRef()
+		meta := declare.DeclaredTypeMetadata(ref)
+		genericNode := em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,
-		}))
+		})
+		result.AddNode(genericNode)
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: genericNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, Line: line, Origin: basetypes.OriginASTInferred})
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}
+}
+
+func pyUnboundedGenericRef() basetypes.DeclaredTypeRef {
+	ref := pyDeclaredTypeRef("")
+	ref.Reason = basetypes.TypeDecisionUnboundedGeneric
+	return ref
 }

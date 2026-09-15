@@ -125,7 +125,7 @@ func kotlinCompositeTypeNames(node *sitter.Node, src []byte) []string {
 
 func kotlinDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	raw = strings.TrimSpace(raw)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageKotlin}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageKotlin}
 	if raw == "" {
 		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}

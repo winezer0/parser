@@ -17,9 +17,9 @@ func AnnotationCapability(language string, kind basetypes.NodeKind, role basetyp
 		return ""
 	}
 	switch language {
-	case basetypes.LanguageJavaScript:
+	case basetypes.LanguageJavaScript, basetypes.LanguageRuby:
 		return TypeAnnotationUnsupported
-	case basetypes.LanguageTypeScript:
+	case basetypes.LanguageTypeScript, basetypes.LanguagePython, basetypes.LanguagePHP:
 		return TypeAnnotationAllowed
 	case basetypes.LanguageKotlin:
 		if kind == basetypes.KindParam {

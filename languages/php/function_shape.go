@@ -31,9 +31,9 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if startLine == 0 {
 			startLine = declLine
 		}
-		typeRef := phpDeclaredTypeRef("", basetypes.TypeEvidenceDeclared, "ast_annotation")
+		typeRef := phpDeclaredTypeRef("", basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
-			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, "ast_annotation")
+			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 		}
 		meta := map[string]any{basetypes.MetaPosition: declaration.ordinal}
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
@@ -56,7 +56,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		emitPHPCompositeTypeReferences(node.ID, typeRef, em, startLine)
 	}
 	position := 0
-	returnRef := phpDeclaredTypeRef(phpReturnType(declNode, src), basetypes.TypeEvidenceDeclared, "ast_annotation")
+	returnRef := phpDeclaredTypeRef(phpReturnType(declNode, src), basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
 		From: ownerID, Kind: basetypes.EdgeReturns,
 		Ref:        returnRef,
@@ -97,7 +97,7 @@ func phpDeclaredTypeRef(raw string, level basetypes.TypeEvidenceLevel, source st
 	raw = strings.TrimSpace(raw)
 	evidence := basetypes.TypeEvidence{Level: level, Source: source, Language: basetypes.LanguagePHP}
 	if raw == "" {
-		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguagePHP}, Reason: basetypes.TypeDecisionMissingAnnotation}
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguagePHP}, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}
 	if strings.Contains(raw, "|") || strings.Contains(raw, "&") {
 		shape := basetypes.DeclaredTypeShapeUnion

@@ -57,7 +57,7 @@ func TestEmitDeclaredTypeEdgeSuppressesAbsentAnnotation(t *testing.T) {
 	result.AddNode(param)
 	ref := basetypes.DeclaredTypeRef{
 		Annotation: basetypes.TypeAnnotationAbsent,
-		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable},
+		Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback},
 		Reason:     basetypes.TypeDecisionMissingAnnotation,
 	}
 
@@ -77,7 +77,7 @@ func TestEmitDeclaredTypeEdgeSuppressesAbsentAnnotation(t *testing.T) {
 func TestEmitDeclaredTypeEdgeRejectsInvalidKind(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "sample.go", FileID: "sample.go", Language: basetypes.LanguageGo, Result: result})
-	ref := basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable}, Reason: basetypes.TypeDecisionMissingAnnotation}
+	ref := basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback}, Reason: basetypes.TypeDecisionMissingAnnotation}
 	if _, err := EmitDeclaredTypeEdge(em, DeclaredTypeEdgeSpec{From: "node-id", Kind: basetypes.EdgeCalls, Ref: ref}); err == nil {
 		t.Fatal("expected invalid edge kind error")
 	}

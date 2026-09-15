@@ -62,23 +62,34 @@ func ValidateTypeCandidate(candidate TypeCandidate) error {
 	if candidate.Classification.State == ResolutionResolved && !candidate.Target.IsResolved {
 		return fmt.Errorf("resolved candidate requires resolved target")
 	}
+	if candidate.Evidence.Source == TypeEvidenceSourceFallback {
+		if candidate.Evidence.Level != TypeEvidenceUnavailable || candidate.Annotation != TypeAnnotationAbsent {
+			return fmt.Errorf("fallback candidate requires unavailable evidence and absent annotation")
+		}
+		if candidate.Reason != TypeDecisionMissingAnnotation && candidate.Reason != TypeDecisionUnboundedGeneric {
+			return fmt.Errorf("fallback candidate requires a fallback decision reason")
+		}
+		if candidate.Classification.State == ResolutionResolved || candidate.Target.IsResolved {
+			return fmt.Errorf("fallback candidate cannot be resolved")
+		}
+	}
 	return nil
 }
 
 // TypeCandidatePriority returns the canonical evidence ordering without changing resolution state.
 func TypeCandidatePriority(candidate TypeCandidate) int {
 	switch candidate.Evidence.Source {
-	case "ast_annotation":
+	case TypeEvidenceSourceASTAnnotation:
 		return 6
-	case "doc_annotation":
+	case TypeEvidenceSourceDocAnnotation:
 		return 5
-	case "lsp", "scip":
+	case TypeEvidenceSourceLSP, TypeEvidenceSourceSCIP, TypeEvidenceSourceGoTypes:
 		return 4
-	case "constructor_dataflow", "dataflow":
+	case TypeEvidenceSourceConstructorDataflow, TypeEvidenceSourceDataflow:
 		return 3
-	case "textual":
+	case TypeEvidenceSourceTextual:
 		return 2
-	case "fallback":
+	case TypeEvidenceSourceFallback:
 		return 1
 	}
 	switch candidate.Evidence.Level {

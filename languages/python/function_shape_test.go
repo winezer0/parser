@@ -314,3 +314,42 @@ def composite(value: Union[str, int]) -> str | None:
 		}
 	}
 }
+
+func TestPythonMissingReturnKeepsSlot(t *testing.T) {
+	src := []byte("def identity(value):\n    return value\n")
+	result, err := NewPythonExtractor().Extract("generic.py", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundReturnSlot := false
+	for _, node := range result.Nodes {
+		if node == nil || node.Meta == nil {
+			continue
+		}
+		slots, _ := node.Meta[basetypes.MetaTypeSlots].([]basetypes.TypeSlotFact)
+		for _, slot := range slots {
+			if node.Kind == basetypes.KindFunction && slot.Role == basetypes.TypeCandidateReturn && slot.Reason == basetypes.TypeDecisionMissingAnnotation {
+				foundReturnSlot = true
+			}
+		}
+	}
+	if !foundReturnSlot {
+		t.Fatal("missing return annotation slot")
+	}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeReturns {
+			t.Fatalf("missing return annotation emitted declaration edge: %#v", edge)
+		}
+	}
+}
+
+func TestPythonUnboundedGenericUsesDedicatedReason(t *testing.T) {
+	ref := pyUnboundedGenericRef()
+	if ref.Annotation != basetypes.TypeAnnotationAbsent || ref.Evidence.Source != basetypes.TypeEvidenceSourceFallback || ref.Reason != basetypes.TypeDecisionUnboundedGeneric || ref.EmitEdge {
+		t.Fatalf("unbounded generic ref = %#v", ref)
+	}
+	explicitAny := pyDeclaredTypeRef("Any")
+	if !explicitAny.EmitEdge || explicitAny.Annotation != basetypes.TypeAnnotationExplicit || explicitAny.Target.Name != "Any" || explicitAny.Evidence.Source != basetypes.TypeEvidenceSourceASTAnnotation {
+		t.Fatalf("explicit Any ref = %#v", explicitAny)
+	}
+}

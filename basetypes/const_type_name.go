@@ -1,7 +1,7 @@
 package basetypes
 
-// TypeNameAny is the fallback type name when a type constraint cannot be
-// resolved precisely. It is used for `typed_as` edges on generic parameters
-// across languages when no canonical constraint name can be extracted. Its
-// meaning is aligned with Go's built-in `any` type (`interface{}` alias).
+// TypeNameAny is the canonical query-only unknown type name. Missing annotations
+// and unbounded generics retain target-free slots; they never emit declaration edges
+// to this name. Explicit language declarations such as Python's `Any` preserve
+// their source spelling and remain distinct declaration evidence.
 const TypeNameAny = "any"

@@ -408,3 +408,11 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - `Node` and `Edge` now expose `CallBoundaryKind`; `Edge.Kind` remains the graph relation kind.
 - Access facts now use `AccessScopeKind`, `AccessScopeOrigin`, `AccessScopeState`, and `AccessScopeFact` without compatibility aliases.
+
+## 2026-09-15 Dynamic type evidence contract
+
+- Shared evidence-source constants, strict declared-type/candidate/slot validation, and `unbounded_generic`/`value_flow_limit` reasons define the cross-language contract.
+- Missing annotations persist target-free slots with unavailable fallback evidence; parser output never materializes a declared `Any` edge.
+- Python now records missing return slots and distinguishes unbounded generic parameters. PHP and all supported function-shape emitters use the shared evidence vocabulary.
+- Type-candidate capacity is a dedicated provider/role/return-slot fact with an independent limit of eight.
+- Query-only unknown fallback capability covers JavaScript, TypeScript, Python, PHP, and Ruby value slots; Kotlin parameters remain required while inferred Kotlin values may fall back.

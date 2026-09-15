@@ -172,9 +172,9 @@ func tsCompositeTypeNames(node *sitter.Node, src []byte) []string {
 func tsDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	raw = tsNormalizeTypeAnnotation(raw)
 	if raw == "" {
-		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: "missing_annotation", Language: basetypes.LanguageTypeScript}, Reason: basetypes.TypeDecisionMissingAnnotation}
+		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguageTypeScript}, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageTypeScript}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageTypeScript}
 	if tsCompositeDeclaredType(raw) {
 		shape := basetypes.DeclaredTypeShapeAnonymousComposite
 		if len(splitTSUnionType(raw)) > 1 {

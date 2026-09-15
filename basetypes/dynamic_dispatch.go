@@ -34,6 +34,19 @@ const (
 	TypeEvidenceUnavailable TypeEvidenceLevel = "unavailable"
 )
 
+// Type evidence sources identify the concrete producer without encoding confidence.
+const (
+	TypeEvidenceSourceASTAnnotation       = "ast_annotation"
+	TypeEvidenceSourceDocAnnotation       = "doc_annotation"
+	TypeEvidenceSourceLSP                 = "lsp"
+	TypeEvidenceSourceSCIP                = "scip"
+	TypeEvidenceSourceGoTypes             = "go_types"
+	TypeEvidenceSourceConstructorDataflow = "constructor_dataflow"
+	TypeEvidenceSourceDataflow            = "dataflow"
+	TypeEvidenceSourceTextual             = "textual"
+	TypeEvidenceSourceFallback            = "fallback"
+)
+
 // TypeEvidence is the language-neutral representation of receiver or return
 // type evidence. It is an explanation and filtering input, not a confidence score.
 type TypeEvidence struct {

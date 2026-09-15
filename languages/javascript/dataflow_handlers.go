@@ -66,7 +66,7 @@ func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: localID, To: toNode, Kind: basetypes.EdgeTypeCandidate, Line: line, Origin: basetypes.OriginASTInferred, Meta: map[string]any{
 		basetypes.MetaTypeEvidence:       string(basetypes.TypeEvidenceInferred),
-		basetypes.MetaTypeEvidenceSource: "constructor_dataflow",
+		basetypes.MetaTypeEvidenceSource: basetypes.TypeEvidenceSourceConstructorDataflow,
 	}})
 	w.em.Result.AddEdge(edge)
 }

@@ -159,7 +159,7 @@ func (h *JavaHandler) emitJavaReturnEdges(ownerID, returnText string, typeNode *
 
 func javaDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	raw = strings.TrimSpace(raw)
-	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: "ast_annotation", Language: basetypes.LanguageJava}
+	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageJava}
 	if raw == "" {
 		return basetypes.DeclaredTypeRef{Annotation: basetypes.TypeAnnotationAbsent, Evidence: evidence, Reason: basetypes.TypeDecisionMissingAnnotation}
 	}

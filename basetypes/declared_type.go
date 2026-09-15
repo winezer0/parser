@@ -37,6 +37,8 @@ const (
 	TypeDecisionParseFailure      TypeDecisionReason = "parse_failure"
 	TypeDecisionUnresolvedTarget  TypeDecisionReason = "unresolved_target"
 	TypeDecisionUnsupportedShape  TypeDecisionReason = "unsupported_shape"
+	TypeDecisionUnboundedGeneric  TypeDecisionReason = "unbounded_generic"
+	TypeDecisionValueFlowLimit    TypeDecisionReason = "value_flow_limit"
 )
 
 // DeclaredTypeRef is the language-neutral hand-off for one declared type slot.
@@ -99,8 +101,13 @@ func validateSuppressedDeclaredType(ref DeclaredTypeRef) error {
 	if ref.Annotation == TypeAnnotationAbsent && ref.Raw != "" {
 		return fmt.Errorf("absent annotation cannot carry raw declaration")
 	}
-	if ref.Annotation == TypeAnnotationAbsent && ref.Reason != TypeDecisionMissingAnnotation {
-		return fmt.Errorf("absent annotation requires missing annotation reason")
+	if ref.Annotation == TypeAnnotationAbsent {
+		if ref.Reason != TypeDecisionMissingAnnotation && ref.Reason != TypeDecisionUnboundedGeneric {
+			return fmt.Errorf("absent annotation requires missing or unbounded reason")
+		}
+		if ref.Evidence.Level != TypeEvidenceUnavailable || ref.Evidence.Source != TypeEvidenceSourceFallback {
+			return fmt.Errorf("absent annotation requires fallback evidence")
+		}
 	}
 	return nil
 }

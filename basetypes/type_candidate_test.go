@@ -4,9 +4,9 @@ import "testing"
 
 func TestTypeCandidateSelectionPreservesResolutionAndConflicts(t *testing.T) {
 	candidates := []TypeCandidate{
-		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "Inferred"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceInferred, Source: "dataflow"}, Classification: UnresolvedTargetClassification()},
-		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "A"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: "ast_annotation"}, Classification: UnresolvedTargetClassification()},
-		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "B"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: "ast_annotation"}, Classification: UnresolvedTargetClassification()},
+		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "Inferred"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceInferred, Source: TypeEvidenceSourceDataflow}, Classification: UnresolvedTargetClassification()},
+		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "A"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, Classification: UnresolvedTargetClassification()},
+		{SourceID: "value", Target: ToNode{NodeKind: KindType, Name: "B"}, Role: TypeCandidateValue, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}, Classification: UnresolvedTargetClassification()},
 	}
 	selected := SelectEffectiveTypes(candidates)
 	if len(selected) != 2 || selected[0].Target.Name != "A" || selected[1].Target.Name != "B" {
@@ -32,8 +32,8 @@ func TestGroupReturnCandidatesByPosition(t *testing.T) {
 
 func TestSelectEffectiveTypesSelectsEachReturnSlotIndependently(t *testing.T) {
 	candidates := []TypeCandidate{
-		{Role: TypeCandidateReturn, ReturnPosition: 0, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: "ast_annotation"}},
-		{Role: TypeCandidateReturn, ReturnPosition: 1, Evidence: TypeEvidence{Level: TypeEvidenceInferred, Source: "dataflow"}},
+		{Role: TypeCandidateReturn, ReturnPosition: 0, Evidence: TypeEvidence{Level: TypeEvidenceDeclared, Source: TypeEvidenceSourceASTAnnotation}},
+		{Role: TypeCandidateReturn, ReturnPosition: 1, Evidence: TypeEvidence{Level: TypeEvidenceInferred, Source: TypeEvidenceSourceDataflow}},
 	}
 	selected := SelectEffectiveTypes(candidates)
 	if len(selected) != 2 || selected[0].ReturnPosition != 0 || selected[1].ReturnPosition != 1 {

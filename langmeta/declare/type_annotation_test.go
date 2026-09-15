@@ -17,6 +17,9 @@ func TestAnnotationCapability(t *testing.T) {
 	}{
 		{name: "javascript parameter", language: basetypes.LanguageJavaScript, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationUnsupported, fallback: true},
 		{name: "typescript parameter", language: basetypes.LanguageTypeScript, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationAllowed, fallback: true},
+		{name: "python parameter", language: basetypes.LanguagePython, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationAllowed, fallback: true},
+		{name: "php parameter", language: basetypes.LanguagePHP, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationAllowed, fallback: true},
+		{name: "ruby parameter", language: basetypes.LanguageRuby, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationUnsupported, fallback: true},
 		{name: "kotlin local", language: basetypes.LanguageKotlin, kind: basetypes.KindLocal, role: basetypes.TypeCandidateReceiver, want: TypeAnnotationAllowed, fallback: true},
 		{name: "kotlin parameter", language: basetypes.LanguageKotlin, kind: basetypes.KindParam, role: basetypes.TypeCandidateParameter, want: TypeAnnotationRequired},
 		{name: "return remains conservative", language: basetypes.LanguageTypeScript, kind: basetypes.KindFunction, role: basetypes.TypeCandidateReturn},

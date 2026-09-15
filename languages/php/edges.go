@@ -266,11 +266,11 @@ func phpEmitPropertyTypeEdge(fieldID, fieldType string, typePriority, line int, 
 	}
 	origin := basetypes.OriginASTInferred
 	level := basetypes.TypeEvidenceAnnotated
-	source := "doc_annotation"
+	source := basetypes.TypeEvidenceSourceDocAnnotation
 	if typePriority == phpPropertyTypeDeclared {
 		origin = basetypes.OriginASTResolved
 		level = basetypes.TypeEvidenceDeclared
-		source = "ast_annotation"
+		source = basetypes.TypeEvidenceSourceASTAnnotation
 	}
 	ref := phpDeclaredTypeRef(fieldType, level, source)
 	declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
