@@ -53,6 +53,27 @@ func TestCandidateEvidenceJSONRoundTrip(t *testing.T) {
 	}
 }
 
+func TestHasCandidateEvidence(t *testing.T) {
+	tests := []struct {
+		name string
+		edge *Edge
+		want bool
+	}{
+		{name: "nil edge"},
+		{name: "empty metadata", edge: &Edge{Meta: map[string]any{}}},
+		{name: "candidate count", edge: &Edge{Meta: map[string]any{MetaCandidateCount: 1}}, want: true},
+		{name: "zero candidate count", edge: &Edge{Meta: map[string]any{MetaCandidateCount: int64(0)}}},
+		{name: "decoded candidate", edge: &Edge{Meta: map[string]any{MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchName, Reason: "same name"}}}}}}, want: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := HasCandidateEvidence(test.edge); got != test.want {
+				t.Fatalf("HasCandidateEvidence() = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
 // TestValidateCandidateSupportRejectsInvalidCombinations verifies writer-boundary validation.
 func TestValidateCandidateSupportRejectsInvalidCombinations(t *testing.T) {
 	tests := []CandidateSupport{

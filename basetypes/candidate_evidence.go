@@ -85,6 +85,26 @@ func DecodeCandidateEvidence(value any) ([]CandidateEvidence, error) {
 	}
 }
 
+// HasCandidateEvidence reports whether an edge retains at least one concrete candidate.
+func HasCandidateEvidence(edge *Edge) bool {
+	if edge == nil || edge.Meta == nil {
+		return false
+	}
+	if values, err := DecodeCandidateEvidence(edge.Meta[MetaCandidateEvidence]); err == nil && len(values) > 0 {
+		return true
+	}
+	switch value := edge.Meta[MetaCandidateCount].(type) {
+	case int:
+		return value > 0
+	case int64:
+		return value > 0
+	case float64:
+		return value > 0
+	default:
+		return false
+	}
+}
+
 // NormalizeResolutionSupports validates and merges evidence for one confirmed target.
 func NormalizeResolutionSupports(values []CandidateSupport) ([]CandidateSupport, error) {
 	return mergeCandidateSupports(nil, values)

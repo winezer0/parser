@@ -1,3 +1,8 @@
+## 2026-09-15 candidate evidence classification
+
+- `basetypes.HasCandidateEvidence` centralizes persisted candidate detection from structured evidence or a positive candidate count.
+- Candidate evidence remains orthogonal to endpoint resolution; callers must still classify resolved state from the canonical target ID.
+
 ## 2026-09-10 lightweight declared type contract
 
 - Declaration type edges now reject function-kind targets at parser-owned materialization boundaries; JavaScript no longer emits declaration-level `Any` edges for missing annotations, while PHP and the C fallback use type endpoints.
