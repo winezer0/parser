@@ -85,14 +85,39 @@ func TestCandidateEvidencePurpose(t *testing.T) {
 			{MatchType: CandidateMatchReceiverType, ResolutionEvidence: EvidenceReceiverType, Reason: ResolverReasonTypedReceiver},
 		}}},
 	}}
+	truncatedDynamic := &Edge{Kind: EdgeCalls, Meta: map[string]any{
+		MetaCandidateEvidence:  []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchDynamicDispatch, ResolutionEvidence: EvidenceHeuristic, Reason: ResolverReasonSpeculativeDispatch}}}},
+		MetaCandidateTruncated: true,
+	}}
+	truncatedWithoutEvidence := &Edge{Meta: map[string]any{MetaCandidateTruncated: true}}
+	legacyDynamic := &Edge{Kind: EdgeCalls, Meta: map[string]any{
+		MetaCandidateCount: 1,
+		MetaResolverReason: ResolverReasonSpeculativeDispatch,
+	}}
+	malformedEvidence := &Edge{Kind: EdgeCalls, Meta: map[string]any{
+		MetaCandidateEvidence: "not-structured-evidence",
+		MetaDynamicMechanism:  "interface_dispatch",
+	}}
 	if !HasTargetSelectionCandidateEvidence(selection) || HasAuditCandidateEvidence(selection) {
 		t.Fatalf("selection candidate classification is invalid")
 	}
 	if HasTargetSelectionCandidateEvidence(audit) || !HasAuditCandidateEvidence(audit) {
 		t.Fatalf("audit candidate classification is invalid")
 	}
-	if HasTargetSelectionCandidateEvidence(mixedDynamic) || !HasAuditCandidateEvidence(mixedDynamic) {
-		t.Fatalf("dynamic edge must keep mixed alternatives as audit evidence")
+	if !HasTargetSelectionCandidateEvidence(mixedDynamic) || HasAuditCandidateEvidence(mixedDynamic) {
+		t.Fatalf("mixed dynamic and static evidence must remain target-selection evidence")
+	}
+	if !HasTargetSelectionCandidateEvidence(truncatedDynamic) || HasAuditCandidateEvidence(truncatedDynamic) {
+		t.Fatalf("truncated evidence must remain conservatively target-selection evidence")
+	}
+	if !HasTargetSelectionCandidateEvidence(truncatedWithoutEvidence) || HasAuditCandidateEvidence(truncatedWithoutEvidence) {
+		t.Fatalf("truncated missing evidence must remain conservatively target-selection evidence")
+	}
+	if !HasTargetSelectionCandidateEvidence(legacyDynamic) || HasAuditCandidateEvidence(legacyDynamic) {
+		t.Fatalf("legacy dynamic metadata must use conservative fallback")
+	}
+	if !HasTargetSelectionCandidateEvidence(malformedEvidence) || HasAuditCandidateEvidence(malformedEvidence) {
+		t.Fatalf("malformed structured evidence must use conservative fallback")
 	}
 }
 

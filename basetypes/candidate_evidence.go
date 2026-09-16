@@ -112,11 +112,15 @@ func HasTargetSelectionCandidateEvidence(edge *Edge) bool {
 	if edge == nil || edge.Meta == nil {
 		return false
 	}
-	if carriesDynamicDispatchEvidence(edge) {
-		return false
+	if candidateEvidenceIsIncomplete(edge) {
+		return true
 	}
-	values, err := DecodeCandidateEvidence(edge.Meta[MetaCandidateEvidence])
+	rawEvidence, hasStructuredEvidence := edge.Meta[MetaCandidateEvidence]
+	values, err := DecodeCandidateEvidence(rawEvidence)
 	if err != nil {
+		if hasStructuredEvidence && rawEvidence != nil {
+			return true
+		}
 		return HasCandidateEvidence(edge)
 	}
 	if len(values) == 0 {
@@ -132,19 +136,28 @@ func HasTargetSelectionCandidateEvidence(edge *Edge) bool {
 	return false
 }
 
-func carriesDynamicDispatchEvidence(edge *Edge) bool {
-	if edge == nil || edge.Kind != EdgeCalls || edge.Meta == nil {
+func candidateEvidenceIsIncomplete(edge *Edge) bool {
+	if edge == nil || edge.Meta == nil {
 		return false
 	}
-	if edge.Meta[MetaResolverReason] == ResolverReasonSpeculativeDispatch {
+	value, exists := edge.Meta[MetaCandidateTruncated]
+	if !exists || value == nil {
+		return false
+	}
+	switch typed := value.(type) {
+	case bool:
+		return typed
+	case int:
+		return typed != 0
+	case int64:
+		return typed != 0
+	case float64:
+		return typed != 0
+	default:
+		// An invalid truncation flag is incomplete evidence and must not be
+		// treated as proof that all retained candidates are audit-only.
 		return true
 	}
-	for _, key := range []string{MetaDynamicMechanism, MetaDynamicExpression, MetaDynamicKeyKind, MetaDynShape, MetaDynKey, MetaDynReceiver} {
-		if value, ok := edge.Meta[key]; ok && value != nil && value != "" {
-			return true
-		}
-	}
-	return false
 }
 
 // HasAuditCandidateEvidence reports whether every retained candidate is a

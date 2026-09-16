@@ -447,3 +447,8 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `EffectiveEdgeResolutionState` makes the persisted `ResolutionState` authoritative and uses endpoint shape only for producers that leave the state unspecified.
 - Resolved/external states are concrete; unresolved, ambiguous, and missing states remain non-concrete even when an endpoint happens to use a `NODE` shape.
 - Candidate evidence is classified by its existing match type. Pure dynamic-dispatch alternatives are audit candidates; other candidates can still participate in primary-target selection.
+
+## 2026-09-16 Candidate evidence completeness guard
+
+- Structured candidate evidence remains authoritative even when the enclosing edge carries dynamic-dispatch metadata. Mixed dynamic and static supports therefore remain eligible for primary-target diagnostics, preserving the historical support-level classification contract.
+- Truncated, malformed, or absent candidate evidence is handled conservatively and is not classified as audit-only merely because the retained evidence is dynamic. This avoids hiding candidates omitted by the persistence limit.
