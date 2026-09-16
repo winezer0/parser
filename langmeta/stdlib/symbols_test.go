@@ -58,6 +58,26 @@ func TestGoCommonCallableCatalog(t *testing.T) {
 	}
 }
 
+func TestGoQualifiedGlobalCatalog(t *testing.T) {
+	tests := []struct {
+		packagePath string
+		name        string
+		kind        basetypes.NodeKind
+	}{
+		{packagePath: "syscall", name: "SIGINT", kind: basetypes.KindConstant},
+		{packagePath: "os", name: "ModePerm", kind: basetypes.KindConstant},
+		{packagePath: "net/http", name: "ErrUseLastResponse", kind: basetypes.KindVariable},
+	}
+	for _, test := range tests {
+		t.Run(test.packagePath+"/"+test.name, func(t *testing.T) {
+			global, ok := LookupGlobal(basetypes.LanguageGo, test.packagePath, test.name)
+			if !ok || global.Kind != test.kind {
+				t.Fatalf("global = %#v, %v", global, ok)
+			}
+		})
+	}
+}
+
 func TestGoPositionalReturnCatalog(t *testing.T) {
 	lookupIP, ok := LookupFunction(basetypes.LanguageGo, "net", "LookupIP")
 	if !ok || len(lookupIP.ReturnTypes) != 2 || lookupIP.ReturnTypes[0] != "[]net.IP" || lookupIP.ReturnTypes[1] != "error" {

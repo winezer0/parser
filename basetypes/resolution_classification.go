@@ -1,5 +1,7 @@
 package basetypes
 
+import "strings"
+
 // ModuleClass identifies where a declaration or import target belongs.
 type ModuleClass uint8
 
@@ -55,6 +57,32 @@ func ResolutionStateName(state ResolutionState) string {
 		return ResolutionStateExternalName
 	default:
 		return ResolutionStateUnspecifiedName
+	}
+}
+
+// EffectiveEdgeResolutionState returns the persisted state, falling back to
+// the canonical endpoint only when older or structural producers left it unset.
+func EffectiveEdgeResolutionState(edge *Edge) ResolutionState {
+	if edge == nil {
+		return ResolutionUnresolved
+	}
+	if edge.ResolutionState != ResolutionUnspecified {
+		return edge.ResolutionState
+	}
+	if IsUnresolvedTarget(edge.To) || strings.Contains(edge.To, "::"+UnresolvedNodePrefix) {
+		return ResolutionUnresolved
+	}
+	return ResolutionResolved
+}
+
+// IsResolvedEdge reports whether the existing resolution state identifies a
+// concrete or external target.
+func IsResolvedEdge(edge *Edge) bool {
+	switch EffectiveEdgeResolutionState(edge) {
+	case ResolutionResolved, ResolutionExternal:
+		return true
+	default:
+		return false
 	}
 }
 

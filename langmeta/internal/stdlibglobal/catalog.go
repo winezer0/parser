@@ -32,13 +32,15 @@ type Global struct {
 }
 
 var (
-	byIdentity = map[string]Global{}
-	byName     = map[string][]Global{}
+	byIdentity      = map[string]Global{}
+	byQualifiedName = map[string]Global{}
+	byName          = map[string][]Global{}
 )
 
 // Build replaces the private global indexes from validated catalog entries.
 func Build(globals []Global) {
 	byIdentity = map[string]Global{}
+	byQualifiedName = map[string]Global{}
 	byName = map[string][]Global{}
 	for _, global := range globals {
 		global.Qualifier = CanonicalPackagePath(global.Language, global.Qualifier)
@@ -53,6 +55,11 @@ func Build(globals []Global) {
 			panic("duplicate standard-library global metadata")
 		}
 		byIdentity[identityKey] = global
+		qualifiedKey := key(global.Language, identityPackage, global.Name)
+		if _, exists := byQualifiedName[qualifiedKey]; exists {
+			panic("ambiguous standard-library global metadata")
+		}
+		byQualifiedName[qualifiedKey] = global
 		nameKey := key(global.Language, global.Name, string(global.Kind))
 		byName[nameKey] = append(byName[nameKey], global)
 	}
@@ -61,6 +68,13 @@ func Build(globals []Global) {
 			return byName[nameKey][i].CanonicalName < byName[nameKey][j].CanonicalName
 		})
 	}
+}
+
+// Lookup returns an exact package-qualified standard-library global.
+func Lookup(language, packagePath, name string) (Global, bool) {
+	packagePath = CanonicalPackagePath(language, packagePath)
+	global, ok := byQualifiedName[key(language, packagePath, name)]
+	return global, ok
 }
 
 // Candidates returns deterministic metadata candidates for the unified resolver.

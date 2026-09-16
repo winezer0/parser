@@ -105,6 +105,36 @@ func HasCandidateEvidence(edge *Edge) bool {
 	}
 }
 
+// HasTargetSelectionCandidateEvidence reports whether retained candidates can
+// still affect the primary target. Dynamic-dispatch alternatives are audit
+// branches and therefore do not make a concrete primary target provisional.
+func HasTargetSelectionCandidateEvidence(edge *Edge) bool {
+	if edge == nil || edge.Meta == nil {
+		return false
+	}
+	values, err := DecodeCandidateEvidence(edge.Meta[MetaCandidateEvidence])
+	if err != nil {
+		return HasCandidateEvidence(edge)
+	}
+	if len(values) == 0 {
+		return HasCandidateEvidence(edge)
+	}
+	for _, candidate := range values {
+		for _, support := range candidate.Supports {
+			if support.MatchType != CandidateMatchDynamicDispatch {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// HasAuditCandidateEvidence reports whether every retained candidate is a
+// query-only dynamic-dispatch alternative.
+func HasAuditCandidateEvidence(edge *Edge) bool {
+	return HasCandidateEvidence(edge) && !HasTargetSelectionCandidateEvidence(edge)
+}
+
 // ClearCandidateEvidence removes provisional alternatives after a target is confirmed.
 func ClearCandidateEvidence(edge *Edge) {
 	if edge == nil || edge.Meta == nil {

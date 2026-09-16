@@ -40,3 +40,25 @@ func TestResolutionStateName(t *testing.T) {
 		}
 	}
 }
+
+// TestEffectiveEdgeResolutionState prioritizes persisted state over endpoint shape.
+func TestEffectiveEdgeResolutionState(t *testing.T) {
+	resolved := ToNode{NodeKind: KindFunction, Name: "target", IsResolved: true}.ToNodeID()
+	unresolved := ToNode{NodeKind: KindFunction, Name: "target"}.ToNodeID()
+	tests := []struct {
+		name string
+		edge *Edge
+		want ResolutionState
+	}{
+		{name: "explicit ambiguous node", edge: &Edge{To: resolved, ResolutionState: ResolutionAmbiguous}, want: ResolutionAmbiguous},
+		{name: "legacy node", edge: &Edge{To: resolved}, want: ResolutionResolved},
+		{name: "legacy unresolved", edge: &Edge{To: unresolved}, want: ResolutionUnresolved},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := EffectiveEdgeResolutionState(test.edge); got != test.want {
+				t.Fatalf("EffectiveEdgeResolutionState() = %v, want %v", got, test.want)
+			}
+		})
+	}
+}

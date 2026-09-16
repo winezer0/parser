@@ -440,3 +440,10 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - Receiver metadata keeps the existing simple type name and stores package identity independently in `import_path`; nested qualified container parameters retain their exact imported type reference.
 - Third-party catalogs now expose exact package globals. They remain metadata facts and require resolver-side explicit import evidence before materialization.
 - Go receiver inference records short-variable type facts with their enclosing lexical block and snapshots the visible receiver type at each deferred call. This prevents cross-function name reuse and expired inner-block shadowing from contaminating call targets while retaining bounded range fallback.
+- Standard-library catalogs expose exact package-qualified globals. Go signal constants, file-mode constants, and exported error variables retain their declared node kinds.
+
+## 2026-09-16 Resolution-state query contract
+
+- `EffectiveEdgeResolutionState` makes the persisted `ResolutionState` authoritative and uses endpoint shape only for producers that leave the state unspecified.
+- Resolved/external states are concrete; unresolved, ambiguous, and missing states remain non-concrete even when an endpoint happens to use a `NODE` shape.
+- Candidate evidence is classified by its existing match type. Pure dynamic-dispatch alternatives are audit candidates; other candidates can still participate in primary-target selection.

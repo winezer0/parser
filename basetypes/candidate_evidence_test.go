@@ -74,6 +74,18 @@ func TestHasCandidateEvidence(t *testing.T) {
 	}
 }
 
+// TestCandidateEvidencePurpose distinguishes target selection from audit branches.
+func TestCandidateEvidencePurpose(t *testing.T) {
+	selection := &Edge{Meta: map[string]any{MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchName, Reason: "name"}}}}}}
+	audit := &Edge{Meta: map[string]any{MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchDynamicDispatch, ResolutionEvidence: EvidenceHeuristic, Reason: ResolverReasonSpeculativeDispatch}}}}}}
+	if !HasTargetSelectionCandidateEvidence(selection) || HasAuditCandidateEvidence(selection) {
+		t.Fatalf("selection candidate classification is invalid")
+	}
+	if HasTargetSelectionCandidateEvidence(audit) || !HasAuditCandidateEvidence(audit) {
+		t.Fatalf("audit candidate classification is invalid")
+	}
+}
+
 // TestClearCandidateEvidence preserves non-candidate metadata while clearing provisional state.
 func TestClearCandidateEvidence(t *testing.T) {
 	edge := &Edge{Meta: map[string]any{

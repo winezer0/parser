@@ -18,6 +18,10 @@ func TestBuildCandidatesAndSnapshot(t *testing.T) {
 	if len(Snapshot()) != 1 {
 		t.Fatalf("Snapshot() = %#v", Snapshot())
 	}
+	global, ok := Lookup(basetypes.LanguageTypeScript, "node:child_process", "exec")
+	if !ok || global.Kind != basetypes.KindFunction {
+		t.Fatalf("Lookup() = %#v, %v", global, ok)
+	}
 }
 
 func TestCanonicalPackagePath(t *testing.T) {

@@ -141,6 +141,11 @@ func LookupType(language, packagePath, name string) (Type, bool) {
 	return typeValue, ok
 }
 
+// LookupGlobal returns an exact package-qualified standard-library global.
+func LookupGlobal(language, packagePath, name string) (Global, bool) {
+	return stdlibglobal.Lookup(language, packagePath, name)
+}
+
 // LookupFunction returns an exact standard-library function.
 func LookupFunction(language, packagePath, name string) (Function, bool) {
 	function, ok := functionIndex[symbolKey(language, canonicalPackagePath(language, packagePath), name)]

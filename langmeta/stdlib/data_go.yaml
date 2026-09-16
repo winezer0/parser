@@ -1096,6 +1096,31 @@ fields:
       name: URL
       type: net/url.URL
 globals:
+    - package: syscall
+      qualifier: syscall
+      name: SIGINT
+      kind: constant
+      visibility: qualified
+    - package: syscall
+      qualifier: syscall
+      name: SIGQUIT
+      kind: constant
+      visibility: qualified
+    - package: syscall
+      qualifier: syscall
+      name: SIGTERM
+      kind: constant
+      visibility: qualified
+    - package: os
+      qualifier: os
+      name: ModePerm
+      kind: constant
+      visibility: qualified
+    - package: net/http
+      qualifier: net/http
+      name: ErrUseLastResponse
+      kind: variable
+      visibility: qualified
     - package: time
       qualifier: time
       name: UTC
