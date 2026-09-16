@@ -78,11 +78,21 @@ func TestHasCandidateEvidence(t *testing.T) {
 func TestCandidateEvidencePurpose(t *testing.T) {
 	selection := &Edge{Meta: map[string]any{MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchName, Reason: "name"}}}}}}
 	audit := &Edge{Meta: map[string]any{MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{MatchType: CandidateMatchDynamicDispatch, ResolutionEvidence: EvidenceHeuristic, Reason: ResolverReasonSpeculativeDispatch}}}}}}
+	mixedDynamic := &Edge{Kind: EdgeCalls, Meta: map[string]any{
+		MetaResolverReason: ResolverReasonSpeculativeDispatch,
+		MetaCandidateEvidence: []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{
+			{MatchType: CandidateMatchDynamicDispatch, ResolutionEvidence: EvidenceHeuristic, Reason: ResolverReasonSpeculativeDispatch},
+			{MatchType: CandidateMatchReceiverType, ResolutionEvidence: EvidenceReceiverType, Reason: ResolverReasonTypedReceiver},
+		}}},
+	}}
 	if !HasTargetSelectionCandidateEvidence(selection) || HasAuditCandidateEvidence(selection) {
 		t.Fatalf("selection candidate classification is invalid")
 	}
 	if HasTargetSelectionCandidateEvidence(audit) || !HasAuditCandidateEvidence(audit) {
 		t.Fatalf("audit candidate classification is invalid")
+	}
+	if HasTargetSelectionCandidateEvidence(mixedDynamic) || !HasAuditCandidateEvidence(mixedDynamic) {
+		t.Fatalf("dynamic edge must keep mixed alternatives as audit evidence")
 	}
 }
 

@@ -120,7 +120,7 @@ func TestOriginForEdgeEvidence_ConfidenceBuckets(t *testing.T) {
 }
 
 // TestEdgeIdentityHash_StableForFixedOrigin proves IdentityHash is a
-// pure function of (From, To, Kind, FilePath, Line, Origin): two
+// pure function of (From, To, RelationKind, FilePath, Line, Origin): two
 // separately-constructed edges with identical fields hash equal.
 func TestEdgeIdentityHash_StableForFixedOrigin(t *testing.T) {
 	a := &Edge{From: canonicalTestNodeID(KindFunction, "A", "p/a.go"), To: canonicalTestNodeID(KindFunction, "B", "p/b.go"), Kind: EdgeCalls, SourceFile: "p/a.go", Line: 12, Origin: OriginASTResolved}

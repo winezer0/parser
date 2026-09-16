@@ -53,6 +53,7 @@ func TestEffectiveEdgeResolutionState(t *testing.T) {
 		{name: "explicit ambiguous node", edge: &Edge{To: resolved, ResolutionState: ResolutionAmbiguous}, want: ResolutionAmbiguous},
 		{name: "legacy node", edge: &Edge{To: resolved}, want: ResolutionResolved},
 		{name: "legacy unresolved", edge: &Edge{To: unresolved}, want: ResolutionUnresolved},
+		{name: "scoped unresolved", edge: &Edge{To: "repo::" + unresolved}, want: ResolutionUnresolved},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

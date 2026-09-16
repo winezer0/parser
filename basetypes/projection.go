@@ -1,24 +1,20 @@
-// Package importrelation projects authoritative import bindings into query-only relations.
-package importrelation
+// Package basetypes projects authoritative import bindings into query-only relations.
+package basetypes
 
 import (
 	"sort"
 	"strconv"
 	"strings"
-
-	"github.com/winezer0/parser/basetypes"
 )
 
-// Kind identifies a query-only import relation.
-type Kind string
+// RelationKind identifies a query-only import relation.
+type RelationKind string
 
 const (
-	// KindImport represents one ordinary import site and path.
-	KindImport Kind = "imports"
-	// KindReExport represents one re-exported symbol binding.
-	KindReExport Kind = "re_exports"
-	// BindingKindOrdinary identifies an ordinary site-level projection.
-	BindingKindOrdinary = "ordinary"
+	// RelationImports represents one ordinary import site and path.
+	RelationImports RelationKind = "imports"
+	// RelationReExports represents one re-exported symbol binding.
+	RelationReExports RelationKind = "re_exports"
 )
 
 // Binding is the storage-neutral input required to project an import relation.
@@ -30,20 +26,19 @@ type Binding struct {
 	CandidateUnitIDs                             []string
 	BindingKind                                  string
 	StartLine, StartCol                          int
-	ResolutionState                              basetypes.ResolutionState
+	ResolutionState                              ResolutionState
 }
 
 // Relation is a deterministic query-only view of one import site or re-export binding.
 type Relation struct {
-	Kind                                         Kind
+	Kind                                         RelationKind
 	WorkspaceID, RepoPrefix, ProjectID, ScopeID  string
 	FilePath, Language, ImportSiteID, ImportPath string
 	LocalName, ImportedName, ExportedName        string
 	TargetUnitID                                 string
 	CandidateUnitIDs                             []string
-	BindingKind                                  string
 	StartLine, StartCol                          int
-	ResolutionState                              basetypes.ResolutionState
+	ResolutionState                              ResolutionState
 }
 
 // Project groups ordinary imports by site while preserving re-export symbol identity.
@@ -65,14 +60,13 @@ func projectGroup(group []Binding) Relation {
 	sort.Slice(group, func(i, j int) bool { return bindingSortKey(group[i]) < bindingSortKey(group[j]) })
 	first := group[0]
 	relation := Relation{
-		Kind: KindImport, WorkspaceID: first.WorkspaceID, RepoPrefix: first.RepoPrefix,
+		Kind: RelationImports, WorkspaceID: first.WorkspaceID, RepoPrefix: first.RepoPrefix,
 		ProjectID: first.ProjectID, ScopeID: first.ScopeID, FilePath: first.FilePath,
 		Language: first.Language, ImportSiteID: first.ImportSiteID, ImportPath: first.ImportPath,
-		BindingKind: BindingKindOrdinary, StartLine: first.StartLine, StartCol: first.StartCol,
+		StartLine: first.StartLine, StartCol: first.StartCol,
 	}
-	if first.BindingKind == basetypes.ImportBindingKindReExport {
-		relation.Kind = KindReExport
-		relation.BindingKind = basetypes.ImportBindingKindReExport
+	if first.BindingKind == ImportBindingKindReExport {
+		relation.Kind = RelationReExports
 		relation.LocalName = first.LocalName
 		relation.ImportedName = first.ImportedName
 		relation.ExportedName = first.ExportedName
@@ -98,7 +92,7 @@ func aggregateGroup(relation *Relation, group []Binding) {
 				candidates[candidate] = struct{}{}
 			}
 		}
-		if binding.ResolutionState != basetypes.ResolutionExternal {
+		if binding.ResolutionState != ResolutionExternal {
 			allExternal = false
 		}
 		if rank := resolutionRank(binding.ResolutionState); rank > worstRank {
@@ -120,27 +114,27 @@ func aggregateGroup(relation *Relation, group []Binding) {
 	relation.ResolutionState = aggregateResolution(worstRank, allExternal, allHaveTarget, len(targets))
 }
 
-func aggregateResolution(worstRank int, allExternal, allHaveTarget bool, targetCount int) basetypes.ResolutionState {
+func aggregateResolution(worstRank int, allExternal, allHaveTarget bool, targetCount int) ResolutionState {
 	if targetCount > 1 || worstRank == 3 {
-		return basetypes.ResolutionAmbiguous
+		return ResolutionAmbiguous
 	}
 	if worstRank == 2 {
-		return basetypes.ResolutionUnresolved
+		return ResolutionUnresolved
 	}
 	if allExternal {
-		return basetypes.ResolutionExternal
+		return ResolutionExternal
 	}
 	if !allHaveTarget || targetCount != 1 {
-		return basetypes.ResolutionUnresolved
+		return ResolutionUnresolved
 	}
-	return basetypes.ResolutionResolved
+	return ResolutionResolved
 }
 
-func resolutionRank(state basetypes.ResolutionState) int {
+func resolutionRank(state ResolutionState) int {
 	switch state {
-	case basetypes.ResolutionAmbiguous:
+	case ResolutionAmbiguous:
 		return 3
-	case basetypes.ResolutionResolved, basetypes.ResolutionExternal:
+	case ResolutionResolved, ResolutionExternal:
 		return 1
 	default:
 		return 2
@@ -158,7 +152,7 @@ func selectStableLocation(relation *Relation, binding Binding) {
 func bindingIdentity(binding Binding) string {
 	parts := []string{binding.WorkspaceID, binding.RepoPrefix, binding.ProjectID, binding.ScopeID,
 		binding.FilePath, binding.Language, binding.ImportSiteID, binding.ImportPath}
-	if binding.BindingKind == basetypes.ImportBindingKindReExport {
+	if binding.BindingKind == ImportBindingKindReExport {
 		parts = append(parts, binding.ImportedName, binding.ExportedName)
 	}
 	return strings.Join(parts, "\x00")

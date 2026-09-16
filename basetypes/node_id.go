@@ -3,12 +3,12 @@ package basetypes
 // InitNodeID generates the strict persisted-node ID from the node's own fields.
 // It always recomputes the ID so changes to identity fields cannot leave a stale
 // canonical ID in place.
-func (n *Node) InitNodeID() string {
-	if n == nil {
+func (t *Node) InitNodeID() string {
+	if t == nil {
 		return ""
 	}
-	n.ID = n.identityToNode().InitToNodeID()
-	return n.ID
+	t.ID = t.identityToNode().InitToNodeID()
+	return t.ID
 }
 
 func (t *Node) NodeID() string {
@@ -18,35 +18,35 @@ func (t *Node) NodeID() string {
 	return t.InitNodeID()
 }
 
-func (n *Node) identityToNode() ToNode {
+func (t *Node) identityToNode() ToNode {
 	return ToNode{
-		ID:          n.ID,
-		FilePath:    n.FilePath,
-		Name:        n.Name,
-		NodeKind:    n.Kind,
-		StartLine:   n.StartLine,
-		StartCol:    n.StartCol,
-		PkgName:     n.PkgName,
-		SystemLayer: n.SystemLayer,
-		TypeName:    n.TypeName,
-		QualName:    n.QualName,
-		Language:    n.Language,
-		Ecosys:      n.Ecosys,
-		Version:     n.Version,
-		ScopeID:     n.ScopeID,
-		ArgCount:    n.ArgCount,
+		ID:          t.ID,
+		FilePath:    t.FilePath,
+		Name:        t.Name,
+		NodeKind:    t.Kind,
+		StartLine:   t.StartLine,
+		StartCol:    t.StartCol,
+		PkgName:     t.PkgName,
+		SystemLayer: t.SystemLayer,
+		TypeName:    t.TypeName,
+		QualName:    t.QualName,
+		Language:    t.Language,
+		Ecosys:      t.Ecosys,
+		Version:     t.Version,
+		ScopeID:     t.ScopeID,
+		ArgCount:    t.ArgCount,
 		IsResolved:  true,
 	}
 }
 
-func (n *Node) UpdateQualName(name string, kind NodeKind) {
+func (t *Node) UpdateQualName(name string, kind NodeKind) {
 	switch kind {
 	case KindMethod, KindField, KindEnumMember:
-		if n.TypeName != "" {
-			n.QualName = n.PkgName + "." + n.TypeName + "." + name
+		if t.TypeName != "" {
+			t.QualName = t.PkgName + "." + t.TypeName + "." + name
 		}
 	}
-	if n.QualName == "" && n.PkgName != "" {
-		n.QualName = n.PkgName + "." + name
+	if t.QualName == "" && t.PkgName != "" {
+		t.QualName = t.PkgName + "." + name
 	}
 }

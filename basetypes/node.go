@@ -96,15 +96,15 @@ func IsCandidateNode(node *Node) bool {
 }
 
 // UnmarshalJSON restores missing access state as unknown instead of inferring unrestricted access.
-func (n *Node) UnmarshalJSON(data []byte) error {
+func (t *Node) UnmarshalJSON(data []byte) error {
 	type nodeAlias Node
 	var decoded nodeAlias
 	if err := json.Unmarshal(data, &decoded); err != nil {
 		return err
 	}
-	*n = Node(decoded)
-	if n.AccessScopeState == "" {
-		n.AccessScopeState = AccessScopeStateUnknown
+	*t = Node(decoded)
+	if t.AccessScopeState == "" {
+		t.AccessScopeState = AccessScopeStateUnknown
 	}
 	return nil
 }

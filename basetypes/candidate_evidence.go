@@ -112,6 +112,9 @@ func HasTargetSelectionCandidateEvidence(edge *Edge) bool {
 	if edge == nil || edge.Meta == nil {
 		return false
 	}
+	if carriesDynamicDispatchEvidence(edge) {
+		return false
+	}
 	values, err := DecodeCandidateEvidence(edge.Meta[MetaCandidateEvidence])
 	if err != nil {
 		return HasCandidateEvidence(edge)
@@ -124,6 +127,21 @@ func HasTargetSelectionCandidateEvidence(edge *Edge) bool {
 			if support.MatchType != CandidateMatchDynamicDispatch {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+func carriesDynamicDispatchEvidence(edge *Edge) bool {
+	if edge == nil || edge.Kind != EdgeCalls || edge.Meta == nil {
+		return false
+	}
+	if edge.Meta[MetaResolverReason] == ResolverReasonSpeculativeDispatch {
+		return true
+	}
+	for _, key := range []string{MetaDynamicMechanism, MetaDynamicExpression, MetaDynamicKeyKind, MetaDynShape, MetaDynKey, MetaDynReceiver} {
+		if value, ok := edge.Meta[key]; ok && value != nil && value != "" {
+			return true
 		}
 	}
 	return false
