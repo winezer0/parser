@@ -22,7 +22,7 @@ func TestFlowDirOf(t *testing.T) {
 		{FlowTaint, EdgeMethodDispatchTo, FlowForward},
 		{FlowTaint, EdgeRouteToHandler, FlowForward},
 		{FlowTaint, EdgeValueFlow, FlowForward},
-		{FlowTaint, EdgeReads, FlowReverse},
+		{FlowTaint, EdgeReads, FlowNone},
 		{FlowEvent, EdgeRecvs, FlowNone},
 	}
 	for _, test := range tests {
@@ -58,6 +58,14 @@ func TestFlowKindsTaintIncludesContextAndDataEdges(t *testing.T) {
 	for _, kind := range []EdgeKind{EdgeProvides, EdgeImplements, EdgeExtends} {
 		if _, ok := kinds[kind]; ok {
 			t.Fatalf("FlowKinds(FlowTaint) must not contain structural edge %q", kind)
+		}
+	}
+	for _, kind := range []EdgeKind{EdgeReads, EdgeWrites} {
+		if _, ok := kinds[kind]; ok {
+			t.Fatalf("FlowKinds(FlowTaint) must not contain raw access edge %q", kind)
+		}
+		if got := FlowDirOf(FlowTaint, kind); got != FlowNone {
+			t.Fatalf("FlowDirOf(FlowTaint, %q) = %q, want none", kind, got)
 		}
 	}
 }
