@@ -1,12 +1,21 @@
 package javascript
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
 )
+
+var honoImportRe = regexp.MustCompile(`(?m)(?:from|require\s*\()\s*['"]hono(?:/[^'"]*)?['"]`)
+var honoConstructorRe = regexp.MustCompile(`(?m)\bnew\s+Hono\s*\(`)
+
+// hasHonoIdentity reports whether source contains explicit Hono framework evidence.
+func hasHonoIdentity(source string) bool {
+	return honoImportRe.MatchString(source) || honoConstructorRe.MatchString(source)
+}
 
 var honoRouteMethods = map[string]bool{
 	"get": true, "post": true, "put": true, "delete": true,
@@ -15,6 +24,9 @@ var honoRouteMethods = map[string]bool{
 }
 
 func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRouteEvent {
+	if !hasHonoIdentity(string(src)) {
+		return nil
+	}
 	var events []expressRouteEvent
 	for _, n := range index.Nodes("call_expression") {
 		fn := n.ChildByFieldName("function")
@@ -50,10 +62,8 @@ func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRoute
 			continue
 		}
 		events = append(events, expressRouteEvent{
-			method:   method,
-			path:     path,
-			handlers: jsRouteHandlers(n, src),
-			line:     int(n.StartPoint().Row) + 1,
+			method: method, path: path, handlers: jsRouteHandlers(n, src),
+			line: int(n.StartPoint().Row) + 1,
 		})
 	}
 	return events
