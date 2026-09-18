@@ -9,6 +9,14 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	if n == nil {
 		return
 	}
+	// A chained call such as exec.Command(...).Output() stores the inner call
+	// in the outer selector's function expression. Visit that call explicitly so
+	// its argument binding is not lost when only the outer result is assigned.
+	if fn := n.ChildByFieldName("function"); fn != nil {
+		if nested := goUnderlyingCallExpression(fn); nested != nil && !nested.Equal(n) {
+			w.handleCall(nested, nil)
+		}
+	}
 	calleeToNode := w.calleeRef(n)
 	if !validCalleeTarget(calleeToNode) {
 		for _, arg := range w.callArguments(n) {

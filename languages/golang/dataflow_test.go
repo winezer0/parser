@@ -120,6 +120,30 @@ func Driver(input string) {
 	}
 }
 
+func TestGoDataflow_NestedCallArgOf(t *testing.T) {
+	src := []byte(`package foo
+
+import "os/exec"
+
+func Driver(input string) {
+	exec.Command("sh", "-c", input).Run()
+}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeArgOf {
+			continue
+		}
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "[Command]") {
+			return
+		}
+	}
+	t.Fatalf("missing nested call arg_of from input to exec.Command; edges=%#v", result.Edges)
+}
+
 func TestGoDataflow_CallReturnsTo(t *testing.T) {
 	src := []byte(`package foo
 

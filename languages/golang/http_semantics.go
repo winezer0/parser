@@ -62,6 +62,8 @@ func classifySelectorCall(fn *sitter.Node, src []byte) callSemantics {
 			category: semanticPathValue,
 			helper:   method,
 		}
+	case "GetQuery":
+		return callSemantics{category: semanticQueryGet, helper: method}
 	case "Get":
 		if recv != nil {
 			rt := strings.TrimSpace(recv.Content(src))
