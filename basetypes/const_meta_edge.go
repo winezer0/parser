@@ -14,26 +14,35 @@ const (
 	MetaBinding     = "binding"      // Dependency injection binding type such as gorm, annotation, or decorator.
 
 	// Execution mode and call behavior.
-	MetaMode              = "mode"              // Async or sync execution mode of the relation; values: sync/async/goroutine.
-	MetaIsStaticAccess    = "is_static_access"  // Whether the edge targets static member access.
-	MetaReceiverType      = "receiver_type"     // Receiver type name matched by the edge.
-	MetaReceiverEvidence  = "receiver_evidence" // Canonical receiver evidence: explicit/typed/none.
-	MetaReceiverPath      = "receiver_path"     // Full receiver selector expression before the called member.
-	MetaDynamicMechanism  = "dyn_mechanism"     // Dynamic dispatch mechanism.
-	MetaDynamicExpression = "dyn_expression"    // Bounded source expression for the dynamic call.
-	MetaDynamicKeyKind    = "dyn_key_kind"      // Literal, constant, or unknown dynamic key.
-	MetaCalleeTarget      = "callee_target"     // Symbol name or path of the callee target, used for data-flow tracing.
-	MetaReturnPosition    = "return_position"   // Positional index of a return value in the call result (int).
-	MetaChainType         = "chain_type"        // Type propagation path for chained calls.
-	MetaExternalCall      = "external_call"     // External call marker.
-	MetaReturnsToCall     = "returns_to_call"   // Marker that a return value flows to a call result.
-	MetaSynthetic         = "synthetic"         // Synthetic node or edge marker.
-	MetaSemanticType      = "semantic_type"     // Semantic type string.
+	MetaMode              = "mode"               // Async or sync execution mode of the relation; values: sync/async/goroutine.
+	MetaIsStaticAccess    = "is_static_access"   // Whether the edge targets static member access.
+	MetaReceiverType      = "receiver_type"      // Receiver type name matched by the edge.
+	MetaReceiverEvidence  = "receiver_evidence"  // Canonical receiver evidence: explicit/typed/none.
+	MetaReceiverPath      = "receiver_path"      // Full receiver selector expression before the called member.
+	MetaDynamicMechanism  = "dyn_mechanism"      // Dynamic dispatch mechanism.
+	MetaDynamicExpression = "dyn_expression"     // Bounded source expression for the dynamic call.
+	MetaDynamicKeyKind    = "dyn_key_kind"       // Literal, constant, or unknown dynamic key.
+	MetaCalleeTarget      = "callee_target"      // Symbol name or path of the callee target, used for data-flow tracing.
+	MetaCallerCallable    = "caller_callable"    // Canonical callable that owns the invocation occurrence.
+	MetaCallSiteID        = "call_site_id"       // Canonical identity shared by call, argument, and result facts for one invocation.
+	MetaOccurrenceID      = "occurrence_id"      // Canonical AST occurrence identity for the invocation.
+	MetaOccurrenceOrdinal = "occurrence_ordinal" // Zero-based ordinal when a source span contains repeated equivalent occurrences.
+	MetaReturnPosition    = "return_position"    // Positional index of a return value in the call result (int).
+	MetaChainType         = "chain_type"         // Type propagation path for chained calls.
+	MetaExternalCall      = "external_call"      // External call marker.
+	MetaReturnsToCall     = "returns_to_call"    // Marker that a return value flows to a call result.
+	MetaSynthetic         = "synthetic"          // Synthetic node or edge marker.
+	MetaSemanticType      = "semantic_type"      // Semantic type string.
 
 	// Position and provenance.
-	MetaLine     = "line"      // Source line number metadata.
-	MetaCallLine = "call_line" // Source line number of the call site.
-	MetaSide     = "side"      // Relation side marker.
+	MetaLine             = "line"              // Source line number metadata.
+	MetaCallLine         = "call_line"         // Source line number of the call site.
+	MetaSide             = "side"              // Relation side marker.
+	MetaFactOrigin       = "fact_origin"       // Query evidence origin: base_facts or enriched_facts.
+	MetaAnalysisRevision = "analysis_revision" // Query analysis revision attached to enriched evidence.
+	MetaMemoryLocation   = "memory_location"   // Stable allocation or storage identity for bound reads/writes.
+	MetaFieldPath        = "field_path"        // Stable field identity for bound member access.
+	MetaContainerKey     = "container_key"     // Stable key/index identity for bound container access.
 )
 
 // Canonical receiver evidence values. Only explicit and typed enable exact matching.

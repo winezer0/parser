@@ -58,10 +58,7 @@ func mergePersistedDuplicateEdge(existing, incoming *basetypes.Edge) {
 	if existing == nil || incoming == nil {
 		return
 	}
-	existing.Vias = basetypes.MergeVias(existing.Vias, incoming.Vias)
-	if basetypes.OriginScore(incoming.Origin) > basetypes.OriginScore(existing.Origin) {
-		existing.Origin = incoming.Origin
-	}
+	basetypes.MergeDuplicateEdge(existing, incoming)
 }
 
 type logicalEdgeKey struct {

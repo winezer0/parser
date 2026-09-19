@@ -102,6 +102,7 @@ func appendJSCall(calls []jsDeferredCall, m prequery.QueryResult) []jsDeferredCa
 		return append(calls, jsDeferredCall{
 			name:     m.Captures["call.name"].Text,
 			line:     expr.StartLine + 1,
+			expr:     expr.Node,
 			argCount: jsCallArgCount(expr.Node),
 		})
 	}

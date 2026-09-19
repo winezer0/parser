@@ -95,6 +95,10 @@ const (
 	CapabilityTypeRelations    Capability = "type_relations"
 	CapabilityDynamicDispatch  Capability = "dynamic_dispatch"
 	CapabilityStdlibResolution Capability = "stdlib_resolution"
+	CapabilityBaseValueFlow    Capability = "base_value_flow"
+	CapabilityCallSiteIdentity Capability = "callsite_identity"
+	CapabilityFullValueFlow    Capability = "full_value_flow"
+	CapabilityMemoryBinding    Capability = "memory_binding"
 )
 
 // LanguageCapabilities is an immutable-by-convention capability set.

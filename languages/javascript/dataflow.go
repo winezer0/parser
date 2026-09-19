@@ -1,6 +1,8 @@
 package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
@@ -209,4 +211,50 @@ func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) str
 		return receiver
 	}
 	return ""
+}
+
+const (
+	jsSemanticQueryGet       = "query_get"
+	jsSemanticPathValue      = "path_value"
+	jsSemanticHeaderValue    = "header_value"
+	jsSemanticBodyValue      = "body_value"
+	jsSemanticCookieValue    = "cookie_value"
+	jsSemanticRequestBinding = "request_binding"
+)
+
+type jsCallSemantics struct {
+	category string
+	helper   string
+}
+
+func classifyJSRequestCall(fn *sitter.Node, src []byte) jsCallSemantics {
+	if fn == nil || fn.Type() != "member_expression" {
+		return jsCallSemantics{}
+	}
+	object := fn.ChildByFieldName("object")
+	property := fn.ChildByFieldName("property")
+	if object == nil || property == nil {
+		return jsCallSemantics{}
+	}
+	objectText := strings.TrimSpace(object.Content(src))
+	method := strings.TrimSpace(property.Content(src))
+	lower := strings.ToLower(objectText)
+	if objectText != "req" && objectText != "request" && !strings.HasPrefix(lower, "req.") && !strings.HasPrefix(lower, "request.") {
+		return jsCallSemantics{}
+	}
+	helper := objectText + "." + method
+	switch {
+	case strings.Contains(lower, "query") || method == "query" || method == "getQuery":
+		return jsCallSemantics{category: jsSemanticQueryGet, helper: helper}
+	case strings.Contains(lower, "params") || method == "param" || method == "getParam":
+		return jsCallSemantics{category: jsSemanticPathValue, helper: helper}
+	case strings.Contains(lower, "header") || method == "getHeader":
+		return jsCallSemantics{category: jsSemanticHeaderValue, helper: helper}
+	case strings.Contains(lower, "cookie") || method == "getCookie":
+		return jsCallSemantics{category: jsSemanticCookieValue, helper: helper}
+	case strings.Contains(lower, "body") || method == "json" || method == "body":
+		return jsCallSemantics{category: jsSemanticBodyValue, helper: helper}
+	default:
+		return jsCallSemantics{category: jsSemanticRequestBinding, helper: helper}
+	}
 }

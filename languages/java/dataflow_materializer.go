@@ -30,9 +30,10 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 		}
 		meta := cloneJavaFactMeta(argument.Meta)
 		meta[basetypes.MetaArgIndex] = argument.Position
+		meta[basetypes.MetaCallerCallable] = fact.Caller
 		applyJavaSemanticMeta(meta, fact.Semantic)
 		edge := em.Edge(tsemitter.EdgeSpec{
-			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
 			Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
 		})
 		em.Result.AddEdge(edge)
@@ -46,8 +47,10 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 		meta[basetypes.MetaCallLine] = fact.CallLine
 		meta[basetypes.MetaReturnPosition] = result.Position
 		meta[basetypes.MetaCalleeTarget] = fact.Callee
+		meta[basetypes.MetaCallerCallable] = fact.Caller
+		applyJavaSemanticMeta(meta, fact.Semantic)
 		edge := em.Edge(tsemitter.EdgeSpec{
-			From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine,
+			From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol,
 			Origin: basetypes.OriginASTInferred, Meta: meta,
 		})
 		em.Result.AddEdge(edge)

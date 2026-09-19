@@ -13,6 +13,7 @@ func (h *CppHandler) Capabilities() basetypes.LanguageCapabilities {
 		basetypes.CapabilityReceiverEvidence,
 		basetypes.CapabilityTypeInference,
 		basetypes.CapabilityTypeRelations,
+		basetypes.CapabilityBaseValueFlow,
 	}
 }
 

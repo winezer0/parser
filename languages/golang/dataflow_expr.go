@@ -267,13 +267,16 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 // exprSourcesIdentifier returns the data stream sources of Go identifiers
 func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 	name := n.Content(w.src)
-	if name == "" || name == "_" || isGoBuiltinOrKeyword(name) {
+	if name == "" || name == "_" {
 		return nil
 	}
 	if bindings, ok := w.scope.bindings[name]; ok {
 		out := make([]string, len(bindings))
 		copy(out, bindings)
 		return out
+	}
+	if isGoBuiltinOrKeyword(name) {
+		return nil
 	}
 	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false})}
 }

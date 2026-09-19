@@ -9,5 +9,6 @@ func (h *GoHandler) Capabilities() basetypes.LanguageCapabilities {
 		basetypes.CapabilityTypeInference,
 		basetypes.CapabilityDynamicDispatch,
 		basetypes.CapabilityStdlibResolution,
+		basetypes.CapabilityBaseValueFlow, basetypes.CapabilityCallSiteIdentity, basetypes.CapabilityFullValueFlow,
 	}
 }

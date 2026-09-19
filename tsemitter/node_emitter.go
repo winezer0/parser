@@ -249,6 +249,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
 	basetypes.ApplyParserContextToEdge(edge, e.context)
+	basetypes.EnsureCallSiteIdentity(edge)
 	return edge
 }
 

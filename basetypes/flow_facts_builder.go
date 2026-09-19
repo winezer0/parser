@@ -7,10 +7,6 @@ func (c *FlowFactBuilder) HasBaseCompleteCall(caller, callee string, line int) b
 	if c == nil || !c.Collected {
 		return false
 	}
-	if c.baseCalls != nil {
-		_, ok := c.baseCalls[callFactKey(caller, callee, line)]
-		return ok
-	}
 	for _, fact := range c.Calls {
 		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.BaseComplete {
 			return true
@@ -49,10 +45,10 @@ func (c *FlowFactBuilder) AddCall(fact CallFact) {
 	if c.callIndex == nil {
 		c.callIndex = make(map[string]int)
 		for index := range c.Calls {
-			c.callIndex[callFactKey(c.Calls[index].Caller, c.Calls[index].Callee, c.Calls[index].CallLine)] = index
+			c.callIndex[callFactKey(c.Calls[index].Caller, c.Calls[index].Callee, c.Calls[index].CallLine, c.Calls[index].CallCol)] = index
 		}
 	}
-	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine)
+	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine, fact.CallCol)
 	if index, ok := c.callIndex[key]; ok {
 		mergeCallFact(&c.Calls[index], fact)
 		c.refreshBaseCall(index)
@@ -141,7 +137,7 @@ func (c *FlowFactBuilder) refreshBaseCall(index int) {
 		c.baseCalls = make(map[string]struct{})
 	}
 	fact := c.Calls[index]
-	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine)
+	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine, fact.CallCol)
 	if fact.BaseComplete {
 		c.baseCalls[key] = struct{}{}
 		return
@@ -167,8 +163,8 @@ func flowFactKey(callee string, line int) string {
 }
 
 // callFactKey builds the exact lookup key for a caller/callee call site.
-func callFactKey(caller, callee string, line int) string {
-	return caller + "\x00" + flowFactKey(callee, line)
+func callFactKey(caller, callee string, line, col int) string {
+	return caller + "\x00" + flowFactKey(callee, line) + "\x00" + strconv.Itoa(col)
 }
 
 // appendUnique adds a string only when it is not already present.

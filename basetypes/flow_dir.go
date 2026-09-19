@@ -23,8 +23,9 @@ const (
 	// FlowGraph combines execution and data-flow edges without requiring data evidence.
 	FlowGraph FlowProfile = "graph"
 	// FlowTaint combines execution-context edges with value-binding edges. Raw
-	// reads/writes remain available to FlowData and FullValueFlow, but do not
-	// directly establish a verified taint carrier transition.
+	// reads/writes remain candidate carriers so the query can preserve recall;
+	// traversal must prove their memory/field/container binding before a path
+	// can be classified as verified.
 	FlowTaint    FlowProfile = "taint"
 	FlowEvent    FlowProfile = "event"
 	FlowContract FlowProfile = "contract"
@@ -108,7 +109,11 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 }
 
 func taintValueKinds() []EdgeKind {
-	return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeSends, EdgeRecvs}
+	// reads/writes are admitted to the taint candidate graph, but traversal
+	// must validate their memory/field/container binding before treating them
+	// as verified value carriers. Keeping them in the profile is important for
+	// recall; filterTaintBindingEdges performs the proof boundary.
+	return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeSends, EdgeRecvs, EdgeReads, EdgeWrites}
 }
 
 func isTaintValueKind(kind EdgeKind) bool {

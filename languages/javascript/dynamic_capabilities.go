@@ -12,7 +12,7 @@ import (
 
 // Capabilities declares semantic evidence that the JavaScript handler can emit.
 func (h *JSHandler) Capabilities() basetypes.LanguageCapabilities {
-	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch}
+	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityBaseValueFlow, basetypes.CapabilityCallSiteIdentity, basetypes.CapabilityFullValueFlow}
 }
 
 // NewJavaScriptExtractor creates a new JavaScript extractor.

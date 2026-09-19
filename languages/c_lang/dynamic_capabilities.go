@@ -11,6 +11,7 @@ func (h *CHandler) Capabilities() basetypes.LanguageCapabilities {
 	return basetypes.LanguageCapabilities{
 		basetypes.CapabilityDynamicDispatch,
 		basetypes.CapabilityTypeInference,
+		basetypes.CapabilityBaseValueFlow,
 	}
 }
 

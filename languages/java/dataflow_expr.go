@@ -156,7 +156,7 @@ func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, 
 	calleeNode.ArgCount = javaCallArgCount(call)
 	w.facts.AddCall(basetypes.CallFact{
 		Caller: w.ownerID, Callee: w.em.ToNodeID(calleeNode), CalleeNode: calleeNode,
-		CallLine: line, BaseComplete: true,
+		CallLine: line, CallCol: int(call.StartPoint().Column), BaseComplete: true,
 		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0}},
 	})
 }
@@ -263,14 +263,14 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 	}
 }
 
-func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex int, line int) {
+func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex, line, col int) {
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
 			continue
 		}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: argIndex}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaArgIndex: argIndex, basetypes.MetaCallerCallable: w.ownerID}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
 	}
@@ -285,7 +285,7 @@ func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string,
 			continue
 		}
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{
-			basetypes.MetaArgIndex: argIndex, basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper,
+			basetypes.MetaArgIndex: argIndex, basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper, basetypes.MetaCallerCallable: w.ownerID,
 		}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
@@ -298,6 +298,6 @@ func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
 		if from == "" {
 			continue
 		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line}))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID}}))
 	}
 }

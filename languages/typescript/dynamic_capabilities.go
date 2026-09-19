@@ -9,7 +9,7 @@ import (
 
 // Capabilities declares semantic evidence that the TypeScript handler can emit.
 func (h *TSHandler) Capabilities() basetypes.LanguageCapabilities {
-	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityReceiverEvidence}
+	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityReceiverEvidence, basetypes.CapabilityBaseValueFlow}
 }
 
 // NewTypeScriptExtractor creates a new TypeScript extractor.

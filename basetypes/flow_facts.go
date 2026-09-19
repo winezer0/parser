@@ -28,6 +28,10 @@ type DataflowFact struct {
 	BindingVar         string
 	Helper             string
 	CalleeTarget       string
+	CallerCallable     string
+	CallSiteID         string
+	OccurrenceID       string
+	OccurrenceOrdinal  int
 	SemanticType       string
 	Mode               string
 	Dispatch           string
@@ -64,6 +68,10 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.BindingVar, _ = edge.Meta[MetaBindingVar].(string)
 	fact.Helper, _ = edge.Meta[MetaHelper].(string)
 	fact.CalleeTarget, _ = edge.Meta[MetaCalleeTarget].(string)
+	fact.CallerCallable, _ = edge.Meta[MetaCallerCallable].(string)
+	fact.CallSiteID, _ = edge.Meta[MetaCallSiteID].(string)
+	fact.OccurrenceID, _ = edge.Meta[MetaOccurrenceID].(string)
+	fact.OccurrenceOrdinal = metaInt(edge.Meta[MetaOccurrenceOrdinal])
 	fact.SemanticType, _ = edge.Meta[MetaSemanticType].(string)
 	fact.Mode, _ = edge.Meta[MetaMode].(string)
 	fact.Dispatch, _ = edge.Meta[MetaDispatch].(string)
@@ -143,6 +151,16 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	if fact.CalleeTarget != "" {
 		meta[MetaCalleeTarget] = fact.CalleeTarget
 	}
+	if fact.CallerCallable != "" {
+		meta[MetaCallerCallable] = fact.CallerCallable
+	}
+	if fact.CallSiteID != "" {
+		meta[MetaCallSiteID] = fact.CallSiteID
+	}
+	if fact.OccurrenceID != "" {
+		meta[MetaOccurrenceID] = fact.OccurrenceID
+		meta[MetaOccurrenceOrdinal] = fact.OccurrenceOrdinal
+	}
 	if fact.SemanticType != "" {
 		meta[MetaSemanticType] = fact.SemanticType
 	}
@@ -171,13 +189,15 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	if len(meta) == 0 {
 		meta = nil
 	}
-	return &Edge{
+	edge := &Edge{
 		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
 		Line: fact.Line, SourceCol: fact.SourceCol, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
 		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
 		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, CallBoundaryKind: fact.CallBoundaryKind,
 		Vias: append([]string(nil), fact.Vias...), Meta: meta,
 	}
+	EnsureCallSiteIdentity(edge)
+	return edge
 }
 
 // CallFact stores the materialized call relationships for one source file.
@@ -303,8 +323,12 @@ func (f *FlowFacts) HasBaseCompleteCall(caller, callee string, line int) bool {
 	if f == nil || !f.collected {
 		return false
 	}
-	_, ok := f.baseCalls[callFactKey(caller, callee, line)]
-	return ok
+	for _, fact := range f.calls {
+		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.BaseComplete {
+			return true
+		}
+	}
+	return false
 }
 
 func cloneCallFacts(in []CallFact) []CallFact {

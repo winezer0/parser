@@ -140,9 +140,21 @@ func TestJavaDataflow_CallArgEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var argEdge0, argEdge1 bool
+	var argEdge0, argEdge1, callerCallable bool
+	callSites := map[basetypes.EdgeKind]map[string]bool{}
 	for _, e := range result.Edges {
+		if e.Line == 6 && (e.Kind == basetypes.EdgeCalls || e.Kind == basetypes.EdgeArgOf || e.Kind == basetypes.EdgeReturnsTo) {
+			if id, _ := e.Meta[basetypes.MetaCallSiteID].(string); id != "" {
+				if callSites[e.Kind] == nil {
+					callSites[e.Kind] = map[string]bool{}
+				}
+				callSites[e.Kind][id] = true
+			}
+		}
 		if e.Kind == basetypes.EdgeArgOf {
+			if caller, _ := e.Meta[basetypes.MetaCallerCallable].(string); caller != "" {
+				callerCallable = true
+			}
 			idx, _ := e.Meta[basetypes.MetaArgIndex].(int)
 			if idx == 0 {
 				argEdge0 = true
@@ -158,6 +170,39 @@ func TestJavaDataflow_CallArgEdge(t *testing.T) {
 	if !argEdge1 {
 		t.Fatal("expected EdgeArgOf with arg_index=1 for literal 20")
 	}
+	if !callerCallable {
+		t.Fatal("expected caller_callable on arg_of")
+	}
+	if !sharedJavaCallSite(callSites) {
+		t.Fatalf("Java invocation identities differ: %+v", callSites)
+	}
+}
+
+func TestJavaDataflow_RequestHelperBindsConcreteReturnValue(t *testing.T) {
+	result, err := NewJavaExtractor().Extract("Handler.java", []byte(`class Handler {
+  String handler(Request request) {
+    String host = request.getParameter("host");
+    return host;
+  }
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Meta[basetypes.MetaSemanticCategory] == javaSemanticQueryGet && edge.Meta[basetypes.MetaCallerCallable] != "" {
+			return
+		}
+	}
+	t.Fatalf("missing request-helper returns_to binding: %#v", result.Edges)
+}
+
+func sharedJavaCallSite(values map[basetypes.EdgeKind]map[string]bool) bool {
+	for id := range values[basetypes.EdgeCalls] {
+		if values[basetypes.EdgeArgOf][id] && values[basetypes.EdgeReturnsTo][id] {
+			return true
+		}
+	}
+	return false
 }
 
 func TestJavaDataflow_ReturnStatementProducesValueFlow(t *testing.T) {

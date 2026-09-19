@@ -39,6 +39,48 @@ func TestDataflowFactFromEdgePreservesSemanticProjection(t *testing.T) {
 	}
 }
 
+func TestCallSiteIdentityPairsArgumentsAndResults(t *testing.T) {
+	baseMeta := map[string]any{MetaCalleeTarget: "pkg.Transform", MetaScopeID: "scope"}
+	argument := &Edge{From: "value", To: "callee", Kind: EdgeArgOf, SourceFile: "pkg/main.go", Line: 12, SourceCol: 8, Meta: cloneMeta(baseMeta)}
+	result := &Edge{From: "callee", To: "result", Kind: EdgeReturnsTo, SourceFile: "pkg/main.go", Line: 12, SourceCol: 8, Meta: cloneMeta(baseMeta)}
+	EnsureCallSiteIdentity(argument)
+	EnsureCallSiteIdentity(result)
+	if argument.Meta[MetaCallSiteID] == "" || argument.Meta[MetaCallSiteID] != result.Meta[MetaCallSiteID] {
+		t.Fatalf("callsite identities differ: argument=%q result=%q", argument.Meta[MetaCallSiteID], result.Meta[MetaCallSiteID])
+	}
+	if argument.Meta[MetaOccurrenceID] != result.Meta[MetaOccurrenceID] {
+		t.Fatalf("occurrence identities differ: argument=%q result=%q", argument.Meta[MetaOccurrenceID], result.Meta[MetaOccurrenceID])
+	}
+	result.SourceCol++
+	delete(result.Meta, MetaCallSiteID)
+	delete(result.Meta, MetaOccurrenceID)
+	EnsureCallSiteIdentity(result)
+	if argument.Meta[MetaCallSiteID] == result.Meta[MetaCallSiteID] {
+		t.Fatal("distinct source occurrences shared one callsite identity")
+	}
+}
+
+func TestCallSiteIdentityIgnoresTargetProjection(t *testing.T) {
+	call := &Edge{Kind: EdgeCalls, To: "unresolved:function:Command", SourceFile: "main.go", Line: 8, SourceCol: 12}
+	result := &Edge{
+		Kind: EdgeReturnsTo, From: "stdlib::os/exec.Command", SourceFile: "main.go", Line: 8, SourceCol: 12,
+		Meta: map[string]any{MetaCalleeTarget: "stdlib::os/exec.Command"},
+	}
+	EnsureCallSiteIdentity(call)
+	EnsureCallSiteIdentity(result)
+	if call.Meta[MetaCallSiteID] != result.Meta[MetaCallSiteID] {
+		t.Fatalf("same invocation must survive target resolution: call=%q result=%q", call.Meta[MetaCallSiteID], result.Meta[MetaCallSiteID])
+	}
+}
+
+func cloneMeta(value map[string]any) map[string]any {
+	result := make(map[string]any, len(value))
+	for key, item := range value {
+		result[key] = item
+	}
+	return result
+}
+
 func TestDataflowFactToEdgeMaterializesResolverEdge(t *testing.T) {
 	fact := DataflowFact{
 		Kind: EdgeArgOf, TargetID: "target", SourceFile: "main.go", Line: 12, SourceCol: 9,

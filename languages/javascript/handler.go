@@ -182,6 +182,7 @@ func jsPlainCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	return jsDeferredCall{
 		name:     m.Captures["call.name"].Text,
 		line:     expr.StartLine + 1,
+		expr:     expr.Node,
 		argCount: jsCallArgCount(expr.Node),
 	}
 }
