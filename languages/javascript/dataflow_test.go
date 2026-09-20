@@ -51,9 +51,12 @@ function run() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var argEdge0, argEdge1 bool
+	var argEdge0, argEdge1, callerCallable bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeArgOf {
+			if caller, _ := e.Meta[basetypes.MetaCallerCallable].(string); caller != "" {
+				callerCallable = true
+			}
 			idx, _ := e.Meta[basetypes.MetaArgIndex].(int)
 			if idx == 0 {
 				argEdge0 = true
@@ -69,6 +72,25 @@ function run() {
 	if !argEdge1 {
 		t.Fatal("expected EdgeArgOf with arg_index=1")
 	}
+	if !callerCallable {
+		t.Fatal("expected caller_callable on arg_of")
+	}
+}
+
+func TestJSDataflow_RequestHelperBindsConcreteReturnValue(t *testing.T) {
+	result, err := NewJavaScriptExtractor().Extract("handler.js", []byte(`function handler(req) {
+  const host = req.query.get("host");
+  return host;
+}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Meta[basetypes.MetaSemanticCategory] == jsSemanticQueryGet && edge.Meta[basetypes.MetaCallerCallable] != "" {
+			return
+		}
+	}
+	t.Fatalf("missing request-helper returns_to binding: %#v", result.Edges)
 }
 
 func TestJSDataflow_ParamToLocalFlow(t *testing.T) {
@@ -295,12 +317,32 @@ async function driver(input) {
 	if valueID == "" {
 		t.Fatal("expected local node value")
 	}
+	callSites := map[basetypes.EdgeKind]map[string]bool{}
 	for _, edge := range result.Edges {
+		if edge.Line == 5 && (edge.Kind == basetypes.EdgeCalls || edge.Kind == basetypes.EdgeArgOf || edge.Kind == basetypes.EdgeReturnsTo) {
+			if id, _ := edge.Meta[basetypes.MetaCallSiteID].(string); id != "" {
+				if callSites[edge.Kind] == nil {
+					callSites[edge.Kind] = map[string]bool{}
+				}
+				callSites[edge.Kind][id] = true
+			}
+		}
 		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == valueID {
-			return
+			continue
 		}
 	}
-	t.Fatal("expected returns_to edge for await source()")
+	if !sharedJSCallSite(callSites) {
+		t.Fatalf("JavaScript invocation identities differ: %+v", callSites)
+	}
+}
+
+func sharedJSCallSite(values map[basetypes.EdgeKind]map[string]bool) bool {
+	for id := range values[basetypes.EdgeCalls] {
+		if values[basetypes.EdgeArgOf][id] && values[basetypes.EdgeReturnsTo][id] {
+			return true
+		}
+	}
+	return false
 }
 
 func TestJSDataflow_ReturnCallMemberPreservesCallee(t *testing.T) {

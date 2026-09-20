@@ -111,6 +111,9 @@ func Driver(input string) {
 	found := false
 	for _, e := range args {
 		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "[Sink]") {
+			if caller, _ := e.Meta[basetypes.MetaCallerCallable].(string); caller == "" {
+				t.Fatal("arg_of missing caller_callable")
+			}
 			found = true
 			break
 		}
@@ -118,6 +121,30 @@ func Driver(input string) {
 	if !found {
 		t.Error("missing arg_of: param input UNRS::[local]::[method]::[Sink]")
 	}
+}
+
+func TestGoDataflow_NestedCallArgOf(t *testing.T) {
+	src := []byte(`package foo
+
+import "os/exec"
+
+func Driver(input string) {
+	exec.Command("sh", "-c", input).Run()
+}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeArgOf {
+			continue
+		}
+		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "[Command]") {
+			return
+		}
+	}
+	t.Fatalf("missing nested call arg_of from input to exec.Command; edges=%#v", result.Edges)
 }
 
 func TestGoDataflow_CallReturnsTo(t *testing.T) {
@@ -320,6 +347,7 @@ func Sink(s string) {}
 func Driver() {
 	Sink("hello")
 }
+
 `)
 	extractor := NewGoExtractor()
 	result, err := extractor.Extract("foo.go", src, nil)
@@ -334,6 +362,28 @@ func Driver() {
 			t.Errorf("unexpected arg_of from literal: %+v", e)
 		}
 	}
+}
+
+func TestGoDataflow_LocalBindingShadowsBuiltin(t *testing.T) {
+	src := []byte(`package foo
+
+func Sink(s string) {}
+
+func Driver() {
+	complex := "value"
+	Sink(complex)
+}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeArgOf) {
+		if strings.Contains(edge.From, "::[complex]::[") && strings.Contains(edge.To, "[Sink]") {
+			return
+		}
+	}
+	t.Fatal("local binding named like a builtin did not produce arg_of")
 }
 
 func TestGoDataflow_BaseAndFullOwnership(t *testing.T) {

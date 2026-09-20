@@ -120,9 +120,12 @@ def run():
 	if err != nil {
 		t.Fatal(err)
 	}
-	var argEdge0, argEdge1 bool
+	var argEdge0, argEdge1, callerCallable bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeArgOf {
+			if caller, _ := e.Meta[basetypes.MetaCallerCallable].(string); caller != "" {
+				callerCallable = true
+			}
 			idx, _ := e.Meta[basetypes.MetaArgIndex].(int)
 			if idx == 0 {
 				argEdge0 = true
@@ -138,6 +141,25 @@ def run():
 	if !argEdge1 {
 		t.Fatal("expected EdgeArgOf with arg_index=1 for literal 20")
 	}
+	if !callerCallable {
+		t.Fatal("expected caller_callable on arg_of")
+	}
+}
+
+func TestPyDataflow_RequestHelperBindsConcreteReturnValue(t *testing.T) {
+	result, err := NewPythonExtractor().Extract("handler.py", []byte(`def handler(request):
+    host = request.args.get("host")
+    return host
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Meta[basetypes.MetaSemanticCategory] == pySemanticQueryGet && edge.Meta[basetypes.MetaCallerCallable] != "" {
+			return
+		}
+	}
+	t.Fatalf("missing request-helper returns_to binding: %#v", result.Edges)
 }
 
 func TestPyDataflow_ReturnStatementProducesValueFlow(t *testing.T) {
@@ -196,11 +218,11 @@ func TestPyDataflow_FlowFromParamToLocal(t *testing.T) {
 }
 
 func TestPyDataflow_CallReturnsToLocal(t *testing.T) {
-	src := []byte(`def greet():
-    return "hello"
+	src := []byte(`def greet(name):
+    return name
 
-def run():
-    msg = greet()
+def run(name):
+    msg = greet(name)
 `)
 	extractor := NewPythonExtractor()
 	result, err := extractor.Extract("test.py", src, nil)
@@ -218,13 +240,33 @@ def run():
 		t.Fatal("expected local node 'msg' not found")
 	}
 	var returnsTo bool
+	callSites := map[basetypes.EdgeKind]map[string]bool{}
 	for _, e := range result.Edges {
+		if e.Line == 5 && (e.Kind == basetypes.EdgeCalls || e.Kind == basetypes.EdgeArgOf || e.Kind == basetypes.EdgeReturnsTo) {
+			if id, _ := e.Meta[basetypes.MetaCallSiteID].(string); id != "" {
+				if callSites[e.Kind] == nil {
+					callSites[e.Kind] = map[string]bool{}
+				}
+				callSites[e.Kind][id] = true
+			}
+		}
 		if e.Kind == basetypes.EdgeReturnsTo && e.To == localNode.ID {
 			returnsTo = true
-			break
 		}
 	}
 	if !returnsTo {
 		t.Fatal("expected EdgeReturnsTo from greet() to local msg")
 	}
+	if !sharedPyCallSite(callSites) {
+		t.Fatalf("Python invocation identities differ: %+v", callSites)
+	}
+}
+
+func sharedPyCallSite(values map[basetypes.EdgeKind]map[string]bool) bool {
+	for id := range values[basetypes.EdgeCalls] {
+		if values[basetypes.EdgeArgOf][id] && values[basetypes.EdgeReturnsTo][id] {
+			return true
+		}
+	}
+	return false
 }

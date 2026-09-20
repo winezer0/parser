@@ -145,6 +145,9 @@ func mergeDerivedEdgeMeta(existing, incoming *Edge) {
 	if existing.Meta == nil {
 		existing.Meta = make(map[string]any)
 	}
+	if binding, ok := FrameworkBindingFromMeta(incoming.Meta); ok && binding.Valid() {
+		existing.Meta = ApplyFrameworkBinding(existing.Meta, binding)
+	}
 	for _, key := range []string{MetaRefContext, MetaReturnUsage} {
 		incomingValue, incomingOK := incoming.Meta[key].(string)
 		if !incomingOK || incomingValue == "" {

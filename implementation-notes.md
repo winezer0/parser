@@ -452,3 +452,39 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 
 - Structured candidate evidence remains authoritative even when the enclosing edge carries dynamic-dispatch metadata. Mixed dynamic and static supports therefore remain eligible for primary-target diagnostics, preserving the historical support-level classification contract.
 - Truncated, malformed, or absent candidate evidence is handled conservatively and is not classified as audit-only merely because the retained evidence is dynamic. This avoids hiding candidates omitted by the persistence limit.
+
+## 2026-09-19 canonical invocation identity
+
+- Parser-emitted `calls`, `arg_of`, and `returns_to` facts carry one language-neutral invocation identity when exact source occurrence evidence is available.
+- The identity is based on workspace/repository/project/scope plus normalized file, AST call-expression line/column, and occurrence ordinal. It excludes the callee text because target resolution may rewrite that projection after parsing.
+- Compact pending data-flow facts preserve the invocation and occurrence fields through resolver materialization.
+
+## 2026-09-19 framework and HTTP source evidence
+
+- `FrameworkBinding` is the language-neutral route/callback/message/RPC/CLI binding DTO. Only an authoritative binding with concrete source contract, runtime entry, and target callable is valid evidence.
+- Duplicate-edge normalization preserves authoritative framework bindings instead of allowing a later weaker producer to erase them.
+- Go, Java, JavaScript, and Python HTTP helper returns carry semantic source categories and `caller_callable`; these facts describe concrete returned carriers and do not turn arbitrary handler locals into HTTP sources.
+- JavaScript request semantics reuse the existing data-flow implementation file so this change does not add another production file to an already oversized language package.
+
+## 2026-09-19 local bindings shadow builtins in data-flow
+
+- Identifier resolution checks the current lexical binding before the language builtin/keyword exclusion list. A local variable may legally shadow a builtin name (for example `complex` in Go), and calls using that binding must still emit `arg_of` facts.
+- This is a parser fact-extraction rule, not a resolver or query fallback. The regression fixture asserts the concrete local-to-sink edge, so later FlowTaint stages cannot silently synthesize a missing argument fact.
+## 2026-09-19 Language-neutral FlowTaint capability boundary
+
+- Language handlers continue to expose optional semantics through `CapabilityProvider`; FlowTaint consumes edge facts and capability/gap declarations rather than language-specific branches.
+- Go, Java, JavaScript/TypeScript, and Python retain independent parser fixtures for argument, return, local, and FullValueFlow behavior.
+
+## 2026-09-19 WP12 flow capability matrix
+
+- Added explicit language capability constants for base value flow, call-site identity, FullValueFlow, and memory binding.
+- Added a table-driven capability matrix covering Go, Java, JavaScript, Python, TypeScript, Kotlin, Rust, C, C++, C#, and PHP. Unsupported mechanisms remain capability gaps instead of silently upgrading to verified propagation.
+- No language-specific FlowTaint branch was added; the query layer consumes capability declarations and normalized gap codes.
+
+## 2026-09-19 WP13 parser snapshot maintenance
+
+- Kotlin and Rust extraction snapshot digests were updated after intentional call-site/data-flow metadata changes. The repeated-extraction test now passes with the new stable digests; this is not a query-layer fallback.
+
+## 2026-09-19 dataflow overlay identity
+
+- Added a language-neutral `DataflowEdgeIdentity` for query-time overlays. It includes call-site, occurrence, argument/return slot, semantic category, and memory/field/container bindings without changing the persisted structural edge key.

@@ -8,13 +8,14 @@ import "github.com/winezer0/parser/basetypes"
 func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, classification basetypes.TargetClassification, cs callSemantics, queryKey string, statementCall bool) {
 	meta := goCallArgumentMeta(cs, queryKey, statementCall)
 	meta[basetypes.MetaArgIndex] = position
+	meta[basetypes.MetaCallerCallable] = w.ownerID
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: source, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
 
 		Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{
 
-		// goCallArgumentMeta creates semantic metadata for argument facts and edges.
-		ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
+			// goCallArgumentMeta creates semantic metadata for argument facts and edges.
+			ModuleClass: classification.ModuleClass, State: classification.State, Relation: classification.Relation, Evidence: classification.Evidence, Boundary: classification.Boundary},
 	})
 	w.em.Result.AddEdge(edge)
 }
@@ -42,6 +43,7 @@ func (w *goFlowWalker) emitReturnsTo(calleeText string, lhsLocals []string, line
 		meta := map[string]any{
 			basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line,
 			basetypes.MetaReturnPosition: i, basetypes.MetaCalleeTarget: calleeText,
+			basetypes.MetaCallerCallable: w.ownerID,
 		}
 		applyGoSemanticMeta(meta, basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey})
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: calleeText, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Origin: basetypes.OriginASTInferred, Meta: meta})

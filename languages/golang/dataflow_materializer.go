@@ -38,6 +38,7 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		meta := cloneGoFactMeta(argument.Meta)
 		meta[basetypes.MetaArgIndex] = argument.Position
 		meta[basetypes.MetaCalleeTarget] = fact.Callee
+		meta[basetypes.MetaCallerCallable] = fact.Caller
 		edge := em.Edge(tsemitter.EdgeSpec{
 			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
 
@@ -61,6 +62,7 @@ func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, e
 		basetypes.MetaCallLine:       fact.CallLine,
 		basetypes.MetaReturnPosition: result.Position,
 		basetypes.MetaCalleeTarget:   fact.Callee,
+		basetypes.MetaCallerCallable: fact.Caller,
 	}
 	applyGoSemanticMeta(meta, fact.Semantic)
 	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})

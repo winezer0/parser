@@ -75,6 +75,32 @@ func Handler(r *http.Request) string {
 	t.Error("no EdgeReturnsTo with semantic_category=path_value found")
 }
 
+func TestHTTP_Semantics_GetQuery(t *testing.T) {
+	src := []byte(`package foo
+
+func Handler(c *gin.Context) string {
+	host, _ := c.GetQuery("host")
+	return host
+}
+`)
+	result, err := NewGoExtractor().Extract("foo.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReturnsTo || edge.Meta == nil {
+			continue
+		}
+		if category, _ := edge.Meta[basetypes.MetaSemanticCategory].(string); category == semanticQueryGet {
+			if key, _ := edge.Meta[basetypes.MetaQueryKey].(string); key != "host" {
+				t.Fatalf("GetQuery query_key = %q, want host", key)
+			}
+			return
+		}
+	}
+	t.Fatal("no EdgeReturnsTo with semantic_category=query_get found")
+}
+
 func TestHTTP_Semantics_ResponseEncode(t *testing.T) {
 	src := []byte(`package foo
 

@@ -1,6 +1,9 @@
 package basetypes
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // EdgeKey is the logical unique key for a relation edge, used for adjacency
 // deduplication. Multiple edges with exactly the same key are merged into a
@@ -53,6 +56,82 @@ func EdgeRelationIdentity(edge *Edge) string {
 	default:
 		return ""
 	}
+}
+
+// DataflowEdgeIdentity returns the binding identity for a dataflow relation.
+// It keeps call-site, slot, and storage bindings distinct during query-time
+// overlay merging without changing the persisted structural edge key.
+func DataflowEdgeIdentity(edge *Edge) string {
+	if edge == nil {
+		return ""
+	}
+	fact := DataflowFactFromEdge(edge)
+	if edge.Kind != EdgeValueFlow && edge.Kind != EdgeArgOf && edge.Kind != EdgeReturnsTo && edge.Kind != EdgeReads && edge.Kind != EdgeWrites {
+		return ""
+	}
+	meta := edge.Meta
+	parts := []string{
+		fact.CallerCallable, fact.CallSiteID, fact.OccurrenceID,
+		dataflowMetaValue(meta, MetaArgIndex), dataflowMetaValue(meta, MetaReturnPosition),
+		dataflowMetaValue(meta, MetaSemanticCategory), dataflowMetaValue(meta, MetaMemoryLocation),
+		dataflowMetaValue(meta, MetaFieldPath), dataflowMetaValue(meta, MetaContainerKey),
+	}
+	if strings.Trim(strings.Join(parts, "\x00"), "\x00") == "" {
+		return ""
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// EdgeStructuralIdentity returns the persisted topology identity of an edge.
+// Binding metadata is intentionally excluded so base and enriched projections
+// can decide whether they describe the same structural fact.
+func EdgeStructuralIdentity(edge *Edge) string {
+	if edge == nil {
+		return ""
+	}
+	key := EdgeKeyOf(edge)
+	parts := []string{key.From, key.To, string(key.Kind), key.FilePath,
+		fmt.Sprint(key.Line), fmt.Sprint(key.SourceCol), key.ArgCount,
+		key.Alias, key.RelationIdentity}
+	return strings.Join(parts, "\x00")
+}
+
+// EdgeOverlayIdentity extends structural identity with dataflow bindings when
+// present. It keeps distinct call sites and argument slots separate in an
+// enriched query projection.
+func EdgeOverlayIdentity(edge *Edge) string {
+	structural := EdgeStructuralIdentity(edge)
+	binding := DataflowEdgeIdentity(edge)
+	if binding == "" {
+		return structural
+	}
+	return structural + "\x00" + binding
+}
+
+// EdgeOverlayConflict reports whether two edges represent one mergeable fact.
+// An unbound structural edge conflicts with any enriched binding for that
+// structure because the base fact already owns the topology; two distinct
+// bindings remain separate call-site evidence.
+func EdgeOverlayConflict(left, right *Edge) bool {
+	if left == nil || right == nil {
+		return false
+	}
+	if EdgeStructuralIdentity(left) != EdgeStructuralIdentity(right) {
+		return false
+	}
+	leftBinding, rightBinding := DataflowEdgeIdentity(left), DataflowEdgeIdentity(right)
+	return leftBinding == "" || rightBinding == "" || leftBinding == rightBinding
+}
+
+func dataflowMetaValue(meta map[string]any, key string) string {
+	if meta == nil {
+		return ""
+	}
+	value, ok := meta[key]
+	if !ok {
+		return ""
+	}
+	return fmt.Sprint(value)
 }
 
 func edgeMetaPosition(meta map[string]any) string {

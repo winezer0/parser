@@ -52,7 +52,9 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: int(call.StartPoint().Column), BaseComplete: true}
+	semantic := classifyJSRequestCall(functionNode, w.src)
+	fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0}}
 	w.facts.AddCall(fact)
 }
@@ -95,15 +97,22 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
+			meta := cloneJSFactMeta(argument.Meta)
+			meta[basetypes.MetaCallerCallable] = fact.Caller
 			edge := em.Edge(tsemitter.EdgeSpec{
-				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
-				Meta: cloneJSFactMeta(argument.Meta),
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
+				Meta: meta,
 			})
 			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
 			toNode := basetypes.ToNodeFromID(result.Target)
-			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: map[string]any{basetypes.MetaCalleeTarget: fact.Callee}})
+			meta := map[string]any{basetypes.MetaCalleeTarget: fact.Callee, basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaReturnPosition: result.Position}
+			if fact.Semantic.Category != "" {
+				meta[basetypes.MetaSemanticCategory] = fact.Semantic.Category
+				meta[basetypes.MetaHelper] = fact.Semantic.Helper
+			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 			em.Result.AddEdge(edge)
 		}
 	}

@@ -31,7 +31,6 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			if w.mode == jsFlowBase {
 				w.recordJSCallResult(valueNode, localID, line)
-				w.emitReturnsToExpr(valueNode, localID, line)
 			}
 			w.scope.bindings[name] = []string{localID}
 			if typeName := w.constructorTypeName(valueNode); typeName != "" {
@@ -94,7 +93,6 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		if w.mode == jsFlowBase {
 			w.recordJSCallResult(right, localID, line)
-			w.emitReturnsToExpr(right, localID, line)
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
@@ -148,6 +146,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	calleeText := w.em.ToNodeID(callee)
+	semantic := classifyJSRequestCall(functionNode, w.src)
 	line := int(node.StartPoint().Row) + 1
 	if w.mode == jsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
 		return
@@ -157,20 +156,26 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	baseComplete := true
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, CallCol: int(node.StartPoint().Column), BaseComplete: true,
+		Semantic: basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
 			continue
 		}
 		for _, srcID := range w.flowSources(arg) {
+			meta := map[string]any{basetypes.MetaArgIndex: i, basetypes.MetaCallerCallable: w.ownerID}
+			if semantic.category != "" {
+				meta[basetypes.MetaSemanticCategory] = semantic.category
+				meta[basetypes.MetaHelper] = semantic.helper
+			}
 			if w.mode == jsFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: int(node.StartPoint().Column),
+				Meta: meta,
 			})
 			w.em.Result.AddEdge(edge)
 		}
@@ -212,7 +217,7 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 					}
 					continue
 				}
-				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line}))
+				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID}}))
 			}
 		}
 		return

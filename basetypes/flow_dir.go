@@ -22,8 +22,10 @@ const (
 	FlowData FlowProfile = "data"
 	// FlowGraph combines execution and data-flow edges without requiring data evidence.
 	FlowGraph FlowProfile = "graph"
-	// FlowTaint combines execution-context edges with data-flow edges. A
-	// taint path still needs at least one data-flow edge to be reportable.
+	// FlowTaint combines execution-context edges with value-binding edges. Raw
+	// reads/writes remain candidate carriers so the query can preserve recall;
+	// traversal must prove their memory/field/container binding before a path
+	// can be classified as verified.
 	FlowTaint    FlowProfile = "taint"
 	FlowEvent    FlowProfile = "event"
 	FlowContract FlowProfile = "contract"
@@ -50,11 +52,18 @@ func FlowDirOf(profile FlowProfile, kind EdgeKind) FlowDir {
 		case EdgeReads, EdgeRecvs:
 			return FlowReverse
 		}
-	case FlowGraph, FlowTaint:
+	case FlowGraph:
 		if IsCallFlowKind(kind) {
 			return FlowDirOf(FlowCall, kind)
 		}
 		if IsDataFlowKind(kind) {
+			return FlowDirOf(FlowData, kind)
+		}
+	case FlowTaint:
+		if IsCallFlowKind(kind) {
+			return FlowDirOf(FlowCall, kind)
+		}
+		if isTaintValueKind(kind) {
 			return FlowDirOf(FlowData, kind)
 		}
 	case FlowEvent:
@@ -84,8 +93,10 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 		return []EdgeKind{EdgeCalls, EdgeInstantiates, EdgeSpawns, EdgeFrameworkEntry, EdgeMethodDispatchTo, EdgeRouteToHandler}
 	case FlowData:
 		return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeWrites, EdgeReads, EdgeSends, EdgeRecvs}
-	case FlowGraph, FlowTaint:
+	case FlowGraph:
 		return mergeEdgeKinds(FlowKinds(FlowCall), FlowKinds(FlowData))
+	case FlowTaint:
+		return mergeEdgeKinds(FlowKinds(FlowCall), taintValueKinds())
 	case FlowEvent:
 		return []EdgeKind{EdgeEmits, EdgeListensOn, EdgeProvides, EdgeConsumes, EdgeMatches}
 	case FlowContract:
@@ -95,6 +106,23 @@ func FlowKinds(profile FlowProfile) []EdgeKind {
 	default:
 		return nil
 	}
+}
+
+func taintValueKinds() []EdgeKind {
+	// reads/writes are admitted to the taint candidate graph, but traversal
+	// must validate their memory/field/container binding before treating them
+	// as verified value carriers. Keeping them in the profile is important for
+	// recall; filterTaintBindingEdges performs the proof boundary.
+	return []EdgeKind{EdgeValueFlow, EdgeArgOf, EdgeReturnsTo, EdgeCaptures, EdgeSends, EdgeRecvs, EdgeReads, EdgeWrites}
+}
+
+func isTaintValueKind(kind EdgeKind) bool {
+	for _, candidate := range taintValueKinds() {
+		if candidate == kind {
+			return true
+		}
+	}
+	return false
 }
 
 // IsFlowKind reports whether kind belongs to profile's default edge set.

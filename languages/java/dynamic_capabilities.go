@@ -9,7 +9,7 @@ import (
 
 // Capabilities declares semantic evidence that the Java handler can emit.
 func (h *JavaHandler) Capabilities() basetypes.LanguageCapabilities {
-	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityReceiverEvidence, basetypes.CapabilityTypeRelations, basetypes.CapabilityStdlibResolution}
+	return basetypes.LanguageCapabilities{basetypes.CapabilityDynamicDispatch, basetypes.CapabilityReceiverEvidence, basetypes.CapabilityTypeRelations, basetypes.CapabilityStdlibResolution, basetypes.CapabilityBaseValueFlow, basetypes.CapabilityCallSiteIdentity, basetypes.CapabilityFullValueFlow}
 }
 
 // NewJavaExtractor creates a new Java extractor.

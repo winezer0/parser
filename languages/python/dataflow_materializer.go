@@ -46,7 +46,11 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
 	calleeID := w.em.ToNodeID(calleeNode)
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: int(node.StartPoint().Column), BaseComplete: true}
+	if functionNode := node.ChildByFieldName("function"); functionNode != nil {
+		semantic := classifyPythonCall(functionNode, w.src)
+		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}
+	}
 	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
 	w.facts.AddCall(fact)
 }
@@ -65,16 +69,33 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
+			meta := clonePyFactMeta(argument.Meta)
+			meta[basetypes.MetaCallerCallable] = fact.Caller
 			edge := em.Edge(tsemitter.EdgeSpec{
-				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
-				Meta: clonePyFactMeta(argument.Meta),
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
+				Meta: meta,
 			})
 			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: clonePyFactMeta(result.Meta)})
+			meta := clonePyFactMeta(result.Meta)
+			meta[basetypes.MetaReturnPosition] = result.Position
+			meta[basetypes.MetaCallerCallable] = fact.Caller
+			applyPySemanticMeta(meta, fact.Semantic)
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 			em.Result.AddEdge(edge)
 		}
+	}
+}
+
+func applyPySemanticMeta(meta map[string]any, fact basetypes.FlowSemanticFact) {
+	if fact.Category == "" {
+		return
+	}
+	meta[basetypes.MetaSemanticCategory] = fact.Category
+	meta[basetypes.MetaHelper] = fact.Helper
+	if fact.QueryKey != "" {
+		meta[basetypes.MetaQueryKey] = fact.QueryKey
 	}
 }
 

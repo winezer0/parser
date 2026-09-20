@@ -12,6 +12,7 @@ func (h *PyHandler) Capabilities() basetypes.LanguageCapabilities {
 	return basetypes.LanguageCapabilities{
 		basetypes.CapabilityDynamicDispatch,
 		basetypes.CapabilityReceiverEvidence,
+		basetypes.CapabilityBaseValueFlow, basetypes.CapabilityCallSiteIdentity, basetypes.CapabilityFullValueFlow,
 	}
 }
 

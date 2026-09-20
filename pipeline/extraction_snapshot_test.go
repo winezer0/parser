@@ -41,10 +41,10 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "96bfa0f69870fdb6a5fa20c3e1c979d4f1a40c5c70492ae116d306433019177b", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "f621e71a6a8dd7a11998deee9213481cafccbd2d1bdf8475cfdd7f982fff96e4", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "89ea80d8ebd9192eb804cadb2fe5f82ed0dbf9b5e604992c38754178b82375ca", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "4a246f3ea59bea9c7f802619d5114580747000b6a807d63a0bdeba8a028e599f", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "b929545c3b853cf1ca2632790eba68b1cfebed251b34aa2d7f68ef652ec6d311", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "aac8d39bf6fcae050cb47947ca726118bb15000ca19816b558da46f478a68d9f", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e54fc883e9aa756e3c02dbed6aaa2dce01dcc5505ed331a15097ab01d7526894", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "a6a3cc309e17cca656d135efab4ef88772da9f4e3d8632cb50a2d31a214faac5", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
+		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "b19383d271d9994bdddf35377c5077a2aa8894680e381b2f99542c9fd11e50b8", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
 		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "02891e009e2388496513c792ef1ff738c115059892174ba5b20da9c8f093f06f", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 
