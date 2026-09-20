@@ -60,8 +60,8 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 			startLine := int(node.StartPoint().Row) + 1
 			closureNode := em.Node(tsemitter.NodeSpec{
 				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine), FilePath: filePath,
-				StartLine: startLine, StartCol: int(node.StartPoint().Column),
-				EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column),
+				StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+				EndLine: int(node.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column),
 				Language: basetypes.LanguageKotlin, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			})
 			closureID := closureNode.ID

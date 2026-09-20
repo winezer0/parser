@@ -58,7 +58,7 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 					Name:       nameNode.Content(src),
 					NodeKind:   basetypes.KindMethod,
 					StartLine:  int(methodNode.StartPoint().Row) + 1,
-					StartCol:   int(methodNode.StartPoint().Column),
+					StartCol:   basetypes.SourceColumnFromTreeSitterColumn(methodNode.StartPoint().Column),
 					PkgName:    em.PkgName,
 					TypeName:   className,
 					ArgCount:   ac,

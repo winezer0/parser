@@ -160,9 +160,9 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: w.filePath, StartLine: int(param.StartPoint().Row) + 1, StartCol: int(param.StartPoint().Column), IsResolved: false})
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: w.filePath, StartLine: int(param.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), IsResolved: false})
 		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, int(param.StartPoint().Column))
+		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := cppDeclarationTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName

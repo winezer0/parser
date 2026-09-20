@@ -51,7 +51,7 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 			continue
 		}
 		line := int(nameNode.StartPoint().Row) + 1
-		localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column))
 		sources := w.flowSources(valueNode)
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line)
@@ -84,7 +84,7 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -155,7 +155,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeToNode, CallLine: line, BaseComplete: true, Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}}
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			for _, srcID := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i, basetypes.MetaSemanticCategory: cs.category, basetypes.MetaHelper: cs.helper}})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaSemanticCategory: cs.category, basetypes.MetaHelper: cs.helper}})
 			}
 		}
 		w.facts.AddCall(fact)
@@ -168,7 +168,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(csArgumentExpression(arg))
 		for _, srcID := range sources {
-			meta := map[string]any{basetypes.MetaArgIndex: i}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper

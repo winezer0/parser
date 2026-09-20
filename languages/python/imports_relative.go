@@ -61,7 +61,7 @@ func pyRelativeImportInfoFromNode(filePath string, relNode *sitter.Node, src []b
 		stem:    stem,
 		relPath: relNode.Content(src),
 		line:    int(relNode.StartPoint().Row) + 1,
-		col:     int(relNode.StartPoint().Column),
+		col:     basetypes.SourceColumnFromTreeSitterColumn(relNode.StartPoint().Column),
 	}, true
 }
 

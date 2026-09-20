@@ -46,7 +46,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
 	calleeID := w.em.ToNodeID(calleeNode)
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: int(node.StartPoint().Column), BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	if functionNode := node.ChildByFieldName("function"); functionNode != nil {
 		semantic := classifyPythonCall(functionNode, w.src)
 		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}

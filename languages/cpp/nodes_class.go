@@ -93,7 +93,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		Name:       methodName,
 		NodeKind:   basetypes.KindMethod,
 		StartLine:  startLine,
-		StartCol:   int(funcNode.StartPoint().Column),
+		StartCol:   basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column),
 		TypeName:   className,
 		IsResolved: true,
 	})
@@ -114,7 +114,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
 		FilePath: filePath, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
-		StartCol: int(funcNode.StartPoint().Column), EndCol: int(funcNode.EndPoint().Column),
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.EndPoint().Column),
 	})
 	result.AddNode(node)
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{

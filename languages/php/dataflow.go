@@ -153,7 +153,7 @@ func phpIndexedParameter(index *basetypes.FileFactIndex, ownerID string, declara
 			continue
 		}
 		position, ok := node.Meta[basetypes.MetaPosition].(int)
-		if ok && position == declaration.ordinal {
+		if ok && position == basetypes.ParameterIndexFromZeroBased(declaration.ordinal) {
 			return node
 		}
 	}

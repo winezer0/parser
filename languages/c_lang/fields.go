@@ -52,7 +52,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 			Kind: basetypes.KindField, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(child.EndPoint().Row) + 1,
 			Language: basetypes.LanguageC, Meta: meta,
-			StartCol: int(child.StartPoint().Column), EndCol: int(child.EndPoint().Column),
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(child.EndPoint().Column),
 		})
 		if seen[fieldNode.ID] {
 			continue

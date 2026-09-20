@@ -84,7 +84,7 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for anonymous function")
 	}
-	expectedID := expectedPHPClosureID("test.php", 3, 10, 3)
+	expectedID := expectedPHPClosureID("test.php", 3, 11, 3)
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
 	}
@@ -151,7 +151,7 @@ function outer() {
 	if closureNode == nil {
 		t.Fatal("expected KindClosure node for arrow function")
 	}
-	expectedID := expectedPHPClosureID("test.php", 3, 10, 3)
+	expectedID := expectedPHPClosureID("test.php", 3, 11, 3)
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, want %s got %s", expectedID, closureNode.ID)
 	}
@@ -172,8 +172,8 @@ function outer() {
 	}
 
 	expectedIDs := map[string]bool{
-		expectedPHPClosureID("test.php", 3, 9, 3): false,
-		expectedPHPClosureID("test.php", 4, 9, 4): false,
+		expectedPHPClosureID("test.php", 3, 10, 3): false,
+		expectedPHPClosureID("test.php", 4, 10, 4): false,
 	}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindClosure {

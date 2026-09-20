@@ -318,7 +318,7 @@ func findTypeDefInNode(parent *sitter.Node, name string, src []byte) (*sitter.No
 			continue
 		}
 		if nameNode != nil && nameNode.Content(src) == name {
-			return child, int(child.StartPoint().Row), int(child.StartPoint().Column), kind
+			return child, int(child.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), kind
 		}
 	}
 	return nil, 0, 0, ""

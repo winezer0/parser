@@ -58,19 +58,19 @@ function run() {
 				callerCallable = true
 			}
 			idx, _ := e.Meta[basetypes.MetaArgIndex].(int)
-			if idx == 0 {
+			if idx == 1 {
 				argEdge0 = true
 			}
-			if idx == 1 {
+			if idx == 2 {
 				argEdge1 = true
 			}
 		}
 	}
 	if !argEdge0 {
-		t.Fatal("expected EdgeArgOf with arg_index=0")
+		t.Fatal("expected EdgeArgOf with arg_index=1")
 	}
 	if !argEdge1 {
-		t.Fatal("expected EdgeArgOf with arg_index=1")
+		t.Fatal("expected EdgeArgOf with arg_index=2")
 	}
 	if !callerCallable {
 		t.Fatal("expected caller_callable on arg_of")

@@ -4,10 +4,10 @@ import "testing"
 
 func TestDataflowEdgeIdentitySeparatesBindings(t *testing.T) {
 	first := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, Meta: map[string]any{
-		MetaCallSiteID: "call-1", MetaArgIndex: 0,
+		MetaCallSiteID: "call-1", MetaArgIndex: 1,
 	}}
 	second := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, Meta: map[string]any{
-		MetaCallSiteID: "call-2", MetaArgIndex: 1,
+		MetaCallSiteID: "call-2", MetaArgIndex: 2,
 	}}
 	if DataflowEdgeIdentity(first) == DataflowEdgeIdentity(second) {
 		t.Fatal("different call-site bindings share one dataflow identity")
@@ -16,8 +16,8 @@ func TestDataflowEdgeIdentitySeparatesBindings(t *testing.T) {
 
 func TestEdgeOverlayConflictKeepsDistinctBindings(t *testing.T) {
 	base := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, SourceFile: "main.go", Line: 10, SourceCol: 4}
-	first := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, SourceFile: "main.go", Line: 10, SourceCol: 4, Meta: map[string]any{MetaCallSiteID: "call-1", MetaArgIndex: 0}}
-	second := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, SourceFile: "main.go", Line: 10, SourceCol: 4, Meta: map[string]any{MetaCallSiteID: "call-2", MetaArgIndex: 1}}
+	first := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, SourceFile: "main.go", Line: 10, SourceCol: 4, Meta: map[string]any{MetaCallSiteID: "call-1", MetaArgIndex: 1}}
+	second := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, SourceFile: "main.go", Line: 10, SourceCol: 4, Meta: map[string]any{MetaCallSiteID: "call-2", MetaArgIndex: 2}}
 	if !EdgeOverlayConflict(base, first) {
 		t.Fatal("unbound base edge must own the same structural fact")
 	}

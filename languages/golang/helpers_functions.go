@@ -119,7 +119,7 @@ func findGoTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.No
 			if typeNode != nil && typeNode.Type() == "interface_type" {
 				kind = basetypes.KindInterface
 			}
-			return spec, int(spec.StartPoint().Row), int(spec.StartPoint().Column), kind
+			return spec, int(spec.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(spec.StartPoint().Column), kind
 		}
 	}
 	return nil, 0, 0, ""

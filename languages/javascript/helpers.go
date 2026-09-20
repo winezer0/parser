@@ -39,7 +39,7 @@ func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.N
 		}
 		nameNode := child.ChildByFieldName("name")
 		if nameNode != nil && nameNode.Content(src) == name {
-			return child, int(child.StartPoint().Row), int(child.StartPoint().Column), basetypes.KindType
+			return child, int(child.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), basetypes.KindType
 		}
 	}
 	return nil, 0, 0, ""

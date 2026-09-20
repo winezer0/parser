@@ -2,7 +2,7 @@ package basetypes
 
 // Call, parameter, and data-flow metadata keys.
 const (
-	MetaArgIndex = "arg_index" // Argument index.
+	MetaArgIndex = "arg_index" // One-based argument position; zero means unknown.
 	MetaArgs     = "args"      // Argument list.
 	MetaCallee   = "callee"    // Callee function name.
 	MetaVariadic = "variadic"  // Variadic marker.

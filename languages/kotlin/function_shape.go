@@ -44,12 +44,12 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		if startLine == 0 {
 			startLine = declLine
 		}
-		startCol := int(param.StartPoint().Column)
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
 		paramNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: startLine,
 			StartCol: startCol, EndLine: int(param.EndPoint().Row) + 1,
-			EndCol: int(param.EndPoint().Column), Language: basetypes.LanguageKotlin,
-			Meta: map[string]any{basetypes.MetaPosition: pos},
+			EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column), Language: basetypes.LanguageKotlin,
+			Meta: map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
 		})
 		result.AddNode(paramNode)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))

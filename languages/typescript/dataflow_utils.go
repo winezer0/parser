@@ -336,7 +336,7 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 }
 
 func tsParamNodeID(name string, pos int, filePath string, line, col int, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: pos, FilePath: filePath, StartLine: line, StartCol: col, IsResolved: false})
+	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: filePath, StartLine: line, StartCol: col, IsResolved: false})
 }
 
 func tsLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {

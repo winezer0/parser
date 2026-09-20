@@ -207,7 +207,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *t
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindClass}
-	nodeAuto130 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: int(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto130 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto130)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto130.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	id := nodeAuto130.ID
@@ -236,7 +236,7 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *tse
 	}
 	startLine := int(node.StartPoint().Row) + 1
 	endLine := int(node.EndPoint().Row) + 1
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(node.StartPoint().Column), EndLine: endLine, EndCol: int(node.EndPoint().Column), TypeName: "", Meta: map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic}, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column), TypeName: "", Meta: map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic}, ArgCount: nil}))
 	funcNode := em.Result.Nodes[len(em.Result.Nodes)-1]
 	h.emitPHPFunctionShape(node, src, funcNode)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))

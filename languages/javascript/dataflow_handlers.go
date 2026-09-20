@@ -25,7 +25,7 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				continue
 			}
 			line := int(nameNode.StartPoint().Row) + 1
-			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
+			localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column))
 			for _, srcID := range w.flowSources(valueNode) {
 				w.emitJSAssignment(srcID, localID, line)
 			}
@@ -86,7 +86,7 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		for _, srcID := range w.flowSources(right) {
 			w.emitJSAssignment(srcID, localID, line)
@@ -122,7 +122,7 @@ func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		for _, srcID := range append(w.flowSources(left), w.flowSources(right)...) {
 			w.emitJSAssignment(srcID, localID, line)
@@ -156,7 +156,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	baseComplete := true
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, CallCol: int(node.StartPoint().Column), BaseComplete: true,
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true,
 		Semantic: basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
@@ -164,17 +164,17 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.flowSources(arg) {
-			meta := map[string]any{basetypes.MetaArgIndex: i, basetypes.MetaCallerCallable: w.ownerID}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaCallerCallable: w.ownerID}
 			if semantic.category != "" {
 				meta[basetypes.MetaSemanticCategory] = semantic.category
 				meta[basetypes.MetaHelper] = semantic.helper
 			}
 			if w.mode == jsFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta})
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: int(node.StartPoint().Column),
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 				Meta: meta,
 			})
 			w.em.Result.AddEdge(edge)
@@ -286,7 +286,7 @@ func (w *jsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
 			w.emitJSAssignment(srcID, localID, line)
 		}
@@ -312,7 +312,7 @@ func (w *jsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		w.scope.bindings[name] = []string{localID}
 		w.recordJSCallResult(callNode, localID, line)
 		w.emitReturnsTo(callNode, localID, line)

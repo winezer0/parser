@@ -29,7 +29,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 		return
 	}
 	line := int(varDecl.StartPoint().Row) + 1
-	localID := w.ensureKotlinLocalNode(name, line, int(varDecl.StartPoint().Column))
+	localID := w.ensureKotlinLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(varDecl.StartPoint().Column))
 	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
 	sources := w.flowSources(initExpr)
@@ -83,7 +83,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureKotlinLocalNode(name, line, int(left.StartPoint().Column))
+		localID := w.ensureKotlinLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitKotlinAssignment(srcID, localID, line)
@@ -245,12 +245,12 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		sources := w.flowSources(argExpr)
 		for _, srcID := range sources {
 			if w.mode == ktFlowBase {
-				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+				baseFact.ArgumentFacts = append(baseFact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
+				Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
 			})
 			w.em.Result.AddEdge(edge)
 		}

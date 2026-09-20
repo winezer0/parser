@@ -28,7 +28,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensurePhpLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensurePhpLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -80,13 +80,13 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 		for _, srcID := range sources {
 			if w.mode == phpFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}}}})
 				}
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
-				SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: i},
+				SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
 			}))
 		}
 		if w.mode == phpFlowBase && len(sources) == 0 && !w.isPhpBaseSource(arg) && w.facts != nil {

@@ -43,7 +43,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			Name:       name,
 			NodeKind:   basetypes.KindField,
 			StartLine:  int(child.StartPoint().Row) + 1,
-			StartCol:   int(child.StartPoint().Column),
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column),
 			TypeName:   className,
 			IsResolved: true,
 		})

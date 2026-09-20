@@ -18,7 +18,7 @@ const (
 	MetaTemplate   = "template"    // Template marker.
 	MetaRole       = "role"        // Role marker such as pubsub or symfony.
 	MetaOp         = "op"          // Operation kind such as config or flags read/write/register.
-	MetaPosition   = "position"    // Positional index such as a function parameter position.
+	MetaPosition   = "position"    // One-based positional index; zero means unknown.
 	MetaLevel      = "level"       // Log level.
 	MetaDefault    = "default"     // Default value marker.
 	MetaTag        = "tag"         // Tag name.

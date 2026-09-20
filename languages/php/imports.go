@@ -79,7 +79,7 @@ func (h *PhpHandler) emitPHPImport(em *tsemitter.NodeEmitter, sourceNode *sitter
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: fullPath, ImportPath: fullPath, LocalName: localName, ImportedName: importedName,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguagePHP, fullPath, importedName, basetypes.ImportBindingKindNamed),
-		StartLine: line, StartCol: int(sourceNode.StartPoint().Column), BindingKind: basetypes.ImportBindingKindNamed,
+		StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(sourceNode.StartPoint().Column), BindingKind: basetypes.ImportBindingKindNamed,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved,
 		ModuleClass:      importSource,
@@ -134,7 +134,7 @@ func (h *PhpHandler) extractRequireInclude(node *sitter.Node, src []byte, em *ts
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: path, StartLine: line,
 		UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePHP, path, "", basetypes.ImportBindingKindInclude),
-		StartCol: int(node.StartPoint().Column), BindingKind: basetypes.ImportBindingKindInclude,
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BindingKind: basetypes.ImportBindingKindInclude,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
 		ModuleClass: importSource,
 	})

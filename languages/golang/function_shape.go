@@ -61,8 +61,8 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 			continue
 		}
 		line := int(c.StartPoint().Row) + 1
-		col := int(c.StartPoint().Column)
-		meta := map[string]any{basetypes.MetaPosition: ctx.nextPos}
+		col := basetypes.SourceColumnFromTreeSitterColumn(c.StartPoint().Column)
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(ctx.nextPos)}
 		if typeNode != nil {
 			if declaredType := strings.TrimSpace(typeNode.Content(ctx.src)); declaredType != "" {
 				meta[basetypes.MetaDeclaredType] = declaredType
@@ -71,7 +71,7 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 		node := ctx.em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name,
 			FilePath: ctx.em.FilePath, StartLine: line, StartCol: col,
-			EndLine: line, EndCol: int(c.EndPoint().Column),
+			EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(c.EndPoint().Column),
 			Language: basetypes.LanguageGo, Meta: meta,
 		})
 		ctx.em.Result.AddNode(node)

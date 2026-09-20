@@ -27,7 +27,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	calleeText := w.em.ToNodeID(calleeToNode)
 	args := w.callArguments(n)
 	line := int(n.StartPoint().Row) + 1
-	col := int(n.StartPoint().Column)
+	col := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
 
 	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
@@ -73,7 +73,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					for _, source := range sources {
 						fact.Arguments = append(fact.Arguments, source)
 						fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{
-							Source: source, Position: i, Meta: goCallArgumentMeta(cs, queryKey, len(lhsLocals) == 0),
+							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: goCallArgumentMeta(cs, queryKey, len(lhsLocals) == 0),
 						})
 					}
 				}
@@ -190,7 +190,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
 				toNode := basetypes.ToNode{
 					NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath,
-					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: int(call.StartPoint().Column), ScopeID: w.em.ScopeID(),
+					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), ScopeID: w.em.ScopeID(),
 					Language: basetypes.LanguageGo, IsResolved: false,
 				}
 				return toNode
@@ -199,7 +199,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		toNode := basetypes.ToNode{
 			NodeKind: basetypes.KindMethod, Name: method, Method: method,
 			FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1,
-			StartCol: int(call.StartPoint().Column), ScopeID: w.em.ScopeID(),
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), ScopeID: w.em.ScopeID(),
 			Language: basetypes.LanguageGo, IsResolved: false,
 		}
 		return toNode

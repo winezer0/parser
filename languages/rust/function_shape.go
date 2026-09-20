@@ -42,8 +42,8 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguageRust,
-			Meta:     map[string]any{basetypes.MetaPosition: pos},
-			StartCol: int(param.StartPoint().Column), EndCol: int(param.StartPoint().Column) + len(name),
+			Meta:     map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column) + len(name),
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{

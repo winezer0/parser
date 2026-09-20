@@ -24,7 +24,7 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 			continue
 		}
 		line := int(d.StartPoint().Row) + 1
-		localID := w.javaEnsureLocalNode(name, line, int(d.StartPoint().Column), typeName)
+		localID := w.javaEnsureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(d.StartPoint().Column), typeName)
 		w.scope.bindings[name] = []string{localID}
 		if typeName != "" {
 			w.scope.types[name] = typeName
@@ -100,7 +100,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	if w.mode == javaFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, lineNum) {
 		return
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: lineNum, CallCol: int(node.StartPoint().Column), BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: lineNum, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}
 	argIndex := 0
 	for i := 0; i < int(args.NamedChildCount()); i++ {
@@ -110,16 +110,16 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(arg)
 		for _, source := range sources {
-			meta := map[string]any{basetypes.MetaArgIndex: argIndex}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(argIndex)}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
 			if w.mode == javaFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: argIndex, Meta: meta})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: basetypes.ParameterIndexFromZeroBased(argIndex), Meta: meta})
 				continue
 			}
-			w.emitJavaArgOf([]string{source}, name, argIndex, lineNum, int(node.StartPoint().Column))
+			w.emitJavaArgOf([]string{source}, name, argIndex, lineNum, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column))
 		}
 		if w.mode == javaFlowBase && len(sources) == 0 && !isJavaBaseSource(arg) {
 			fact.BaseComplete = false

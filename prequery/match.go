@@ -5,6 +5,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// sourceColumnFromTreeSitterPoint converts a Tree-sitter query point column to the public one-based column.
+func sourceColumnFromTreeSitterPoint(column uint) int {
+	return int(column) + 1
+}
+
 // matchScratch is a reusable scratch container.
 // It holds the capture-result map and node data slice for a single EachMatch call.
 // Reused globally via a pool to reduce heap allocations from repeatedly creating maps
@@ -90,8 +95,8 @@ func EachMatch(pq *PreparedQuery, node *sitter.Node, src []byte, fn func(QueryRe
 					Text:      nodeCopy.Utf8Text(src),
 					StartLine: int(sp.Row),
 					EndLine:   int(ep.Row),
-					StartCol:  int(sp.Column),
-					EndCol:    int(ep.Column),
+					StartCol:  sourceColumnFromTreeSitterPoint(sp.Column),
+					EndCol:    sourceColumnFromTreeSitterPoint(ep.Column),
 					Node:      node.WrapVal(nodeCopy),
 				}
 				scratch.captures[name] = &scratch.nodes[i]

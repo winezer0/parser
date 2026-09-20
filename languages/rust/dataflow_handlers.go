@@ -26,7 +26,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		w.scope.bindings[name] = nil
 		return
 	}
-	localID := w.ensureRsLocalNode(name, line, int(pattern.StartPoint().Column))
+	localID := w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(pattern.StartPoint().Column))
 	sources := w.flowSources(valueNode)
 	for _, srcID := range sources {
 		w.emitRsAssignment(srcID, localID, line)
@@ -56,7 +56,7 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureRsLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -104,14 +104,14 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
-			meta := map[string]any{basetypes.MetaArgIndex: i}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
 			if w.mode == rsFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: meta}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
 				}
 				continue
 			}

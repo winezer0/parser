@@ -54,8 +54,8 @@ func (h *PhpHandler) emitPhpClosureDeclarations(ownerID string, body *sitter.Nod
 		}
 		closureNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(int(n.StartPoint().Row) + 1), FilePath: em.FilePath,
-			StartLine: int(n.StartPoint().Row) + 1, StartCol: int(n.StartPoint().Column),
-			EndLine: int(n.EndPoint().Row) + 1, EndCol: int(n.EndPoint().Column),
+			StartLine: int(n.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
 		h.emitPHPFunctionShape(n, src, closureNode)

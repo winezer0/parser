@@ -37,8 +37,8 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 		closureName := langnaming.MakeClosureName(startLine)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: closureName,
-			StartLine: startLine, StartCol: int(n.StartPoint().Column),
-			EndLine: int(n.EndPoint().Row) + 1, EndCol: int(n.EndPoint().Column),
+			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
 		closureID := node.ID
@@ -50,7 +50,7 @@ func (h *JSHandler) emitJSClosureNodes(ownerID string, body *sitter.Node, src []
 				if candidate == nil || (candidate.Kind != basetypes.KindFunction && candidate.Kind != basetypes.KindMethod) {
 					continue
 				}
-				if candidate.FilePath == filePath && candidate.StartLine == startLine && candidate.EndLine == int(n.EndPoint().Row)+1 && candidate.StartCol <= int(n.StartPoint().Column) && candidate.StartCol >= bestCol {
+				if candidate.FilePath == filePath && candidate.StartLine == startLine && candidate.EndLine == int(n.EndPoint().Row)+1 && candidate.StartCol <= basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column) && candidate.StartCol >= bestCol {
 					bestCol = candidate.StartCol
 					bestID = candidate.ID
 				}

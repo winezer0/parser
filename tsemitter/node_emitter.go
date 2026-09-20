@@ -217,7 +217,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	line := spec.Line
 	if spec.SourceNode != nil {
 		line = int(spec.SourceNode.StartPoint().Row) + 1
-		sourceCol = int(spec.SourceNode.StartPoint().Column)
+		sourceCol = basetypes.SourceColumnFromTreeSitterColumn(spec.SourceNode.StartPoint().Column)
 	} else if sourceCol == 0 && spec.Kind != basetypes.EdgeCalls && spec.To.FilePath == sourceFile && spec.To.StartLine == line {
 		// Declaration relations share the target declaration occurrence. Calls and
 		// calls must always provide their independent source occurrence.

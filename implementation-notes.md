@@ -488,3 +488,10 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 ## 2026-09-19 dataflow overlay identity
 
 - Added a language-neutral `DataflowEdgeIdentity` for query-time overlays. It includes call-site, occurrence, argument/return slot, semantic category, and memory/field/container bindings without changing the persisted structural edge key.
+
+## 2026-09-20 1-based source positions and parameter indexes
+
+- Public source line/column fields now use 1-based values with `0` reserved for unknown; Tree-sitter points remain 0-based at the adapter boundary.
+- `MetaArgIndex`, `MetaPosition`, and `ToNode.PosIndex` now use 1-based values with `0` reserved for unknown. `MetaReturnPosition` remains unchanged.
+- Parser language producers, call facts, parameter identities, import facts, and extraction snapshots were migrated together; generated indexes must be rebuilt.
+- The prequery package keeps its local Tree-sitter column adapter to avoid a basetypes/prequery test import cycle; the adapter is named and isolated at the protocol boundary.

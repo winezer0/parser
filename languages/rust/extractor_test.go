@@ -196,9 +196,9 @@ func TestExtractExternalModuleDeclaration(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := basetypes.ImportBindingFact{
-		ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "main.rs", 1, 0), RawImportPath: "alpha", ImportPath: "alpha", LocalName: "alpha",
+		ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "main.rs", 1, 1), RawImportPath: "alpha", ImportPath: "alpha", LocalName: "alpha",
 		UnitHint:  basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "alpha", DisplayName: "alpha"},
-		StartLine: 1, StartCol: 0, BindingKind: basetypes.ImportBindingKindNamespace,
+		StartLine: 1, StartCol: 1, BindingKind: basetypes.ImportBindingKindNamespace,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
 		ModuleClass: basetypes.ModuleLocalProject,
 	}

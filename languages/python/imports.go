@@ -30,7 +30,7 @@ func (h *PyHandler) emitImport(
 	} else if i := strings.IndexByte(name, '.'); i >= 0 {
 		localName = name[:i]
 	}
-	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: name, ImportPath: name, LocalName: localName, ImportedName: "", UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePython, name, "", basetypes.ImportBindingKindPackage), StartLine: line, StartCol: int(stmt.StartPoint().Column), BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
+	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: name, ImportPath: name, LocalName: localName, ImportedName: "", UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePython, name, "", basetypes.ImportBindingKindPackage), StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(stmt.StartPoint().Column), BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
 	firstSegment := displayName
 	if alias != "" {
 		firstSegment = alias
@@ -102,7 +102,7 @@ func (h *PyHandler) emitImportFrom(
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			RawImportPath: moduleCap.Content(src), ImportPath: module, ImportedName: "*",
 			UnitHint:  em.ImportCodeUnitHint(basetypes.LanguagePython, module, "*", basetypes.ImportBindingKindWildcard),
-			StartLine: line, StartCol: int(moduleCap.StartPoint().Column), BindingKind: basetypes.ImportBindingKindWildcard,
+			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(moduleCap.StartPoint().Column), BindingKind: basetypes.ImportBindingKindWildcard,
 			ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 			Origin:           basetypes.OriginASTResolved, ModuleClass: importSource,
 		})
@@ -116,7 +116,7 @@ func (h *PyHandler) emitImportFrom(
 			importedName = binding.Alias
 		}
 		if importedName != "*" {
-			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: moduleCap.Content(src), ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePython, module, importedName, basetypes.ImportBindingKindNamed), StartLine: line, StartCol: int(moduleCap.StartPoint().Column), BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
+			em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: moduleCap.Content(src), ImportPath: module, LocalName: binding.Alias, ImportedName: importedName, UnitHint: em.ImportCodeUnitHint(basetypes.LanguagePython, module, importedName, basetypes.ImportBindingKindNamed), StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(moduleCap.StartPoint().Column), BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
 		}
 	}
 	_pyImportFromWalkChildren(stmt, src, module, imports)

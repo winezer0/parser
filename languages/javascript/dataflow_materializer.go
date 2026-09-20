@@ -52,7 +52,7 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: int(call.StartPoint().Column), BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true}
 	semantic := classifyJSRequestCall(functionNode, w.src)
 	fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0}}

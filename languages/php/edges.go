@@ -104,7 +104,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 	methodNode := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
-		EndLine: int(node.EndPoint().Row) + 1, StartCol: int(node.StartPoint().Column),
+		EndLine: int(node.EndPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 		Language: basetypes.LanguagePHP, Meta: phpMethodMeta(node, src, ownerName, name),
 	})
 	if !em.TryAddID(methodNode.ID) {
@@ -231,7 +231,7 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 			Name:       name,
 			NodeKind:   basetypes.KindField,
 			StartLine:  line,
-			StartCol:   int(input.node.StartPoint().Column),
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(input.node.StartPoint().Column),
 			PkgName:    input.em.PkgName,
 			TypeName:   input.ownerName,
 			ArgCount:   nil,
@@ -250,7 +250,7 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 	fieldNode := input.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindField, Name: name, TypeName: input.ownerName,
 		StartLine: line, EndLine: int(input.node.EndPoint().Row) + 1,
-		StartCol: int(input.node.StartPoint().Column), EndCol: int(input.node.EndPoint().Column),
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(input.node.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(input.node.EndPoint().Column),
 		Language: basetypes.LanguagePHP, Meta: input.meta,
 	})
 	input.em.Result.AddNode(fieldNode)

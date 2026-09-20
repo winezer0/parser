@@ -50,8 +50,8 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		nodeSpec := tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
-			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: pos},
-			StartCol: int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),
 		}
 		if declaredType := cParameterTypeText(p, src); declaredType != "" {
 			nodeSpec.Meta[basetypes.MetaFieldType] = declaredType

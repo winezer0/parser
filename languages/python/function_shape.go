@@ -38,7 +38,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if name == "" || name == "self" || name == "cls" || name == "_" {
 			continue
 		}
-		meta := map[string]any{basetypes.MetaPosition: pos}
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		// Variadic marker: *args / **kwargs.
 		if name == "*args" || name == "**kwargs" {
 			meta[basetypes.MetaVariadic] = true
@@ -52,7 +52,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: line, EndLine: line,
-			StartCol: int(param.StartPoint().Column), Language: basetypes.LanguagePython, Meta: meta,
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), Language: basetypes.LanguagePython, Meta: meta,
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: line}))

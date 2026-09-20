@@ -81,7 +81,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		if name == "" || name == "_" {
 			continue
 		}
-		meta := map[string]any{basetypes.MetaPosition: pos}
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
 		}
@@ -95,7 +95,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(decl.EndPoint().Row) + 1,
-			StartCol: int(decl.StartPoint().Column), Language: basetypes.LanguageJava, Meta: meta,
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), Language: basetypes.LanguageJava, Meta: meta,
 		})
 		result.AddNode(node)
 		// EdgeParamOf edge (using ToNode)

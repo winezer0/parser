@@ -25,7 +25,7 @@ type Edge struct {
 	SourceFile string `json:"source_file"`
 	// Line is the one-based source code line number where the relation appears; zero is unknown.
 	Line int `json:"line"`
-	// SourceCol is the zero-based source column where the relation appears.
+	// SourceCol is the one-based source column where the relation appears; zero is unknown.
 	SourceCol int `json:"source_col"`
 
 	// ArgCount records the number of arguments for a call edge.

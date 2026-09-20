@@ -25,7 +25,7 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 			continue
 		}
 		line := int(declarator.StartPoint().Row) + 1
-		localID := w.ensureLocalNode(name, line, int(declarator.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(declarator.StartPoint().Column))
 		sources := w.flowSources(valueNode)
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
@@ -54,7 +54,7 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
@@ -97,7 +97,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true}
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			for _, srcID := range w.flowSources(args.NamedChild(i)) {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			}
 		}
 		w.facts.AddCall(fact)
@@ -110,7 +110,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			w.em.Result.AddEdge(edge)
 		}
 	}
@@ -176,7 +176,7 @@ func (w *cppFlowWalker) handleUpdateExpression(node *sitter.Node) {
 		name := argument.Content(w.src)
 		line := int(argument.StartPoint().Row) + 1
 		for _, srcID := range w.exprSources(argument) {
-			localID := w.ensureLocalNode(name, line, int(argument.StartPoint().Column))
+			localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(argument.StartPoint().Column))
 			w.emitValueFlow(srcID, localID, line)
 		}
 	}

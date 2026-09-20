@@ -61,7 +61,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Sink", Language: basetypes.LanguageGo, IsResolved: false}
 	facts := &basetypes.FlowFactBuilder{Calls: []basetypes.CallFact{{
 		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 8, CallCol: 12, CallClassification: basetypes.UnresolvedTargetClassification(),
-		ArgumentFacts: []basetypes.CallArgumentFact{{Source: "input", Position: 0, Meta: map[string]any{
+		ArgumentFacts: []basetypes.CallArgumentFact{{Source: "input", Position: 1, Meta: map[string]any{
 			basetypes.MetaSemanticCategory: "form_value",
 		}}},
 		ResultFacts: []basetypes.CallResultFact{{Target: "result", Position: 0}},
@@ -73,7 +73,7 @@ func TestMaterializeGoCallFact(t *testing.T) {
 		t.Fatalf("edge count = %d, want 2", len(result.Edges))
 	}
 	arg, ret := result.Edges[0], result.Edges[1]
-	if arg.Kind != basetypes.EdgeArgOf || arg.From != "input" || arg.Meta[basetypes.MetaArgIndex] != 0 {
+	if arg.Kind != basetypes.EdgeArgOf || arg.From != "input" || arg.Meta[basetypes.MetaArgIndex] != 1 {
 		t.Fatalf("argument edge = %#v", arg)
 	}
 	if arg.SourceCol != 12 || arg.Meta[basetypes.MetaCalleeTarget] != callee.ToNodeID() {

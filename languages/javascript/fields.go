@@ -39,8 +39,8 @@ func (h *JSHandler) emitFieldDefinition(node *sitter.Node, src []byte, classID s
 
 	fieldNode := em.Node(tsemitter.NodeSpec{
 		Kind: basetypes.KindField, Name: name, TypeName: className,
-		StartLine: int(propNode.StartPoint().Row) + 1, StartCol: int(propNode.StartPoint().Column),
-		EndLine: int(propNode.EndPoint().Row) + 1, EndCol: int(propNode.EndPoint().Column),
+		StartLine: int(propNode.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(propNode.StartPoint().Column),
+		EndLine: int(propNode.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(propNode.EndPoint().Column),
 		Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaReceiver: className},
 	})
 	result.AddNode(fieldNode)

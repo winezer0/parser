@@ -254,7 +254,7 @@ func pyImportedName(result *basetypes.ExtractionResult, localName, importPath st
 func pyCallCandidate(scopeID, filePath string, call pyDeferredCall, kind basetypes.NodeKind, name, importPath string) basetypes.ToNode {
 	startCol := 0
 	if call.expr != nil {
-		startCol = int(call.expr.StartPoint().Column)
+		startCol = basetypes.SourceColumnFromTreeSitterColumn(call.expr.StartPoint().Column)
 	}
 	return basetypes.ToNode{
 		NodeKind: kind, Name: name, PkgName: importPath,

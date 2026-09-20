@@ -471,3 +471,9 @@ All modified packages build and test clean:
 - This migration intentionally removes the old `basetypes` helper APIs rather
   than adding forwarding wrappers, avoiding a `basetypes -> langutils` import
   cycle. All in-repository call sites were updated.
+
+## 2026-09-20 1-based parser producer migration
+
+- All supported language extractors now convert Tree-sitter columns through the shared basetypes adapter before emitting nodes, edges, import facts, and callsite facts.
+- Formal parameter metadata and argument facts use 1-based public positions; internal AST iteration remains 0-based and is converted exactly once.
+- Parameter node identities that previously omitted or double-converted the first position were corrected so function-shape and data-flow producers converge on one canonical ID.

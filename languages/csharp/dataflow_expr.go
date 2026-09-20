@@ -166,7 +166,7 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 	if args := call.ChildByFieldName("arguments"); args != nil {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			for _, source := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			}
 		}
 	}

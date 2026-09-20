@@ -41,8 +41,8 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := jsParamNodeID(name, pos, filePath, startLine, int(param.StartPoint().Column), em)
-		meta := map[string]any{basetypes.MetaPosition: pos}
+		paramID := jsParamNodeID(name, pos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), em)
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		for key, value := range declare.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
 			Annotation: basetypes.TypeAnnotationAbsent,
 			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguageJavaScript},
@@ -52,8 +52,8 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
-			StartLine: startLine, StartCol: int(param.StartPoint().Column),
-			EndLine: int(param.EndPoint().Row) + 1, EndCol: int(param.EndPoint().Column),
+			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column),
+			EndLine: int(param.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
 			Language: "javascript", Meta: meta,
 		})
 		result.AddNode(node)

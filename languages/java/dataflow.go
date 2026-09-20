@@ -136,7 +136,7 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 				Name:       name,
 				FilePath:   w.filePath,
 				StartLine:  int(decl.StartPoint().Row) + 1,
-				StartCol:   int(decl.StartPoint().Column),
+				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column),
 				Language:   basetypes.LanguageJava,
 				IsResolved: true,
 			})

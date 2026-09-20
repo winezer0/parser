@@ -33,7 +33,7 @@ type ToNode struct {
 	ArgCount *ArityRange `json:"arg_count,omitempty"` // Argument count or accepted parameter range.
 
 	// === Positional index, such as parameter position ===
-	PosIndex int `json:"pos_index,omitempty"` // Positional index, such as the parameter position of a param node.
+	PosIndex int `json:"pos_index,omitempty"` // One-based positional index; zero means unset.
 
 	// === Target entity classification, aligned with Node.Kind ===
 	NodeKind NodeKind `json:"node_kind,omitempty"` // Target symbol kind.

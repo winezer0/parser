@@ -84,8 +84,9 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		if startLine == 0 {
 			startLine = declLine
 		}
-		paramID := tsParamNodeID(name, pos, filePath, startLine, int(decl.StartPoint().Column), em)
-		meta := map[string]any{basetypes.MetaPosition: pos}
+		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
+		paramID := tsParamNodeID(name, publicPos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), em)
+		meta := map[string]any{basetypes.MetaPosition: publicPos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
 		}
@@ -98,8 +99,8 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
-			StartLine: startLine, StartCol: int(decl.StartPoint().Column),
-			EndLine: int(decl.EndPoint().Row) + 1, EndCol: int(decl.EndPoint().Column),
+			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column),
+			EndLine: int(decl.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.EndPoint().Column),
 			Language: "typescript", Meta: meta,
 		})
 		result.AddNode(node)
@@ -233,8 +234,8 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		}
 		result.AddNode(em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name, FilePath: filePath,
-			StartLine: line, StartCol: int(decl.StartPoint().Column), EndLine: line,
-			EndCol: int(decl.StartPoint().Column) + len(name), Language: "typescript", Meta: meta,
+			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), EndLine: line,
+			EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column) + len(name), Language: "typescript", Meta: meta,
 		}))
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,

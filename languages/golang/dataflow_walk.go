@@ -137,7 +137,7 @@ func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int
 		if localName == "" || localName == "_" {
 			continue
 		}
-		localID := w.localID(localName, line, int(name.StartPoint().Column))
+		localID := w.localID(localName, line, basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column))
 		w.handler.emitGoTypedAsEdge(localID, typeNode.Content(w.src), w.filePath, line, w.imports, w.em)
 	}
 }
@@ -195,7 +195,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if name == "" || name == "_" {
 			return "", false
 		}
-		return w.bindLocal(name, line, int(lhs.StartPoint().Column)), true
+		return w.bindLocal(name, line, basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column)), true
 	case "selector_expression":
 		field := lhs.ChildByFieldName("field")
 		if field == nil {
@@ -302,7 +302,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 		if name == "" || name == "_" {
 			continue
 		}
-		id := w.bindLocal(name, line, int(lhs.StartPoint().Column))
+		id := w.bindLocal(name, line, basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column))
 		for _, src := range rhsSources {
 			if src == "" || src == id {
 				continue

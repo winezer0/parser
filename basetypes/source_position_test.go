@@ -24,4 +24,45 @@ func TestSourcePositionConvention(t *testing.T) {
 	if IsKnownSourceLine(UnknownSourceLine) || TreeSitterRowFromSourceLine(UnknownSourceLine) != -1 {
 		t.Fatal("zero must remain the unknown public source line")
 	}
+	columnTests := []struct {
+		name     string
+		column   uint32
+		public   int
+		internal int
+	}{
+		{name: "first column", column: 0, public: 1, internal: 0},
+		{name: "later column", column: 9, public: 10, internal: 9},
+	}
+	for _, test := range columnTests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := SourceColumnFromTreeSitterColumn(test.column); got != test.public {
+				t.Fatalf("source column = %d, want %d", got, test.public)
+			}
+			if got := TreeSitterColumnFromSourceColumn(test.public); got != test.internal {
+				t.Fatalf("tree-sitter column = %d, want %d", got, test.internal)
+			}
+		})
+	}
+	if IsKnownSourceColumn(UnknownSourceColumn) || TreeSitterColumnFromSourceColumn(UnknownSourceColumn) != -1 {
+		t.Fatal("zero must remain the unknown public source column")
+	}
+	parameterTests := []struct {
+		name     string
+		internal int
+		public   int
+	}{
+		{name: "first parameter", internal: 0, public: 1},
+		{name: "later parameter", internal: 2, public: 3},
+		{name: "invalid parameter", internal: -1, public: 0},
+	}
+	for _, test := range parameterTests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := ParameterIndexFromZeroBased(test.internal); got != test.public {
+				t.Fatalf("parameter index = %d, want %d", got, test.public)
+			}
+		})
+	}
+	if IsKnownParameterIndex(UnknownParameterIndex) || ZeroBasedParameterIndexFromParameterIndex(UnknownParameterIndex) != -1 {
+		t.Fatal("zero must remain the unknown public parameter index")
+	}
 }

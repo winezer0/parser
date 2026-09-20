@@ -4,14 +4,55 @@ package basetypes
 const SourceLineBase = 1
 
 // SourceColumnBase is the first column exposed by parser and CodeIndex APIs.
-const SourceColumnBase = 0
+const SourceColumnBase = 1
+
+// ParameterIndexBase is the first parameter index exposed by parser and CodeIndex APIs.
+const ParameterIndexBase = 1
 
 // UnknownSourceLine is used when a source line is unavailable.
 const UnknownSourceLine = 0
 
+// UnknownSourceColumn is used when a source column is unavailable.
+const UnknownSourceColumn = 0
+
+// UnknownParameterIndex is used when a parameter index is unavailable.
+const UnknownParameterIndex = 0
+
 // SourceLineFromTreeSitterRow converts Tree-sitter's zero-based row to a one-based source line.
 func SourceLineFromTreeSitterRow(row uint32) int {
 	return int(row) + SourceLineBase
+}
+
+// SourceColumnFromTreeSitterColumn converts Tree-sitter's zero-based column to a one-based source column.
+func SourceColumnFromTreeSitterColumn(column uint32) int {
+	return int(column) + SourceColumnBase
+}
+
+// TreeSitterColumnFromSourceColumn converts a one-based source column to a zero-based Tree-sitter column.
+// It returns -1 for the unknown column value or any invalid column.
+func TreeSitterColumnFromSourceColumn(column int) int {
+	if column < SourceColumnBase {
+		return -1
+	}
+	return column - SourceColumnBase
+}
+
+// ParameterIndexFromZeroBased converts an internal zero-based parameter index to a one-based public index.
+// It returns UnknownParameterIndex for an invalid index.
+func ParameterIndexFromZeroBased(index int) int {
+	if index < 0 {
+		return UnknownParameterIndex
+	}
+	return index + ParameterIndexBase
+}
+
+// ZeroBasedParameterIndexFromParameterIndex converts a one-based public parameter index to a zero-based index.
+// It returns -1 for the unknown parameter index or any invalid index.
+func ZeroBasedParameterIndexFromParameterIndex(index int) int {
+	if index < ParameterIndexBase {
+		return -1
+	}
+	return index - ParameterIndexBase
 }
 
 // TreeSitterRowFromSourceLine converts a one-based source line to a zero-based Tree-sitter row.
@@ -26,4 +67,14 @@ func TreeSitterRowFromSourceLine(line int) int {
 // IsKnownSourceLine reports whether line is a valid public source line.
 func IsKnownSourceLine(line int) bool {
 	return line >= SourceLineBase
+}
+
+// IsKnownSourceColumn reports whether column is a valid public source column.
+func IsKnownSourceColumn(column int) bool {
+	return column >= SourceColumnBase
+}
+
+// IsKnownParameterIndex reports whether index is a valid public parameter index.
+func IsKnownParameterIndex(index int) bool {
+	return index >= ParameterIndexBase
 }

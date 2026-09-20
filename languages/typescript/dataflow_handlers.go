@@ -25,7 +25,7 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				continue
 			}
 			line := int(nameNode.StartPoint().Row) + 1
-			localID := w.ensureLocalNode(name, line, int(nameNode.StartPoint().Column))
+			localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column))
 			for _, srcID := range w.flowSources(valueNode) {
 				w.emitTSAssignment(srcID, localID, line)
 			}
@@ -100,7 +100,7 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 			return
 		}
 		line := int(left.StartPoint().Row) + 1
-		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		for _, srcID := range w.flowSources(right) {
 			w.emitTSAssignment(srcID, localID, line)
 		}
@@ -135,7 +135,7 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		for _, srcID := range append(w.flowSources(left), w.flowSources(right)...) {
 			w.emitTSAssignment(srcID, localID, line)
 		}
@@ -176,13 +176,13 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.flowSources(arg) {
-			meta := map[string]any{basetypes.MetaArgIndex: i}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
 			if w.mode == tsFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta})
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
@@ -230,7 +230,7 @@ func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
 			w.emitTSAssignment(srcID, localID, line)
 		}
@@ -259,7 +259,7 @@ func (w *tsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, int(patternNode.StartPoint().Column))
+		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		w.scope.bindings[name] = []string{localID}
 		w.emitReturnsTo(callNode, localID, line)
 	case "array_pattern", "object_pattern":

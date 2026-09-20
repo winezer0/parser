@@ -105,8 +105,8 @@ func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []by
 			return true
 		}
 		bound[name] = true
-		line, col := int(identifier.StartPoint().Row)+1, int(identifier.StartPoint().Column)
-		node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindLocal, Name: name, FilePath: em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: int(identifier.EndPoint().Column), Language: basetypes.LanguageGo})
+		line, col := int(identifier.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(identifier.StartPoint().Column)
+		node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindLocal, Name: name, FilePath: em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(identifier.EndPoint().Column), Language: basetypes.LanguageGo})
 		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(closureID), Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
 		locals[name] = append(locals[name], endpoints.NestedLocalBinding{ID: node.ID, Line: line, Col: col})

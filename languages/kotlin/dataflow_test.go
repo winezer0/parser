@@ -348,13 +348,13 @@ fun run() {
 		position, _ := edge.Meta[basetypes.MetaArgIndex].(int)
 		to := basetypes.ToNodeFromID(edge.To)
 		from := basetypes.ToNodeFromID(edge.From)
-		if to.Name == "apply" && position == 0 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {
+		if to.Name == "apply" && position == 1 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {
 			applyFunctionRef = true
 		}
-		if to.Name == "apply" && position == 1 && from.Name == "2" {
+		if to.Name == "apply" && position == 2 && from.Name == "2" {
 			applyValue = true
 		}
-		if to.Name == "greet" && position == 0 && strings.Contains(from.Name, "a") {
+		if to.Name == "greet" && position == 1 && strings.Contains(from.Name, "a") {
 			greetValue = true
 		}
 	}

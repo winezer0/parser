@@ -206,7 +206,7 @@ func TestRelativeImport(t *testing.T) {
 	if len(result.ImportBindingFacts) != 1 {
 		t.Fatalf("bindings=%+v", result.ImportBindingFacts)
 	}
-	want := basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".", ImportPath: "app/utils", LocalName: "utils", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject}
+	want := basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 6), RawImportPath: ".", ImportPath: "app/utils", LocalName: "utils", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 6, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject}
 	if !reflect.DeepEqual(result.ImportBindingFacts[0], want) {
 		t.Fatalf("binding=%+v want=%+v", result.ImportBindingFacts[0], want)
 	}
@@ -252,11 +252,11 @@ func TestRelativeImportBindings(t *testing.T) {
 	}{
 		{
 			name: "module member", source: "from .sub import helper\n",
-			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".sub", ImportPath: "app/sub", LocalName: "helper", ImportedName: "helper", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/sub", DisplayName: "sub"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
+			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 6), RawImportPath: ".sub", ImportPath: "app/sub", LocalName: "helper", ImportedName: "helper", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/sub", DisplayName: "sub"}, StartLine: 1, StartCol: 6, BindingKind: basetypes.ImportBindingKindNamed, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
 		},
 		{
 			name: "aliased submodule", source: "from . import utils as u\n",
-			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 5), RawImportPath: ".", ImportPath: "app/utils", LocalName: "u", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 5, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
+			want: basetypes.ImportBindingFact{ImportSiteID: basetypes.BuildImportSiteID(basetypes.ImportBindingSourceParserHeuristic, "app/module.py", 1, 6), RawImportPath: ".", ImportPath: "app/utils", LocalName: "u", UnitHint: basetypes.CodeUnitHint{UnitKind: basetypes.CodeUnitKindModule, LogicalPath: "app/utils", DisplayName: "utils"}, StartLine: 1, StartCol: 6, BindingKind: basetypes.ImportBindingKindPackage, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: basetypes.ModuleLocalProject},
 		},
 	}
 	for _, tt := range tests {

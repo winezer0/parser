@@ -223,7 +223,7 @@ type FlowSemanticFact struct {
 	QueryKey string
 }
 
-// CallArgumentFact stores one call argument and its stable argument position.
+// CallArgumentFact stores one call argument and its one-based argument position.
 type CallArgumentFact struct {
 	Source   string
 	Position int

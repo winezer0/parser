@@ -22,8 +22,8 @@ func Add(a, b int) int { return a + b }
 		col  int
 		pos  int
 	}{
-		{name: "a", col: 9, pos: 0},
-		{name: "b", col: 12, pos: 1},
+		{name: "a", col: 10, pos: 1},
+		{name: "b", col: 13, pos: 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,7 +71,7 @@ func Driver(input string) {
 		from := basetypes.ToNodeFromID(edge.From)
 		to := basetypes.ToNodeFromID(edge.To)
 		if from.Name == "input" && to.Name == "Sink" && edge.From == param.ID {
-			if !from.IsResolved || from.StartCol != 12 || from.Language != basetypes.LanguageGo {
+			if !from.IsResolved || from.StartCol != 13 || from.Language != basetypes.LanguageGo {
 				t.Fatalf("arg_of source parsed as %+v", from)
 			}
 			return

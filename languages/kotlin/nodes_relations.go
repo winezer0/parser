@@ -79,8 +79,8 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID
 		}
 		enumMemberNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindEnumMember, Name: entryName,
-			StartLine: int(entry.StartPoint().Row) + 1, StartCol: int(entry.StartPoint().Column),
-			EndLine: int(entry.EndPoint().Row) + 1, EndCol: int(entry.EndPoint().Column),
+			StartLine: int(entry.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(entry.StartPoint().Column),
+			EndLine: int(entry.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(entry.EndPoint().Column),
 			Language: basetypes.LanguageKotlin, Meta: map[string]any{basetypes.MetaReceiver: ownerName},
 		})
 		em.Result.AddNode(enumMemberNode)

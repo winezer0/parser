@@ -15,9 +15,9 @@ type SyntaxFact struct {
 	EndByte   uint32
 	// StartLine and EndLine are one-based; zero means unknown.
 	StartLine int
-	StartCol  int // zero-based source column
+	StartCol  int // one-based source column; zero means unknown
 	EndLine   int
-	EndCol    int // zero-based source column
+	EndCol    int // one-based source column; zero means unknown
 }
 
 // SyntaxFacts groups reusable syntax-level facts for one file.
@@ -218,8 +218,8 @@ func syntaxFactFromNode(node *sitter.Node, source []byte) SyntaxFact {
 		StartByte: node.StartByte(),
 		EndByte:   node.EndByte(),
 		StartLine: SourceLineFromTreeSitterRow(node.StartPoint().Row),
-		StartCol:  int(node.StartPoint().Column),
+		StartCol:  SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 		EndLine:   SourceLineFromTreeSitterRow(node.EndPoint().Row),
-		EndCol:    int(node.EndPoint().Column),
+		EndCol:    SourceColumnFromTreeSitterColumn(node.EndPoint().Column),
 	}
 }

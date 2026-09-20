@@ -27,7 +27,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		for _, srcID := range w.flowSources(right) {
 			w.emitPyAssignment(srcID, localID, line)
@@ -88,7 +88,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			}
 		}
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, CallLine: line, CallCol: int(node.StartPoint().Column), BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey}
 	for i := 0; i < int(argList.NamedChildCount()); i++ {
 		arg := argList.NamedChild(i)
@@ -96,7 +96,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		for _, srcID := range w.flowSources(arg) {
-			meta := map[string]any{basetypes.MetaArgIndex: i, basetypes.MetaCallerCallable: w.ownerID}
+			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaCallerCallable: w.ownerID}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
@@ -105,12 +105,12 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				}
 			}
 			if w.mode == pyFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: i, Meta: meta})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta})
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf,
-				SourceFile: w.filePath, Line: line, SourceCol: int(node.StartPoint().Column), Meta: meta,
+				SourceFile: w.filePath, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), Meta: meta,
 			}))
 		}
 		if w.mode == pyFlowBase && len(w.flowSources(arg)) == 0 && !isPyBaseSource(arg) {

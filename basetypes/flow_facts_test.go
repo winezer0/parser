@@ -84,7 +84,7 @@ func cloneMeta(value map[string]any) map[string]any {
 func TestDataflowFactToEdgeMaterializesResolverEdge(t *testing.T) {
 	fact := DataflowFact{
 		Kind: EdgeArgOf, TargetID: "target", SourceFile: "main.go", Line: 12, SourceCol: 9,
-		ArgIndex: 0, HasArgIndex: true, ReturnIndex: 0, HasReturnIndex: true,
+		ArgIndex: 1, HasArgIndex: true, ReturnIndex: 0, HasReturnIndex: true,
 		ArgCount: ArityPtr(ExactArity(2)), Origin: OriginASTInferred,
 		TargetModuleClass: ModuleLocalProject, ResolutionState: ResolutionResolved,
 		TargetRelation: RelationSameProject, ResolutionEvidence: EvidenceLexicalScope,
@@ -95,7 +95,7 @@ func TestDataflowFactToEdgeMaterializesResolverEdge(t *testing.T) {
 	if edge.From != "resolved-source" || edge.To != "target" || edge.SourceFile != "main.go" || edge.Line != 12 || edge.SourceCol != 9 {
 		t.Fatalf("resolver edge occurrence mismatch: %#v", edge)
 	}
-	if edge.Meta[MetaArgIndex] != 0 || edge.Meta[MetaReturnPosition] != 0 || edge.Meta[MetaSemanticSource] != "go" || edge.Meta[MetaReceiverEvidence] != ReceiverEvidenceExplicit {
+	if edge.Meta[MetaArgIndex] != 1 || edge.Meta[MetaReturnPosition] != 0 || edge.Meta[MetaSemanticSource] != "go" || edge.Meta[MetaReceiverEvidence] != ReceiverEvidenceExplicit {
 		t.Fatalf("resolver edge metadata mismatch: %#v", edge.Meta)
 	}
 	if edge.ArgCount == fact.ArgCount || *edge.ArgCount != *fact.ArgCount || len(edge.Vias) != 1 || edge.Vias[0] != "parser" {

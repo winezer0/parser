@@ -30,7 +30,7 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 			continue
 		}
 		line := int(child.StartPoint().Row) + 1
-		localID := w.ensureCLocalNode(name, line, int(child.StartPoint().Column))
+		localID := w.ensureCLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column))
 		sources := w.flowSources(valueNode)
 		for _, srcID := range sources {
 			w.emitCAssignment(srcID, localID, line)
@@ -61,7 +61,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureCLocalNode(name, line, int(left.StartPoint().Column))
+			localID = w.ensureCLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -119,14 +119,14 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		for _, srcID := range sources {
 			if w.mode == cFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: i, Meta: map[string]any{basetypes.MetaArgIndex: i}}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}}}})
 				}
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
 				SourceFile: w.filePath, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: i},
+				Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
 			}))
 		}
 	}

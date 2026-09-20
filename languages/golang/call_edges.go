@@ -100,7 +100,7 @@ func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.Extra
 func buildCallTarget(c goDeferredCall, imports map[string]string, scopeID, filePath string) basetypes.ToNode {
 	startCol := 0
 	if c.callNode != nil {
-		startCol = int(c.callNode.StartPoint().Column)
+		startCol = basetypes.SourceColumnFromTreeSitterColumn(c.callNode.StartPoint().Column)
 	}
 	if !c.isSelector {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, FilePath: filePath, StartLine: c.line, StartCol: startCol, ScopeID: scopeID, Language: basetypes.LanguageGo, IsResolved: false}

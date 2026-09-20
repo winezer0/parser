@@ -151,13 +151,13 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		}
 		// If the node created by P0 is not found, create it here (cover the bottom line)
 		if paramID == "" {
-			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: 0, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: int(p.StartPoint().Column), IsResolved: false})
+			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
 			startLine := int(p.StartPoint().Row) + 1
 			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
-				StartCol: int(p.StartPoint().Column), EndCol: int(p.EndPoint().Column),
+				StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),
 			}))
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: paramID, To: basetypes.ToNodeFromID(w.ownerID),

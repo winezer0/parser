@@ -119,7 +119,7 @@ func TestPHPCanonicalParameterForms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int{"field": 0, "reference": 1, "rest": 2}
+	want := map[string]int{"field": 1, "reference": 2, "rest": 3}
 	for _, node := range result.Nodes {
 		if node == nil || node.Kind != basetypes.KindParam {
 			continue

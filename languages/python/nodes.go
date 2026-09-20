@@ -68,7 +68,7 @@ func (h *PyHandler) emitMethodNode(
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
+	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
 	em.Result.AddNode(nodeAuto63)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto63.ID
@@ -120,7 +120,7 @@ func (h *PyHandler) emitFunctionNode(
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: int(defNode.StartPoint().Column), EndLine: endLine, EndCol: int(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(defNode, "parameters", src)})
+	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(defNode, "parameters", src)})
 	em.Result.AddNode(nodeAuto115)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
@@ -168,7 +168,7 @@ func (h *PyHandler) emitClass(
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	nodeAuto156 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: int(classNode.StartPoint().Column), EndLine: endLine, EndCol: int(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto156 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto156)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto156.ID
@@ -197,7 +197,7 @@ func (h *PyHandler) emitTopLevelVar(
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: pyVisibilityByUnderscore(name)}
-	nodeAuto192 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: int(varNode.StartPoint().Column), EndLine: endLine, EndCol: int(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto192 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(varNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(varNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto192)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto192.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 }

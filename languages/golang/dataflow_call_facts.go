@@ -7,7 +7,7 @@ import "github.com/winezer0/parser/basetypes"
 // emitCallArgument emits one argument edge for a complex-flow call.
 func (w *goFlowWalker) emitCallArgument(source string, callee basetypes.ToNode, line, position int, classification basetypes.TargetClassification, cs callSemantics, queryKey string, statementCall bool) {
 	meta := goCallArgumentMeta(cs, queryKey, statementCall)
-	meta[basetypes.MetaArgIndex] = position
+	meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(position)
 	meta[basetypes.MetaCallerCallable] = w.ownerID
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: source, To: callee, Kind: basetypes.EdgeArgOf, Line: line,

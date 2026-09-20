@@ -126,8 +126,8 @@ func runQuery(pq *PreparedQuery, node *tsitter.Node, src []byte) []QueryResult {
 					Text:      nodeCopy.Utf8Text(src),
 					StartLine: int(sp.Row),
 					EndLine:   int(ep.Row),
-					StartCol:  int(sp.Column),
-					EndCol:    int(ep.Column),
+					StartCol:  sourceColumnFromTreeSitterPoint(sp.Column),
+					EndCol:    sourceColumnFromTreeSitterPoint(ep.Column),
 					Node:      node.WrapVal(nodeCopy),
 				}
 			}

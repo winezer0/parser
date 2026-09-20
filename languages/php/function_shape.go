@@ -35,7 +35,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if typeNode := param.ChildByFieldName("type"); typeNode != nil {
 			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 		}
-		meta := map[string]any{basetypes.MetaPosition: declaration.ordinal}
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(declaration.ordinal)}
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
@@ -195,8 +195,8 @@ func parsePHPParameterDeclaration(node *sitter.Node, ordinal int, src []byte) (p
 	}
 	return phpParameterDeclaration{
 		node: node, name: name, ordinal: ordinal,
-		startLine: int(nameNode.StartPoint().Row) + 1, startCol: int(nameNode.StartPoint().Column),
-		endLine: int(nameNode.EndPoint().Row) + 1, endCol: int(nameNode.EndPoint().Column),
+		startLine: int(nameNode.StartPoint().Row) + 1, startCol: basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column),
+		endLine: int(nameNode.EndPoint().Row) + 1, endCol: basetypes.SourceColumnFromTreeSitterColumn(nameNode.EndPoint().Column),
 	}, true
 }
 

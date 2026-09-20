@@ -120,7 +120,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 				Name:       methodName,
 				NodeKind:   basetypes.KindMethod,
 				StartLine:  int(child.StartPoint().Row) + 1,
-				StartCol:   int(child.StartPoint().Column),
+				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column),
 				PkgName:    em.PkgName,
 				TypeName:   name,
 				ArgCount:   ac,
@@ -132,7 +132,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		}
 		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name, basetypes.MetaVisibility: basetypes.VisibilityPublic}
 		h.stampRustFunctionShape(child, src, meta)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: traitID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		h.emitRustFunctionShapeSubGraph(methodID, child, src, em, int(child.StartPoint().Row)+1)
 	}
@@ -189,7 +189,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 				Name:       name,
 				NodeKind:   basetypes.KindMethod,
 				StartLine:  int(child.StartPoint().Row) + 1,
-				StartCol:   int(child.StartPoint().Column),
+				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column),
 				PkgName:    em.PkgName,
 				TypeName:   typeName,
 				ArgCount:   ac,
@@ -205,7 +205,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			meta[basetypes.MetaImplTrait] = traitName
 		}
 		h.stampRustFunctionShape(child, src, meta)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: int(child.StartPoint().Row) + 1, StartCol: int(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: int(child.EndPoint().Column), TypeName: typeName, Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: ac}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: int(child.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(child.EndPoint().Column), TypeName: typeName, Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: ac}))
 		if ownerID != "" {
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		}
@@ -254,7 +254,7 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 			Name:       enumName,
 			NodeKind:   basetypes.KindType,
 			StartLine:  int(enumNode.StartPoint().Row) + 1,
-			StartCol:   int(enumNode.StartPoint().Column),
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(enumNode.StartPoint().Column),
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})
@@ -304,7 +304,7 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			Name:       structName,
 			NodeKind:   basetypes.KindType,
 			StartLine:  int(structNode.StartPoint().Row) + 1,
-			StartCol:   int(structNode.StartPoint().Column),
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(structNode.StartPoint().Column),
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})

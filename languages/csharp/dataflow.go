@@ -146,8 +146,8 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: i, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: int(p.StartPoint().Column), IsResolved: false})
-		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1, int(p.StartPoint().Column))
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
+		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		typeName := csParamTypeName(p, w.src)
 		if typeName != "" {
