@@ -13,10 +13,11 @@ type SyntaxFact struct {
 	Text      string
 	StartByte uint32
 	EndByte   uint32
+	// StartLine and EndLine are one-based; zero means unknown.
 	StartLine int
-	StartCol  int
+	StartCol  int // zero-based source column
 	EndLine   int
-	EndCol    int
+	EndCol    int // zero-based source column
 }
 
 // SyntaxFacts groups reusable syntax-level facts for one file.
@@ -216,9 +217,9 @@ func syntaxFactFromNode(node *sitter.Node, source []byte) SyntaxFact {
 		Text:      text,
 		StartByte: node.StartByte(),
 		EndByte:   node.EndByte(),
-		StartLine: int(node.StartPoint().Row) + 1,
+		StartLine: SourceLineFromTreeSitterRow(node.StartPoint().Row),
 		StartCol:  int(node.StartPoint().Column),
-		EndLine:   int(node.EndPoint().Row) + 1,
+		EndLine:   SourceLineFromTreeSitterRow(node.EndPoint().Row),
 		EndCol:    int(node.EndPoint().Column),
 	}
 }

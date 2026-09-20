@@ -23,7 +23,7 @@ type Edge struct {
 	CallBoundaryKind CallBoundaryKind `json:"call_boundary_kind,omitempty"`
 	// SourceFile is the file path where the relation is defined.
 	SourceFile string `json:"source_file"`
-	// Line is the source code line number where the relation appears.
+	// Line is the one-based source code line number where the relation appears; zero is unknown.
 	Line int `json:"line"`
 	// SourceCol is the zero-based source column where the relation appears.
 	SourceCol int `json:"source_col"`

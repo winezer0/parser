@@ -7,18 +7,20 @@ type Node struct {
 	// It includes the node kind, so the ID changes if the node is reclassified.
 	// ID is the internal locator used by the indexer. Across repositories, uniqueness is preserved
 	// by adding a pkgName prefix when needed.
-	ID        string   `json:"id"`
-	Kind      NodeKind `json:"kind"`
-	Name      string   `json:"name"`
-	QualName  string   `json:"qual_name,omitempty"` // Fully qualified name, for example dir/pkg.Type.Name or dir/pkg.Name.
-	FilePath  string   `json:"file_path"`
-	StartLine int      `json:"start_line"`
-	StartCol  int      `json:"start_col,omitempty"`
-	EndLine   int      `json:"end_line,omitempty"`
-	EndCol    int      `json:"end_col,omitempty"`
-	Language  string   `json:"language"`
-	Ecosys    string   `json:"ecosys,omitempty"`  // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
-	Version   string   `json:"version,omitempty"` // Module or package version used in canonical module identity.
+	ID       string   `json:"id"`
+	Kind     NodeKind `json:"kind"`
+	Name     string   `json:"name"`
+	QualName string   `json:"qual_name,omitempty"` // Fully qualified name, for example dir/pkg.Type.Name or dir/pkg.Name.
+	FilePath string   `json:"file_path"`
+	// StartLine is one-based; zero means the source position is unknown.
+	StartLine int `json:"start_line"`
+	StartCol  int `json:"start_col,omitempty"`
+	// EndLine is one-based and inclusive; zero means the source position is unknown.
+	EndLine  int    `json:"end_line,omitempty"`
+	EndCol   int    `json:"end_col,omitempty"`
+	Language string `json:"language"`
+	Ecosys   string `json:"ecosys,omitempty"`  // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
+	Version  string `json:"version,omitempty"` // Module or package version used in canonical module identity.
 	// ModuleClass identifies where the declaration belongs.
 	ModuleClass ModuleClass `json:"module_class,omitempty"`
 	// ResolutionState is set only for placeholder or external nodes.
