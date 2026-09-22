@@ -48,14 +48,36 @@ func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[st
 				continue
 			}
 			handler := handlers[0]
-			if hasRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides) {
+			if existing := findRouteEdge(result.Edges, handler.ID, route.ID, basetypes.EdgeProvides); existing != nil {
+				ensureRouteFrameworkBinding(existing, route, handler)
 				continue
 			}
 			provides := em.Edge(tsemitter.EdgeSpec{From: handler.ID, To: basetypes.ToNodeFromID(route.ID), Kind: basetypes.EdgeProvides, Line: route.StartLine, SourceFile: route.FilePath})
 			provides.Origin = basetypes.OriginASTInferred
+			ensureRouteFrameworkBinding(provides, route, handler)
 			result.AddEdge(provides)
 		}
 	}
+}
+
+// ensureRouteFrameworkBinding fills only edges that do not already carry parser-owned binding evidence.
+func ensureRouteFrameworkBinding(edge *basetypes.Edge, route, handler *basetypes.Node) {
+	if edge == nil {
+		return
+	}
+	if _, exists := basetypes.FrameworkBindingFromMeta(edge.Meta); exists {
+		return
+	}
+	edge.Meta = basetypes.ApplyFrameworkBinding(edge.Meta, routeFrameworkBinding(route, handler))
+}
+
+// routeFrameworkBinding builds the authoritative runtime identity for a resolved route provider.
+func routeFrameworkBinding(route, handler *basetypes.Node) basetypes.FrameworkBinding {
+	dispatchID := metaString(route.Meta, basetypes.MetaContractID)
+	if dispatchID == "" {
+		dispatchID = route.ID
+	}
+	return basetypes.NewAuthoritativeRouteBinding(route.FilePath, route.StartLine, dispatchID, route.ID, handler.ID)
 }
 
 // sameFileRouteHandlers filters handler candidates to the route's source file.
@@ -81,12 +103,17 @@ func routeProvidesAllowed(route *basetypes.Node) bool {
 }
 
 func hasRouteEdge(edges []*basetypes.Edge, from, to string, kind basetypes.EdgeKind) bool {
+	return findRouteEdge(edges, from, to, kind) != nil
+}
+
+// findRouteEdge returns the existing logical route relation when present.
+func findRouteEdge(edges []*basetypes.Edge, from, to string, kind basetypes.EdgeKind) *basetypes.Edge {
 	for _, edge := range edges {
 		if edge != nil && edge.From == from && edge.To == to && edge.Kind == kind {
-			return true
+			return edge
 		}
 	}
-	return false
+	return nil
 }
 
 func routeHandlerNames(meta map[string]any) []string {

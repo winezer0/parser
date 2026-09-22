@@ -1,6 +1,11 @@
 package basetypes
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
+
+const frameworkRegistrationIDSeparator = ":"
 
 // FrameworkBindingKind identifies one framework-managed runtime boundary.
 type FrameworkBindingKind string
@@ -51,10 +56,25 @@ type FrameworkBinding struct {
 	Evidence         string
 }
 
+// NewAuthoritativeRouteBinding creates the canonical binding for one resolved route registration.
+func NewAuthoritativeRouteBinding(filePath string, line int, dispatchID, sourceContractID, targetCallableID string) FrameworkBinding {
+	return FrameworkBinding{
+		Kind:           FrameworkBindingRoute,
+		RegistrationID: strings.Join([]string{filePath, strconv.Itoa(line), dispatchID}, frameworkRegistrationIDSeparator),
+		RuntimeEntryID: targetCallableID, SourceContractID: sourceContractID, TargetCallableID: targetCallableID,
+		DispatchID: dispatchID, Status: FrameworkBindingAuthoritative, Evidence: string(EdgeProvides),
+	}
+}
+
 // Valid reports whether the binding proves one concrete runtime entry.
 func (b FrameworkBinding) Valid() bool {
 	return b.Kind != "" && b.SourceContractID != "" && b.TargetCallableID != "" &&
 		b.RuntimeEntryID != "" && b.Status == FrameworkBindingAuthoritative
+}
+
+// HasRouteIdentity reports whether the binding can identify one authoritative route registration.
+func (b FrameworkBinding) HasRouteIdentity() bool {
+	return b.Kind == FrameworkBindingRoute && b.Valid() && b.RegistrationID != "" && b.DispatchID != ""
 }
 
 // ApplyFrameworkBinding writes a framework binding into edge metadata.

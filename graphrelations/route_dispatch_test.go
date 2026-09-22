@@ -76,6 +76,31 @@ func TestEnsureRouteProvidesIsIdempotent(t *testing.T) {
 	}
 }
 
+func TestEnsureRouteProvidesPreservesCandidateBinding(t *testing.T) {
+	candidate := basetypes.FrameworkBinding{
+		Kind: basetypes.FrameworkBindingRoute, RegistrationID: "candidate", RuntimeEntryID: "handler",
+		SourceContractID: "route", TargetCallableID: "handler", DispatchID: "route",
+		Status: basetypes.FrameworkBindingCandidate, Evidence: string(basetypes.EdgeProvides),
+	}
+	edge := &basetypes.Edge{From: "handler", To: "route", Kind: basetypes.EdgeProvides,
+		Meta: basetypes.ApplyFrameworkBinding(nil, candidate)}
+	result := &basetypes.ExtractionResult{
+		Nodes: []*basetypes.Node{
+			{ID: "route", Kind: basetypes.KindContract, FilePath: "routes.go", Meta: map[string]any{
+				basetypes.MetaContractType: basetypes.ContractHTTP, basetypes.MetaRole: basetypes.ContractRoleProvider,
+			}},
+			{ID: "handler", Kind: basetypes.KindFunction, FilePath: "routes.go"},
+		},
+		Edges: []*basetypes.Edge{edge},
+	}
+
+	EnsureRouteProvides(result)
+	got, ok := basetypes.FrameworkBindingFromMeta(edge.Meta)
+	if !ok || got != candidate {
+		t.Fatalf("candidate binding changed from %+v to %+v", candidate, got)
+	}
+}
+
 func TestDeduplicateProvidesUsesLogicalIdentityAndMergesEvidence(t *testing.T) {
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{
 		{From: "handler", To: "route", Kind: basetypes.EdgeProvides, SourceFile: "a.go", Line: 10, Origin: basetypes.OriginTextMatched},
@@ -108,6 +133,10 @@ func TestEnsureRouteProvidesFromHandlerMetadata(t *testing.T) {
 	EnsureRouteProvides(result)
 	if !hasRouteEdge(result.Edges, handlerID, routeID, basetypes.EdgeProvides) {
 		t.Fatalf("handler metadata did not produce route edges: %#v", result.Edges)
+	}
+	binding, ok := basetypes.FrameworkBindingFromMeta(result.Edges[0].Meta)
+	if !ok || !binding.Valid() || binding.RegistrationID == "" || binding.DispatchID == "" {
+		t.Fatalf("route framework binding = %+v", binding)
 	}
 	EnsureRouteProvides(result)
 	var provides, dispatches int

@@ -21,6 +21,35 @@ func TestFrameworkBindingRejectsCandidate(t *testing.T) {
 	}
 }
 
+func TestNewAuthoritativeRouteBinding(t *testing.T) {
+	binding := NewAuthoritativeRouteBinding("routes.go", 10, "http::GET::/users", "contract", "handler")
+	if !binding.HasRouteIdentity() || binding.RegistrationID != "routes.go:10:http::GET::/users" ||
+		binding.RuntimeEntryID != "handler" || binding.SourceContractID != "contract" || binding.DispatchID != "http::GET::/users" ||
+		binding.Evidence != string(EdgeProvides) {
+		t.Fatalf("route binding = %+v", binding)
+	}
+}
+
+func TestFrameworkBindingRouteIdentityRequiresStableRegistration(t *testing.T) {
+	tests := []struct {
+		name    string
+		binding FrameworkBinding
+		want    bool
+	}{
+		{name: "complete", binding: NewAuthoritativeRouteBinding("routes.go", 10, "route", "contract", "handler"), want: true},
+		{name: "missing registration", binding: FrameworkBinding{Kind: FrameworkBindingRoute, RuntimeEntryID: "handler", SourceContractID: "contract", TargetCallableID: "handler", DispatchID: "route", Status: FrameworkBindingAuthoritative}},
+		{name: "missing dispatch", binding: FrameworkBinding{Kind: FrameworkBindingRoute, RegistrationID: "registration", RuntimeEntryID: "handler", SourceContractID: "contract", TargetCallableID: "handler", Status: FrameworkBindingAuthoritative}},
+		{name: "candidate", binding: FrameworkBinding{Kind: FrameworkBindingRoute, RegistrationID: "registration", RuntimeEntryID: "handler", SourceContractID: "contract", TargetCallableID: "handler", DispatchID: "route", Status: FrameworkBindingCandidate}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := test.binding.HasRouteIdentity(); got != test.want {
+				t.Fatalf("HasRouteIdentity() = %t, want %t", got, test.want)
+			}
+		})
+	}
+}
+
 func TestFrameworkBindingSurvivesDuplicateEdgeMerge(t *testing.T) {
 	existing := &Edge{From: "handler", To: "route", Kind: EdgeProvides, Meta: map[string]any{"parser": true}}
 	incoming := &Edge{From: "handler", To: "route", Kind: EdgeProvides, Meta: ApplyFrameworkBinding(nil, FrameworkBinding{
