@@ -55,7 +55,7 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		w.handleRangeClause(n)
 		return
 	case "call_expression":
-		w.handleCall(n, nil)
+		w.handleCall(n, nil, true)
 		return
 	case "send_statement":
 		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
@@ -158,7 +158,7 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 			}
 			lhsLocals = append(lhsLocals, id)
 		}
-		w.handleCall(callExpr, lhsLocals)
+		w.handleCall(callExpr, lhsLocals, false)
 		return
 	}
 
@@ -262,6 +262,9 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 		}
 	}
 	for i, e := range exprs {
+		if call := goUnderlyingCallExpression(e); call != nil {
+			w.handleCall(call, nil, false)
+		}
 		sources := w.returnSources(e)
 		kind := basetypes.EdgeValueFlow
 		if goUnderlyingCallExpression(e) != nil {

@@ -149,6 +149,11 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	sources := w.flowSources(expr)
+	if w.mode == cFlowBase && len(sources) == 0 && expr.Type() == "call_expression" {
+		if callee := cCallTargetName(expr, w.src); callee != "" {
+			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+		}
+	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue

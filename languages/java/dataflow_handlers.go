@@ -161,6 +161,13 @@ func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 	}
 	sources := w.flowSources(expr)
 	line := int(node.StartPoint().Row) + 1
+	if w.mode == javaFlowBase && len(sources) == 0 && expr.Type() == "method_invocation" {
+		if name := javaCallMethodName(expr, w.src); name != "" {
+			callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
+			callee.ArgCount = javaCallArgCount(expr)
+			sources = []string{w.em.ToNodeID(callee)}
+		}
+	}
 	for _, source := range sources {
 		if w.mode == javaFlowBase && w.facts != nil {
 			kind := basetypes.EdgeValueFlow

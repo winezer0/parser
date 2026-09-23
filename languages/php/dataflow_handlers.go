@@ -112,6 +112,14 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 	}
 	line := int(node.StartPoint().Row) + 1
 	sources := w.flowSources(expr)
+	if w.mode == phpFlowBase && len(sources) == 0 {
+		switch expr.Type() {
+		case "function_call_expression", "member_call_expression", "scoped_call_expression":
+			if callee := w.phpCallTargetName(expr); callee != "" {
+				sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+			}
+		}
+	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue

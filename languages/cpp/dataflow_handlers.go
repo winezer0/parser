@@ -138,6 +138,14 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 		}
 		line := int(node.StartPoint().Row) + 1
 		sources := w.flowSources(value)
+		if w.mode == cppFlowBase && len(sources) == 0 && value.Type() == "call_expression" {
+			if functionNode := value.ChildByFieldName("function"); functionNode != nil {
+				callee := cppCallTarget(functionNode, w.src)
+				if callee.Name != "" || callee.ID != "" {
+					sources = []string{w.em.ToNodeID(callee)}
+				}
+			}
+		}
 		for _, srcID := range sources {
 			if srcID == "" {
 				continue

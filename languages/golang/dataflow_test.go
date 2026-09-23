@@ -212,6 +212,51 @@ func Wrapper() string { return Source().Name }
 	t.Fatal("expected returns_to from Source to Wrapper for return Source().Name")
 }
 
+func TestGoDataflow_ReturnCallPreservesArgumentBinding(t *testing.T) {
+	src := []byte(`package foo
+
+type Runner struct{}
+
+func Sink(value string) string { return value }
+func (Runner) Run(value string) string { return Sink(value) }
+func Forward(r Runner, value string) string { return r.Run(value) }
+	`)
+	for _, test := range []struct {
+		name    string
+		options pipeline.ExtractOptions
+	}{{name: "base"}, {name: "full", options: pipeline.FullValueFlowOptions()}} {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := NewGoExtractorWithOptions(test.options).Extract("foo.go", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			counts := map[string]int{"Sink": 0, "Run": 0}
+			for _, edge := range result.Edges {
+				if edge == nil || edge.Kind != basetypes.EdgeArgOf {
+					continue
+				}
+				from := basetypes.ToNodeFromID(edge.From)
+				to := basetypes.ToNodeFromID(edge.To)
+				position, ok := edge.Meta[basetypes.MetaArgIndex].(int)
+				if from.NodeKind == basetypes.KindParam && from.Name == "value" && ok && position == 1 {
+					if _, expected := counts[to.Name]; expected {
+						counts[to.Name]++
+					}
+				}
+				if _, exists := edge.Meta[basetypes.MetaSemanticCategory]; exists {
+					t.Fatalf("return call argument was marked as a statement call: %+v", edge.Meta)
+				}
+			}
+			for name, count := range counts {
+				if count != 1 {
+					t.Fatalf("return-call argument bindings to %s = %d, want 1", name, count)
+				}
+			}
+		})
+	}
+}
+
 func assertNoNestedGoUnresolvedEndpoint(t *testing.T, endpoint string) {
 	t.Helper()
 	if strings.Count(endpoint, basetypes.UnresolvedNodePrefix) > 1 {

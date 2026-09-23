@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
+func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementCall bool) {
 	if n == nil {
 		return
 	}
@@ -14,7 +14,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 	// its argument binding is not lost when only the outer result is assigned.
 	if fn := n.ChildByFieldName("function"); fn != nil {
 		if nested := goUnderlyingCallExpression(fn); nested != nil && !nested.Equal(n) {
-			w.handleCall(nested, nil)
+			w.handleCall(nested, nil, true)
 		}
 	}
 	calleeToNode := w.calleeRef(n)
@@ -58,7 +58,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefClassification(n), cs, queryKey, len(lhsLocals) == 0)
+					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefClassification(n), cs, queryKey, statementCall)
 				}
 			}
 		}
@@ -73,7 +73,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string) {
 					for _, source := range sources {
 						fact.Arguments = append(fact.Arguments, source)
 						fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{
-							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: goCallArgumentMeta(cs, queryKey, len(lhsLocals) == 0),
+							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: goCallArgumentMeta(cs, queryKey, statementCall),
 						})
 					}
 				}
@@ -310,7 +310,7 @@ func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 	if refText == "" {
 		return nil
 	}
-	w.handleCall(n, nil)
+	w.handleCall(n, nil, true)
 	return []string{refText}
 }
 

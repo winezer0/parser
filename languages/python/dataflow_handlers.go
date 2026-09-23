@@ -138,7 +138,13 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	for _, srcID := range w.flowSources(expr) {
+	sources := w.flowSources(expr)
+	if w.mode == pyFlowBase && len(sources) == 0 && expr.Type() == "call" {
+		if callee := w.pyCallExprTarget(expr); callee != "" {
+			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+		}
+	}
+	for _, srcID := range sources {
 		if srcID == "" {
 			continue
 		}

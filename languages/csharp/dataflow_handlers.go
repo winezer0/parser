@@ -205,6 +205,14 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	sources := w.flowSources(expr)
+	if w.mode == csFlowBase && len(sources) == 0 && expr.Type() == "invocation_expression" {
+		callee := csCallTarget(expr, w.src)
+		if callee.ID != "" {
+			sources = []string{callee.ID}
+		} else if callee.Name != "" {
+			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+		}
+	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue
