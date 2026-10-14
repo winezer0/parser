@@ -27,7 +27,7 @@ func getQDataflow() *prequery.PreparedQuery {
 }
 
 type cFlowScope struct {
-	bindings map[string][]string
+	bindings map[uint32][]string
 }
 
 type cFlowMode uint8
@@ -38,7 +38,7 @@ const (
 )
 
 func newCFlowScope() *cFlowScope {
-	return &cFlowScope{bindings: map[string][]string{}}
+	return &cFlowScope{bindings: map[uint32][]string{}}
 }
 
 type cFlowWalker struct {
@@ -53,13 +53,22 @@ type cFlowWalker struct {
 	mode           cFlowMode
 	facts          *basetypes.FlowFactBuilder
 	fileIndex      *basetypes.FileFactIndex
+	tenv           *cTypeEnv
 }
 
-func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, fileIndex *basetypes.FileFactIndex, functionBodies *functions.FunctionBodyIndex) {
+// emitCDataflow runs C's bounded or full value-flow pass against shared lexical bindings.
+func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFlowMode, ctx *basetypes.HandlerCtx) {
 	filePath := em.FilePath
 	if em.Root == nil {
 		return
 	}
+	var facts *basetypes.FlowFactBuilder
+	var candidates map[string]bool
+	var fileIndex *basetypes.FileFactIndex
+	if ctx != nil {
+		facts, candidates, fileIndex = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates, ctx.GetFileFactIndex()
+	}
+	functionBodies := h.cFunctionBodies(em, ctx)
 	if functionBodies == nil {
 		functionBodies = functions.BuildFunctionBodyIndexWithResolver(
 			em.Root,
@@ -67,6 +76,10 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFl
 			cFindFunctionBody,
 			"function_definition",
 		)
+	}
+	tenv := h.cTypeEnv(ctx)
+	if tenv == nil {
+		tenv = cBuildTypeEnv(functionBodies, src)
 	}
 	q := getQDataflow()
 	for _, ownerID := range functionBodies.Order {
@@ -89,8 +102,10 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFl
 			mode:           mode,
 			facts:          facts,
 			fileIndex:      fileIndex,
+			tenv:           tenv,
 		}
 		walker.seedCParams(entry.Declaration)
+		walker.seedCLocals()
 		// Use precompiled queries instead of manual AST traversal
 		prequery.EachMatch(q, entry.Body, src, func(m prequery.QueryResult) {
 			switch {
@@ -105,6 +120,41 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFl
 			}
 		})
 	}
+}
+
+// cTypeEnv returns the lexical binding index prepared during node extraction.
+func (h *CHandler) cTypeEnv(ctx *basetypes.HandlerCtx) *cTypeEnv {
+	if hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey); ok && hc != nil {
+		return hc.tenv
+	}
+	return nil
+}
+
+// seedCLocals materializes declared locals before query matches consume their identities.
+func (w *cFlowWalker) seedCLocals() {
+	if w.tenv == nil {
+		return
+	}
+	for _, binding := range w.tenv.byOwner[w.ownerID] {
+		if binding.isParam || binding.declarator == nil || binding.typeNode == nil {
+			continue
+		}
+		line := int(binding.declarator.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(binding.declarator.StartPoint().Column)
+		localID := w.ensureCLocalNode(binding.name, line, col, binding.raw)
+		w.addCLocalDeclaredType(binding.raw, localID, binding.typeNode, binding.declarator, line)
+		w.scope.bindings[binding.key] = []string{localID}
+	}
+}
+
+// addCLocalDeclaredType attaches one local's declared type without inventing composite targets.
+func (w *cFlowWalker) addCLocalDeclaredType(raw, localID string, typeNode, declarator *sitter.Node, line int) {
+	ref := cDeclaredTypeRef(raw, typeNode.Content(w.src))
+	declare.MustEmitDeclaredTypeEdge(w.em, declare.DeclaredTypeEdgeSpec{
+		From: localID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: w.filePath,
+		SourceNode: typeNode, Line: line, Origin: basetypes.OriginASTInferred,
+	})
+	emitCCompositeTypeReferences(localID, ref, declarator, w.em, line)
 }
 
 func cFindFunctionBody(fn *sitter.Node) *sitter.Node {
@@ -169,7 +219,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 				emitCCompositeTypeReferences(paramID, ref, p, w.em, startLine)
 			}
 		}
-		w.scope.bindings[name] = []string{paramID}
+		w.scope.bindings[p.StartByte()] = []string{paramID}
 	}
 }
 

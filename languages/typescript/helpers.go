@@ -7,6 +7,24 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// tsStaticStringArg returns an exact string literal without escape decoding.
+func tsStaticStringArg(node *sitter.Node, src []byte) string {
+	if node == nil || node.Type() != "string" {
+		return ""
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil || child.Type() != "string_fragment" {
+			return ""
+		}
+	}
+	raw := node.Content(src)
+	if len(raw) < 2 || (raw[0] != '\'' && raw[0] != '"') || raw[len(raw)-1] != raw[0] || strings.Contains(raw, "\\") {
+		return ""
+	}
+	return raw[1 : len(raw)-1]
+}
+
 // --- Helper functions ---
 
 // normalizeTypeName normalizes a type name
@@ -44,90 +62,12 @@ func findEnclosingTSContainer(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// findTSTypeNodeInAST finds a class/interface definition node by name from the AST root.
-// Returns the node pointer, start line (0-based), start column (0-based), and node kind (KindType/KindInterface).
-func findTSTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
-	if root == nil || name == "" {
-		return nil, 0, 0, ""
-	}
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		child := root.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		var nameNode *sitter.Node
-		var kind basetypes.NodeKind
-		switch child.Type() {
-		case "class_declaration", "type_alias_declaration":
-			nameNode = child.ChildByFieldName("name")
-			kind = basetypes.KindType
-		case "interface_declaration":
-			nameNode = child.ChildByFieldName("name")
-			kind = basetypes.KindInterface
-		default:
-			continue
-		}
-		if nameNode != nil && nameNode.Content(src) == name {
-			return child, int(child.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), kind
-		}
-	}
-	return nil, 0, 0, ""
-}
-
 // funcRange is the shared read-only function range index.
 type funcRange = basetypes.FuncRangeIndex
 
 // buildFuncRanges builds the shared function range index.
 func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
 	return basetypes.BuildFuncRangeIndex(result)
-}
-
-// findEnclosingFunc finds the function containing the given line number.
-func findEnclosingFunc(ranges *funcRange, line int) string {
-	if ranges == nil {
-		return ""
-	}
-	return ranges.FindEnclosingFunc(line)
-}
-
-// isTSNodeDefined checks if a node is already defined
-func isTSNodeDefined(result *basetypes.ExtractionResult, nodeID string) bool {
-	for _, node := range result.Nodes {
-		if node.ID == nodeID {
-			return true
-		}
-	}
-	return false
-}
-
-// extractTSInterfaceMethods extracts the list of interface methods
-func extractTSInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
-	var methods []string
-	var body *sitter.Node
-	for i := 0; i < int(ifaceNode.NamedChildCount()); i++ {
-		child := ifaceNode.NamedChild(i)
-		if child.Type() == "interface_body" || child.Type() == "object_type" {
-			body = child
-			break
-		}
-	}
-	if body == nil {
-		return methods
-	}
-	for i := 0; i < int(body.NamedChildCount()); i++ {
-		child := body.NamedChild(i)
-		switch child.Type() {
-		case "method_signature", "property_signature":
-			for j := 0; j < int(child.NamedChildCount()); j++ {
-				nameNode := child.NamedChild(j)
-				if nameNode.Type() == "property_identifier" {
-					methods = append(methods, nameNode.Content(src))
-					break
-				}
-			}
-		}
-	}
-	return methods
 }
 
 // tsExtractVisibility extracts the visibility modifier (public/private/protected) of a method/property

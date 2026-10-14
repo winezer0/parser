@@ -13,6 +13,7 @@ type goDeferredTypeRef struct {
 	pkg      string
 	line     int
 	kind     basetypes.EdgeKind
+	node     *sitter.Node
 }
 
 // goDeferredValueSel is a deferred selector value reference
@@ -20,6 +21,7 @@ type goDeferredValueSel struct {
 	field    string
 	receiver string
 	line     int
+	col      int
 	kind     basetypes.EdgeKind
 }
 
@@ -27,6 +29,7 @@ type goDeferredValueSel struct {
 type goDeferredValueIdent struct {
 	name string
 	line int
+	node *sitter.Node
 }
 
 // goDeferredCall is a deferred function call

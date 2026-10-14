@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -13,11 +14,14 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if pathCap == nil {
 		return
 	}
-	path := strings.Trim(pathCap.Text, "\"'`")
+	path := tsStaticStringArg(pathCap.Node, src)
+	if path == "" {
+		return
+	}
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
+	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node, src) {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			RawImportPath: strings.Trim(pathCap.Text, "\"'`"), ImportPath: path,
 			ImportedName: binding.imported, ExportedName: binding.exported,
@@ -31,47 +35,63 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 
 type tsReExportBinding struct{ imported, exported string }
 
-func tsReExportBindings(raw string) []tsReExportBinding {
-	if namespace := tsReExportNamespace(raw); namespace != "" {
-		return []tsReExportBinding{{imported: "*", exported: namespace}}
+// tsReExportBindings reads named and namespace exports from syntax fields.
+func tsReExportBindings(node *sitter.Node, src []byte) []tsReExportBinding {
+	if node == nil {
+		return nil
 	}
-	open, close := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
-	if open < 0 || close <= open {
-		return []tsReExportBinding{{imported: "*", exported: "*"}}
-	}
-	var result []tsReExportBinding
-	for _, item := range strings.Split(raw[open+1:close], ",") {
-		item = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(item), "type "))
-		if item == "" {
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
 			continue
 		}
-		parts := strings.SplitN(item, " as ", 2)
-		binding := tsReExportBinding{imported: strings.TrimSpace(parts[0]), exported: strings.TrimSpace(parts[0])}
-		if len(parts) == 2 {
-			binding.exported = strings.TrimSpace(parts[1])
-		}
-		if binding.imported != "" && binding.exported != "" {
-			result = append(result, binding)
+		switch child.Type() {
+		case "namespace_export":
+			for j := 0; j < int(child.NamedChildCount()); j++ {
+				name := child.NamedChild(j)
+				if name != nil && name.Type() == "identifier" {
+					return []tsReExportBinding{{imported: "*", exported: name.Content(src)}}
+				}
+			}
+		case "export_clause":
+			var result []tsReExportBinding
+			for j := 0; j < int(child.NamedChildCount()); j++ {
+				specifier := child.NamedChild(j)
+				if specifier == nil || specifier.Type() != "export_specifier" {
+					continue
+				}
+				name := tsReExportName(specifier.ChildByFieldName("name"), src)
+				aliasNode := specifier.ChildByFieldName("alias")
+				alias := name
+				if aliasNode != nil {
+					alias = tsReExportName(aliasNode, src)
+				}
+				if name != "" && alias != "" {
+					result = append(result, tsReExportBinding{imported: name, exported: alias})
+				}
+			}
+			return result
 		}
 	}
-	if len(result) == 0 {
-		return []tsReExportBinding{{imported: "*", exported: "*"}}
+	for i := 0; i < int(node.ChildCount()); i++ {
+		child := node.Child(i)
+		if child != nil && child.Type() == "*" {
+			return []tsReExportBinding{{imported: "*", exported: "*"}}
+		}
 	}
-	return result
+	return nil
 }
 
-func tsReExportNamespace(raw string) string {
-	marker := strings.Index(raw, "* as ")
-	if marker < 0 {
+// tsReExportName requires an exact identifier or literal export name.
+func tsReExportName(node *sitter.Node, src []byte) string {
+	if node == nil {
 		return ""
 	}
-	rest := strings.TrimSpace(raw[marker+len("* as "):])
-	if from := strings.Index(rest, " from "); from >= 0 {
-		rest = rest[:from]
+	if node.Type() == "identifier" {
+		return node.Content(src)
 	}
-	fields := strings.Fields(rest)
-	if len(fields) == 0 {
-		return ""
+	if node.Type() == "string" {
+		return tsStaticStringArg(node, src)
 	}
-	return fields[0]
+	return ""
 }

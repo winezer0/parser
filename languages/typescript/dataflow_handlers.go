@@ -8,6 +8,24 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// tsArrowLexicalReceiver follows lexical this only through arrows to a method.
+func tsArrowLexicalReceiver(arrow *sitter.Node, src []byte) string {
+	for parent := arrow.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "function_declaration", "function_expression", "generator_function", "generator_function_declaration":
+			return ""
+		case "method_definition":
+			return findEnclosingTSContainer(parent, src)
+		case "class_declaration":
+			if name := parent.ChildByFieldName("name"); name != nil {
+				return name.Content(src)
+			}
+			return ""
+		}
+	}
+	return ""
+}
+
 func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
@@ -31,32 +49,23 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			if w.mode == tsFlowBase {
 				w.recordTSCallResult(valueNode, localID, line)
+			}
+			if w.mode != tsFlowBase && w.needsCallResultEdge() {
 				w.emitReturnsToExpr(valueNode, localID, line)
 			}
 			w.scope.bindings[name] = []string{localID}
 			if ctorType := w.constructorTypeName(valueNode); ctorType != "" {
 				w.emitLocalTypedAs(localID, ctorType, line)
 			}
-			if typeName := tsVariableTypeName(child, w.src); typeName != "" {
-				w.scope.types[name] = typeName
-			} else if receiverType := w.resolveExprType(valueNode); receiverType != "" {
-				w.scope.types[name] = receiverType
-			}
+			w.recordVariableType(child)
 			continue
 		}
-		w.bindPatternValue(nameNode, valueNode, tsVariableTypeName(child, w.src))
+		w.bindPatternValue(nameNode, valueNode)
 	}
 }
 
 func (w *tsFlowWalker) constructorTypeName(node *sitter.Node) string {
-	if node == nil || node.Type() != "new_expression" {
-		return ""
-	}
-	constructor := node.ChildByFieldName("constructor")
-	if constructor == nil {
-		return ""
-	}
-	return normalizeTypeName(strings.TrimSpace(constructor.Content(w.src)))
+	return tsConstructorTypeName(node, w.src)
 }
 
 func (w *tsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
@@ -106,16 +115,16 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		if w.mode == tsFlowBase {
 			w.recordTSCallResult(right, localID, line)
+		}
+		if w.mode != tsFlowBase && w.needsCallResultEdge() {
 			w.emitReturnsToExpr(right, localID, line)
 		}
 		w.scope.bindings[name] = []string{localID}
-		if receiverType := w.resolveExprType(right); receiverType != "" {
-			w.scope.types[name] = receiverType
-		}
+		w.recordAssignmentType(left, right)
 		return
 	}
 	if tsIsPatternNode(left) {
-		w.bindPatternValue(left, right, "")
+		w.bindPatternValue(left, right)
 		return
 	}
 	if tsIsMemberLikeAccess(left) {
@@ -160,7 +169,8 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 	}
 	calleeText := w.em.ToNodeID(callee)
 	line := int(node.StartPoint().Row) + 1
-	if w.mode == tsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	if w.mode == tsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeText, line, col) {
 		return
 	}
 	// semantic classification
@@ -169,7 +179,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 	if args == nil {
 		return
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
@@ -186,7 +196,7 @@ func (w *tsFlowWalker) handleCall(node *sitter.Node) {
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: meta,
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: meta,
 			})
 			w.em.Result.AddEdge(edge)
 		}
@@ -206,7 +216,7 @@ func (w *tsFlowWalker) handleMemberRead(node *sitter.Node) {
 	w.emitMemberRead(node)
 }
 
-func (w *tsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node, declaredType string) {
+func (w *tsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {
 	if patternNode == nil {
 		return
 	}
@@ -214,13 +224,13 @@ func (w *tsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node, dec
 	var sources []string
 	sources = w.flowSources(valueNode)
 	returnsTarget := tsUnderlyingCallExpression(valueNode)
-	w.bindPatternSources(patternNode, sources, declaredType, line)
-	if returnsTarget != nil && w.mode == tsFlowBase {
+	w.bindPatternSources(patternNode, sources, line)
+	if returnsTarget != nil && w.needsCallResultEdge() {
 		w.emitReturnsToPattern(patternNode, returnsTarget, line)
 	}
 }
 
-func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []string, declaredType string, line int) {
+func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []string, line int) {
 	if patternNode == nil {
 		return
 	}
@@ -235,17 +245,14 @@ func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 			w.emitTSAssignment(srcID, localID, line)
 		}
 		w.scope.bindings[name] = []string{localID}
-		if declaredType != "" {
-			w.scope.types[name] = declaredType
-		}
 	case "array_pattern", "object_pattern":
 		for i := 0; i < int(patternNode.NamedChildCount()); i++ {
-			w.bindPatternSources(patternNode.NamedChild(i), sourceIDs, declaredType, line)
+			w.bindPatternSources(patternNode.NamedChild(i), sourceIDs, line)
 		}
 	case "pair_pattern":
-		w.bindPatternSources(patternNode.ChildByFieldName("value"), sourceIDs, declaredType, line)
+		w.bindPatternSources(patternNode.ChildByFieldName("value"), sourceIDs, line)
 	case "object_assignment_pattern", "assignment_pattern":
-		w.bindPatternSources(patternNode.ChildByFieldName("left"), sourceIDs, declaredType, line)
+		w.bindPatternSources(patternNode.ChildByFieldName("left"), sourceIDs, line)
 	}
 }
 
@@ -293,99 +300,19 @@ func (w *tsFlowWalker) handleUpdateExpression(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) emitMemberRead(node *sitter.Node) {
-	field, receiverType := w.resolveFieldAccess(node)
-	if field.id == "" || receiverType == "" {
+	toNode, meta, ok := w.fieldAccessTarget(node)
+	if !ok {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
-	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
-	if field.isStatic {
-		meta[basetypes.MetaIsStaticAccess] = true
-	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: meta})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }
 
-// handleReturnStatement processes return statements as intra-function value flow.
-// Direction: From=return value source -> To=function(owner).
-func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
-	expr := node.ChildByFieldName("expression")
-	if expr == nil && node.NamedChildCount() > 0 {
-		expr = node.NamedChild(0)
-	}
-	if expr == nil {
-		return
-	}
-	line := int(node.StartPoint().Row) + 1
-	if calls := tsReturnCallExpressions(expr); len(calls) > 0 {
-		for _, call := range calls {
-			for _, srcID := range w.returnSources(call) {
-				if srcID == "" {
-					continue
-				}
-				if w.mode == tsFlowBase {
-					if w.facts != nil {
-						w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeReturnsTo})
-					}
-					continue
-				}
-				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line}))
-			}
-		}
-		return
-	}
-	for _, srcID := range w.returnSources(expr) {
-		if srcID == "" {
-			continue
-		}
-		kind := basetypes.EdgeValueFlow
-		if w.mode == tsFlowBase {
-			if w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
-			}
-			continue
-		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-			SourceFile: w.filePath, Line: line,
-		}))
-	}
-}
-
-// returnSources preserves the callable target for return call().field and similar expressions.
-func (w *tsFlowWalker) returnSources(node *sitter.Node) []string {
-	call := tsUnderlyingCallExpression(node)
-	if call == nil {
-		return w.flowSources(node)
-	}
-	functionNode := call.ChildByFieldName("function")
-	if functionNode == nil {
-		return w.flowSources(node)
-	}
-	callee := tsCallTarget(functionNode, w.src)
-	if callee.Name == "" && callee.ID == "" {
-		return w.flowSources(node)
-	}
-	return []string{
-
-		w.em.ToNodeID(basetypes.ToNode{
-			NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
-		}),
-	}
-}
-
 func (w *tsFlowWalker) emitMemberWrite(node *sitter.Node) {
-	field, receiverType := w.resolveFieldAccess(node)
-	if field.id == "" || receiverType == "" {
+	toNode, meta, ok := w.fieldAccessTarget(node)
+	if !ok {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
-	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
-	if field.isStatic {
-		meta[basetypes.MetaIsStaticAccess] = true
-	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line, Meta: meta})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }

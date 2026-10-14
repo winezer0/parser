@@ -1,10 +1,11 @@
 package golang
 
 import (
-	"strings"
+	"strconv"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -31,6 +32,7 @@ type pubsubEvent struct {
 	topic  string
 	role   string
 	line   int
+	node   *sitter.Node
 }
 
 // detectGoPubsubCall detects pub/sub calls
@@ -51,7 +53,7 @@ func detectGoPubsubCall(callExpr *sitter.Node, method string, src []byte) (pubsu
 	}
 	return pubsubEvent{
 		method: method, topic: topic, role: role,
-		line: int(callExpr.StartPoint().Row) + 1,
+		line: int(callExpr.StartPoint().Row) + 1, node: callExpr,
 	}, true
 }
 
@@ -71,31 +73,28 @@ func firstGoStringLiteralArg(callExpr *sitter.Node, src []byte) string {
 	if args == nil {
 		return ""
 	}
-	for i := 0; i < int(args.NamedChildCount()); i++ {
-		c := args.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		if c.Type() != "interpreted_string_literal" && c.Type() != "raw_string_literal" {
-			continue
-		}
-		text := strings.Trim(c.Content(src), "\"`")
-		if text == "" {
-			continue
-		}
-		return text
+	if args.NamedChildCount() == 0 {
+		return ""
 	}
-	return ""
+	argument := args.NamedChild(0)
+	if argument == nil || argument.Type() != "interpreted_string_literal" && argument.Type() != "raw_string_literal" {
+		return ""
+	}
+	topic, err := strconv.Unquote(argument.Content(src))
+	if err != nil {
+		return ""
+	}
+	return topic
 }
 
 // emitGoPubsubEvents emits pub/sub event nodes and edges
-func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, owners *functions.FunctionBodyIndex, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := goConfigOwner(e.node, owners, em.Result)
 		if callerID == "" {
 			continue
 		}
@@ -109,7 +108,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		meta[basetypes.MetaContractID] = contractID
 		node := em.Node(tsemitter.NodeSpec{
-			Kind: basetypes.KindEvent, Name: e.topic,
+			Kind: basetypes.KindEvent, Name: e.topic, QualName: transport + "." + e.topic,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			StartLine: e.line, EndLine: e.line, Meta: meta,
 		})
@@ -121,9 +120,10 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, callerLookup func(l
 		if e.role == pubsubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
+		col := basetypes.SourceColumnFromTreeSitterColumn(e.node.StartPoint().Column)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+			SourceFile: em.FilePath, Line: e.line, SourceCol: col, SourceNode: e.node, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role, basetypes.MetaTransport: transport},
 		}))
 	}
@@ -136,9 +136,8 @@ func (h *GoHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	if !ok || state == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.emitGoPubsubEvents(state.pubsubEvents,
-		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	owners, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
+	h.emitGoPubsubEvents(state.pubsubEvents, owners, em)
 }
 
 // detectPubSubTransport infers message middleware type from method name

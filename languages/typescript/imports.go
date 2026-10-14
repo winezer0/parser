@@ -86,7 +86,10 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if pathCap == nil {
 		return
 	}
-	path := strings.Trim(pathCap.Text, "\"'`")
+	path := tsStaticStringArg(pathCap.Node, src)
+	if path == "" {
+		return
+	}
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
@@ -108,24 +111,28 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 }
 
-func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
+func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	pathCap := m.Captures["dynamic_import.path"]
 	if pathCap == nil {
 		return
 	}
 	rawPath := strings.TrimSpace(pathCap.Text)
 	importPath := ""
-	if pathCap.Node != nil && (pathCap.Node.Type() == "string" || pathCap.Node.Type() == "template_string") {
-		importPath = strings.Trim(rawPath, "\"'`")
+	if pathCap.Node != nil && pathCap.Node.Type() == "string" {
+		importPath = tsStaticStringArg(pathCap.Node, src)
+	} else if pathCap.Node != nil && pathCap.Node.Type() == "template_string" && !strings.Contains(rawPath, "${") && !strings.Contains(rawPath, "\\") {
+		importPath = strings.Trim(rawPath, "`")
 	}
 	line := pathCap.StartLine + 1
 	importSource := tsImportSource(importPath)
+	var unitHint basetypes.CodeUnitHint
 	if importPath != "" {
 		importPath, importSource = em.ApplyImportContext(importPath, importSource)
+		unitHint = em.ImportCodeUnitHint(basetypes.LanguageTypeScript, importPath, "", basetypes.ImportBindingKindDynamic)
 	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: rawPath, ImportPath: importPath,
-		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageTypeScript, importPath, "", basetypes.ImportBindingKindDynamic),
+		UnitHint:  unitHint,
 		StartLine: line, StartCol: pathCap.StartCol, BindingKind: basetypes.ImportBindingKindDynamic,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic,
 		Origin:           basetypes.OriginASTResolved, ModuleClass: importSource,
@@ -133,8 +140,81 @@ func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 }
 
 func tsImportSource(path string) basetypes.ModuleClass {
+	if path == "" {
+		return basetypes.ModuleUnknown
+	}
 	if strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") {
 		return basetypes.ModuleLocalProject
 	}
 	return basetypes.ModuleDependency
+}
+
+// tsDirectLexicalScopeBinds finds block bindings, including shared switch cases.
+func tsDirectLexicalScopeBinds(scope *sitter.Node, name string, src []byte) bool {
+	if scope.Type() == "switch_body" {
+		return tsSwitchLexicalNames(scope, src)[name]
+	}
+	for i := 0; i < int(scope.NamedChildCount()); i++ {
+		child := scope.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		switch child.Type() {
+		case "lexical_declaration":
+			if tsDeclarationBinds(child, name, src) {
+				return true
+			}
+		case "class_declaration", "function_declaration", "generator_function_declaration":
+			if tsBindingContains(child.ChildByFieldName("name"), name, src) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// tsSwitchLexicalNames collects declarations shared by all switch case arms.
+func tsSwitchLexicalNames(body *sitter.Node, src []byte) map[string]bool {
+	names := map[string]bool{}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		arm := body.NamedChild(i)
+		for j := 0; arm != nil && j < int(arm.NamedChildCount()); j++ {
+			declaration := arm.NamedChild(j)
+			if declaration == nil {
+				continue
+			}
+			switch declaration.Type() {
+			case "class_declaration", "function_declaration", "generator_function_declaration":
+				if name := declaration.ChildByFieldName("name"); name != nil {
+					names[name.Content(src)] = true
+				}
+			case "lexical_declaration":
+				for k := 0; k < int(declaration.NamedChildCount()); k++ {
+					if item := declaration.NamedChild(k); item != nil {
+						collectTSClosureBindingPattern(item.ChildByFieldName("name"), src, names)
+					}
+				}
+			}
+		}
+	}
+	return names
+}
+
+// tsSwitchCallBindingType keeps case declarations in the shared switch scope.
+func tsSwitchCallBindingType(scope, call *sitter.Node, name string, src []byte) (string, bool) {
+	for i := 0; i < int(scope.NamedChildCount()); i++ {
+		arm := scope.NamedChild(i)
+		if arm == nil || (arm.Type() != "switch_case" && arm.Type() != "switch_default") {
+			continue
+		}
+		typeName, found := tsScopeCallBindingType(arm, call, name, src)
+		if !found {
+			continue
+		}
+		if call.StartByte() >= arm.StartByte() && call.StartByte() < arm.EndByte() {
+			return typeName, true
+		}
+		return "", true
+	}
+	return "", tsDirectLexicalScopeBinds(scope, name, src)
 }

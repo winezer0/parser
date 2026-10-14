@@ -1,8 +1,6 @@
 package python
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/docs"
@@ -53,9 +51,6 @@ func (h *PyHandler) emitMethodNode(
 	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
-	if !em.TryAdd(em.DupeKey(className + "." + name)) {
-		return ""
-	}
 	returnType := pyReturnTypeRaw(defNode, src)
 	meta := map[string]any{
 		basetypes.MetaReceiver:   className,
@@ -69,6 +64,9 @@ func (h *PyHandler) emitMethodNode(
 		meta[basetypes.MetaDoc] = doc
 	}
 	nodeAuto63 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.EndPoint().Column), TypeName: className, Meta: meta, ArgCount: countPyMethodArgs(defNode, src)})
+	if !em.TryAdd(nodeAuto63.ID) {
+		return ""
+	}
 	em.Result.AddNode(nodeAuto63)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto63.ID
@@ -103,9 +101,6 @@ func (h *PyHandler) emitFunctionNode(
 	em *tsemitter.NodeEmitter,
 	annotationSeen map[string]bool,
 ) string {
-	if !em.TryAdd(em.DupeKey(name)) {
-		return ""
-	}
 	if doc == "" && src != nil {
 		doc = docs.ExtractDocAbove(src, int(defNode.StartPoint().Row), docs.DocLangHash)
 	}
@@ -120,7 +115,10 @@ func (h *PyHandler) emitFunctionNode(
 	if doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(defNode, "parameters", src)})
+	nodeAuto115 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(defNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameters(defNode, "parameters", src, classifyPyParameter)})
+	if !em.TryAdd(nodeAuto115.ID) {
+		return ""
+	}
 	em.Result.AddNode(nodeAuto115)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto115.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto115.ID
@@ -224,81 +222,4 @@ func extractPythonDoc(defNode *sitter.Node, src []byte) string {
 		}
 	}
 	return ""
-}
-
-func pyDirectClassParent(defNode *sitter.Node, src []byte) (string, int) {
-	if defNode == nil {
-		return "", 0
-	}
-	parent := defNode.Parent()
-	if parent == nil {
-		return "", 0
-	}
-	pt := parent.Type()
-	if pt == "block" {
-		grandparent := parent.Parent()
-		if grandparent != nil && grandparent.Type() == "class_definition" {
-			return pyClassName(grandparent, src), int(grandparent.StartPoint().Row) + 1
-		}
-	}
-	if pt == "decorated_definition" {
-		decoratedParent := parent.Parent()
-		if decoratedParent != nil && decoratedParent.Type() == "block" {
-			gp := decoratedParent.Parent()
-			if gp != nil && gp.Type() == "class_definition" {
-				return pyClassName(gp, src), int(gp.StartPoint().Row) + 1
-			}
-		}
-	}
-	return "", 0
-}
-
-func pyClassName(classNode *sitter.Node, src []byte) string {
-	nameNode := classNode.ChildByFieldName("name")
-	if nameNode != nil {
-		return nameNode.Content(src)
-	}
-	return ""
-}
-
-// countPyMethodArgs counts method parameters while excluding self and cls.
-// It follows the same filtering logic as emitPyParamNodes so ArgCount stays aligned with emitted Param nodes.
-func countPyMethodArgs(defNode *sitter.Node, src []byte) *basetypes.ArityRange {
-	params := defNode.ChildByFieldName("parameters")
-	if params == nil {
-		return nil
-	}
-	count := 0
-	required := 0
-	variadic := false
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		param := params.NamedChild(i)
-		if param == nil {
-			continue
-		}
-		name := extractPyParamName(param, src)
-		if name == "" || name == "self" || name == "cls" || name == "_" {
-			continue
-		}
-		count++
-		kind := param.Type()
-		text := param.Content(src)
-		if strings.Contains(kind, "splat") || strings.Contains(text, "*") && (strings.HasPrefix(name, "*") || strings.HasPrefix(name, "**")) {
-			variadic = true
-		} else if !strings.Contains(kind, "default") && !strings.Contains(text, "=") {
-			required++
-		}
-	}
-	if variadic {
-		return basetypes.ArityPtr(mustPythonArity(required, nil))
-	}
-	return basetypes.ArityPtr(mustPythonArity(required, &count))
-}
-
-func mustPythonArity(min int, max *int) basetypes.ArityRange {
-	rangeValue, err := basetypes.NewArityRange(min, max)
-	if err != nil {
-		return basetypes.ArityRange{}
-	}
-	return rangeValue
 }

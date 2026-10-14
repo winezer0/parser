@@ -9,7 +9,10 @@ import (
 type phpDeferredPropExpr struct {
 	name    string
 	objName string
+	node    *sitter.Node
 	line    int
+	col     int
+	isRead  bool
 	isWrite bool
 }
 
@@ -18,14 +21,26 @@ func phpIsPropExprWrite(node *sitter.Node) bool {
 		return false
 	}
 	parent := node.Parent()
-	if parent == nil || parent.Type() != "assignment_expression" {
+	if parent == nil {
 		return false
 	}
-	left := parent.ChildByFieldName("left")
-	if left == nil {
-		return false
+	switch parent.Type() {
+	case "assignment_expression", "augmented_assignment_expression":
+		left := parent.ChildByFieldName("left")
+		return left != nil && node.Equal(left)
+	case "update_expression":
+		argument := parent.ChildByFieldName("argument")
+		return argument != nil && node.Equal(argument)
 	}
-	return node.Equal(left)
+	return false
+}
+
+// phpIsPropExprRead reports reads including read-modify-write operations.
+func phpIsPropExprRead(node *sitter.Node) bool {
+	if !phpIsPropExprWrite(node) {
+		return true
+	}
+	return node.Parent().Type() != "assignment_expression"
 }
 
 func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
@@ -40,77 +55,93 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	return phpDeferredPropExpr{
 		name:    name,
 		objName: objName,
+		node:    node,
 		line:    int(node.StartPoint().Row) + 1,
+		col:     basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		isRead:  phpIsPropExprRead(node),
 		isWrite: phpIsPropExprWrite(node),
 	}
 }
 
 func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, expr := range propExprs {
-		if expr.isWrite {
+		if !expr.isRead {
 			continue
 		}
-		callerID := phpClosureOwnerForLine(closureBodies, expr.line)
-		if callerID == "" {
-			callerID = funcRangeIndex.FindEnclosingFunc(expr.line)
-		}
+		callerID := phpAccessOwnerAt(expr.node, em.Result, closureBodies)
 		if callerID == "" {
 			continue
 		}
-		receiverType := tenv.lookup(expr.objName, expr.line)
-		recv := expr.objName
-		if receiverType != "" {
-			recv = receiverType
-		}
-		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
-		var meta map[string]any
-		if receiverType != "" {
-			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeReads, Line: expr.line, From: callerID, To: toTarget, Meta: meta})
+		toTarget, meta := phpFieldTargetAt(expr, tenv)
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeReads, Line: expr.line, SourceCol: expr.col, From: callerID, To: toTarget, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
 
 func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
 	for _, expr := range propExprs {
 		if !expr.isWrite {
 			continue
 		}
-		callerID := phpClosureOwnerForLine(closureBodies, expr.line)
-		if callerID == "" {
-			callerID = funcRangeIndex.FindEnclosingFunc(expr.line)
-		}
+		callerID := phpAccessOwnerAt(expr.node, em.Result, closureBodies)
 		if callerID == "" {
 			continue
 		}
-		receiverType := tenv.lookup(expr.objName, expr.line)
-		recv := expr.objName
-		if receiverType != "" {
-			recv = receiverType
-		}
-		toTarget := basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}
-		var meta map[string]any
-		if receiverType != "" {
-			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeWrites, Line: expr.line, From: callerID, To: toTarget, Meta: meta})
+		toTarget, meta := phpFieldTargetAt(expr, tenv)
+		edge := em.Edge(tsemitter.EdgeSpec{Kind: basetypes.EdgeWrites, Line: expr.line, SourceCol: expr.col, From: callerID, To: toTarget, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
 
-func phpClosureOwnerForLine(closureBodies map[string]*sitter.Node, line int) string {
-	ownerID := ""
-	bestSpan := int(^uint(0) >> 1)
-	for id, closure := range closureBodies {
-		if closure == nil {
+// phpFieldTargetAt builds a field endpoint from site-visible type evidence.
+func phpFieldTargetAt(expr phpDeferredPropExpr, tenv *phpTypeEnv) (basetypes.ToNode, map[string]any) {
+	receiverType := tenv.lookupAt(expr.objName, expr.node)
+	recv := expr.objName
+	var meta map[string]any
+	if receiverType != "" {
+		recv = receiverType
+		meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+	}
+	return basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, Language: basetypes.LanguagePHP, IsResolved: false}, meta
+}
+
+// phpAccessOwnerAt selects the exact enclosing closure or named callable.
+func phpAccessOwnerAt(site *sitter.Node, result *basetypes.ExtractionResult, closureBodies map[string]*sitter.Node) string {
+	if site == nil || result == nil {
+		return ""
+	}
+	if owner := phpClosureOwnerAt(closureBodies, site); owner != "" {
+		return owner
+	}
+	for parent := site.Parent(); parent != nil; parent = parent.Parent() {
+		kind := basetypes.KindFunction
+		if parent.Type() == "method_declaration" {
+			kind = basetypes.KindMethod
+		}
+		if parent.Type() != "method_declaration" && parent.Type() != "function_definition" {
 			continue
 		}
-		start := int(closure.StartPoint().Row) + 1
-		end := int(closure.EndPoint().Row) + 1
-		if line < start || line > end || end-start >= bestSpan {
+		line := int(parent.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(parent.StartPoint().Column)
+		for _, node := range result.Nodes {
+			if node != nil && node.Kind == kind && node.StartLine == line && node.StartCol == col {
+				return node.ID
+			}
+		}
+	}
+	return ""
+}
+
+// phpClosureOwnerAt selects the innermost closure containing an AST site.
+func phpClosureOwnerAt(closureBodies map[string]*sitter.Node, site *sitter.Node) string {
+	ownerID := ""
+	bestSpan := uint32(^uint32(0))
+	for id, closure := range closureBodies {
+		if closure == nil || site == nil {
+			continue
+		}
+		start, end := closure.StartByte(), closure.EndByte()
+		if site.StartByte() < start || site.EndByte() > end || end-start >= bestSpan {
 			continue
 		}
 		ownerID = id

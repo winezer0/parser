@@ -24,10 +24,11 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
 		closureName := langnaming.MakeClosureName(startLine)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: closureName, TypeName: ownerName,
-			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1, StartCol: startCol,
 			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
 		em.Result.AddNode(node)
@@ -49,6 +50,8 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 			OwnerID: ownerID, Callable: node, Locals: locals,
 		}, em.Result)
 		h.emitGoClosureCaptures(node.ID, n, src, em, imports)
+		// Traverse the literal body separately so nested closures belong to this closure.
+		h.emitGoClosureNodes(node.ID, closureName, startLine, n.ChildByFieldName("body"), src, em, imports)
 		return false
 	})
 }
@@ -69,7 +72,7 @@ func emitGoClosureLocals(closureID string, funcLit *sitter.Node, src []byte, em 
 		switch node.Type() {
 		case "short_var_declaration", "range_clause":
 			bindings = node.ChildByFieldName("left")
-		case "var_spec":
+		case "var_spec", "const_spec":
 			bindings = node.ChildByFieldName("name")
 		default:
 			return true
@@ -246,75 +249,77 @@ func collectGoClosureLocals(funcLit *sitter.Node, src []byte, locals map[string]
 
 // isGoClosureValueRef determines if an identifier is a value reference rather than a binding declaration
 func isGoClosureValueRef(n *sitter.Node) bool {
-	parent := n.Parent()
-	if parent == nil {
-		return true
-	}
-	switch parent.Type() {
-	case "selector_expression":
-		if field := parent.ChildByFieldName("field"); field != nil && field.Equal(n) {
+	for parent := n.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "selector_expression":
+			if field := parent.ChildByFieldName("field"); field != nil && field.Equal(n) {
+				return false
+			}
+		case "parameter_declaration":
+			if name := parent.ChildByFieldName("name"); name != nil {
+				declared := false
+				walkGoNodes(name, func(c *sitter.Node) bool {
+					if c.Equal(n) {
+						declared = true
+						return false
+					}
+					return true
+				})
+				if declared {
+					return false
+				}
+			}
+		case "var_spec", "const_spec":
+			if name := parent.ChildByFieldName("name"); name != nil {
+				declared := false
+				walkGoNodes(name, func(c *sitter.Node) bool {
+					if c.Equal(n) {
+						declared = true
+						return false
+					}
+					return true
+				})
+				if declared {
+					return false
+				}
+			}
+		case "short_var_declaration":
+			if left := parent.ChildByFieldName("left"); left != nil {
+				declared := false
+				walkGoNodes(left, func(c *sitter.Node) bool {
+					if c.Equal(n) {
+						declared = true
+						return false
+					}
+					return true
+				})
+				if declared {
+					return false
+				}
+			}
+		case "range_clause":
+			if left := parent.ChildByFieldName("left"); left != nil {
+				declared := false
+				walkGoNodes(left, func(c *sitter.Node) bool {
+					if c.Equal(n) {
+						declared = true
+						return false
+					}
+					return true
+				})
+				if declared {
+					return false
+				}
+			}
+		case "function_declaration", "method_declaration":
+			if name := parent.ChildByFieldName("name"); name != nil && name.Equal(n) {
+				return false
+			}
+		case "field_identifier":
 			return false
+		case "func_literal":
+			return true
 		}
-	case "parameter_declaration":
-		if name := parent.ChildByFieldName("name"); name != nil {
-			declared := false
-			walkGoNodes(name, func(c *sitter.Node) bool {
-				if c.Equal(n) {
-					declared = true
-					return false
-				}
-				return true
-			})
-			if declared {
-				return false
-			}
-		}
-	case "var_spec", "const_spec":
-		if name := parent.ChildByFieldName("name"); name != nil {
-			declared := false
-			walkGoNodes(name, func(c *sitter.Node) bool {
-				if c.Equal(n) {
-					declared = true
-					return false
-				}
-				return true
-			})
-			if declared {
-				return false
-			}
-		}
-	case "short_var_declaration":
-		if left := parent.ChildByFieldName("left"); left != nil {
-			declared := false
-			walkGoNodes(left, func(c *sitter.Node) bool {
-				if c.Equal(n) {
-					declared = true
-					return false
-				}
-				return true
-			})
-			if declared {
-				return false
-			}
-		}
-	case "range_clause":
-		if left := parent.ChildByFieldName("left"); left != nil {
-			declared := false
-			walkGoNodes(left, func(c *sitter.Node) bool {
-				if c.Equal(n) {
-					declared = true
-					return false
-				}
-				return true
-			})
-			if declared {
-				return false
-			}
-		}
-	case "function_declaration", "method_declaration":
-		return false
-	case "field_identifier":
-		return false
 	}
 	return true
 }

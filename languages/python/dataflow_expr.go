@@ -13,6 +13,11 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
+	case "lambda":
+		if id := pyClosureIDAt(node, w.em.Result); id != "" {
+			return []string{id}
+		}
+		return nil
 	case "identifier":
 		name := strings.TrimSpace(node.Content(w.src))
 		return append([]string(nil), w.scope.bindings[name]...)
@@ -21,7 +26,7 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call":
 		callee := w.pyCallExprTarget(node)
 		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+			return []string{w.em.ToNodeID(w.pyCallEndpoint(node))}
 		}
 	case "integer", "float":
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguagePython, IsResolved: false})}
@@ -50,13 +55,10 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 			return w.exprSources(arg)
 		}
 	case "conditional_expression":
-		var sources []string
-		if con := node.ChildByFieldName("consequence"); con != nil {
-			sources = append(sources, w.exprSources(con)...)
+		if node.NamedChildCount() != 3 {
+			return nil
 		}
-		if alt := node.ChildByFieldName("alternative"); alt != nil {
-			sources = append(sources, w.exprSources(alt)...)
-		}
+		sources := append(w.exprSources(node.NamedChild(0)), w.exprSources(node.NamedChild(2))...)
 		return dedupePyStrings(sources)
 	case "list", "set", "tuple", "dictionary":
 		var sources []string
@@ -64,12 +66,13 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 			sources = append(sources, w.exprSources(node.NamedChild(i))...)
 		}
 		return dedupePyStrings(sources)
-	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
+	case "list_comprehension", "set_comprehension", "dictionary_comprehension":
+		return w.pyComprehensionValueSources(node)
+	case "generator_expression":
+		if id := pyClosureIDAt(node, w.em.Result); id != "" {
+			return []string{id}
 		}
-		return dedupePyStrings(sources)
+		return nil
 	case "named_expression":
 		val := node.ChildByFieldName("value")
 		if val != nil {
@@ -106,12 +109,45 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	return dedupePyStrings(sources)
 }
 
+// pyComprehensionValueSources excludes generator control inputs and local targets.
+func (w *pyFlowWalker) pyComprehensionValueSources(node *sitter.Node) []string {
+	body := node.ChildByFieldName("body")
+	if body == nil {
+		return nil
+	}
+	shadowed := map[string][]string{}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		clause := node.NamedChild(i)
+		if clause == nil || clause.Type() != "for_in_clause" {
+			continue
+		}
+		left := clause.ChildByFieldName("left")
+		walkPyNodes(left, func(target *sitter.Node) bool {
+			if target.Type() == "identifier" {
+				name := target.Content(w.src)
+				if _, seen := shadowed[name]; !seen {
+					shadowed[name] = w.scope.bindings[name]
+					delete(w.scope.bindings, name)
+				}
+			}
+			return true
+		})
+	}
+	sources := w.exprSources(body)
+	for name, binding := range shadowed {
+		if binding != nil {
+			w.scope.bindings[name] = binding
+		}
+	}
+	return dedupePyStrings(sources)
+}
+
 // flowSources selects the expression sources permitted by the active flow mode.
 func (w *pyFlowWalker) flowSources(node *sitter.Node) []string {
 	if w.mode == pyFlowBase {
 		return w.simpleExprSources(node)
 	}
-	if w.mode == pyFlowFull && w.isSimpleFlowRoot(node) {
+	if w.mode == pyFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
 		return nil
 	}
 	return w.exprSources(node)
@@ -123,7 +159,7 @@ func (w *pyFlowWalker) simpleExprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
-	case "identifier", basetypes.MetaAttribute:
+	case "identifier", basetypes.MetaAttribute, "lambda", "generator_expression":
 		return w.exprSources(node)
 	case "integer", "float", "string", "concatenated_string", "true", "false", "none":
 		return w.exprSources(node)
@@ -141,7 +177,7 @@ func (w *pyFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
 		return false
 	}
 	switch node.Type() {
-	case "identifier", "integer", "float", "string", "concatenated_string", "true", "false", "none":
+	case "identifier", "integer", "float", "string", "concatenated_string", "true", "false", "none", "lambda", "generator_expression":
 		return true
 	case "parenthesized_expression":
 		if node.NamedChildCount() == 0 {
@@ -202,35 +238,6 @@ func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line int) {
 		From: fromID, To: basetypes.ToNodeFromID(toID), Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line,
 	}))
-}
-
-func (w *pyFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {
-	if node == nil || localID == "" || node.Type() != "call" {
-		return
-	}
-	callee := w.pyCallExprTarget(node)
-	if callee == "" {
-		return
-	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
-		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
-	}))
-}
-
-func itoaPy(i int) string {
-	if i == 0 {
-		return "0"
-	}
-	d := i
-	buf := ""
-	for d > 0 {
-		buf = string(rune('0'+d%10)) + buf
-		d /= 10
-	}
-	return buf
 }
 
 func dedupePyStrings(list []string) []string {

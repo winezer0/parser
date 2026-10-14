@@ -303,7 +303,7 @@ class Use:
 	}
 }
 
-func TestPyFieldReadWrite_AugmentedAssignmentNoDuplicateReadWrite(t *testing.T) {
+func TestPyFieldReadWrite_AugmentedAssignmentReadsAndWritesOnce(t *testing.T) {
 	src := []byte(`class Counter:
     def bump(self):
         self.value += 1
@@ -329,8 +329,8 @@ func TestPyFieldReadWrite_AugmentedAssignmentNoDuplicateReadWrite(t *testing.T) 
 			writeCount++
 		}
 	}
-	if readCount != 0 {
-		t.Fatalf("expected 0 EdgeReads for augmented assignment target attribute, got %d", readCount)
+	if readCount != 1 {
+		t.Fatalf("expected 1 EdgeReads for augmented assignment target attribute, got %d", readCount)
 	}
 	if writeCount != 1 {
 		t.Fatalf("expected 1 EdgeWrites for augmented assignment target attribute, got %d", writeCount)

@@ -15,6 +15,7 @@ import (
 // rustHandlerContext Shared extraction state across methods
 type rustHandlerContext struct {
 	tenv           typeEnv
+	localTypes     []rustLocalType
 	aliases        rustAliasMap
 	dynamicSymbols map[string]string
 	calls          []rustDeferredCall
@@ -68,6 +69,7 @@ func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	h.collectRustMatches(src, em, hc)
 
 	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
+	rustCollectParameterTypes(hc, src)
 
 	ctx.Set(rustCtxKey, hc)
 }
@@ -135,7 +137,12 @@ func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *ts
 		h.emitExternalModule(m, em)
 	case m.Captures["lvar.def"] != nil:
 		if t, ok := m.Captures["lvar.type"]; ok {
-			hc.tenv[m.Captures["lvar.name"].Text] = resolveRustTypeForMembers(resolveRustTypeAlias(t.Text, hc.aliases))
+			name := m.Captures["lvar.name"].Text
+			typeName := resolveRustTypeForMembers(resolveRustTypeAlias(t.Text, hc.aliases))
+			hc.tenv[name] = typeName
+			def := m.Captures["lvar.def"]
+			endLine, endCol := rustBindingScopeEnd(def.Node)
+			hc.localTypes = append(hc.localTypes, rustLocalType{name: name, typeName: typeName, line: def.StartLine + 1, col: def.StartCol, scopeEndLine: endLine, scopeEndCol: endCol})
 		}
 		if value, ok := m.Captures["lvar.value"]; ok && value.Node != nil {
 			if key, found := rustDynamicSymbolKey(value.Node.Content(src)); found {
@@ -220,6 +227,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 			receiver: m.Captures["read.receiver"].Text,
 			field:    m.Captures["read.field"].Text,
 			line:     expr.StartLine + 1,
+			col:      expr.StartCol,
 		})
 	case m.Captures["write.expr"] != nil:
 		expr := m.Captures["write.expr"]
@@ -227,6 +235,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 			receiver: m.Captures["write.receiver"].Text,
 			field:    m.Captures["write.field"].Text,
 			line:     expr.StartLine + 1,
+			col:      expr.StartCol,
 		})
 	default:
 		return false
@@ -239,8 +248,15 @@ func rustShouldSkipRead(m prequery.QueryResult) bool {
 	if expr.Node == nil || expr.Node.Parent() == nil {
 		return false
 	}
-	parentType := expr.Node.Parent().Type()
-	return parentType == "call_expression" || parentType == "assignment_expression"
+	parent := expr.Node.Parent()
+	if parent.Type() == "call_expression" {
+		return true
+	}
+	if parent.Type() != "assignment_expression" {
+		return false
+	}
+	left := parent.ChildByFieldName("left")
+	return left != nil && left.Equal(expr.Node)
 }
 
 func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerContext) bool {
@@ -256,6 +272,7 @@ func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerC
 	hc.tracingMatches = append(hc.tracingMatches, tracingMatch{
 		macroName: macroName,
 		argsNode:  m.Captures["tracing.args"].Node,
+		node:      expr.Node,
 		src:       src,
 		line:      expr.StartLine + 1,
 	})
@@ -292,6 +309,7 @@ func handleRustIndexRead(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 			receiver: valueNode.Content(src),
 			field:    keyNode.Content(src),
 			line:     expr.StartLine + 1,
+			col:      expr.StartCol,
 		})
 	}
 	return true
@@ -304,6 +322,7 @@ func handleRustIndexWrite(m prequery.QueryResult, src []byte, hc *rustHandlerCon
 			receiver: valueNode.Content(src),
 			field:    keyNode.Content(src),
 			line:     expr.StartLine + 1,
+			col:      expr.StartCol,
 		})
 	}
 	return true
@@ -324,10 +343,10 @@ func (h *RustHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitt
 		return
 	}
 	h.emitRustTracingEvents(em, hc.tracingMatches)
-	h.emitRustDeferredReads(em, hc.tenv, hc.reads)
-	h.emitRustDeferredWrites(em, hc.tenv, hc.writes)
-	h.emitRustDeferredIndexReads(em, hc.tenv, hc.indexReads)
-	h.emitRustDeferredIndexWrites(em, hc.tenv, hc.indexWrites)
+	h.emitRustDeferredReads(em, hc)
+	h.emitRustDeferredWrites(em, hc)
+	h.emitRustDeferredIndexReads(em, hc.indexReads)
+	h.emitRustDeferredIndexWrites(em, hc.indexWrites)
 }
 
 // ProcessFullValueFlow emits complex Rust value propagation.

@@ -24,7 +24,6 @@ func NewTypeScriptExtractorWithOptions(options pipeline.ExtractOptions) *pipelin
 
 // ProcessSQL emits SQL call-site edges.
 func (h *TSHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	callerFor := func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }
-	langframeworks.EmitSQLCallsiteEdges(src, callerFor, em)
+	bodies := h.tsFunctionBodies(em, ctx)
+	langframeworks.EmitSQLCallsiteEdgesAt(src, func(offset int) string { return bodies.FindEnclosingFuncAtByte(uint32(offset)) }, em)
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -23,11 +24,12 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
+	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsReadableMemberAccess(node) {
 			return
 		}
-		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+		callerID := cppFactOwnerIDAt(node, owners, result)
 		if callerID == "" {
 			return
 		}
@@ -36,19 +38,41 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, localTypeEnvs, typeIndex, methodIndex)
-		if receiverType == "" {
+		receiverType := cppStructuralReceiverType(receiverNode, cppStructuralReceiverContext{src, cppOwnerIDAt(node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
+		targetReceiver, meta := cppFieldReceiverEvidence(receiverNode, src, receiverType)
+		if targetReceiver == "" {
 			return
 		}
 		field := fieldIndex[receiverType+"::"+fieldName]
-		if field.id == "" {
-			return
-		}
-
-		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: int(node.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+		toNode := cppFieldAccessTarget(field, targetReceiver, fieldName)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: meta})
 		result.AddEdge(edge)
 	})
+}
+
+type cppStructuralReceiverContext struct {
+	src     []byte
+	ownerID string
+	envs    map[string]cppTypeEnv
+	types   map[string]bool
+	methods cppMethodIndex
+	fields  map[string]cppFieldInfo
+}
+
+// cppStructuralReceiverType follows declared field types across member chains.
+func cppStructuralReceiverType(node *sitter.Node, context cppStructuralReceiverContext) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "field_expression" {
+		parentType := cppStructuralReceiverType(cppFieldExpressionReceiverNode(node), context)
+		if parentType == "" {
+			return ""
+		}
+		fieldName := cppFieldExpressionFieldName(node, context.src)
+		return cppNormalizeTypeName(context.fields[parentType+"::"+fieldName].fieldType)
+	}
+	return resolveCppValueTypeFromNode(node, context.src, context.ownerID, context.envs, context.types, context.methods)
 }
 
 func cppIsReadableMemberAccess(node *sitter.Node) bool {
@@ -68,7 +92,11 @@ func cppIsReadableMemberAccess(node *sitter.Node) bool {
 	if parent.Type() == "assignment_expression" {
 		left := parent.ChildByFieldName("left")
 		if left != nil && left.Equal(node) {
-			return false
+			operator := parent.ChildByFieldName("operator")
+			if operator == nil && parent.ChildCount() > 1 {
+				operator = parent.Child(1)
+			}
+			return operator != nil && operator.Type() != "="
 		}
 	}
 	return true
@@ -96,12 +124,6 @@ func cppFieldExpressionFieldName(node *sitter.Node, src []byte) string {
 	}
 	if field := node.ChildByFieldName("field"); field != nil {
 		return strings.TrimSpace(field.Content(src))
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child != nil && child.Type() == "field_identifier" {
-			return strings.TrimSpace(child.Content(src))
-		}
 	}
 	return ""
 }

@@ -29,6 +29,7 @@ type goFlagEvent struct {
 	method   string
 	name     string
 	line     int
+	offset   uint32
 }
 
 // detectGoFlagCheck detects function flag calls
@@ -44,31 +45,25 @@ func detectGoFlagCheck(callExpr *sitter.Node, method string, src []byte) (provid
 	if args == nil {
 		return "", "", false
 	}
-	for i := 0; i < int(args.NamedChildCount()); i++ {
-		c := args.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		if c.Type() != "interpreted_string_literal" && c.Type() != "raw_string_literal" {
-			continue
-		}
-		text := strings.Trim(c.Content(src), "\"`")
-		if text == "" {
-			return "", "", false
-		}
-		return provider, text, true
+	key := args.NamedChild(0)
+	if key == nil || (key.Type() != "interpreted_string_literal" && key.Type() != "raw_string_literal") {
+		return "", "", false
 	}
-	return "", "", false
+	name = strings.Trim(key.Content(src), "\"`")
+	if name == "" {
+		return "", "", false
+	}
+	return provider, name, true
 }
 
 // emitGoFlagChecks emit function flags nodes and edges
-func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(offset uint32) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := callerLookup(e.offset)
 		if callerID == "" {
 			continue
 		}
@@ -107,7 +102,7 @@ func (h *GoHandler) ProcessFlags(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if !ok || state == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	bodies := goCallableBodies(em, ctx)
 	h.emitGoFlagChecks(state.flagEvents,
-		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+		func(offset uint32) string { return bodies.FindEnclosingFuncAtByte(offset) }, em)
 }

@@ -66,6 +66,11 @@ const qRustAll = `
       value: (_) @write.receiver
       field: (field_identifier) @write.field)) @write.expr
 
+  (compound_assignment_expr
+    left: (field_expression
+      value: (_) @write.receiver
+      field: (field_identifier) @write.field)) @write.expr
+
   (impl_item
     trait: (_) @impl.trait
     type: (_) @impl.type) @impl.def
@@ -80,6 +85,6 @@ const qRustAll = `
   (index_expression) @index.expr
 
   (assignment_expression
-    left: (index_expression)) @index_write.expr
+    left: (index_expression) @index_write.expr)
 ]
 `

@@ -6,14 +6,72 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// emitKotlinBareFieldReads records direct member reads without an explicit this qualifier.
+func (h *KtHandler) emitKotlinBareFieldReads(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+	fields := h.buildKotlinFieldIndex(em.Result)
+	ranges := buildFuncRanges(em.Result)
+	var walk func(*sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		if node.Type() == "property_declaration" {
+			if value := kotlinLocalDeclarationInit(node); value != nil && value.Type() == "simple_identifier" {
+				h.emitKotlinBareFieldRead(value, src, em, fields, ranges)
+			}
+		}
+		if node.Type() == "jump_expression" && node.NamedChildCount() == 1 {
+			if value := node.NamedChild(0); value != nil && value.Type() == "simple_identifier" {
+				h.emitKotlinBareFieldRead(value, src, em, fields, ranges)
+			}
+		}
+		if node.Type() == "value_argument" && node.NamedChildCount() == 1 {
+			if value := node.NamedChild(0); value != nil && value.Type() == "simple_identifier" {
+				h.emitKotlinBareFieldRead(value, src, em, fields, ranges)
+			}
+		}
+		if node.Type() == "assignment" && node.NamedChildCount() == 2 {
+			if value := node.NamedChild(1); value != nil && value.Type() == "simple_identifier" {
+				h.emitKotlinBareFieldRead(value, src, em, fields, ranges)
+			}
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
+		}
+	}
+	walk(root)
+}
+
+// emitKotlinBareFieldRead retains a field fact only with lexical owner evidence.
+func (h *KtHandler) emitKotlinBareFieldRead(site *sitter.Node, src []byte, em *tsemitter.NodeEmitter, fields ktFieldIndex, ranges *funcRange) {
+	name := site.Content(src)
+	receiver := kotlinThisReceiverType(site, src)
+	field, ok := fields[receiver+"::"+name]
+	if receiver == "" || !ok || kotlinLocalShadowsField(site, name, src) {
+		return
+	}
+	line := int(site.StartPoint().Row) + 1
+	owner := kotlinFieldOwnerAt(site, em.Result, findEnclosingFunc(ranges, line))
+	if owner == "" {
+		return
+	}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: owner, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeReads,
+		SourceNode: site, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(site.StartPoint().Column),
+		Meta: map[string]any{basetypes.MetaReceiverType: receiver},
+	}))
+}
+
 // emitDeferredCalls emits deferred collection of call edges.
-func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
+func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, aliases kotlinAliasMap, calls []kotlinDeferredCall) {
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, call := range calls {
 		callerID := findEnclosingFunc(funcRanges, call.line)
+		callerID = kotlinFieldOwnerAt(call.node, result, callerID)
 		if callerID == "" {
 			continue
 		}
@@ -21,10 +79,10 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 			h.emitKotlinDynamicCall(em, call, callerID)
 			continue
 		}
-		if call.isConstructor {
-			toNode := basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: kotlinArgCountByName(result, callerID, call.name)}
+		if toNode, constructor := kotlinConstructorTarget(result, call.name); call.isConstructor && constructor && !kotlinCallableNameShadowed(call.node, call.name, src) {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			result.AddEdge(edge)
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: call.line, SourceNode: call.node}))
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -41,13 +99,6 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 			result.AddEdge(edge)
 			continue
 		}
-		if recvType, ok := tenv[call.receiver]; ok {
-			meta := map[string]any{}
-			basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta})
-			result.AddEdge(edge)
-			continue
-		}
 		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
 			meta := map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 			basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceExplicit)
@@ -60,66 +111,89 @@ func (h *KtHandler) emitDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, a
 	}
 }
 
+// kotlinConstructorTarget shares constructor identity between structure and value-flow stages.
+func kotlinConstructorTarget(result *basetypes.ExtractionResult, name string) (basetypes.ToNode, bool) {
+	if !kotlinLooksLikeTypeName(name) {
+		return basetypes.ToNode{}, false
+	}
+	target := basetypes.ToNode{Name: name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindType}
+	for _, node := range result.Nodes {
+		if (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) && node.Name == name {
+			return basetypes.ToNode{}, false
+		}
+		if node.Kind == basetypes.KindType && node.Name == name {
+			target = basetypes.ToNodeFromID(node.ID)
+		}
+	}
+	return target, true
+}
+
 // emitDeferredReads emits deferred collection of field read edges.
-func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, reads []kotlinDeferredRead, calls []kotlinDeferredCall) {
+func (h *KtHandler) emitDeferredReads(em *tsemitter.NodeEmitter, aliases kotlinAliasMap, reads []kotlinDeferredRead) {
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, read := range reads {
-		isCallTarget := false
-		for _, call := range calls {
-			if call.isMember && call.line == read.line && call.name == read.name {
-				isCallTarget = true
-				break
-			}
-		}
-		if isCallTarget {
+		if isKotlinCallTargetNavigationNode(read.node) {
 			continue
 		}
 		callerID := findEnclosingFunc(funcRanges, read.line)
+		callerID = kotlinFieldOwnerAt(read.node, result, callerID)
 		if callerID == "" {
 			continue
 		}
-		if recvType, ok := tenv[read.receiver]; ok {
+		recvType := read.receiverType
+		if recvType != "" {
 			toNode := h.kotlinFieldTarget(result, recvType, read.receiver, read.name)
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, SourceCol: read.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
-		recvType := resolveKotlinTypeName(read.receiver, aliases)
+		recvType = kotlinStaticFieldReceiver(read.receiver, aliases)
 		toNode := h.kotlinFieldTarget(result, recvType, read.receiver, read.name)
-		meta := map[string]any{basetypes.MetaReceiverType: recvType}
+		var meta map[string]any
 		if recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
+			meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: read.line, SourceCol: read.col, Meta: meta})
 		result.AddEdge(edge)
 	}
 }
 
 // emitDeferredWrites emits deferred collection of field write edges.
-func (h *KtHandler) emitDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
+func (h *KtHandler) emitDeferredWrites(em *tsemitter.NodeEmitter, aliases kotlinAliasMap, writes []kotlinDeferredWrite) {
 	result := em.Result
 	funcRanges := buildFuncRanges(result)
 	for _, write := range writes {
 		callerID := findEnclosingFunc(funcRanges, write.line)
+		callerID = kotlinFieldOwnerAt(write.node, result, callerID)
 		if callerID == "" {
 			continue
 		}
-		if recvType, ok := tenv[write.receiver]; ok {
+		recvType := write.receiverType
+		if recvType != "" {
 			toNode := h.kotlinFieldTarget(result, recvType, write.receiver, write.name)
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, SourceCol: write.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
-		recvType := resolveKotlinTypeName(write.receiver, aliases)
+		recvType = kotlinStaticFieldReceiver(write.receiver, aliases)
 		toNode := h.kotlinFieldTarget(result, recvType, write.receiver, write.name)
-		meta := map[string]any{basetypes.MetaReceiverType: recvType}
+		var meta map[string]any
 		if recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			meta[basetypes.MetaDispatch] = basetypes.MetaDispatchStatic
+			meta = map[string]any{basetypes.MetaReceiverType: recvType, basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: write.line, SourceCol: write.col, Meta: meta})
 		result.AddEdge(edge)
 	}
+}
+
+// kotlinStaticFieldReceiver accepts explicit type qualifiers, not variable names.
+func kotlinStaticFieldReceiver(receiver string, aliases kotlinAliasMap) string {
+	typeName := resolveKotlinTypeName(receiver, aliases)
+	if kotlinLooksLikeTypeName(typeName) {
+		return typeName
+	}
+	return ""
 }
 
 // kotlinFieldTarget keeps property access targets in the field namespace. The
@@ -156,8 +230,5 @@ func kotlinLooksLikeTypeName(name string) bool {
 		return false
 	}
 	runes := []rune(name)
-	if len(runes) == 0 {
-		return false
-	}
 	return unicode.IsUpper(runes[0])
 }

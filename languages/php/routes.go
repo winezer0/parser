@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -17,8 +18,7 @@ var laravelRouteVerbs = map[string]struct{}{
 }
 
 // emitLaravelRoutes scans Laravel route definitions in source code and emits call edges.
-func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts, bodies *functions.FunctionBodyIndex) {
 	for _, node := range index.Nodes("scoped_call_expression") {
 		if phpHasScopedCallAncestor(node) {
 			continue
@@ -30,12 +30,12 @@ func (h *PhpHandler) emitLaravelRoutes(src []byte, em *tsemitter.NodeEmitter, in
 		if _, ok := laravelRouteVerbs[method]; !ok && method != "match" {
 			continue
 		}
-		if !phpIsLaravelRouteScope(scope) {
+		if !phpIsLaravelRouteScope(scope, em.Result.ImportBindingFacts) {
 			continue
 		}
 		args := phpCallArgs(node)
 		line := int(node.StartPoint().Row) + 1
-		h.phpEmitRouteEdges(node, args, src, line, em, funcRangeIndex, method)
+		h.phpEmitRouteEdges(node, args, src, line, em, bodies, method)
 	}
 }
 
@@ -54,58 +54,44 @@ func phpParseScopedCall(node *sitter.Node, src []byte) (scope, method string) {
 	if node == nil {
 		return "", ""
 	}
-	if scopeNode := node.ChildByFieldName("scope"); scopeNode != nil {
-		scope = scopeNode.Content(src)
+	scopeNode := node.ChildByFieldName("scope")
+	nameNode := node.ChildByFieldName("name")
+	if scopeNode == nil || nameNode == nil {
+		return "", ""
 	}
-	if nameNode := node.ChildByFieldName("name"); nameNode != nil {
-		method = nameNode.Content(src)
-	}
-	if scope != "" && method != "" {
-		return
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		c := node.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		switch c.Type() {
-		case "name", "qualified_name":
-			if scope == "" {
-				scope = c.Content(src)
-			}
-		case "simple_identifier":
-			if method == "" {
-				method = c.Content(src)
-			}
-		}
-	}
+	scope = scopeNode.Content(src)
+	method = nameNode.Content(src)
 	return
 }
 
 // phpIsLaravelRouteScope checks whether the scope is related to Laravel routes.
-func phpIsLaravelRouteScope(scope string) bool {
-	return strings.TrimLeft(scope, "\\") == "Route"
+func phpIsLaravelRouteScope(scope string, imports []basetypes.ImportBindingFact) bool {
+	resolved := phpImportedAttributeName(scope, imports)
+	return resolved == "Route" || resolved == "Illuminate\\Support\\Facades\\Route"
 }
 
 // phpEmitRouteEdges parses controller@method from route definitions and emits call edges.
-func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method string) {
+func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, bodies *functions.FunctionBodyIndex, method string) {
 	if args == nil {
 		return
 	}
-	var handler string
-	for i := 0; i < int(args.NamedChildCount()); i++ {
-		arg := args.NamedChild(i)
-		if arg == nil {
-			continue
+	methods := []string{method}
+	pathIndex, handlerIndex := 0, 1
+	if method == "match" {
+		if args.NamedChildCount() < 3 {
+			return
 		}
-		if i == 0 {
-			continue
+		methodArg := args.NamedChild(0)
+		if methodArg == nil || methodArg.NamedChildCount() != 1 {
+			return
 		}
-		handler = phpExtractRouteHandler(arg, src)
-		if handler != "" {
-			break
-		}
+		methods = phpSymfonyRouteMethods(methodArg.NamedChild(0), src)
+		pathIndex, handlerIndex = 1, 2
 	}
+	if len(methods) == 0 || int(args.NamedChildCount()) <= handlerIndex {
+		return
+	}
+	handler := phpExtractRouteHandler(args.NamedChild(handlerIndex), src)
 	if handler == "" {
 		return
 	}
@@ -118,21 +104,28 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	callerID := funcRangeIndex.FindEnclosingFunc(line)
-	routeMethod := method
-	if routeMethod == "resource" || routeMethod == "apiResource" {
+	resolvedController := phpImportedAttributeName(controller, em.Result.ImportBindingFacts)
+	handlerPrefix := strings.TrimPrefix(resolvedController, "\\") + "."
+	handlerName := handlerPrefix + action
+	callerID := bodies.FindEnclosingFuncAtByte(node.StartByte())
+	if method == "resource" || method == "apiResource" {
 		routePath := phpExtractRoutePath(args, src)
 		// Emit resource route events.
 		if routePath != "" {
-			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel,
-				[]string{"index", "create", "store", "show", "edit", "update", "destroy"}, em)
+			resourceHandlers := []string{"index", "create", "store", "show", "edit", "update", "destroy"}
+			for i := range resourceHandlers {
+				resourceHandlers[i] = handlerPrefix + resourceHandlers[i]
+			}
+			h.emitPhpRouteEvent(method, routePath, callerID, line, basetypes.FrameworkLaravel,
+				resourceHandlers, em)
 		}
 		return
 	}
-	routePath := phpExtractRoutePath(args, src)
-	// Emit route event nodes.
-	if routePath != "" {
-		h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{action}, em)
+	routePath := phpExtractRoutePathAt(args, src, pathIndex)
+	for _, routeMethod := range methods {
+		if routePath != "" {
+			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{handlerName}, em)
+		}
 	}
 }
 
@@ -154,22 +147,34 @@ func phpExtractRouteHandler(arg *sitter.Node, src []byte) string {
 			}
 		}
 	case "array_creation_expression":
-		for i := 0; i < int(arg.NamedChildCount()); i++ {
-			el := arg.NamedChild(i)
-			if el == nil {
-				continue
-			}
-			if el.Type() == "array_element_initializer" {
-				if el.NamedChildCount() > 0 {
-					el = el.NamedChild(0)
-				}
-			}
-			if h := phpExtractRouteHandler(el, src); h != "" {
-				return h
-			}
-		}
+		return phpExtractRouteArrayHandler(arg, src)
 	}
 	return ""
+}
+
+// phpExtractRouteArrayHandler reads [Controller::class, 'method'] without guessing.
+func phpExtractRouteArrayHandler(array *sitter.Node, src []byte) string {
+	if array == nil || array.NamedChildCount() != 2 {
+		return ""
+	}
+	controller := array.NamedChild(0)
+	action := array.NamedChild(1)
+	if controller == nil || action == nil || controller.Type() != "array_element_initializer" || action.Type() != "array_element_initializer" || controller.NamedChildCount() != 1 || action.NamedChildCount() != 1 {
+		return ""
+	}
+	classNode := controller.NamedChild(0)
+	if classNode == nil || classNode.Type() != "class_constant_access_expression" {
+		return ""
+	}
+	classText := strings.TrimSpace(classNode.Content(src))
+	if !strings.HasSuffix(classText, "::class") {
+		return ""
+	}
+	method := phpExtractRouteHandler(action.NamedChild(0), src)
+	if method == "" {
+		return ""
+	}
+	return strings.TrimSuffix(classText, "::class") + "@" + method
 }
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
@@ -196,6 +201,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 		meta[basetypes.MetaPathParams] = paramNames
 	}
 	node := em.Node(tsemitter.NodeSpec{
+		ID:   em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: em.FilePath, StartLine: line, IsResolved: true}),
 		Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 		Language: basetypes.LanguagePHP, StartLine: line, EndLine: line, Meta: meta,
 	})
@@ -208,32 +214,21 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 
 // phpExtractRoutePath extracts the path string from a route call.
 func phpExtractRoutePath(args *sitter.Node, src []byte) string {
-	if args == nil {
+	return phpExtractRoutePathAt(args, src, 0)
+}
+
+// phpExtractRoutePathAt reads one literal path argument at a known slot.
+func phpExtractRoutePathAt(args *sitter.Node, src []byte, index int) string {
+	if args == nil || index < 0 || index >= int(args.NamedChildCount()) {
 		return ""
 	}
-	for i := 0; i < int(args.NamedChildCount()); i++ {
-		if i > 0 {
-			break
-		}
-		arg := args.NamedChild(i)
-		if arg == nil {
-			continue
-		}
-		switch arg.Type() {
-		case "argument":
-			if arg.NamedChildCount() > 0 {
-				inner := arg.NamedChild(0)
-				if inner != nil && inner.Type() == "string" {
-					for j := 0; j < int(inner.NamedChildCount()); j++ {
-						c := inner.NamedChild(j)
-						if c != nil && c.Type() == "string_content" {
-							return c.Content(src)
-						}
-					}
-				}
-			}
-		}
-		break
+	arg := args.NamedChild(index)
+	if arg == nil || arg.Type() != "argument" || arg.NamedChildCount() != 1 {
+		return ""
 	}
-	return ""
+	inner := arg.NamedChild(0)
+	if inner == nil || inner.Type() != "string" || inner.NamedChildCount() != 1 || inner.NamedChild(0).Type() != "string_content" {
+		return ""
+	}
+	return phpExtractStringContent(inner, src)
 }

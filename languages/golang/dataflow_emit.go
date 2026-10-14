@@ -33,16 +33,19 @@ func (w *goFlowWalker) calleeRefClassification(call *tsitter.Node) basetypes.Tar
 	if call == nil {
 		return basetypes.TargetClassification{}
 	}
-	fn := call.ChildByFieldName("function")
+	fn := goCallableBase(call.ChildByFieldName("function"))
 	if fn == nil {
 		return basetypes.TargetClassification{}
 	}
 	switch fn.Type() {
-	case "identifier", "generic_function":
+	case "identifier", "type_identifier":
 		return basetypes.UnresolvedTargetClassification()
-	case "selector_expression":
+	case "selector_expression", "qualified_type":
 		recv := fn.ChildByFieldName("operand")
-		if recv != nil && recv.Type() == "identifier" {
+		if fn.Type() == "qualified_type" {
+			recv = fn.ChildByFieldName("package")
+		}
+		if recv != nil && (recv.Type() == "identifier" || recv.Type() == "package_identifier") {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
 				return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 			}
@@ -50,4 +53,19 @@ func (w *goFlowWalker) calleeRefClassification(call *tsitter.Node) basetypes.Tar
 		return basetypes.UnresolvedTargetClassification()
 	}
 	return basetypes.TargetClassification{}
+}
+
+// goCallableBase unwraps only syntax that preserves the identity of a called function.
+func goCallableBase(node *tsitter.Node) *tsitter.Node {
+	for node != nil {
+		switch node.Type() {
+		case "parenthesized_expression":
+			node = node.NamedChild(0)
+		case "type_instantiation_expression":
+			node = node.ChildByFieldName("type")
+		default:
+			return node
+		}
+	}
+	return nil
 }

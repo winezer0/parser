@@ -25,18 +25,17 @@ func stampGoArgumentTypes(spec *tsemitter.EdgeSpec, call goDeferredCall, tenv ty
 	ensureGoEdgeSpecMeta(spec)[basetypes.MetaArgTypes] = types
 }
 
+// goArgumentTypeHint preserves visible declarations and exact pointer operations.
 func goArgumentTypeHint(node *sitter.Node, tenv typeEnv, src []byte) string {
 	if node == nil {
 		return ""
 	}
 	text := strings.TrimSpace(node.Content(src))
 	if node.Type() == "identifier" {
-		if declared, ok := tenv[text]; ok {
-			return normalizeGoTypeHint(declared)
+		if declared, found := goVisibleArgumentDeclaration(node, src); found {
+			return declared
 		}
-	}
-	if unwrapped := strings.TrimSpace(strings.Trim(text, "()")); unwrapped != text {
-		if declared, ok := tenv[unwrapped]; ok {
+		if declared, ok := tenv[text]; ok {
 			return normalizeGoTypeHint(declared)
 		}
 	}
@@ -62,7 +61,13 @@ func goArgumentTypeHint(node *sitter.Node, tenv typeEnv, src []byte) string {
 		}
 		operandType := goArgumentTypeHint(operand, tenv, src)
 		if strings.HasPrefix(text, "&") && operandType != "" && operandType != "nil" {
-			return "*" + strings.TrimPrefix(operandType, "*")
+			return "*" + operandType
+		}
+		if strings.HasPrefix(text, "*") {
+			if strings.HasPrefix(operandType, "*") {
+				return strings.TrimPrefix(operandType, "*")
+			}
+			return ""
 		}
 		return operandType
 	case "composite_literal", "type_conversion_expression":
@@ -74,6 +79,53 @@ func goArgumentTypeHint(node *sitter.Node, tenv typeEnv, src []byte) string {
 		return normalizeGoTypeHint(inferTypeFromGoExpr(node, src))
 	}
 	return ""
+}
+
+// goVisibleArgumentDeclaration resolves raw types within the nearest callable and visible block.
+// A declaration without type evidence masks outer bindings and file-wide hints.
+func goVisibleArgumentDeclaration(use *sitter.Node, src []byte) (string, bool) {
+	root := use
+	for root.Parent() != nil {
+		root = root.Parent()
+		if root.Type() == "function_declaration" || root.Type() == "method_declaration" || root.Type() == "func_literal" {
+			break
+		}
+	}
+	name := use.Content(src)
+	var chosen *sitter.Node
+	var scopeStart uint32
+	walkAST(root, func(node *sitter.Node) bool {
+		if node.StartByte() >= use.StartByte() {
+			return false
+		}
+		if !goDeclarationBindsName(node, src, name) || !goBindingVisibleAt(node, use) {
+			return true
+		}
+		scope := enclosingGoBindingScope(node)
+		if !goNodeContains(scope, use) {
+			return true
+		}
+		if chosen == nil || scope.StartByte() >= scopeStart {
+			chosen, scopeStart = node, scope.StartByte()
+		}
+		return true
+	})
+	if chosen == nil {
+		return "", false
+	}
+	if typ := chosen.ChildByFieldName("type"); typ != nil {
+		value := normalizeGoTypeHint(typ.Content(src))
+		if chosen.Type() == "variadic_parameter_declaration" {
+			value = "[]" + value
+		}
+		return value, true
+	}
+	if chosen.Type() == "short_var_declaration" {
+		if rhs := goAssignRHSExpr(chosen, name, src); rhs != nil {
+			return goArgumentTypeHint(rhs, nil, src), true
+		}
+	}
+	return "", true
 }
 
 // normalizeGoTypeHint removes syntax noise while preserving pointer and qualified type information.

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -22,8 +23,7 @@ type thinkphpGroupRange struct {
 var thinkphpGroupStartRe = regexp.MustCompile(`(?i)(?:\\?think(?:\\facade)?\\Route)::group\s*\(\s*['"]([^'"]+)['"]\s*,\s*function[^\{]*\{`)
 var thinkphpClassHandlerRe = regexp.MustCompile(`(?i)([\\A-Za-z_][\\\w]*)::class\s*,\s*['"]([A-Za-z_]\w*)['"]`)
 
-func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts, bodies *functions.FunctionBodyIndex) {
 	groups := thinkphpGroupRanges(src)
 	for _, node := range index.Nodes("scoped_call_expression") {
 		scope, method := phpParseScopedCall(node, src)
@@ -39,7 +39,7 @@ func (h *PhpHandler) emitThinkPHPRoutes(src []byte, em *tsemitter.NodeEmitter, i
 		args := phpCallArgs(node)
 		line := int(node.StartPoint().Row) + 1
 		prefix := thinkphpPrefixAt(groups, int(node.StartByte()))
-		h.thinkphpEmitRouteEdges(node, args, src, line, em, funcRangeIndex, method, prefix)
+		h.thinkphpEmitRouteEdges(node, args, src, line, em, bodies, method, prefix)
 	}
 }
 
@@ -49,7 +49,7 @@ func phpIsThinkPHPScope(scope string) bool {
 		strings.HasPrefix(s, "think\\")
 }
 
-func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, funcRangeIndex *basetypes.FuncRangeIndex, method, prefix string) {
+func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src []byte, line int, em *tsemitter.NodeEmitter, bodies *functions.FunctionBodyIndex, method, prefix string) {
 	if args == nil {
 		return
 	}
@@ -66,7 +66,7 @@ func (h *PhpHandler) thinkphpEmitRouteEdges(node *sitter.Node, args *sitter.Node
 	if len(parts) == 2 {
 		action = parts[1]
 	}
-	callerID := funcRangeIndex.FindEnclosingFunc(line)
+	callerID := bodies.FindEnclosingFuncAtByte(node.StartByte())
 	routePath := joinThinkPHPPath(prefix, phpExtractRoutePath(args, src))
 	if method == "resource" || method == "rest" {
 		thinkphpEmitResourceEvents(routePath, controller, callerID, line, em, h)
@@ -95,10 +95,7 @@ func thinkphpRouteHandler(args *sitter.Node, src []byte) string {
 	if index := strings.LastIndexByte(value, '/'); index > 0 && index < len(value)-1 {
 		return value[:index] + "@" + value[index+1:]
 	}
-	if value != "" {
-		return value
-	}
-	return thinkphpExtractBareController(args.NamedChild(1), src)
+	return value
 }
 
 // thinkphpHTTPMethods expands generic rule and any declarations.
@@ -106,18 +103,32 @@ func thinkphpHTTPMethods(method string, args *sitter.Node, src []byte) []string 
 	if method == "any" {
 		return []string{"ANY"}
 	}
-	if method != "rule" || args == nil || args.NamedChildCount() < 3 {
+	if method != "rule" {
 		return []string{strings.ToUpper(method)}
 	}
-	value := strings.Trim(args.NamedChild(2).Content(src), "'\" ")
-	var methods []string
-	for _, item := range strings.Split(value, "|") {
-		if item = strings.ToUpper(strings.TrimSpace(item)); item != "" {
-			methods = append(methods, item)
-		}
-	}
-	if len(methods) == 0 {
+	if args == nil || args.NamedChildCount() < 3 {
 		return []string{"ANY"}
+	}
+	argument := args.NamedChild(2)
+	if argument == nil || argument.NamedChildCount() != 1 {
+		return nil
+	}
+	valueNode := argument.NamedChild(0)
+	if valueNode == nil || valueNode.Type() != "string" || valueNode.NamedChildCount() != 1 || valueNode.NamedChild(0).Type() != "string_content" {
+		return nil
+	}
+	value := phpExtractStringContent(valueNode, src)
+	var methods []string
+	seen := map[string]bool{}
+	for _, item := range strings.Split(value, "|") {
+		item = strings.ToUpper(strings.TrimSpace(item))
+		if _, valid := thinkphpRouteVerbs[strings.ToLower(item)]; !valid || item == "RULE" || item == "REST" || item == "RESOURCE" || item == "GROUP" {
+			return nil
+		}
+		if !seen[item] {
+			methods = append(methods, item)
+			seen[item] = true
+		}
 	}
 	return methods
 }
@@ -170,19 +181,4 @@ func thinkphpEmitResourceEvents(path, controller, callerID string, line int, em 
 	for _, route := range routes {
 		h.emitPhpRouteEvent(route.method, strings.TrimRight(path, "/")+route.suffix, callerID, line, basetypes.FrameworkThinkPHP, []string{controller + "." + route.action}, em)
 	}
-}
-
-func thinkphpExtractBareController(arg *sitter.Node, src []byte) string {
-	if arg == nil {
-		return ""
-	}
-	switch arg.Type() {
-	case "argument":
-		if arg.NamedChildCount() > 0 {
-			return thinkphpExtractBareController(arg.NamedChild(0), src)
-		}
-	case "name", "simple_identifier", "qualified_name":
-		return arg.Content(src)
-	}
-	return ""
 }

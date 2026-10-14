@@ -68,12 +68,6 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
-	if left.Type() == "field_expression" {
-		if w.mode != rsFlowFull {
-			return
-		}
-		w.handleRsFieldWrite(left)
-	}
 }
 
 func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
@@ -88,7 +82,9 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
 	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
-	if w.mode == rsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
+	line := int(node.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	if w.mode == rsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeTo, line, col) {
 		return
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
@@ -96,7 +92,6 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	if args == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
@@ -111,17 +106,17 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 			}
 			if w.mode == rsFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
 				}
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: calleeNode,
-				Kind: basetypes.EdgeArgOf, Line: line, Meta: meta,
+				Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: meta,
 			}))
 		}
 		if w.mode == rsFlowBase && len(sources) == 0 && !w.isRsBaseSource(arg) && w.facts != nil {
-			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: false})
+			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: false})
 		}
 	}
 }
@@ -141,7 +136,42 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
+	w.emitRsReturnSources(expr, int(node.StartPoint().Row)+1)
+}
+
+// handleRsTailReturn records an expression-bodied Rust function return.
+func (w *rsFlowWalker) handleRsTailReturn(body *sitter.Node) {
+	tail := rustTailExpression(body, w.src)
+	if tail == nil {
+		return
+	}
+	w.emitRsReturnSources(tail, int(tail.StartPoint().Row)+1)
+}
+
+// rustTailExpression finds a value-bearing expression at the end of a block.
+func rustTailExpression(body *sitter.Node, src []byte) *sitter.Node {
+	if body == nil || body.NamedChildCount() == 0 {
+		return nil
+	}
+	tail := body.NamedChild(int(body.NamedChildCount()) - 1)
+	if tail == nil {
+		return nil
+	}
+	if tail.Type() == "expression_statement" {
+		if strings.HasSuffix(strings.TrimSpace(tail.Content(src)), ";") || tail.NamedChildCount() != 1 {
+			return nil
+		}
+		tail = tail.NamedChild(0)
+	}
+	switch tail.Type() {
+	case "identifier", "call_expression", "binary_expression", "unary_expression", "if_expression", "match_expression", "block", "tuple_expression", "array_expression", "struct_expression", "await_expression", "try_expression", "reference_expression", "deref_expression", "parenthesized_expression", "integer_literal", "float_literal", "boolean_literal", "char_literal", "string_literal":
+		return tail
+	}
+	return nil
+}
+
+// emitRsReturnSources records sources for explicit and implicit returns.
+func (w *rsFlowWalker) emitRsReturnSources(expr *sitter.Node, line int) {
 	sources := w.returnSources(expr)
 	kind := basetypes.EdgeValueFlow
 	if rsUnderlyingCallExpression(expr) != nil {
@@ -159,29 +189,4 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 			From: srcID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true}, Kind: kind, Line: line,
 		}))
 	}
-}
-
-func (w *rsFlowWalker) handleRsFieldWrite(node *sitter.Node) {
-	if w.mode != rsFlowFull {
-		return
-	}
-	if node == nil || node.Type() != "field_expression" {
-		return
-	}
-	receiverNode := node.ChildByFieldName("value")
-	fieldNode := node.ChildByFieldName("field")
-	if receiverNode == nil || fieldNode == nil {
-		return
-	}
-	receiver := strings.TrimSpace(receiverNode.Content(w.src))
-	field := strings.TrimSpace(fieldNode.Content(w.src))
-	if receiver == "" || field == "" {
-		return
-	}
-	line := int(node.StartPoint().Row) + 1
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: w.ownerID,
-		To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false},
-		Kind: basetypes.EdgeWrites, Line: line,
-	}))
 }

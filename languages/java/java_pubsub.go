@@ -1,13 +1,12 @@
 package java
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var javaPubSubMethods = map[string]string{
@@ -19,49 +18,67 @@ var javaPubSubMethods = map[string]string{
 var javaPubSubPrefixes = []string{"kafkaTemplate", "redisTemplate", "jmsTemplate", "rabbitTemplate",
 	"KafkaProducer", "KafkaConsumer", "RabbitTemplate", "JmsTemplate", "natsConnection", "pulsarClient"}
 
-var javaTopicRe = regexp.MustCompile(`"([^"]+)"`)
-
 type javaPubSubEvent struct {
-	topic  string
-	method string
-	role   string
-	line   int
+	topic     string
+	method    string
+	role      string
+	transport string
+	line      int
+	column    int
+	callerID  string
 }
 
 func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := buildFuncRanges(em.Result)
+	owners := javaMethodASTOwners(em.Root, em.Result)
 	var events []javaPubSubEvent
-	text := string(src)
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		for _, p := range javaPubSubPrefixes {
-			if !strings.Contains(trimmed, p+".") {
-				continue
-			}
-			for method, role := range javaPubSubMethods {
-				if strings.Contains(trimmed, "."+method+"(") {
-					if m := javaTopicRe.FindStringSubmatch(trimmed); m != nil {
-						events = append(events, javaPubSubEvent{topic: m[1], method: method, role: role, line: srcutils.LineAt(src, strings.Index(text, trimmed))})
-						break
-					}
-				}
+	walkJavaNodes(em.Root, func(call *sitter.Node) bool {
+		if call.Type() != "method_invocation" {
+			return true
+		}
+		object := call.ChildByFieldName("object")
+		name := call.ChildByFieldName("name")
+		args := call.ChildByFieldName("arguments")
+		if object == nil || name == nil || args == nil || args.NamedChildCount() == 0 {
+			return true
+		}
+		method := name.Content(src)
+		role := javaPubSubMethods[method]
+		if role == "" {
+			return true
+		}
+		first := args.NamedChild(0)
+		if first == nil || first.Type() != "string_literal" {
+			return true
+		}
+		receiver := object.Content(src)
+		callerID := ""
+		for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+			if isJavaFunctionDeclaration(parent) {
+				callerID = owners[parent.Id()]
+				break
 			}
 		}
-	}
+		if callerID == "" {
+			return true
+		}
+		for _, prefix := range javaPubSubPrefixes {
+			if receiver == prefix || strings.HasSuffix(receiver, "."+prefix) {
+				events = append(events, javaPubSubEvent{topic: javaStringLiteralText(first, src), method: method, role: role, transport: detectJavaTransport(prefix), line: int(call.StartPoint().Row) + 1, column: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), callerID: callerID})
+				break
+			}
+		}
+		return true
+	})
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := findEnclosingFunc(funcRanges, e.line)
-		if callerID == "" {
-			continue
-		}
-		transport := graphrelations.NormalizeTopicTransport(detectJavaTransport(text))
+		transport := graphrelations.NormalizeTopicTransport(e.transport)
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindEvent, Name: e.topic, FilePath: em.FilePath,
-			Language: basetypes.LanguageJava, StartLine: e.line, EndLine: e.line,
+			Language: basetypes.LanguageJava, StartLine: e.line, EndLine: e.line, StartCol: e.column,
 			Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: e.topic,
 				basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
@@ -77,7 +94,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
+			From: e.callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
 		}))

@@ -1,6 +1,7 @@
 package java
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -10,6 +11,11 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+// javaDeclarationDupeKey identifies one AST declaration across query matches.
+func javaDeclarationDupeKey(em *tsemitter.NodeEmitter, node *sitter.Node) string {
+	return em.DupeKey("declaration:" + strconv.FormatUint(uint64(node.StartByte()), 10))
+}
 
 func (h *JavaHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, ifaceMethods map[string][]string) {
 	name := m.Captures["method.name"].Text
@@ -34,7 +40,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 		return
 	}
 	classNode := enclosing.(*sitter.Node)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{
@@ -64,7 +70,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 			Name:       className,
 			NodeKind:   basetypes.KindType,
 			StartLine:  int(classNode.StartPoint().Row) + 1,
-			StartCol:   0,
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
 			PkgName:    em.PkgName,
 			TypeName:   "",
 			ArgCount:   nil,
@@ -74,8 +80,8 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: classID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
 	if def.Node != nil && javaMethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
-			toNode := basetypes.ToNode{ID: id, IsResolved: true}
-			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: startLine1, Meta: map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}})
+			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: canonicalizeJavaTypeRef(rt), Language: basetypes.LanguageJava, IsResolved: false}
+			edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeProvides, Line: startLine1, Meta: map[string]any{basetypes.MetaProvidesFor: rt, basetypes.MetaBinding: "bean"}})
 			em.Result.AddEdge(edge)
 		}
 	}
@@ -92,7 +98,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 		return
 	}
 	ifaceMethods[ifaceName] = append(ifaceMethods[ifaceName], name)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{
@@ -123,7 +129,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 			Name:       ifaceName,
 			NodeKind:   basetypes.KindInterface,
 			StartLine:  int(ifaceNode.StartPoint().Row) + 1,
-			StartCol:   0,
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(ifaceNode.StartPoint().Column),
 			PkgName:    em.PkgName,
 			TypeName:   "",
 			ArgCount:   nil,
@@ -144,7 +150,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 	if classNode != nil {
 		className = javaIdentifierName(classNode, src)
 	}
-	if !em.TryAdd(em.DupeKey("<init>" + name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{
@@ -169,7 +175,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 				Name:       className,
 				NodeKind:   basetypes.KindType,
 				StartLine:  int(classNode.StartPoint().Row) + 1,
-				StartCol:   0,
+				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
 				PkgName:    em.PkgName,
 				TypeName:   "",
 				ArgCount:   nil,
@@ -222,7 +228,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *tsemitter.NodeE
 			Name:       enumName,
 			NodeKind:   basetypes.KindType,
 			StartLine:  int(enumNode.StartPoint().Row) + 1,
-			StartCol:   0,
+			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(enumNode.StartPoint().Column),
 			PkgName:    em.PkgName,
 			TypeName:   "",
 			ArgCount:   nil,
@@ -242,7 +248,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if classNode != nil {
 		className = javaIdentifierName(classNode, src)
 	}
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(strconv.FormatUint(uint64(def.Node.StartByte()), 10) + ":" + name)) {
 		return
 	}
 	meta := map[string]any{
@@ -282,7 +288,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 				Name:       className,
 				NodeKind:   basetypes.KindType,
 				StartLine:  int(classNode.StartPoint().Row) + 1,
-				StartCol:   0,
+				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
 				PkgName:    em.PkgName,
 				TypeName:   "",
 				ArgCount:   nil,

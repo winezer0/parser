@@ -3,9 +3,9 @@ package cpp
 import (
 	"regexp"
 	"sort"
-	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -13,12 +13,14 @@ import (
 var qtEmitRe = regexp.MustCompile(`\bemit\s+([A-Za-z_]\w*)\s*\(`)
 
 // emitCppFrameworkEdges scans C++ framework semantics (Qt signals/slots, emit, Q_OBJECT, etc.)  C++ Qt /emitQ_OBJECT
-func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitCppFrameworkEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	root := em.Root
-	funcRanges := buildFuncRanges(result)
 	h.markQtObjectClasses(root, src, result)
-	h.emitQtSignalCalls(src, em, funcRanges)
+	hc, _ := basetypes.GetTyped[cppHandlerContext](ctx, cppCtxKey)
+	if hc != nil {
+		h.emitQtSignalCalls(src, em, hc.functionBodies)
+	}
 }
 
 // markQtObjectClasses scans class definitions, marks classes containing Q_OBJECT as Qt objects  Q_OBJECT  Qt
@@ -29,8 +31,7 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 			return
 		}
 		if node.Type() == "class_specifier" || node.Type() == "struct_specifier" {
-			content := node.Content(src)
-			if strings.Contains(content, "Q_OBJECT") {
+			if cppHasQtObjectMarker(node, node, src) {
 				for i := 0; i < int(node.NamedChildCount()); i++ {
 					child := node.NamedChild(i)
 					if child != nil && child.Type() == "type_identifier" {
@@ -58,17 +59,40 @@ func (h *CppHandler) markQtObjectClasses(root *sitter.Node, src []byte, result *
 	walk(root)
 }
 
+// cppHasQtObjectMarker accepts a marker only in the current class's code.
+func cppHasQtObjectMarker(node, owner *sitter.Node, src []byte) bool {
+	if node == nil || cppNonCodeSyntax(node) {
+		return false
+	}
+	if !node.Equal(owner) && (node.Type() == "class_specifier" || node.Type() == "struct_specifier") {
+		return false
+	}
+	if node.NamedChildCount() == 0 {
+		return node.Content(src) == "Q_OBJECT"
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		if cppHasQtObjectMarker(node.NamedChild(i), owner, src) {
+			return true
+		}
+	}
+	return false
+}
+
 // emitQtSignalCalls uses regex to detect signal calls initiated by the emit keyword  emit
-func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
+func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, bodies *functions.FunctionBodyIndex) {
 	result := em.Result
 	lineIndex := newCppLineIndex(src)
 	for _, m := range qtEmitRe.FindAllSubmatchIndex(src, -1) {
+		occurrence := cppSyntaxNodeAt(em.Root, uint32(m[0]), uint32(m[1]))
+		if occurrence == nil || cppNonCodeSyntax(occurrence) {
+			continue
+		}
 		signalName := string(src[m[2]:m[3]])
 		if signalName == "" {
 			continue
 		}
 		line := lineIndex.LineAt(m[0])
-		callerID := findEnclosingFunc(funcRanges, line)
+		callerID := cppFactOwnerIDAt(occurrence, bodies, result)
 		if callerID == "" {
 			continue
 		}
@@ -78,7 +102,8 @@ func (h *CppHandler) emitQtSignalCalls(src []byte, em *tsemitter.NodeEmitter, fu
 			Language:   basetypes.LanguageCpp,
 			IsResolved: false,
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeEmits, Line: line, Vias: []string{basetypes.ViaQtSignal}, Meta: map[string]any{basetypes.MetaSignalName: signalName}})
+		col := m[0] - lineIndex.starts[line-1] + 1
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeEmits, Line: line, SourceCol: col, SourceNode: occurrence, Vias: []string{basetypes.ViaQtSignal}, Meta: map[string]any{basetypes.MetaSignalName: signalName}})
 		result.AddEdge(edge)
 	}
 }
@@ -103,21 +128,29 @@ func (i cppLineIndex) LineAt(offset int) int {
 	if len(i.starts) == 0 || offset <= 0 {
 		return 1
 	}
-	if offset >= i.starts[len(i.starts)-1] && offset >= 0 {
-		return sort.Search(len(i.starts), func(index int) bool { return i.starts[index] > offset })
-	}
 	return sort.Search(len(i.starts), func(index int) bool { return i.starts[index] > offset })
 }
 
-// cppFrameworkSuppressionIdents returns the C++ framework suppression identifier set  C++
-func cppFrameworkSuppressionIdents() map[string]map[string]bool {
-	return map[string]map[string]bool{
-		"qt": {
-			"Q_OBJECT": true, "Q_SIGNAL": true, "Q_SLOT": true,
-			"Q_PROPERTY": true, "Q_INVOKABLE": true, "Q_ENUM": true,
-			"Q_FLAG": true, "Q_DECLARE_FLAGS": true, "Q_DECLARE_OPERATORS_FOR_FLAGS": true,
-			"Q_GADGET": true, "Q_NAMESPACE": true, "Q_NAMESPACE_EXPORT": true,
-			"signals": true, "slots": true, "emit": true, "Q_SIGNALS": true, "Q_SLOTS": true,
-		},
+// cppSyntaxNodeAt returns the narrowest named node containing a source span.
+func cppSyntaxNodeAt(node *sitter.Node, start, end uint32) *sitter.Node {
+	if node == nil || node.StartByte() > start || node.EndByte() < end {
+		return nil
 	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		if child := cppSyntaxNodeAt(node.NamedChild(i), start, end); child != nil {
+			return child
+		}
+	}
+	return node
+}
+
+// cppNonCodeSyntax rejects signals spelled inside a comment or literal.
+func cppNonCodeSyntax(node *sitter.Node) bool {
+	for current := node; current != nil; current = current.Parent() {
+		switch current.Type() {
+		case "comment", "string_literal", "raw_string_literal", "char_literal", "preproc_def", "preproc_function_def":
+			return true
+		}
+	}
+	return false
 }

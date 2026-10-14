@@ -6,6 +6,9 @@ const qJSAll = `
   (function_declaration
     name: (identifier) @func.name) @func.def
 
+  (generator_function_declaration
+    name: (identifier) @func.name) @func.def
+
   (lexical_declaration
     (variable_declarator
       name: (identifier) @arrow.name
@@ -19,7 +22,7 @@ const qJSAll = `
     value: (arrow_function)) @objfn.def
 
   (method_definition
-    name: (property_identifier) @method.name) @method.def
+    name: [(property_identifier) (private_property_identifier)] @method.name) @method.def
 
   (field_definition
     property: (property_identifier) @classarrow.name
@@ -66,10 +69,6 @@ const qJSAll = `
     function: (subscript_expression
       object: (_) @callx.receiver
       index: (_) @callx.key)) @callx.expr
-
-  (member_expression
-    object: (_) @prop.obj
-    property: (property_identifier) @prop.name) @prop.expr
 
   (lexical_declaration
     (variable_declarator

@@ -18,6 +18,27 @@ type FunctionBodyIndex struct {
 	Order []string
 }
 
+// FindEnclosingFuncAtByte returns the smallest indexed declaration containing the source offset.
+func (index *FunctionBodyIndex) FindEnclosingFuncAtByte(offset uint32) string {
+	if index == nil {
+		return ""
+	}
+	ownerID := ""
+	ownerWidth := ^uint32(0)
+	for _, candidateID := range index.Order {
+		entry := index.ByID[candidateID]
+		declaration := entry.Declaration
+		if declaration == nil || offset < declaration.StartByte() || offset >= declaration.EndByte() {
+			continue
+		}
+		width := declaration.EndByte() - declaration.StartByte()
+		if width < ownerWidth {
+			ownerID, ownerWidth = candidateID, width
+		}
+	}
+	return ownerID
+}
+
 // BuildFunctionBodyIndex builds a function body index with one preorder AST traversal.
 func BuildFunctionBodyIndex(root *sitter.Node, ranges *basetypes.FuncRangeIndex, declarationTypes ...string) *FunctionBodyIndex {
 	return BuildFunctionBodyIndexWithResolver(root, ranges, func(node *sitter.Node) *sitter.Node {

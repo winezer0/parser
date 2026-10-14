@@ -50,7 +50,7 @@ func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
 		FilePath:  "test.rs",
 		StartLine: 2,
 		Language:  basetypes.LanguageRust,
-		StartCol:  0,
+		StartCol:  15,
 	}
 	expectedID := expectedNode.InitNodeID()
 	if closureNode.ID != expectedID {

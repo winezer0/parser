@@ -111,7 +111,7 @@ func (e *NodeEmitter) ToNodeID(target basetypes.ToNode) string {
 
 // ScopeID returns the immutable parser scope attached to the emitter.
 func (e *NodeEmitter) ScopeID() string {
-	if e == nil || e.context == nil {
+	if e == nil || e.context == nil || e.context.Workspace == nil {
 		return ""
 	}
 	return e.context.Workspace.ScopeID

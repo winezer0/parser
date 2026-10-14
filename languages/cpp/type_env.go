@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,13 +14,14 @@ type cppTypeEnv map[string]string
 // buildCppLocalTypeEnvs builds local type environments
 func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges *funcRange) map[string]cppTypeEnv {
 	envs := make(map[string]cppTypeEnv)
+	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil {
 			return
 		}
 		if node.Type() == "declaration" {
-			callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+			callerID := cppOwnerIDAt(node, owners)
 			if callerID != "" {
 				typeName := cppDeclarationTypeName(node, src)
 				if typeName != "" {
@@ -37,8 +39,8 @@ func buildCppLocalTypeEnvs(root *sitter.Node, src []byte, funcRanges *funcRange)
 				}
 			}
 		}
-		if node.Type() == "parameter_declaration" {
-			callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+		if cppIsValueParameter(node) {
+			callerID := cppOwnerIDAt(node, owners)
 			if callerID != "" {
 				typeName := cppDeclarationTypeName(node, src)
 				name := cppParameterName(node, src)
@@ -65,39 +67,12 @@ func cppDeclarationTypeName(node *sitter.Node, src []byte) string {
 	}
 	if typeNode := node.ChildByFieldName("type"); typeNode != nil {
 		typeName := cppNormalizeTypeName(typeNode.Content(src))
-		if typeName != "" && typeName != "auto" {
-			return typeName
+		if typeName == "auto" {
+			return ""
 		}
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child == nil {
-			continue
-		}
-		if cppIsDeclarationTypeNode(child) {
-			typeName := cppNormalizeTypeName(child.Content(src))
-			if typeName != "" && typeName != "auto" {
-				return typeName
-			}
-		}
-		if cppDeclarationName(child, src) != "" {
-			break
-		}
+		return typeName
 	}
 	return ""
-}
-
-// cppIsDeclarationTypeNode checks if the node is a type node in a declaration
-func cppIsDeclarationTypeNode(node *sitter.Node) bool {
-	if node == nil {
-		return false
-	}
-	switch node.Type() {
-	case "type_identifier", "primitive_type", "qualified_identifier", "template_type", "sized_type_specifier", "struct_specifier", "union_specifier", "enum_specifier":
-		return true
-	default:
-		return false
-	}
 }
 
 // cppNormalizeTypeName normalizes C++ type names  C++
@@ -180,6 +155,12 @@ func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string,
 	switch node.Type() {
 	case "identifier":
 		name := strings.TrimSpace(node.Content(src))
+		if resolved, scoped := cppDeclaredValueTypeAt(node, src, name); scoped {
+			if resolved != "" {
+				return resolved
+			}
+			return ""
+		}
 		if env := tenv[callerID]; env != nil {
 			if resolved := env[name]; resolved != "" {
 				return resolved
@@ -199,7 +180,7 @@ func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string,
 			return scope
 		}
 	case "field_expression":
-		return resolveCppValueTypeFromNode(cppFieldExpressionReceiverNode(node), src, callerID, tenv, types, methods)
+		return ""
 	case "call_expression":
 		return inferCppInvocationReturnType(node, src, callerID, tenv, types, methods)
 	}
@@ -215,6 +196,97 @@ func resolveCppValueTypeFromNode(node *sitter.Node, src []byte, callerID string,
 		}
 	}
 	return ""
+}
+
+// cppDeclaredValueTypeAt chooses only declarations visible before an identifier access.
+func cppDeclaredValueTypeAt(node *sitter.Node, src []byte, name string) (string, bool) {
+	var callable *sitter.Node
+	for current := node.Parent(); current != nil; current = current.Parent() {
+		if current.Type() == "function_definition" || current.Type() == "lambda_expression" {
+			callable = current
+			break
+		}
+	}
+	if callable == nil {
+		return "", false
+	}
+	return cppCanonicalAliasAt(node, cppDeclaredValueTypeInCallable(node, callable, src, name), src), true
+}
+
+// cppDeclaredValueTypeInCallable resolves a visible declaration through explicit lambda captures.
+func cppDeclaredValueTypeInCallable(node, callable *sitter.Node, src []byte, name string) string {
+	resolved := ""
+	declared := false
+	var walk func(*sitter.Node)
+	walk = func(current *sitter.Node) {
+		if current == nil || current.StartByte() >= node.StartByte() {
+			return
+		}
+		if current != callable && (current.Type() == "function_definition" || current.Type() == "lambda_expression") {
+			return
+		}
+		if current.Type() == "declaration" && current.EndByte() <= node.StartByte() && cppIsAncestor(current.Parent(), node) {
+			for _, declaredName := range cppDeclarationNames(current, src) {
+				if declaredName == name {
+					declared = true
+					resolved = cppDeclarationTypeName(current, src)
+				}
+			}
+		}
+		for i := 0; i < int(current.NamedChildCount()); i++ {
+			walk(current.NamedChild(i))
+		}
+	}
+	walk(callable)
+	if declared {
+		return resolved
+	}
+	if parameterType := cppParameterTypeAt(callable, src, name); parameterType != "" {
+		return parameterType
+	}
+	if callable.Type() != "lambda_expression" || !cppLambdaCapturesName(callable, src, name) {
+		return ""
+	}
+	for parent := callable.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() == "function_definition" || parent.Type() == "lambda_expression" {
+			return cppDeclaredValueTypeInCallable(node, parent, src, name)
+		}
+	}
+	return ""
+}
+
+// cppIsAncestor reports lexical containment for a C++ declaration scope.
+func cppIsAncestor(scope, node *sitter.Node) bool {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Equal(scope) {
+			return true
+		}
+	}
+	return false
+}
+
+// cppParameterTypeAt recovers a parameter type from the owning function signature.
+func cppParameterTypeAt(callable *sitter.Node, src []byte, name string) string {
+	declarator := callable.ChildByFieldName("declarator")
+	if declarator == nil {
+		return ""
+	}
+	var result string
+	var walk func(*sitter.Node)
+	walk = func(current *sitter.Node) {
+		if current == nil {
+			return
+		}
+		if cppIsValueParameter(current) && cppParameterName(current, src) == name {
+			result = cppDeclarationTypeName(current, src)
+			return
+		}
+		for i := 0; i < int(current.NamedChildCount()); i++ {
+			walk(current.NamedChild(i))
+		}
+	}
+	walk(declarator)
+	return result
 }
 
 // inferCppInvocationReturnType infers the return type of a function/method call /
@@ -246,6 +318,15 @@ func resolveCppCallReceiverType(call cppDeferredCall, callerID string, src []byt
 	}
 	if receiverType := resolveCppReceiverTypeFromNode(call.node, src, callerID, tenv, types, methods); receiverType != "" {
 		return receiverType
+	}
+	if call.node != nil {
+		if fn := call.node.ChildByFieldName("function"); fn != nil && fn.Type() == "field_expression" {
+			if receiverNode := cppFieldExpressionReceiverNode(fn); receiverNode != nil && receiverNode.Type() == "identifier" {
+				if _, scoped := cppDeclaredValueTypeAt(receiverNode, src, receiverNode.Content(src)); scoped {
+					return ""
+				}
+			}
+		}
 	}
 	receiver := cppNormalizeTypeName(call.receiver)
 	if receiver == "" {

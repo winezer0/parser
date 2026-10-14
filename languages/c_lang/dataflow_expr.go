@@ -15,7 +15,11 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	switch node.Type() {
 	case "identifier":
 		name := strings.TrimSpace(node.Content(w.src))
-		return append([]string(nil), w.scope.bindings[name]...)
+		binding := w.tenv.resolve(w.ownerID, name, node)
+		if binding == nil {
+			return nil
+		}
+		return append([]string(nil), w.scope.bindings[binding.key]...)
 	case "field_expression":
 		return nil
 	case "call_expression":
@@ -34,8 +38,6 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "true", Language: basetypes.LanguageC, IsResolved: false})}
 	case "false":
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "false", Language: basetypes.LanguageC, IsResolved: false})}
-	case "null":
-		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageC, IsResolved: false})}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -105,7 +107,7 @@ func (w *cFlowWalker) simpleExprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
-	case "identifier", "number_literal", "string_literal", "char_literal", "true", "false", "null":
+	case "identifier", "number_literal", "string_literal", "char_literal", "true", "false":
 		return w.exprSources(node)
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -179,16 +181,21 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
-func (w *cFlowWalker) ensureCLocalNode(name string, line, col int) string {
+// ensureCLocalNode emits a local once and retains its declaration spelling when available.
+func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType string) string {
 	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
 	if _, ok := w.emittedLocals[id]; ok {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
+	var meta map[string]any
+	if declaredType != "" {
+		meta = map[string]any{basetypes.MetaFieldType: declaredType}
+	}
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
-		StartCol: col, EndCol: col + len(name),
+		StartCol: col, EndCol: col + len(name), Meta: meta,
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNodeFromID(w.ownerID),
@@ -204,22 +211,6 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int) {
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNodeFromID(toID),
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line,
-	}))
-}
-
-func (w *cFlowWalker) handleCReturnsToExpr(node *sitter.Node, localID string, line int) {
-	if node == nil || localID == "" || node.Type() != "call_expression" {
-		return
-	}
-	callee := cCallTargetName(node, w.src)
-	if callee == "" {
-		return
-	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
-		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	}))
 }
 

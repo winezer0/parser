@@ -21,10 +21,9 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 
 	rnVars := langreactnative.RNNativeModuleVars(src)
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
-	hc.receiverTypes = newTSCallTypeIndex(em.Result, hc.tenv)
+	hc.receiverTypes = newTSCallTypeIndex(em.Result, em.FilePath)
 	for _, c := range hc.calls {
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		callerID := tsCallOwner(hc, em.Result, c.expr)
 		if callerID == "" {
 			continue
 		}
@@ -35,12 +34,23 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		if c.isNew {
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
 			binding, imported := tsImportBindingFor(em.Result, c.name)
+			shadowedImport := false
+			if imported && !tsImportVisibleAtCall(c.expr, c.name, src) {
+				imported = false
+				shadowedImport = true
+			}
 			if imported {
 				toNode.Name = binding.ImportedName
 				toNode.PkgName = binding.ImportPath
 				toNode.ImportType = basetypes.ImportTypeModule
 			}
 			meta := map[string]any{basetypes.MetaIsConstructor: true}
+			if tsConstructorParamShadows(c.expr, c.name, src) {
+				meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
+			}
+			if shadowedImport {
+				meta[basetypes.MetaImportShadowed] = true
+			}
 			classification := basetypes.TargetClassification{}
 			if imported {
 				classification, meta = tsImportCallSpec(c.name, binding.ImportPath)
@@ -55,7 +65,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 			classification := basetypes.TargetClassification{}
 			var meta map[string]any
-			if binding, ok := tsImportBindingFor(em.Result, c.name); ok {
+			if binding, ok := tsImportBindingFor(em.Result, c.name); ok && tsImportVisibleAtCall(c.expr, c.name, src) {
 				targetName := binding.ImportedName
 				if targetName == "" || targetName == "*" {
 					targetName = c.name
@@ -76,7 +86,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			em.Result.AddEdge(edge)
 			continue
 		}
-		if importPath, ok := hc.imports[c.receiver]; ok {
+		if importPath, ok := hc.imports[c.receiver]; ok && tsImportVisibleAtCall(c.expr, c.receiver, src) {
 			toNode := basetypes.ToNode{Name: c.method,
 				PkgName:    importPath,
 				ImportType: basetypes.ImportTypeModule,
@@ -101,8 +111,11 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.method, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{basetypes.MetaReceiver: c.receiver}
-		if recvType := hc.receiverTypes.receiverType(callerID, c.receiver); recvType != "" {
-			basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+		if tsReceiverMayBeReassigned(c.expr, c.receiver, src) {
+			meta[basetypes.MetaReceiverMayVary] = true
+		}
+		if recvType := hc.receiverTypes.receiverTypeAt(c.expr, callerID, c.receiver, src); recvType != "" {
+			hc.receiverTypes.stampReceiverType(meta, em.Result, recvType, c.receiver)
 		} else {
 			meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
 		}
@@ -129,6 +142,30 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		em.Result.AddNode(nodeAuto80)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
 	}
+}
+
+// tsCallOwner resolves the nearest callable syntax to an emitted graph node.
+func tsCallOwner(hc *tsHandlerContext, result *basetypes.ExtractionResult, call *sitter.Node) string {
+	if hc == nil || result == nil || call == nil {
+		return ""
+	}
+	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "arrow_function", "function_expression":
+			return hc.closureSyntaxIDs[parent.StartByte()]
+		case "function_declaration", "generator_function", "generator_function_declaration", "method_definition":
+			for _, node := range result.Nodes {
+				if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
+					continue
+				}
+				if node.StartLine == int(parent.StartPoint().Row)+1 && node.StartCol == basetypes.SourceColumnFromTreeSitterColumn(parent.StartPoint().Column) && node.EndLine == int(parent.EndPoint().Row)+1 {
+					return node.ID
+				}
+			}
+			return ""
+		}
+	}
+	return ""
 }
 
 func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext, src []byte, em *tsemitter.NodeEmitter) {
@@ -160,11 +197,11 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		meta[basetypes.MetaImportShadowed] = true
 	}
 	if hc != nil {
-		if receiverType := hc.receiverTypes.receiverType(callerID, call.receiver); receiverType != "" {
+		if receiverType := hc.receiverTypes.receiverTypeAt(call.expr, callerID, call.receiver, src); receiverType != "" {
 			if meta == nil {
 				meta = make(map[string]any)
 			}
-			basetypes.StampReceiverTypeEvidence(meta, em.Result, receiverType, basetypes.ReceiverEvidenceTyped)
+			hc.receiverTypes.stampReceiverType(meta, em.Result, receiverType, call.receiver)
 		}
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.expr, Classification: classification, Meta: meta})
@@ -178,14 +215,15 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 }
 
 type tsCallTypeIndex struct {
-	directTypes typeEnv
+	result      *basetypes.ExtractionResult
 	callerTypes map[string]string
 	fieldTypes  map[string]string
+	localTypes  map[string]int
 }
 
 // newTSCallTypeIndex indexes typed call receivers once per source file.
-func newTSCallTypeIndex(result *basetypes.ExtractionResult, directTypes typeEnv) *tsCallTypeIndex {
-	index := &tsCallTypeIndex{directTypes: directTypes, callerTypes: make(map[string]string), fieldTypes: make(map[string]string)}
+func newTSCallTypeIndex(result *basetypes.ExtractionResult, filePath string) *tsCallTypeIndex {
+	index := &tsCallTypeIndex{result: result, callerTypes: make(map[string]string), fieldTypes: make(map[string]string), localTypes: make(map[string]int)}
 	if result == nil {
 		return index
 	}
@@ -196,6 +234,9 @@ func newTSCallTypeIndex(result *basetypes.ExtractionResult, directTypes typeEnv)
 		if node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindClosure {
 			index.callerTypes[node.ID] = node.TypeName
 		}
+		if node.Kind == basetypes.KindType && node.Meta[basetypes.MetaTypeAlias] != true && node.Name != "" && node.FilePath == filePath {
+			index.localTypes[node.Name]++
+		}
 		if node.Kind == basetypes.KindField && node.TypeName != "" && node.Name != "" {
 			fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
 			index.fieldTypes[node.TypeName+"\x00"+node.Name] = normalizeTypeName(fieldType)
@@ -204,19 +245,125 @@ func newTSCallTypeIndex(result *basetypes.ExtractionResult, directTypes typeEnv)
 	return index
 }
 
+func (index *tsCallTypeIndex) stampReceiverType(meta map[string]any, result *basetypes.ExtractionResult, typeName, receiver string) {
+	if strings.HasPrefix(receiver, "this.") || (index != nil && index.localTypes[typeName] == 1) {
+		basetypes.StampReceiverTypeEvidence(meta, result, typeName, basetypes.ReceiverEvidenceTyped)
+		return
+	}
+	meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
+	if typeName == "any" || typeName == "unknown" || strings.ContainsAny(typeName, "|&(){}[]") {
+		basetypes.StampReceiverTypeEvidence(meta, result, typeName, basetypes.ReceiverEvidenceNone)
+	}
+}
+
 // receiverType resolves direct variables and this.field receivers from typed parser facts.
-func (index *tsCallTypeIndex) receiverType(callerID, receiver string) string {
+func (index *tsCallTypeIndex) receiverTypeAt(call *sitter.Node, callerID, receiver string, src []byte) string {
 	if index == nil {
 		return ""
 	}
-	if receiverType := index.directTypes[receiver]; receiverType != "" {
-		return receiverType
+	if receiver != "" && !strings.Contains(receiver, ".") {
+		typeName, _ := tsVisibleCallBindingType(call, receiver, src)
+		if typeName != "" && tsReceiverMayBeReassigned(call, receiver, src) {
+			return ""
+		}
+		return typeName
+	}
+	if tsReceiverMayBeReassigned(call, receiver, src) {
+		return ""
 	}
 	fieldName, ok := strings.CutPrefix(strings.TrimSpace(receiver), "this.")
 	if !ok || fieldName == "" || strings.Contains(fieldName, ".") {
 		return ""
 	}
+	if tsDynamicThisAt(call) {
+		return ""
+	}
+	if typeName, found := tsClassFieldReceiverType(call, fieldName, src, index.result); found {
+		return typeName
+	}
 	return index.fieldTypes[index.callerTypes[callerID]+"\x00"+fieldName]
+}
+
+// tsDynamicThisAt stops class field evidence at an ordinary function boundary.
+func tsDynamicThisAt(call *sitter.Node) bool {
+	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "function_declaration", "function_expression", "generator_function", "generator_function_declaration":
+			return true
+		case "method_definition", "class_declaration", "class":
+			return false
+		}
+	}
+	return true
+}
+
+// tsVisibleCallBindingType resolves local declarations and parameters at the call site.
+// A binding without a reliable type still blocks type evidence from outer scopes.
+func tsVisibleCallBindingType(call *sitter.Node, name string, src []byte) (string, bool) {
+	if call == nil || name == "" {
+		return "", false
+	}
+	for scope := call.Parent(); scope != nil; scope = scope.Parent() {
+		switch scope.Type() {
+		case "statement_block", "program", "switch_body":
+			if typeName, found := tsScopeCallBindingType(scope, call, name, src); found {
+				return typeName, true
+			}
+		case "catch_clause":
+			if tsBindingContains(scope.ChildByFieldName("parameter"), name, src) {
+				return "", true
+			}
+		case "for_statement", "for_in_statement", "for_of_statement":
+			if tsForScopeBinds(scope, name, src) {
+				return "", true
+			}
+		}
+		if !tsFunctionLike(scope) {
+			continue
+		}
+		params := scope.ChildByFieldName("parameters")
+		if params != nil {
+			for i := 0; i < int(params.NamedChildCount()); i++ {
+				param := params.NamedChild(i)
+				if tsBindingContains(param.ChildByFieldName("pattern"), name, src) || tsBindingContains(param, name, src) {
+					return normalizeTypeName(tsParamTypeRaw(param, src)), true
+				}
+			}
+		}
+		if tsBindingContains(scope.ChildByFieldName("parameter"), name, src) || tsFunctionBinds(scope, name, src) {
+			return "", true
+		}
+	}
+	return "", false
+}
+
+func tsScopeCallBindingType(scope, call *sitter.Node, name string, src []byte) (string, bool) {
+	if scope.Type() == "switch_body" {
+		return tsSwitchCallBindingType(scope, call, name, src)
+	}
+	for i := 0; i < int(scope.NamedChildCount()); i++ {
+		statement := scope.NamedChild(i)
+		if statement == nil {
+			continue
+		}
+		if statement.Type() == "export_statement" && statement.NamedChildCount() > 0 {
+			statement = statement.NamedChild(0)
+		}
+		if statement.Type() != "lexical_declaration" && statement.Type() != "variable_declaration" {
+			continue
+		}
+		for j := 0; j < int(statement.NamedChildCount()); j++ {
+			declaration := statement.NamedChild(j)
+			if declaration == nil || declaration.Type() != "variable_declarator" || !tsBindingContains(declaration.ChildByFieldName("name"), name, src) {
+				continue
+			}
+			if declaration.StartByte() >= call.StartByte() {
+				return "", true
+			}
+			return tsDeclaredOrConstructedTypeName(declaration, src), true
+		}
+	}
+	return "", false
 }
 
 func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
@@ -224,23 +371,7 @@ func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
 	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
 		return strings.TrimSpace(value[1 : len(value)-1]), basetypes.DynamicKeyLiteral
 	}
-	if isDynamicIdentifier(value) {
-		return value, basetypes.DynamicKeyConstant
-	}
 	return value, basetypes.DynamicKeyUnknown
-}
-
-func isDynamicIdentifier(value string) bool {
-	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
-		return false
-	}
-	for i := 1; i < len(value); i++ {
-		ch := value[i]
-		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
-			return false
-		}
-	}
-	return true
 }
 
 func boundedTSExpression(node *sitter.Node, src []byte) string {

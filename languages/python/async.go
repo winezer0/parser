@@ -21,43 +21,18 @@ func (h *PyHandler) emitPyAsyncSpawns(
 			return true
 		}
 		switch n.Type() {
-		case "await":
-			// await expr: extract the awaited call target.
-			for i := 0; i < int(n.NamedChildCount()); i++ {
-				child := n.NamedChild(i)
-				if child == nil {
-					continue
-				}
-				target := pyCallTargetName(child, src)
-				if target == "" {
-					target = child.Content(src)
-				}
-				if target == "" {
-					continue
-				}
-				line := int(n.StartPoint().Row) + 1
-				toNode := basetypes.ToNode{
-					NodeKind: basetypes.KindType, Name: target,
-					Language: basetypes.LanguagePython, IsResolved: false,
-				}
-				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
-					Origin: basetypes.OriginASTInferred,
-					Meta:   map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}, Classification: basetypes.TargetClassification{
-
-						// Do not descend into await children.
-						State: basetypes.ResolutionUnresolved},
-				}))
-			}
-			return false
 		case "call":
 			// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
 			if isAsyncioCall(n, src) {
-				target := pyCallTargetName(n, src)
+				args := n.ChildByFieldName("arguments")
+				var target string
+				if args != nil && args.NamedChildCount() > 0 {
+					target = pyCallTargetName(args.NamedChild(0), src)
+				}
 				if target != "" {
 					line := int(n.StartPoint().Row) + 1
 					toNode := basetypes.ToNode{
-						NodeKind: basetypes.KindType, Name: target,
+						NodeKind: basetypes.KindFunction, Name: target,
 						Language: basetypes.LanguagePython, IsResolved: false,
 					}
 					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -125,6 +100,11 @@ func walkPyNodes(n *sitter.Node, visit func(*sitter.Node) bool) {
 
 // pyResolveUnionType splits a union type (PEP-604), for example User | None -> ["User", "None"].
 func pyResolveUnionType(raw string) []string {
+	return pySplitTopLevelTypes(raw, '|')
+}
+
+// pySplitTopLevelTypes separates type alternatives outside nested brackets.
+func pySplitTopLevelTypes(raw string, separator byte) []string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
 		return nil
@@ -141,11 +121,10 @@ func pyResolveUnionType(raw string) []string {
 			if depth > 0 {
 				depth--
 			}
-		case '|':
-			if depth == 0 {
-				parts = append(parts, strings.TrimSpace(s[start:i]))
-				start = i + 1
-			}
+		}
+		if s[i] == separator && depth == 0 {
+			parts = append(parts, strings.TrimSpace(s[start:i]))
+			start = i + 1
 		}
 	}
 	parts = append(parts, strings.TrimSpace(s[start:]))
@@ -161,12 +140,13 @@ func pyResolveUnionType(raw string) []string {
 }
 
 // canonicalizePyTypeRef normalizes a Python type reference.
-// It converts Optional[X] -> X, List[X] -> X, X | None -> X, and module prefixes -> short names.
+// It narrows Optional and single-non-None unions and shortens module prefixes.
 func canonicalizePyTypeRef(t string) string {
 	s := strings.TrimSpace(t)
 	if s == "" {
 		return ""
 	}
+	s = strings.TrimPrefix(s, "typing.")
 	// Remove Optional[...].
 	if strings.HasPrefix(s, "Optional[") && strings.HasSuffix(s, "]") {
 		s = s[len("Optional[") : len(s)-1]
@@ -174,22 +154,11 @@ func canonicalizePyTypeRef(t string) string {
 	// Remove None from Union[...].
 	if strings.HasPrefix(s, "Union[") && strings.HasSuffix(s, "]") {
 		s = s[len("Union[") : len(s)-1]
-		// Use the first non-None type.
-		for _, part := range pyResolveUnionType(s) {
-			if part != "None" {
-				s = part
-				break
-			}
-		}
+		s = pySoleNonNoneType(pySplitTopLevelTypes(s, ','))
 	}
 	// PEP-604: X | None -> X
 	if parts := pyResolveUnionType(s); len(parts) > 1 {
-		for _, p := range parts {
-			if p != "None" {
-				s = p
-				break
-			}
-		}
+		s = pySoleNonNoneType(parts)
 	}
 	// Remove generic parameters: Foo[T] -> Foo.
 	if i := strings.IndexByte(s, '['); i > 0 {
@@ -204,12 +173,17 @@ func canonicalizePyTypeRef(t string) string {
 	return strings.TrimSpace(s)
 }
 
-// isPyPrimitive reports whether the type name is a Python primitive type used for return filtering.
-func isPyPrimitive(t string) bool {
-	primitives := map[string]bool{
-		"": true, "None": true, "Any": true, "Never": true,
-		"object": true, "str": true, "int": true, "float": true,
-		"bool": true, "bytes": true, "bytearray": true, "complex": true,
+// pySoleNonNoneType returns a type only when exactly one non-None arm remains.
+func pySoleNonNoneType(parts []string) string {
+	sole := ""
+	for _, part := range parts {
+		if part == "None" {
+			continue
+		}
+		if sole != "" {
+			return ""
+		}
+		sole = part
 	}
-	return primitives[t]
+	return sole
 }

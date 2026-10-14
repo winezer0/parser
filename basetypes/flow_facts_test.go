@@ -2,6 +2,16 @@ package basetypes
 
 import "testing"
 
+func TestFlowFactBuilderCompleteCallUsesExactColumn(t *testing.T) {
+	facts := &FlowFactBuilder{}
+	facts.BeginCollection()
+	facts.AddCall(CallFact{Caller: "run", Callee: "sink", CallLine: 3, CallCol: 20, BaseComplete: true})
+	facts.AddCall(CallFact{Caller: "run", Callee: "sink", CallLine: 3, CallCol: 29, BaseComplete: false})
+	if !facts.HasBaseCompleteCallAt("run", "sink", 3, 20) || facts.HasBaseCompleteCallAt("run", "sink", 3, 29) {
+		t.Fatalf("same-line call completion is not column-scoped: %#v", facts.Calls)
+	}
+}
+
 func TestDataflowFactFromEdgePreservesSemanticProjection(t *testing.T) {
 	edge := &Edge{
 		From: ToNode{NodeKind: KindLocal, Name: "From", IsResolved: false}.ToNodeID(),

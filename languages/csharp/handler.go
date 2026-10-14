@@ -143,7 +143,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
 	parameterTypes := buildCSharpParameterTypeIndex(functionBodies, src, aliases)
 	for _, localVarNode := range localVarNodes {
-		callerID := findEnclosingFunc(funcRanges, int(localVarNode.StartPoint().Row)+1)
+		callerID := csharpOwnerIDAt(localVarNode, functionBodies, funcRanges)
 		if callerID == "" {
 			continue
 		}

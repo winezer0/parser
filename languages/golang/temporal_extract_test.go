@@ -203,3 +203,78 @@ func RunActivity(ctx interface{}) {
 	}
 	_ = result
 }
+
+// TestGoTemporal_RegisterActivitiesPreservesStructEvidence verifies plural registrations retain the worker type.
+func TestGoTemporal_RegisterActivitiesPreservesStructEvidence(t *testing.T) {
+	src := []byte(`package foo
+
+type Worker struct{}
+
+func Register(registry interface{ RegisterActivities(interface{}) }) {
+	registry.RegisterActivities(&Worker{})
+}
+`)
+	result, err := NewGoExtractor().Extract("register_activities.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaTemporalRegister {
+			continue
+		}
+		if edge.Meta[basetypes.MetaTemporalKind] == "activity" && edge.Meta[basetypes.MetaTemporalName] == "Worker" && edge.Meta[basetypes.MetaTemporalRegisterPlural] == true {
+			return
+		}
+	}
+	t.Fatal("missing plural Temporal registration evidence")
+}
+
+// TestGoTemporal_RegisterActivitiesPreservesGenericStructEvidence verifies generic worker registrations retain the base type.
+func TestGoTemporal_RegisterActivitiesPreservesGenericStructEvidence(t *testing.T) {
+	src := []byte(`package foo
+
+type Worker[T any] struct{}
+
+func Register(registry interface{ RegisterActivities(interface{}) }) {
+	registry.RegisterActivities(&Worker[string]{})
+}
+`)
+	result, err := NewGoExtractor().Extract("register_generic_activities.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaTemporalRegister {
+			continue
+		}
+		if edge.Meta[basetypes.MetaTemporalKind] == "activity" && edge.Meta[basetypes.MetaTemporalName] == "Worker" && edge.Meta[basetypes.MetaTemporalRegisterPlural] == true {
+			return
+		}
+	}
+	t.Fatal("missing generic plural Temporal registration evidence")
+}
+
+// TestGoTemporal_RegisterActivitiesPreservesFunctionEvidence verifies function registrations retain the function name.
+func TestGoTemporal_RegisterActivitiesPreservesFunctionEvidence(t *testing.T) {
+	src := []byte(`package foo
+
+func Activity() {}
+
+func Register(registry interface{ RegisterActivities(interface{}) }) {
+	registry.RegisterActivities(Activity)
+}
+`)
+	result, err := NewGoExtractor().Extract("register_function_activities.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || len(edge.Vias) != 1 || edge.Vias[0] != basetypes.ViaTemporalRegister {
+			continue
+		}
+		if edge.Meta[basetypes.MetaTemporalKind] == "activity" && edge.Meta[basetypes.MetaTemporalName] == "Activity" && edge.Meta[basetypes.MetaTemporalRegisterPlural] == nil {
+			return
+		}
+	}
+	t.Fatal("missing function Temporal registration evidence")
+}

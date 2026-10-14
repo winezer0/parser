@@ -9,15 +9,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-type csharpMethodIndex map[string]string
-
-type csharpMethodInfo struct {
-	id         string
-	returnType string
-}
-
-type csharpMethodInfoIndex map[string]csharpMethodInfo
-
 func normalizeCSharpTypeName(raw string) string {
 	name := strings.TrimSpace(raw)
 	if name == "" {
@@ -29,81 +20,22 @@ func normalizeCSharpTypeName(raw string) string {
 	if index := strings.LastIndex(name, "."); index >= 0 {
 		name = name[index+1:]
 	}
-	return strings.TrimSpace(name)
-}
-
-func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodIndex {
-	index := make(csharpMethodIndex)
-	if result != nil && result.FileFactIndex != nil {
-		for _, node := range result.FileFactIndex.Functions() {
-			if node == nil || node.Kind != basetypes.KindMethod {
-				continue
-			}
-			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-			if receiver != "" && node.Name != "" {
-				index[receiver+"::"+node.Name] = node.ID
-			}
-		}
-		return index
-	}
-	for _, node := range result.Nodes {
-		if node.Kind != basetypes.KindMethod {
-			continue
-		}
-		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-		if receiver == "" || node.Name == "" {
-			continue
-		}
-		index[receiver+"::"+node.Name] = node.ID
-	}
-	return index
-}
-
-func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethodInfoIndex {
-	index := make(csharpMethodInfoIndex)
-	if result != nil && result.FileFactIndex != nil {
-		for _, node := range result.FileFactIndex.Functions() {
-			if node == nil || node.Kind != basetypes.KindMethod {
-				continue
-			}
-			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-			if receiver == "" || node.Name == "" {
-				continue
-			}
-			returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
-			index[receiver+"::"+node.Name] = csharpMethodInfo{id: node.ID, returnType: normalizeCSharpTypeName(returnType)}
-		}
-		return index
-	}
-	for _, node := range result.Nodes {
-		if node.Kind != basetypes.KindMethod {
-			continue
-		}
-		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-		if receiver == "" || node.Name == "" {
-			continue
-		}
-		returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
-		index[receiver+"::"+node.Name] = csharpMethodInfo{
-			id:         node.ID,
-			returnType: normalizeCSharpTypeName(returnType),
-		}
-	}
-	return index
-}
-
-func findCSharpMethodNodeID(index csharpMethodIndex, receiverType string, methodName string) string {
-	return index[receiverType+"::"+methodName]
-}
-
-func resolveCSharpReceiverType(receiver string, callerID string, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) string {
-	return resolveCSharpReceiverTypeFromText(receiver, nil, nil, callerID, result, tenv, aliases)
+	return strings.TrimSuffix(strings.TrimSpace(name), "?")
 }
 
 func resolveCSharpReceiverTypeFromText(receiver string, node *sitter.Node, src []byte, callerID string, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap) string {
+	if node != nil {
+		aliases = csharpAliasesVisibleAt(node, src)
+	}
 	receiver = strings.TrimSpace(receiver)
 	if receiver == "" || receiver == "this" {
 		return csharpCallerReceiverType(callerID, result)
+	}
+	if receiverType, scoped := csharpReceiverTypeAtSite(csharpReceiverSite{node: node, src: src, name: receiver, callerID: callerID, result: result, tenv: tenv, aliases: aliases}); scoped {
+		if receiverType != "" {
+			return receiverType
+		}
+		return csharpCallQualifierFallback(node, receiver, aliases)
 	}
 	if t := tenv[receiver]; t != "" {
 		return t
@@ -139,10 +71,6 @@ func findEnclosingCSharpContainerNode(node *sitter.Node) *sitter.Node {
 		}
 	}
 	return nil
-}
-
-func findEnclosingCSharpContainer(node *sitter.Node, src []byte) string {
-	return csharpContainerName(findEnclosingCSharpContainerNode(node), src)
 }
 
 func csharpContainerName(node *sitter.Node, src []byte) string {
@@ -201,49 +129,60 @@ func findEnclosingFunc(ranges *funcRange, line int) string {
 	return ranges.FindEnclosingFunc(line)
 }
 
+// buildCSharpDeferredCall uses grammar fields to retain callable names and receiver evidence.
 func buildCSharpDeferredCall(node *sitter.Node, src []byte) csharpDeferredCall {
 	if node == nil {
 		return csharpDeferredCall{}
 	}
 	function := node.ChildByFieldName("function")
-	if function == nil {
-		for index := 0; index < int(node.NamedChildCount()); index++ {
-			child := node.NamedChild(index)
-			if child != nil && (child.Type() == "identifier" || child.Type() == "member_access_expression") {
-				function = child
-				break
-			}
-		}
+	for function != nil && function.Type() == "parenthesized_expression" {
+		function = function.NamedChild(0)
 	}
 	if function == nil {
 		return csharpDeferredCall{}
 	}
-	if function.Type() == "identifier" {
+	if function.Type() == "identifier" || function.Type() == "generic_name" {
+		return csharpDeferredCall{name: csharpCallableName(function, src)}
+	}
+	receiver, name := csharpCallMemberParts(function)
+	if receiver == nil || name == nil {
 		return csharpDeferredCall{name: strings.TrimSpace(function.Content(src))}
 	}
-	if function.Type() != "member_access_expression" {
-		return csharpDeferredCall{name: strings.TrimSpace(function.Content(src))}
-	}
-	receiver := ""
-	if expr := function.ChildByFieldName("expression"); expr != nil {
-		receiver = strings.TrimSpace(expr.Content(src))
-	}
-	method := ""
-	if name := function.ChildByFieldName("name"); name != nil {
-		method = strings.TrimSpace(name.Content(src))
-	}
-	if method == "" {
-		text := strings.TrimSpace(function.Content(src))
-		if index := strings.LastIndex(text, "."); index >= 0 {
-			receiver = strings.TrimSpace(text[:index])
-			method = strings.TrimSpace(text[index+1:])
-		} else {
-			method = text
-		}
-	}
-	return csharpDeferredCall{name: method, receiver: receiver, isMember: true}
+	return csharpDeferredCall{name: csharpCallableName(name, src), receiver: strings.TrimSpace(receiver.Content(src)), isMember: true}
 }
 
+// csharpCallableName extracts a generic callable's identifier without its type arguments.
+func csharpCallableName(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "generic_name" {
+		node = firstCSharpIdentifier(node)
+	}
+	if node == nil {
+		return ""
+	}
+	return strings.TrimSpace(node.Content(src))
+}
+
+// csharpCallMemberParts returns receiver and name nodes for direct or conditional member calls.
+func csharpCallMemberParts(function *sitter.Node) (*sitter.Node, *sitter.Node) {
+	if function == nil {
+		return nil, nil
+	}
+	switch function.Type() {
+	case "member_access_expression":
+		return function.ChildByFieldName("expression"), function.ChildByFieldName("name")
+	case "conditional_access_expression":
+		return csharpConditionalMemberParts(function)
+	case "member_binding_expression":
+		parent := function.Parent()
+		if parent != nil && parent.Type() == "conditional_access_expression" {
+			return parent.ChildByFieldName("condition"), function.ChildByFieldName("name")
+		}
+	}
+	return nil, nil
+}
 func buildCSharpCallKey(call csharpDeferredCall) string {
 	return fmt.Sprintf("%d|%t|%s|%s", call.line, call.isMember, call.receiver, call.name)
 }
@@ -328,15 +267,6 @@ func inferCSharpLocalType(node *sitter.Node, src []byte, callerID string, result
 	}
 	nameNode := declarator.ChildByFieldName("name")
 	if nameNode == nil {
-		for index := 0; index < int(declarator.NamedChildCount()); index++ {
-			child := declarator.NamedChild(index)
-			if child != nil && child.Type() == "identifier" {
-				nameNode = child
-				break
-			}
-		}
-	}
-	if nameNode == nil {
 		return "", ""
 	}
 	name := strings.TrimSpace(nameNode.Content(src))
@@ -361,15 +291,6 @@ func inferCSharpLocalType(node *sitter.Node, src []byte, callerID string, result
 	}
 	if valueNode.Type() == "object_creation_expression" {
 		initType := valueNode.ChildByFieldName("type")
-		if initType == nil {
-			for index := 0; index < int(valueNode.NamedChildCount()); index++ {
-				child := valueNode.NamedChild(index)
-				if child != nil && child.Type() != "argument_list" {
-					initType = child
-					break
-				}
-			}
-		}
 		if initType == nil {
 			return "", ""
 		}

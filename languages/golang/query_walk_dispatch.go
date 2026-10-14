@@ -67,10 +67,37 @@ func (h *GoHandler) handleGoCallMatch(m prequery.QueryResult, ctx *goQueryWalkCt
 		h.emitGoPlainCall(m, ctx.em.FilePath, ctx.src, ctx.state)
 	case m.Captures["callm.expr"] != nil:
 		h.emitGoSelectorCall(m, ctx.em.FilePath, ctx.src, ctx.imports, ctx.wfAlias, ctx.tenv, ctx.state)
+	case m.Captures["callwrap.expr"] != nil:
+		h.handleGoWrappedCall(m, ctx)
 	default:
 		return false
 	}
 	return true
+}
+
+// handleGoWrappedCall adapts transparent callable wrappers to the existing call emitters.
+func (h *GoHandler) handleGoWrappedCall(m prequery.QueryResult, ctx *goQueryWalkCtx) {
+	expr := m.Captures["callwrap.expr"]
+	fn := goCallableBase(expr.Node.ChildByFieldName("function"))
+	if fn == nil {
+		return
+	}
+	capture := func(node *sitter.Node) *prequery.CapturedNode {
+		return &prequery.CapturedNode{Node: node, Text: node.Content(ctx.src)}
+	}
+	switch fn.Type() {
+	case "identifier", "type_identifier":
+		h.emitGoPlainCall(prequery.QueryResult{Captures: map[string]*prequery.CapturedNode{"call.expr": expr, "call.name": capture(fn)}}, ctx.em.FilePath, ctx.src, ctx.state)
+	case "selector_expression", "qualified_type":
+		receiver, method := fn.ChildByFieldName("operand"), fn.ChildByFieldName("field")
+		if fn.Type() == "qualified_type" {
+			receiver, method = fn.ChildByFieldName("package"), fn.ChildByFieldName("name")
+		}
+		if receiver == nil || method == nil {
+			return
+		}
+		h.emitGoSelectorCall(prequery.QueryResult{Captures: map[string]*prequery.CapturedNode{"callm.expr": expr, "callm.receiver": capture(receiver), "callm.method": capture(method)}}, ctx.em.FilePath, ctx.src, ctx.imports, ctx.wfAlias, ctx.tenv, ctx.state)
+	}
 }
 
 func (h *GoHandler) handleGoVarMatch(m prequery.QueryResult, ctx *goQueryWalkCtx) bool {
@@ -132,11 +159,12 @@ func goFieldDeclarationHasName(node interface {
 }
 
 func goTypeRef(m prequery.QueryResult, prefix, capture, nameCap string, kind basetypes.EdgeKind) goDeferredTypeRef {
-	decl := m.Captures[prefix+"."+capture]
+	name := m.Captures[prefix+"."+nameCap]
 	return goDeferredTypeRef{
-		typeName: m.Captures[prefix+"."+nameCap].Text,
-		line:     decl.StartLine + 1,
+		typeName: name.Text,
+		line:     name.StartLine + 1,
 		kind:     kind,
+		node:     name.Node,
 	}
 }
 
@@ -150,6 +178,8 @@ func handleGoArgReturnValueMatch(m prequery.QueryResult, state *goQueryState) bo
 	switch {
 	case m.Captures["selarg.list"] != nil:
 		state.valueSels = append(state.valueSels, goValueSel(m, "selarg", basetypes.EdgeReads))
+	case m.Captures["localread.expr"] != nil:
+		state.valueSels = append(state.valueSels, goValueSelFromCapture(m, "localread", "expr", "receiver", "field", basetypes.EdgeReads))
 	case m.Captures["identarg.list"] != nil:
 		state.valueIdents = append(state.valueIdents, goValueIdent(m, "identarg"))
 	case m.Captures["retsel.list"] != nil:
@@ -185,6 +215,7 @@ func goValueSelFromCapture(m prequery.QueryResult, prefix, lineCap, receiverCap,
 		field:    m.Captures[prefix+"."+fieldCap].Text,
 		receiver: m.Captures[prefix+"."+receiverCap].Text,
 		line:     lineNode.StartLine + 1,
+		col:      m.Captures[prefix+"."+receiverCap].StartCol,
 		kind:     kind,
 	}
 }
@@ -194,21 +225,33 @@ func goValueIdent(m prequery.QueryResult, prefix string) goDeferredValueIdent {
 }
 
 func goValueIdentFromCapture(m prequery.QueryResult, prefix, lineCap, nameCap string) goDeferredValueIdent {
-	lineNode := m.Captures[prefix+"."+lineCap]
+	name := m.Captures[prefix+"."+nameCap]
 	return goDeferredValueIdent{
-		name: m.Captures[prefix+"."+nameCap].Text,
-		line: lineNode.StartLine + 1,
+		name: name.Text,
+		line: name.StartLine + 1,
+		node: name.Node,
 	}
 }
 
 func handleGoWriteMatch(m prequery.QueryResult, state *goQueryState) bool {
 	switch {
 	case m.Captures["assign.def"] != nil:
-		state.writes = append(state.writes, goValueSelFromCapture(m, "assign", "def", "receiver", "field", basetypes.EdgeWrites))
+		selection := goValueSelFromCapture(m, "assign", "def", "receiver", "field", basetypes.EdgeWrites)
+		state.writes = append(state.writes, selection)
+		if operator := m.Captures["assign.def"].Node.ChildByFieldName("operator"); operator != nil && operator.Type() != "=" {
+			selection.kind = basetypes.EdgeReads
+			state.valueSels = append(state.valueSels, selection)
+		}
 	case m.Captures["incsel.def"] != nil:
-		state.writes = append(state.writes, goValueSelFromCapture(m, "incsel", "def", "receiver", "field", basetypes.EdgeWrites))
+		selection := goValueSelFromCapture(m, "incsel", "def", "receiver", "field", basetypes.EdgeWrites)
+		state.writes = append(state.writes, selection)
+		selection.kind = basetypes.EdgeReads
+		state.valueSels = append(state.valueSels, selection)
 	case m.Captures["decsel.def"] != nil:
-		state.writes = append(state.writes, goValueSelFromCapture(m, "decsel", "def", "receiver", "field", basetypes.EdgeWrites))
+		selection := goValueSelFromCapture(m, "decsel", "def", "receiver", "field", basetypes.EdgeWrites)
+		state.writes = append(state.writes, selection)
+		selection.kind = basetypes.EdgeReads
+		state.valueSels = append(state.valueSels, selection)
 	default:
 		return false
 	}

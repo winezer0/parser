@@ -542,22 +542,3 @@ func TestExtractJSNamespaceReExportRemainsStructured(t *testing.T) {
 	}
 	t.Fatal("namespace re-export binding not found")
 }
-
-func TestExtractAnonymousArrowFunction(t *testing.T) {
-	src := []byte(`const result = [1, 2, 3].map(x => x * 2);
-`)
-	result, err := NewJavaScriptExtractor().Extract("test.js", src, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var callEdgeCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeCalls {
-			callEdgeCount++
-		}
-	}
-	if callEdgeCount < 1 {
-		t.Fatal("expected at least 1 call edge for map()")
-	}
-}

@@ -24,6 +24,7 @@ type rustDeferredRead struct {
 	receiver string
 	field    string
 	line     int
+	col      int
 }
 
 // rustDeferredWrite Field write deferred for processing
@@ -31,6 +32,7 @@ type rustDeferredWrite struct {
 	receiver string
 	field    string
 	line     int
+	col      int
 }
 
 // typeEnv Type environment

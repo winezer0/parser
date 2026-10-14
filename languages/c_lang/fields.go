@@ -29,14 +29,13 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 	if node == nil {
 		return
 	}
-	var fieldType string
 	typeNode := node.ChildByFieldName("type")
-	if typeNode != nil {
-		fieldType = typeNode.Content(src)
+	if typeNode == nil {
+		return
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
 		child := node.NamedChild(index)
-		if child == nil {
+		if child == nil || child.Equal(typeNode) {
 			continue
 		}
 		name := cFieldDeclaratorName(child, src)
@@ -44,10 +43,8 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 			continue
 		}
 		startLine := int(child.StartPoint().Row) + 1
-		meta := map[string]any{basetypes.MetaReceiver: className}
-		if fieldType != "" {
-			meta[basetypes.MetaFieldType] = fieldType
-		}
+		fieldType := cDeclaredTypeText(node, typeNode, child, name, src)
+		meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaFieldType: fieldType}
 		fieldNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindField, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(child.EndPoint().Row) + 1,
@@ -68,14 +65,5 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 
 // cFieldDeclaratorName extracts the field name from the field declaration child node
 func cFieldDeclaratorName(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	switch node.Type() {
-	case "field_identifier":
-		return node.Content(src)
-	case "identifier":
-		return node.Content(src)
-	}
-	return ""
+	return cDeclaratorName(node, src)
 }

@@ -1,27 +1,9 @@
 package rust
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
-	"github.com/winezer0/parser/tsitter"
 )
-
-func rsScopedIdentifierName(node *tsitter.Node, src []byte) string {
-	nameNode := node.ChildByFieldName("name")
-	if nameNode != nil {
-		return strings.TrimSpace(nameNode.Content(src))
-	}
-	return ""
-}
-
-func rsNodeContent(node *tsitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	return strings.TrimSpace(node.Content(src))
-}
 
 func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
@@ -50,23 +32,6 @@ func (w *rsFlowWalker) emitRsValueFlow(fromID, toID string, line int) {
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNode{ID: toID, IsResolved: true},
 		Kind: basetypes.EdgeValueFlow, Line: line,
-	})
-	w.em.Result.AddEdge(edge)
-}
-
-func (w *rsFlowWalker) handleRsReturnsToExpr(node *tsitter.Node, localID string, line int) {
-	if node == nil || localID == "" || node.Type() != "call_expression" {
-		return
-	}
-	callee := rsCallTargetName(node, w.src)
-	if callee == "" {
-		return
-	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	edge := w.em.Edge(tsemitter.EdgeSpec{
-		From: w.em.ToNodeID(calleeNode),
-		To:   basetypes.ToNode{ID: localID, IsResolved: true},
-		Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
 	})
 	w.em.Result.AddEdge(edge)
 }

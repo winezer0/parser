@@ -174,3 +174,52 @@ func TestGoConfigs_NodeID(t *testing.T) {
 		t.Errorf("goConfigNodeID('viper', 'server.port') = %q, want %q", result, expected)
 	}
 }
+
+// TestGoConfigs_ViperImportDoesNotClassifyUnrelatedGet verifies Viper methods require the imported receiver alias.
+func TestGoConfigs_ViperImportDoesNotClassifyUnrelatedGet(t *testing.T) {
+	src := []byte(`package foo
+
+import v "github.com/spf13/viper"
+
+type client struct{}
+func (client) Get(string) string { return "" }
+
+func Read(c client) string {
+	_ = v.GetString("real.key")
+	return c.Get("not.config")
+}
+`)
+	result, err := NewGoExtractor().Extract("config-receiver.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindConfigKey {
+			keys[node.Name] = true
+		}
+	}
+	if !keys["real.key"] || keys["not.config"] {
+		t.Fatalf("configuration keys=%v", keys)
+	}
+}
+
+// TestGoConfigs_OsImportAliasPreservesEnvironmentFact verifies environment imports honor explicit aliases.
+func TestGoConfigs_OsImportAliasPreservesEnvironmentFact(t *testing.T) {
+	src := []byte(`package foo
+
+import env "os"
+
+func Read() string { return env.Getenv("PORT") }
+`)
+	result, err := NewGoExtractor().Extract("config-os-alias.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindConfigKey && node.Name == "PORT" {
+			return
+		}
+	}
+	t.Fatal("missing aliased environment configuration key")
+}

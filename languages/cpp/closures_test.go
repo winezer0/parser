@@ -35,6 +35,7 @@ func TestCppClosureNode(t *testing.T) {
 		Name:      langnaming.MakeClosureName(2),
 		FilePath:  "test.cpp",
 		StartLine: 2,
+		StartCol:  15,
 		EndLine:   2,
 		Language:  basetypes.LanguageCpp,
 		Meta:      map[string]any{basetypes.MetaIsClosure: true},

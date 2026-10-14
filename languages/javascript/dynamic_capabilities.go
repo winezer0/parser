@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/javascript/routing"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/prequery"
@@ -27,18 +28,15 @@ func NewJavaScriptExtractorWithOptions(options pipeline.ExtractOptions) *pipelin
 
 // ProcessSQL emits SQL call-site edges.
 func (h *JSHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	callerFor := func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }
-	langframeworks.EmitSQLCallsiteEdges(src, callerFor, em)
+	bodies := h.jsFunctionBodies(em, ctx)
+	langframeworks.EmitSQLCallsiteEdgesAt(src, func(offset int) string { return bodies.FindEnclosingFuncAtByte(uint32(offset)) }, em)
 }
 
 // ProcessRoutes emits JavaScript framework routing edges.
 func (h *JSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
-	h.mineJSExpressRoutes(src, em, index)
-	h.emitJSFastifyRoutes(index, src, em)
-	h.mineJSHonoRoutes(src, em, index)
-	h.mineJSNextJSRoutes(src, em, index)
+	routing.EmitAll(src, em, index)
+	jsRemoveRouteRegistrationCalls(em.Result)
 }
 
 func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.NodeEmitter) {

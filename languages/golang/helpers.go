@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"go/ast"
+	goparser "go/parser"
 	"strings"
 
 	sitter "github.com/winezer0/parser/tsitter"
@@ -199,11 +201,11 @@ func canonicalizeGoTypeRef(raw string) string {
 	}
 	s = strings.TrimPrefix(s, "*")
 	s = strings.TrimPrefix(s, "[]")
-	if i := strings.LastIndex(s, "."); i >= 0 {
-		s = s[i+1:]
-	}
 	if i := strings.Index(s, "["); i >= 0 {
 		s = s[:i]
+	}
+	if i := strings.LastIndex(s, "."); i >= 0 {
+		s = s[i+1:]
 	}
 	return strings.TrimSpace(s)
 }
@@ -215,14 +217,17 @@ func parseLastReturnTypeForError(result string) string {
 	if s == "" {
 		return ""
 	}
-	if strings.HasPrefix(s, "(") && strings.HasSuffix(s, ")") {
-		s = s[1 : len(s)-1]
-	}
-	parts := strings.Split(s, ",")
-	last := strings.TrimSpace(parts[len(parts)-1])
-	if last == "" {
+	signature := "func() " + s
+	expr, err := goparser.ParseExpr(signature)
+	if err != nil {
 		return ""
 	}
+	function, ok := expr.(*ast.FuncType)
+	if !ok || function.Results == nil || len(function.Results.List) == 0 {
+		return ""
+	}
+	typ := function.Results.List[len(function.Results.List)-1].Type
+	last := signature[int(typ.Pos())-1 : int(typ.End())-1]
 	last = strings.TrimPrefix(last, "*")
 	if i := strings.LastIndex(last, "."); i >= 0 {
 		last = last[i+1:]

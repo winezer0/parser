@@ -22,20 +22,23 @@ type kotlinDeferredCall struct {
 
 // kotlinDeferredRead deferred processing of field reading
 type kotlinDeferredRead struct {
-	name     string
-	receiver string
-	line     int
+	name         string
+	receiver     string
+	receiverType string
+	line         int
+	col          int
+	node         *tsitter.Node
 }
 
 // kotlinDeferredWrite deferred processing of field writing
 type kotlinDeferredWrite struct {
-	name     string
-	receiver string
-	line     int
+	name         string
+	receiver     string
+	receiverType string
+	line         int
+	col          int
+	node         *tsitter.Node
 }
-
-// typeEnv type environment
-type typeEnv = map[string]string
 
 // NewKotlinExtractor creates a new Kotlin extractor
 func NewKotlinExtractor() *pipeline.ExtractPipeline {

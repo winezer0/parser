@@ -325,11 +325,15 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: lit}
 		em.Result.AddConstValue(constValue)
 	} else if ref, ok := goConstRefName(def.Node, name, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: ref}
+		value := ref
+		if spec := nameCap.Node.Parent(); spec != nil && spec.Type() == "const_spec" {
+			if literal, found := goResolveConstReference(spec, ref, src, map[uint32]bool{}); found {
+				value = literal
+			}
+		}
+		constValue := &basetypes.ConstValue{NodeID: node.ID, FilePath: em.FilePath, Value: value}
 		em.Result.AddConstValue(constValue)
 	}
-	// Constant alias chain fixed-length point resolution: resolve the chain reference to the final literal
-	h.resolveConstAliasChain(em.Result)
 }
 
 // isExtendsNewtypeBody determines whether the declaration body should generate EdgeExtends edges

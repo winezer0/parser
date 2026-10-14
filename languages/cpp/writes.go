@@ -1,7 +1,10 @@
 package cpp
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -21,11 +24,12 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
+	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsWritableMemberAccess(node) {
 			return
 		}
-		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+		callerID := cppFactOwnerIDAt(node, owners, result)
 		if callerID == "" {
 			return
 		}
@@ -34,19 +38,40 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := resolveCppValueTypeFromNode(receiverNode, src, callerID, localTypeEnvs, typeIndex, methodIndex)
-		if receiverType == "" {
+		receiverType := cppStructuralReceiverType(receiverNode, cppStructuralReceiverContext{src, cppOwnerIDAt(node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
+		targetReceiver, meta := cppFieldReceiverEvidence(receiverNode, src, receiverType)
+		if targetReceiver == "" {
 			return
 		}
 		field := fieldIndex[receiverType+"::"+fieldName]
-		if field.id == "" {
-			return
-		}
-
-		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: int(node.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+		toNode := cppFieldAccessTarget(field, targetReceiver, fieldName)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: meta})
 		result.AddEdge(edge)
 	})
+}
+
+// cppFieldAccessTarget retains an unresolved access when the receiver type has no declared field.
+func cppFieldAccessTarget(field cppFieldInfo, receiverType, name string) basetypes.ToNode {
+	if field.id != "" {
+		return basetypes.ToNode{ID: field.id, IsResolved: true}
+	}
+	return basetypes.ToNode{NodeKind: basetypes.KindField, Name: name, TypeName: receiverType, Language: basetypes.LanguageCpp, IsResolved: false}
+}
+
+// cppFieldReceiverEvidence preserves the raw receiver only when no type is proven.
+func cppFieldReceiverEvidence(node *sitter.Node, src []byte, receiverType string) (string, map[string]any) {
+	if receiverType != "" {
+		return receiverType, map[string]any{basetypes.MetaReceiverType: receiverType}
+	}
+	if node == nil {
+		return "", nil
+	}
+	if node.Type() == "identifier" {
+		if _, scoped := cppDeclaredValueTypeAt(node, src, node.Content(src)); scoped {
+			return strings.TrimSpace(node.Content(src)), map[string]any{basetypes.MetaReceiverEvidence: basetypes.ReceiverEvidenceNone}
+		}
+	}
+	return strings.TrimSpace(node.Content(src)), nil
 }
 
 func cppIsWritableMemberAccess(node *sitter.Node) bool {
@@ -54,11 +79,18 @@ func cppIsWritableMemberAccess(node *sitter.Node) bool {
 		return false
 	}
 	parent := node.Parent()
-	if parent == nil || parent.Type() != "assignment_expression" {
+	if parent == nil {
 		return false
 	}
-	left := parent.ChildByFieldName("left")
-	return left != nil && left.Equal(node)
+	switch parent.Type() {
+	case "assignment_expression":
+		left := parent.ChildByFieldName("left")
+		return left != nil && left.Equal(node)
+	case "update_expression":
+		argument := parent.ChildByFieldName("argument")
+		return argument != nil && argument.Equal(node)
+	}
+	return false
 }
 
 type cppFieldInfo struct {
@@ -81,10 +113,26 @@ func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[
 			continue
 		}
 		fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
-		key := receiver + "::" + node.Name
-		if _, exists := index[key]; !exists {
-			index[key] = cppFieldInfo{id: node.ID, fieldType: fieldType}
+		info := cppFieldInfo{id: node.ID, fieldType: fieldType}
+		for _, key := range cppFieldIndexKeys(node.PkgName, receiver, node.Name) {
+			if _, exists := index[key]; !exists {
+				index[key] = info
+			}
 		}
 	}
 	return index
+}
+
+// cppFieldIndexKeys returns unqualified and namespace-qualified field lookup keys.
+func cppFieldIndexKeys(pkgName, receiver, fieldName string) []string {
+	key := receiver + "::" + fieldName
+	keys := []string{key}
+	if pkgName == "" || strings.Contains(receiver, "::") {
+		return keys
+	}
+	qualified := pkgName + "::" + key
+	if qualified != key {
+		keys = append(keys, qualified)
+	}
+	return keys
 }

@@ -2,6 +2,7 @@ package python
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
@@ -35,13 +36,23 @@ func isPyWriteContext(node *sitter.Node) bool {
 	if node == nil {
 		return false
 	}
-	parent := node.Parent()
-	if parent == nil {
-		return false
-	}
-	if parent.Type() == "assignment" || parent.Type() == "augmented_assignment" {
-		left := parent.ChildByFieldName("left")
-		return left != nil && left.Equal(node)
+	for current := node; current != nil; {
+		parent := current.Parent()
+		if parent == nil {
+			return false
+		}
+		if parent.Type() == "assignment" || parent.Type() == "augmented_assignment" || parent.Type() == "for_statement" {
+			left := parent.ChildByFieldName("left")
+			return left != nil && left.Equal(current)
+		}
+		// Only destructuring wrappers carry a write target upward. An attribute
+		// inside another attribute remains a receiver read.
+		switch parent.Type() {
+		case "tuple", "list", "parenthesized_expression", "pattern_list", "tuple_pattern", "list_pattern", "starred_expression":
+			current = parent
+		default:
+			return false
+		}
 	}
 	return false
 }
@@ -64,7 +75,28 @@ func walkPyTree(node *sitter.Node, visit func(*sitter.Node)) {
 
 }
 
-func resolvePyReceiverType(receiver string, callerID string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+// pyInsideLambda reports whether the nearest callable syntax owner is a lambda.
+func pyInsideLambda(node *sitter.Node) bool {
+	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "generator_expression":
+			if !pyInsideFirstGeneratorIterable(node, parent) {
+				return false
+			}
+		case "lambda":
+			body := parent.ChildByFieldName("body")
+			if body != nil && node.StartByte() >= body.StartByte() && node.EndByte() <= body.EndByte() {
+				return true
+			}
+		case "function_definition":
+			return false
+		}
+	}
+	return false
+}
+
+func resolvePyReceiverType(expr pythonDeferredPropExpr, callerID string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+	receiver := expr.objName
 
 	if receiver == "self" || receiver == "cls" {
 
@@ -72,6 +104,9 @@ func resolvePyReceiverType(receiver string, callerID string, tenv typeEnv, resul
 
 	}
 
+	if typeName, scoped := pyLocalReceiverTypeAt(expr.objNode, expr.src, receiver); scoped {
+		return typeName
+	}
 	if t, ok := tenv[receiver]; ok {
 
 		return t
@@ -82,12 +117,57 @@ func resolvePyReceiverType(receiver string, callerID string, tenv typeEnv, resul
 
 }
 
+// pyLocalReceiverTypeAt recovers only assignments preceding the access in its callable.
+func pyLocalReceiverTypeAt(node *sitter.Node, src []byte, name string) (string, bool) {
+	if node == nil || node.Type() != "identifier" {
+		return "", false
+	}
+	limit := node.StartByte()
+	seenScope := false
+	for current := node.Parent(); current != nil; current = current.Parent() {
+		if current.Type() != "function_definition" && current.Type() != "lambda" && current.Type() != "module" {
+			continue
+		}
+		seenScope = true
+		if typeName, bound := pyAssignedReceiverType(current, src, name, limit); bound {
+			return typeName, true
+		}
+		if typeName, bound := pyParameterReceiverType(current, src, name); bound {
+			return typeName, true
+		}
+		limit = current.StartByte()
+	}
+	return "", seenScope
+}
+
+// pyAssignmentReceiverType extracts a declared or direct constructor type from one binding.
+func pyAssignmentReceiverType(assignment *sitter.Node, src []byte) string {
+	if declared := assignment.ChildByFieldName("type"); declared != nil {
+		return normalizePyTypeName(declared.Content(src))
+	}
+	value := assignment.ChildByFieldName("right")
+	if value == nil || value.Type() != "call" {
+		return ""
+	}
+	callee := value.ChildByFieldName("function")
+	if callee == nil || callee.Type() != "identifier" {
+		return ""
+	}
+	name := strings.TrimSpace(callee.Content(src))
+	if name != "" && unicode.IsUpper(rune(name[0])) {
+		return name
+	}
+	return ""
+}
+
 func pyCallerReceiverType(callerID string, result *basetypes.ExtractionResult) string {
 	if result == nil {
 		return ""
 	}
 	if result.FileFactIndex != nil {
-		return result.FileFactIndex.Receiver(callerID)
+		if receiver := result.FileFactIndex.Receiver(callerID); receiver != "" {
+			return receiver
+		}
 	}
 
 	for _, n := range result.Nodes {
@@ -136,15 +216,15 @@ func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv 
 
 	walkPyTree(root, func(node *sitter.Node) {
 
-		if node.Type() != "attribute" {
+		if node.Type() != "attribute" || pyInsideLambda(node) {
 
 			return
 
 		}
 
-		if isPyCallTarget(node) || isPyWriteContext(node) {
+		if isPyCallTarget(node) || (isPyWriteContext(node) && node.Parent().Type() != "augmented_assignment") {
 
-			return // Skip call targets and write contexts; only handle reads here.
+			return // Plain assignment targets and call targets are not property reads.
 
 		}
 
@@ -157,6 +237,9 @@ func (h *PyHandler) emitPythonReads(em *tsemitter.NodeEmitter, src []byte, tenv 
 		}
 
 		callerID := funcRangeIndex.FindEnclosingFunc(expr.line)
+		if closureID := pyLambdaBodyOwner(node, result); closureID != "" {
+			callerID = closureID
+		}
 
 		if callerID == "" {
 
@@ -189,7 +272,7 @@ func (h *PyHandler) emitPythonWrites(em *tsemitter.NodeEmitter, src []byte, tenv
 
 	walkPyTree(root, func(node *sitter.Node) {
 
-		if node.Type() != "attribute" {
+		if node.Type() != "attribute" || pyInsideLambda(node) {
 
 			return
 
@@ -247,8 +330,11 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 		name: name,
 
 		objName: objName,
+		objNode: node.ChildByFieldName("object"),
+		src:     src,
 
 		line: int(node.StartPoint().Row) + 1,
+		col:  basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 	}
 
 }
@@ -256,7 +342,7 @@ func pyCapturePropExpr(node *sitter.Node, src []byte) pythonDeferredPropExpr {
 // emitPyPropEdge emits read-write edges based on property expression and edge type
 func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.ExtractionResult, callerID string, expr pythonDeferredPropExpr, kind basetypes.EdgeKind, tenv typeEnv, em *tsemitter.NodeEmitter) {
 
-	receiverType := resolvePyReceiverType(expr.objName, callerID, tenv, result)
+	receiverType := resolvePyReceiverType(expr, callerID, tenv, result)
 
 	recv := expr.objName
 
@@ -272,7 +358,7 @@ func (h *PyHandler) emitPyPropEdge(filePath string, result *basetypes.Extraction
 	}
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: callerID, To: basetypes.ToNode{NodeKind: basetypes.KindField, Name: expr.name, TypeName: recv, IsResolved: false},
-		Kind: kind, SourceFile: filePath, Line: expr.line, Meta: meta,
+		Kind: kind, SourceFile: filePath, Line: expr.line, SourceCol: expr.col, Meta: meta,
 	}))
 
 }

@@ -100,3 +100,76 @@ func TestMaterializeGoBaseFactsHandlesNilInputs(t *testing.T) {
 		t.Fatalf("edge count = %d, want 0", len(result.Edges))
 	}
 }
+
+// TestMaterializeGoBaseFactsPreservesDirectReturnAndMetadata verifies direct return edges and copied assignment metadata.
+func TestMaterializeGoBaseFactsPreservesDirectReturnAndMetadata(t *testing.T) {
+	assignmentMeta := map[string]any{"source_kind": "parameter"}
+	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Load", Language: basetypes.LanguageGo, IsResolved: false}
+	result := &basetypes.ExtractionResult{}
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "file", Language: basetypes.LanguageGo, Result: result})
+	facts := &basetypes.FlowFactBuilder{
+		Assignments: []basetypes.AssignmentFact{
+			{Source: "input", Target: "output", Line: 2, Meta: assignmentMeta},
+			{Source: "", Target: "ignored", Line: 3},
+		},
+		Returns: []basetypes.ReturnFact{
+			{Source: callee.ToNodeID(), Target: "value", Line: 4, Position: 1, Kind: basetypes.EdgeReturnsTo},
+			{Source: "", Target: "ignored", Line: 5, Position: 1, Kind: basetypes.EdgeReturnsTo},
+		},
+	}
+
+	materializeGoBaseFacts(facts, em)
+	if len(result.Edges) != 2 {
+		t.Fatalf("edge count = %d, want 2", len(result.Edges))
+	}
+	assignmentMeta["source_kind"] = "mutated"
+	flow, returned := result.Edges[0], result.Edges[1]
+	if flow.Kind != basetypes.EdgeValueFlow || flow.Meta["source_kind"] != "parameter" {
+		t.Fatalf("assignment edge = %#v", flow)
+	}
+	if returned.Kind != basetypes.EdgeReturnsTo || returned.From != callee.ToNodeID() || returned.Meta[basetypes.MetaReturnPosition] != 1 {
+		t.Fatalf("return edge = %#v", returned)
+	}
+}
+
+// TestMaterializeGoCallFactSkipsEmptyFactsAndCopiesSemanticMetadata verifies defensive call-fact handling.
+func TestMaterializeGoCallFactSkipsEmptyFactsAndCopiesSemanticMetadata(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "file", Language: basetypes.LanguageGo, Result: result})
+	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Lookup", Language: basetypes.LanguageGo, IsResolved: false}
+	fact := basetypes.CallFact{
+		Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 9, CallCol: 4,
+		ArgumentFacts: []basetypes.CallArgumentFact{{}, {Source: "input", Position: 1, Meta: map[string]any{"origin": "test"}}},
+		ResultFacts:   []basetypes.CallResultFact{{}, {Target: "result", Position: 2}},
+		Semantic:      basetypes.FlowSemanticFact{Category: "query", Helper: "Lookup", QueryKey: "id"},
+	}
+
+	materializeGoCallFact(fact, em)
+	if len(result.Edges) != 2 {
+		t.Fatalf("edge count = %d, want 2", len(result.Edges))
+	}
+	argument, returned := result.Edges[0], result.Edges[1]
+	if argument.Kind != basetypes.EdgeArgOf || argument.Meta["origin"] != "test" || argument.Meta[basetypes.MetaArgIndex] != 1 {
+		t.Fatalf("argument edge = %#v", argument)
+	}
+	if returned.Kind != basetypes.EdgeReturnsTo || returned.Meta[basetypes.MetaSemanticCategory] != "query" || returned.Meta[basetypes.MetaHelper] != "Lookup" || returned.Meta[basetypes.MetaQueryKey] != "id" {
+		t.Fatalf("return edge = %#v", returned)
+	}
+}
+
+// TestGoFactMetadataHelpers verifies semantic metadata and empty metadata copying contracts.
+func TestGoFactMetadataHelpers(t *testing.T) {
+	meta := cloneGoFactMeta(nil)
+	if len(meta) != 0 {
+		t.Fatalf("empty metadata = %#v", meta)
+	}
+	applyGoSemanticMeta(meta, basetypes.FlowSemanticFact{})
+	if len(meta) != 0 {
+		t.Fatalf("empty semantic fact changed metadata: %#v", meta)
+	}
+	applyGoSemanticMeta(meta, basetypes.FlowSemanticFact{Category: "header", Helper: "Get"})
+	if meta[basetypes.MetaSemanticCategory] != "header" || meta[basetypes.MetaHelper] != "Get" {
+		t.Fatalf("semantic metadata = %#v", meta)
+	}
+	applyGoSemanticMeta(nil, basetypes.FlowSemanticFact{Category: "ignored"})
+}

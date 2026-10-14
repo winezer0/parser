@@ -59,14 +59,21 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		return
 	}
 	pos := 0
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		decl := params.NamedChild(i)
+	count := int(params.NamedChildCount())
+	if params.Type() == "identifier" {
+		count = 1
+	}
+	for i := 0; i < count; i++ {
+		decl := params
+		if params.Type() != "identifier" {
+			decl = params.NamedChild(i)
+		}
 		if decl == nil {
 			continue
 		}
 		t := decl.Type()
 		switch t {
-		case "required_parameter", "optional_parameter":
+		case "required_parameter", "optional_parameter", "identifier":
 			// fall through
 		default:
 			continue
@@ -133,11 +140,9 @@ func tsReturnAnnotationNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child != nil && child.Type() == "type_annotation" && child.NamedChildCount() > 0 {
-			return child.NamedChild(0)
-		}
+	annotation := node.ChildByFieldName("return_type")
+	if annotation != nil && annotation.NamedChildCount() > 0 {
+		return annotation.NamedChild(0)
 	}
 	return nil
 }
@@ -255,6 +260,11 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 
 func tsParamNames(node *sitter.Node, src []byte) []string {
 	paramsNode := node.ChildByFieldName("parameters")
+	if paramsNode == nil && node.Type() == "arrow_function" {
+		if param := node.ChildByFieldName("parameter"); param != nil {
+			return []string{param.Content(src)}
+		}
+	}
 	if paramsNode == nil {
 		return nil
 	}
@@ -276,7 +286,7 @@ func tsCallableShapeNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	if node.ChildByFieldName("parameters") != nil {
+	if node.ChildByFieldName("parameters") != nil || (node.Type() == "arrow_function" && node.ChildByFieldName("parameter") != nil) {
 		return node
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -284,7 +294,7 @@ func tsCallableShapeNode(node *sitter.Node) *sitter.Node {
 		if child == nil {
 			continue
 		}
-		if found := tsCallableShapeNode(child); found != nil && found.ChildByFieldName("parameters") != nil {
+		if found := tsCallableShapeNode(child); found != nil && (found.ChildByFieldName("parameters") != nil || (found.Type() == "arrow_function" && found.ChildByFieldName("parameter") != nil)) {
 			return found
 		}
 	}

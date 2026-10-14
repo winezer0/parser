@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -14,6 +15,7 @@ type cppMethodInfo struct {
 	id         string
 	returnType string
 	arity      int
+	signature  string
 }
 
 // cppMethodIndex is the method index: receiverType::methodName -> []cppMethodInfo receiverType::methodName  []cppMethodInfo
@@ -50,8 +52,10 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 	}
 	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
+	fieldIndex := h.buildCppFieldIndex(result)
+	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
 	for _, call := range calls {
-		callerID := findEnclosingFunc(funcRanges, call.line)
+		callerID := cppFactOwnerIDAt(call.node, owners, result)
 		if callerID == "" {
 			continue
 		}
@@ -62,7 +66,13 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			h.emitCppNewCallEdge(em, call, callerID, typeIndex)
 			continue
 		}
-		receiverType := resolveCppCallReceiverType(call, callerID, src, localTypeEnvs, typeIndex, methodIndex)
+		receiverType := resolveCppCallReceiverType(call, cppOwnerIDAt(call.node, owners), src, localTypeEnvs, typeIndex, methodIndex)
+		if receiverType == "" && call.node != nil {
+			if function := call.node.ChildByFieldName("function"); function != nil && function.Type() == "field_expression" {
+				receiver := cppFieldExpressionReceiverNode(function)
+				receiverType = cppStructuralReceiverType(receiver, cppStructuralReceiverContext{src, cppOwnerIDAt(call.node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
+			}
+		}
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
@@ -131,30 +141,61 @@ func (h *CppHandler) buildCppMethodIndex(result *basetypes.ExtractionResult) cpp
 		}
 		returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
 		params, _ := node.Meta[basetypes.MetaParams].([]string)
-		key := receiver + "::" + node.Name
-		index[key] = append(index[key], cppMethodInfo{
+		signature, _ := node.Meta[basetypes.MetaSignature].(string)
+		info := cppMethodInfo{
 			id:         node.ID,
 			returnType: cppNormalizeTypeName(returnType),
 			arity:      len(params),
-		})
+			signature:  signature,
+		}
+		for _, key := range cppMethodIndexKeys(node.PkgName, receiver, node.Name) {
+			index[key] = append(index[key], info)
+		}
 	}
 	return index
+}
+
+// cppMethodIndexKeys returns unqualified and namespace-qualified method lookup keys.
+func cppMethodIndexKeys(pkgName, receiver, methodName string) []string {
+	key := receiver + "::" + methodName
+	keys := []string{key}
+	if pkgName == "" || strings.Contains(receiver, "::") {
+		return keys
+	}
+	qualified := pkgName + "::" + key
+	if qualified != key {
+		keys = append(keys, qualified)
+	}
+	return keys
 }
 
 // findCppMethodInfo finds matching method info (prefer by argument count)
 func findCppMethodInfo(index cppMethodIndex, receiverType, methodName string, arity int) cppMethodInfo {
 	candidates := index[receiverType+"::"+methodName]
-	if len(candidates) == 0 {
-		return cppMethodInfo{}
-	}
 	if arity >= 0 {
+		var matching cppMethodInfo
 		for _, candidate := range candidates {
 			if candidate.arity == arity {
-				return candidate
+				if matching.id != "" && (matching.signature == "" || matching.signature != candidate.signature) {
+					return cppMethodInfo{}
+				}
+				if matching.id == "" {
+					matching = candidate
+				}
 			}
 		}
+		return matching
 	}
-	return candidates[0]
+	if len(candidates) > 0 {
+		matching := candidates[0]
+		for _, candidate := range candidates[1:] {
+			if matching.signature == "" || matching.signature != candidate.signature {
+				return cppMethodInfo{}
+			}
+		}
+		return matching
+	}
+	return cppMethodInfo{}
 }
 
 // cppNewArgCount gets the argument count of a new expression  new
@@ -197,16 +238,7 @@ func cppArgumentList(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	if args := node.ChildByFieldName("arguments"); args != nil {
-		return args
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child != nil && child.Type() == "argument_list" {
-			return child
-		}
-	}
-	return nil
+	return node.ChildByFieldName("arguments")
 }
 
 // cppCallName gets the function/method name from a call expression /
@@ -226,9 +258,7 @@ func cppCallName(node *sitter.Node, src []byte) string {
 			return strings.TrimSpace(field.Content(src))
 		}
 	case "qualified_identifier":
-		if name := function.ChildByFieldName("name"); name != nil {
-			return strings.TrimSpace(name.Content(src))
-		}
+		return cppQualifiedCallName(function, src)
 	}
 	return ""
 }
@@ -270,20 +300,7 @@ func cppFieldExpressionReceiverNode(node *sitter.Node) *sitter.Node {
 	if node == nil || node.Type() != "field_expression" {
 		return nil
 	}
-	if argument := node.ChildByFieldName("argument"); argument != nil {
-		return argument
-	}
-	if object := node.ChildByFieldName("object"); object != nil {
-		return object
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child == nil || child.Type() == "field_identifier" {
-			continue
-		}
-		return child
-	}
-	return nil
+	return node.ChildByFieldName("argument")
 }
 
 // cppMemberCallReceiverText gets the receiver text of a member call
@@ -318,17 +335,22 @@ func cppQualifiedIdentifierScope(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
-	if scope := node.ChildByFieldName("scope"); scope != nil {
-		return strings.TrimSpace(scope.Content(src))
+	parts := []string{}
+	for current := node; current != nil && current.Type() == "qualified_identifier"; current = current.ChildByFieldName("name") {
+		if scope := current.ChildByFieldName("scope"); scope != nil {
+			parts = append(parts, strings.TrimSpace(scope.Content(src)))
+		}
 	}
-	text := strings.TrimSpace(node.Content(src))
-	name := node.ChildByFieldName("name")
-	if name == nil {
+	return strings.Join(parts, "::")
+}
+
+// cppQualifiedCallName returns the terminal callable name without discarding its separate scope.
+func cppQualifiedCallName(node *sitter.Node, src []byte) string {
+	for node != nil && node.Type() == "qualified_identifier" {
+		node = node.ChildByFieldName("name")
+	}
+	if node == nil {
 		return ""
 	}
-	suffix := "::" + strings.TrimSpace(name.Content(src))
-	if strings.HasSuffix(text, suffix) {
-		return strings.TrimSpace(strings.TrimSuffix(text, suffix))
-	}
-	return ""
+	return strings.TrimSpace(node.Content(src))
 }

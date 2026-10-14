@@ -349,6 +349,62 @@ func TestExtractTypeAlias(t *testing.T) {
 	}
 }
 
+// TestExtractTypeAliasDeduplicatesUnionTargets verifies alias edge identity.
+func TestExtractTypeAliasDeduplicatesUnionTargets(t *testing.T) {
+	result, err := NewTypeScriptExtractor().Extract("alias-union.ts", []byte("type Combined = First | First | Second;"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var aliasID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == "Combined" {
+			aliasID = node.ID
+		}
+	}
+	if aliasID == "" {
+		t.Fatal("missing Combined type alias")
+	}
+	targets := map[string]int{}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeAliases && edge.From == aliasID {
+			targets[basetypes.ToNodeFromID(edge.To).Name]++
+		}
+	}
+	if targets["First"] != 1 || targets["Second"] != 1 || len(targets) != 2 {
+		t.Fatalf("alias targets=%v, want one edge each to First and Second", targets)
+	}
+}
+
+// TestTSExportedEnumKeepsVisibility verifies public enum graph metadata.
+func TestTSExportedEnumKeepsVisibility(t *testing.T) {
+	result, err := NewTypeScriptExtractor().Extract("enum.ts", []byte("export enum State { Ready, Done }"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == "State" {
+			if node.Meta[basetypes.MetaIsExported] != true || node.Meta[basetypes.MetaVisibility] != basetypes.VisibilityPublic {
+				t.Fatalf("exported enum metadata=%v", node.Meta)
+			}
+			return
+		}
+	}
+	t.Fatal("missing exported State enum")
+}
+
+// TestTSIncompleteTypeAliasDoesNotAliasItself checks missing value evidence.
+func TestTSIncompleteTypeAliasDoesNotAliasItself(t *testing.T) {
+	result, err := NewTypeScriptExtractor().Extract("partial-alias.ts", []byte("type Broken ="), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeAliases && basetypes.ToNodeFromID(edge.To).Name == "Broken" {
+			t.Fatalf("incomplete alias pointed to itself: %v", edge)
+		}
+	}
+}
+
 func TestExtractTypeAliasGenericUnionConstraint(t *testing.T) {
 	src := []byte(`type Box<T extends string | number = string> = { value: T };
 `)

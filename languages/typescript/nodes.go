@@ -1,6 +1,7 @@
 package typescript
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -35,7 +36,7 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	}
 	meta := tsExportMeta(def.Node)
 	meta[basetypes.MetaFunctionShape] = basetypes.FunctionShapeArrow
-	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto31 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: tsCallableArity(def.Node, src)})
 	em.Result.AddNode(nodeAuto31)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto31.ID
@@ -48,13 +49,29 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["objfn.name"].Text
 	def := m.Captures["objfn.def"]
+	arrow := m.Captures["objfn.body"]
+	if arrow == nil || arrow.Node == nil {
+		return
+	}
 	container := findEnclosingTSContainer(def.Node, src)
-	nodeAuto42 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto42 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: tsCallableArity(arrow.Node, src)})
 	em.Result.AddNode(nodeAuto42)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto42.ID
-	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSFunctionShape(arrow.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
+	h.emitTSFunctionShapeSubGraph(id, arrow.Node, src, em, def.StartLine+1)
+}
+
+// tsCallableArity counts parenthesized and bare arrow parameters.
+func tsCallableArity(node *sitter.Node, src []byte) *basetypes.ArityRange {
+	callable := tsCallableNode(node)
+	if callable == nil {
+		return nil
+	}
+	if callable.Type() == "arrow_function" && callable.ChildByFieldName("parameter") != nil {
+		return basetypes.ArityPtr(basetypes.ExactArity(1))
+	}
+	return arity.CountFieldParameterRange(callable, "parameters", src)
 }
 
 // emitClass emits a class node
@@ -119,9 +136,6 @@ func tsTypeAliasTargets(node *sitter.Node, src []byte) []string {
 		return nil
 	}
 	value := node.ChildByFieldName("value")
-	if value == nil && node.NamedChildCount() > 0 {
-		value = node.NamedChild(int(node.NamedChildCount()) - 1)
-	}
 	if value == nil {
 		return nil
 	}
@@ -197,7 +211,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	// Methods with the same name in different classes are distinct symbols.
 	// Include the enclosing container so a backend registry can retain all
 	// implementations for later dynamic-dispatch candidate resolution.
-	if !em.TryAdd(em.DupeKey("method:" + className + ":" + name)) {
+	if !em.TryAdd(em.DupeKey("method:" + strconv.FormatUint(uint64(def.Node.StartByte()), 10))) {
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)
@@ -205,7 +219,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	// find the already emitted type node ID to avoid reconstructing IDs and mismatching actual nodes
-	typeID := findTypeNodeID(em, className)
+	typeID := tsIndexSignatureOwnerID(def.Node, className, em.Result)
 	if typeID == "" {
 		return id
 	}
@@ -231,15 +245,27 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *tsemitter.Node
 		meta[basetypes.MetaVisibility] = v
 	}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
-	// combined lookup for type node (prefer already emitted nodes, fallback to unresolved target)
-	if owner := findTSTypeOwnerID(em, em.Root, className, src); owner.ID != "" {
-		if owner.IsResolved {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: owner.ID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
-		} else {
-			edge := em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
-			em.Result.AddEdge(edge)
-		}
+	if ownerID := tsIndexSignatureOwnerID(def.Node, className, em.Result); ownerID != "" {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}
+}
+
+// emitTSClassFieldClosureFacts attaches field initializer closures to their class.
+func (h *TSHandler) emitTSClassFieldClosureFacts(src []byte, em *tsemitter.NodeEmitter, syntaxIDs map[uint32]string) {
+	walkTSNodes(em.Root, func(field *sitter.Node) bool {
+		if field.Type() != "public_field_definition" {
+			return true
+		}
+		value := field.ChildByFieldName("value")
+		if value == nil {
+			return false
+		}
+		className := findEnclosingTSContainer(field, src)
+		if classID := tsIndexSignatureOwnerID(field, className, em.Result); classID != "" {
+			h.emitTSClosureFacts(classID, value, src, em, syntaxIDs)
+		}
+		return false
+	})
 }
 
 func tsMethodMeta(node *sitter.Node, src []byte, className string) map[string]any {
@@ -262,61 +288,4 @@ func extractTSPropertyType(node *sitter.Node, src []byte) string {
 		return ""
 	}
 	return strings.TrimSpace(typeNode.Content(src))
-}
-
-func firstTSHeritageName(node *sitter.Node, src []byte, clauseType string) string {
-	names := tsHeritageNames(node, src, clauseType)
-	if len(names) == 0 {
-		return ""
-	}
-	return names[0]
-}
-
-func tsHeritageNames(node *sitter.Node, src []byte, clauseType string) []string {
-	if node == nil {
-		return nil
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child == nil || child.Type() != clauseType {
-			continue
-		}
-		var names []string
-		for j := 0; j < int(child.NamedChildCount()); j++ {
-			part := child.NamedChild(j)
-			if part == nil {
-				continue
-			}
-			text := strings.TrimSpace(part.Content(src))
-			if text == "" || text == "extends" || text == "implements" || text == "," {
-				continue
-			}
-			names = append(names, normalizeTypeName(text))
-		}
-		return names
-	}
-	return nil
-}
-
-// findTypeNodeID finds the type/interface node ID by name in the emitted node list.
-func findTypeNodeID(em *tsemitter.NodeEmitter, typeName string) string {
-	for _, n := range em.Result.Nodes {
-		if n.Name == typeName && (n.Kind == basetypes.KindType || n.Kind == basetypes.KindInterface) {
-			return n.ID
-		}
-	}
-	return ""
-}
-
-// findTSTypeOwnerID combined lookup for type node: first search emitted nodes (supports nested classes),
-// on failure, create an unresolved target (supports forward type references).
-// Returns ToNode, caller chooses the correct emission method based on IsResolved.
-func findTSTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
-	// 1. First search emitted nodes (handles nested classes, generics, etc.)
-	if typeID := findTypeNodeID(em, className); typeID != "" {
-		return basetypes.ToNode{ID: typeID, IsResolved: true}
-	}
-	// 2. Forward reference fallback: create unresolved target, resolved later by the resolver
-	//    do not construct an ID to avoid error edges pointing to non-existent nodes
-	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
 }

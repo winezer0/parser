@@ -1,7 +1,7 @@
 package java
 
 import (
-	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -10,7 +10,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// Spring MVC annotation → HTTP method
+// Spring MVC annotations map to HTTP methods.
 var springRouteMethods = map[string]string{
 	"GetMapping":     "GET",
 	"PostMapping":    "POST",
@@ -20,7 +20,7 @@ var springRouteMethods = map[string]string{
 	"RequestMapping": "ANY",
 }
 
-// JAX-RS annotation → HTTP method
+// JAX-RS annotations map to HTTP methods.
 var jaxrsRouteMethods = map[string]string{
 	"GET":     "GET",
 	"POST":    "POST",
@@ -31,19 +31,145 @@ var jaxrsRouteMethods = map[string]string{
 	"HEAD":    "HEAD",
 }
 
-// springNamedPathRe matches the path in @XxxMapping(value="/path", ...)
-var springNamedPathRe = regexp.MustCompile(`(?:value|path)\s*=\s*"([^"]+)"`)
-var springPositionalPathRe = regexp.MustCompile(`@\w+\s*\(\s*"([^"]+)"`)
+const springAnnotationPackage = "org/springframework/web/bind/annotation/"
 
-// springAnnotationPath reads the named or positional path from a Spring route annotation.
-func springAnnotationPath(text string) (string, bool) {
-	for _, pattern := range []*regexp.Regexp{springNamedPathRe, springPositionalPathRe} {
-		match := pattern.FindStringSubmatch(text)
-		if len(match) > 1 {
-			return strings.TrimSpace(match[1]), true
+// javaSpringAnnotationKind accepts only exact Spring annotation identities.
+func javaSpringAnnotationKind(node *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) (string, string) {
+	if node == nil {
+		return "", ""
+	}
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return "", ""
+	}
+	name := nameNode.Content(src)
+	for annotation, method := range springRouteMethods {
+		if name == "org.springframework.web.bind.annotation."+annotation {
+			return annotation, method
+		}
+		if name != annotation {
+			continue
+		}
+		for _, binding := range imports {
+			if binding.ImportPath == springAnnotationPackage+annotation && binding.LocalName == annotation {
+				return annotation, method
+			}
+			if binding.ImportPath == springAnnotationPackage+"*" {
+				return annotation, method
+			}
 		}
 	}
-	return "", false
+	return "", ""
+}
+
+// javaSpringAnnotationArguments reads literal route arguments from the AST.
+func javaSpringAnnotationArguments(node *sitter.Node, src []byte) (string, bool, bool, *sitter.Node) {
+	args := node.ChildByFieldName("arguments")
+	if args == nil {
+		return "", false, true, nil
+	}
+	path, hasPath, valid := "", false, true
+	var methodNode *sitter.Node
+	for index := 0; index < int(args.NamedChildCount()); index++ {
+		arg := args.NamedChild(index)
+		if arg == nil {
+			continue
+		}
+		value := arg
+		key := "value"
+		if arg.Type() == "element_value_pair" {
+			keyNode := arg.ChildByFieldName("key")
+			value = arg.ChildByFieldName("value")
+			if keyNode == nil {
+				continue
+			}
+			key = keyNode.Content(src)
+		}
+		switch key {
+		case "path", "value":
+			hasPath = true
+			literal, ok := javaSpringLiteralString(value, src)
+			if !ok {
+				valid = false
+			}
+			path = literal
+		case "method":
+			methodNode = value
+		}
+	}
+	return path, hasPath, valid, methodNode
+}
+
+// javaSpringLiteralString accepts a complete Java string literal.
+func javaSpringLiteralString(node *sitter.Node, src []byte) (string, bool) {
+	if node == nil || node.Type() != "string_literal" {
+		return "", false
+	}
+	value, err := strconv.Unquote(node.Content(src))
+	return value, err == nil
+}
+
+// javaSpringRequestMethods accepts static RequestMethod enum members.
+func javaSpringRequestMethods(node *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) []string {
+	if node == nil {
+		return []string{"ANY"}
+	}
+	if node.Type() == "element_value_array_initializer" {
+		methods := make([]string, 0, node.NamedChildCount())
+		seen := map[string]bool{}
+		for index := 0; index < int(node.NamedChildCount()); index++ {
+			method := javaSpringRequestMethod(node.NamedChild(index), src, imports)
+			if method == "" {
+				return nil
+			}
+			if !seen[method] {
+				methods = append(methods, method)
+				seen[method] = true
+			}
+		}
+		return methods
+	}
+	if method := javaSpringRequestMethod(node, src, imports); method != "" {
+		return []string{method}
+	}
+	return nil
+}
+
+// javaSpringRequestMethod reads one known Spring enum member.
+func javaSpringRequestMethod(node *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) string {
+	if node == nil || node.Type() != "field_access" {
+		return ""
+	}
+	object := node.ChildByFieldName("object")
+	field := node.ChildByFieldName("field")
+	if object == nil || field == nil {
+		return ""
+	}
+	qualifier := object.Content(src)
+	if qualifier != "org.springframework.web.bind.annotation.RequestMethod" && !javaSpringRequestMethodImported(qualifier, imports) {
+		return ""
+	}
+	method := field.Content(src)
+	if jaxrsRouteMethods[method] == method {
+		return method
+	}
+	return ""
+}
+
+// javaSpringRequestMethodImported requires the Spring enum binding for simple qualifiers.
+func javaSpringRequestMethodImported(qualifier string, imports []basetypes.ImportBindingFact) bool {
+	if qualifier != "RequestMethod" {
+		return false
+	}
+	for _, binding := range imports {
+		if binding.ImportPath == springAnnotationPackage+"RequestMethod" && binding.LocalName == qualifier {
+			return true
+		}
+		if binding.ImportPath == springAnnotationPackage+"*" {
+			return true
+		}
+	}
+	return false
 }
 
 // ProcessRoutes emits Java framework route event nodes (Spring Boot + JAX-RS)
@@ -63,9 +189,13 @@ func walkSpringRouteNodes(node *sitter.Node, src []byte, em *tsemitter.NodeEmitt
 		return
 	}
 	if node.Type() == "class_declaration" {
-		classPrefix = javaClassRoutePrefix(node, src)
+		var known bool
+		classPrefix, known = javaClassRoutePrefix(node, src, em.Result.ImportBindingFacts)
+		if !known {
+			return
+		}
 	}
-	if node.Type() == "annotation" {
+	if node.Type() == "annotation" || node.Type() == "marker_annotation" {
 		handler.emitSpringAnnotationRoute(node, src, em, classPrefix, seen)
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
@@ -74,9 +204,9 @@ func walkSpringRouteNodes(node *sitter.Node, src []byte, em *tsemitter.NodeEmitt
 }
 
 // javaClassRoutePrefix extracts a class-level Spring request mapping prefix.
-func javaClassRoutePrefix(classNode *sitter.Node, src []byte) string {
+func javaClassRoutePrefix(classNode *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) (string, bool) {
 	if classNode == nil {
-		return ""
+		return "", true
 	}
 	for index := 0; index < int(classNode.NamedChildCount()); index++ {
 		modifiers := classNode.NamedChild(index)
@@ -88,98 +218,46 @@ func javaClassRoutePrefix(classNode *sitter.Node, src []byte) string {
 			if annotation == nil || annotation.Type() != "annotation" {
 				continue
 			}
-			text := annotation.Content(src)
-			if !strings.Contains(text, "@RequestMapping") {
+			kind, _ := javaSpringAnnotationKind(annotation, src, imports)
+			if kind != "RequestMapping" {
 				continue
 			}
-			prefix, ok := springAnnotationPath(text)
+			prefix, _, ok, _ := javaSpringAnnotationArguments(annotation, src)
 			if !ok {
-				return ""
+				return "", false
 			}
-			if !strings.HasPrefix(prefix, "/") {
+			if prefix != "" && !strings.HasPrefix(prefix, "/") {
 				prefix = "/" + prefix
 			}
-			return prefix
+			return prefix, true
 		}
 	}
-	return ""
+	return "", true
 }
 
-// springClassPrefixForAnnotation resolves the nearest class-level mapping without a second AST pass.
-func springClassPrefixForAnnotation(annotation *sitter.Node, src []byte) string {
-	for parent := annotation.Parent(); parent != nil; parent = parent.Parent() {
-		if parent.Type() != "class_declaration" {
-			continue
-		}
-		return javaClassRoutePrefix(parent, src)
-	}
-	return ""
-}
-
-func detectSpringClassPrefixes(root *sitter.Node, src []byte) map[int]string {
-	prefixes := make(map[int]string)
-	walkJavaNodes(root, func(n *sitter.Node) bool {
-		if n.Type() != "class_declaration" {
-			return true
-		}
-		body := n.ChildByFieldName("body")
-		if body == nil {
-			return true
-		}
-		// Look for @RequestMapping on the class
-		for i := 0; i < int(n.NamedChildCount()); i++ {
-			mod := n.NamedChild(i)
-			if mod == nil || mod.Type() != "modifiers" {
-				continue
-			}
-			for j := 0; j < int(mod.NamedChildCount()); j++ {
-				a := mod.NamedChild(j)
-				if a == nil || a.Type() != "annotation" {
-					continue
-				}
-				text := a.Content(src)
-				if strings.Contains(text, "@RequestMapping") || strings.Contains(text, "@RestController") {
-					if prefix, ok := springAnnotationPath(text); ok {
-						if !strings.HasPrefix(prefix, "/") {
-							prefix = "/" + prefix
-						}
-						startLine := int(body.StartPoint().Row) + 1
-						endLine := int(body.EndPoint().Row) + 1
-						for ln := startLine; ln <= endLine; ln++ {
-							prefixes[ln] = prefix
-						}
-					}
-				}
-			}
-		}
-		return true
-	})
-	return prefixes
-}
-
+// emitSpringAnnotationRoute emits routes only for proven Spring annotations on methods.
 func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *tsemitter.NodeEmitter, classPrefix string, seen map[string]struct{}) {
-	text := n.Content(src)
-	// Detect Spring MVC annotations
-	for anno, method := range springRouteMethods {
-		if !strings.Contains(text, "@"+anno) {
-			continue
-		}
-		path, hasPath := springAnnotationPath(text)
-		if !hasPath {
-			if anno == "RequestMapping" {
-				continue
-			}
-			// No explicit path → use default
-		}
+	anno, method := javaSpringAnnotationKind(n, src, em.Result.ImportBindingFacts)
+	if anno == "" || findSpringRouteMethod(n) == nil {
+		return
+	}
+	path, hasPath, valid, methodNode := javaSpringAnnotationArguments(n, src)
+	if !valid || (!hasPath && anno == "RequestMapping") {
+		return
+	}
+	methods := []string{method}
+	if anno == "RequestMapping" {
+		methods = javaSpringRequestMethods(methodNode, src, em.Result.ImportBindingFacts)
+	}
+	if classPrefix != "" {
+		path = classPrefix + path
+	}
+	if path == "" {
+		path = "/"
+	}
+	ownerName := javaIdentifierName(findSpringRouteMethod(n), src)
+	for _, method := range methods {
 		line := int(n.StartPoint().Row) + 1
-
-		// Prepend class-level prefix
-		if classPrefix != "" {
-			path = classPrefix + path
-		}
-		if path == "" {
-			path = "/"
-		}
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
 
@@ -190,6 +268,9 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 			basetypes.MetaFramework:  basetypes.FrameworkSpring,
 			basetypes.MetaContractID: contractID,
 		}
+		if ownerName != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{ownerName}
+		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
@@ -197,13 +278,13 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 			Language: basetypes.LanguageJava, StartLine: line, EndLine: line, Meta: meta,
 		})
+		node.ID = em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: em.FilePath, StartLine: line, IsResolved: true})
 		if _, ok := seen[node.ID]; ok {
-			return
+			continue
 		}
 		seen[node.ID] = struct{}{}
 		em.Result.AddNode(node)
 		h.emitSpringRouteHandlerEdge(n, src, em, node.ID)
-		return
 	}
 }
 

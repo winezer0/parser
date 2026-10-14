@@ -113,12 +113,21 @@ func resolveFieldEndpoint(id string, edge *basetypes.Edge, index *fieldEndpointI
 	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
+	if edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverCallSite] != nil {
+		return id
+	}
+	if edge != nil && id == edge.To && hasUnknownDynamicFieldKey(edge) {
+		return id
+	}
 	tn := basetypes.ToNodeFromID(id)
 	if tn.NodeKind != basetypes.KindField || tn.Name == "" {
 		return id
 	}
+	if edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceNone {
+		return id
+	}
 	receiver := fieldReceiver(edge, tn)
-	if receiver == "this" || receiver == "self" {
+	if receiver == "this" || receiver == "self" || receiver == "$this" {
 		receiver = enclosingMethodReceiver(edge)
 	}
 	if receiver != "" && receiver != "*" {
@@ -126,6 +135,9 @@ func resolveFieldEndpoint(id string, edge *basetypes.Edge, index *fieldEndpointI
 		if next := index.byType[key]; next != "" {
 			return next
 		}
+		// An explicit receiver that does not match a declared type must not
+		// fall back to a same-name field owned by an unrelated type.
+		return id
 	}
 	if !index.ambiguous[tn.Name] {
 		if next := index.byName[tn.Name]; next != "" {
@@ -183,13 +195,22 @@ func isParserOwnedFieldLanguage(language string) bool {
 }
 
 func isParserOwnedFieldEdge(language string, edge *basetypes.Edge) bool {
-	if edge == nil || !basetypes.IsUnresolvedTarget(edge.To) {
+	if edge == nil || !basetypes.IsUnresolvedTarget(edge.To) || hasUnknownDynamicFieldKey(edge) {
 		return false
 	}
 	if language == basetypes.LanguageGo {
 		return edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites
 	}
 	return edge.Kind == basetypes.EdgeWrites
+}
+
+// hasUnknownDynamicFieldKey prevents an expression key from becoming a named field.
+func hasUnknownDynamicFieldKey(edge *basetypes.Edge) bool {
+	if edge == nil || edge.Meta == nil {
+		return false
+	}
+	kind := edge.Meta[basetypes.MetaDynamicKeyKind]
+	return kind == string(basetypes.DynamicKeyUnknown) || kind == basetypes.DynamicKeyUnknown
 }
 
 func parserOwnedFieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string {

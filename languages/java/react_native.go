@@ -70,16 +70,6 @@ func javaMatchBrace(s string, openIdx int) int {
 	return -1
 }
 
-// javaHasReactMethod checks if there is a @ReactMethod annotation
-func javaHasReactMethod(annos []javaAnnotation) bool {
-	for _, a := range annos {
-		if a.name == "ReactMethod" {
-			return true
-		}
-	}
-	return false
-}
-
 // javaReactPropRe matches @ReactProp(name = "x")
 var javaReactPropRe = regexp.MustCompile(`@ReactProp\s*\(\s*name\s*=\s*"([^"]+)"`)
 

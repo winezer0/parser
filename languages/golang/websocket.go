@@ -49,13 +49,13 @@ func detectGoWebSocket(callExpr *sitter.Node, receiver, method string, src []byt
 }
 
 // emitGoWebSocketEvents emits WebSocket event nodes
-func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func(offset uint32) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := callerLookup(e.offset)
 		if callerID == "" {
 			continue
 		}
@@ -89,9 +89,9 @@ func (h *GoHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 	if !ok || state == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	bodies := goCallableBodies(em, ctx)
 	h.emitGoWebSocketEvents(state.wsEvents,
-		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+		func(offset uint32) string { return bodies.FindEnclosingFuncAtByte(offset) }, em)
 	h.emitGoWebSocketEdges(src, em, ctx)
 }
 
@@ -105,11 +105,11 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 	if len(locs) == 0 {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	bodies := goCallableBodies(em, ctx)
 	seenNode := map[string]bool{}
 	for _, m := range locs {
 		line := srcutils.LineAt(src, m[0])
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+		callerID := bodies.FindEnclosingFuncAtByte(uint32(m[0]))
 		if callerID == "" {
 			continue
 		}

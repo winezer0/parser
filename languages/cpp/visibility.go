@@ -33,7 +33,9 @@ func insideCppAnonymousNamespace(node *sitter.Node) bool {
 		if parent.Type() != "namespace_definition" {
 			continue
 		}
-		return parent.ChildByFieldName("name") == nil
+		if parent.ChildByFieldName("name") == nil {
+			return true
+		}
 	}
 	return false
 }
@@ -47,9 +49,12 @@ func cppFriendOwners(node *sitter.Node, src []byte) []string {
 		if current == nil {
 			return
 		}
+		if !current.Equal(node) && (current.Type() == "class_specifier" || current.Type() == "struct_specifier") {
+			return
+		}
 		if current.Type() == "friend_declaration" {
 			fields := strings.FieldsFunc(current.Content(src), func(r rune) bool {
-				return !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') && !(r >= '0' && r <= '9') && r != '_'
+				return !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') && !(r >= '0' && r <= '9') && r != '_' && r != ':'
 			})
 			if len(fields) >= 3 && fields[0] == "friend" && (fields[1] == "class" || fields[1] == "struct") {
 				if _, ok := seen[fields[2]]; !ok {

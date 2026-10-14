@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -57,6 +58,25 @@ type csFlowWalker struct {
 	facts           *basetypes.FlowFactBuilder
 }
 
+func (w *csFlowWalker) csFlowCallTarget(node *sitter.Node) basetypes.ToNode {
+	callee := csCallTarget(node, w.src)
+	if callee.Name == "" {
+		return basetypes.ToNode{}
+	}
+	callArity := arity.CountFieldArguments(node, "arguments")
+	function := node.ChildByFieldName("function")
+	if receiverNode, _ := csharpCallMemberParts(function); receiverNode != nil {
+		receiverType := w.resolveExprType(receiverNode)
+		if receiverType != "" {
+			if methodID := findCSharpMethodNodeIDForArity(w.em.Result, receiverType, callee.Name, callArity); methodID != "" {
+				return basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: callArity}
+			}
+			return basetypes.ToNode{NodeKind: basetypes.KindMethod, TypeName: receiverType, Method: callee.Name, Language: basetypes.LanguageCSharp, IsResolved: false, ArgCount: callArity}
+		}
+	}
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, Language: basetypes.LanguageCSharp, IsResolved: false, ArgCount: callArity}
+}
+
 func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode csFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies csharpFunctionBodyIndex, methodInfoIndex csharpMethodInfoIndex) {
 	root := em.Root
 	if root == nil {
@@ -103,17 +123,21 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 		// Use precompiled queries instead of manual AST traversal
 		q := getCSQDataflow()
 		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
+			matchNode := csharpDataflowMatchNode(m)
+			if matchNode == nil || csharpOwnerIDAt(matchNode, functionBodies, funcRanges) != ownerID {
+				return
+			}
 			switch {
 			case m.Captures["flow.decl"] != nil:
-				walker.handleLocalDecl(m.Captures["flow.decl"].Node)
+				walker.handleLocalDecl(matchNode)
 			case m.Captures["flow.assign"] != nil:
-				walker.handleAssignment(m.Captures["flow.assign"].Node)
+				walker.handleAssignment(matchNode)
 			case m.Captures["flow.call"] != nil:
-				walker.handleCall(m.Captures["flow.call"].Node)
+				walker.handleCall(matchNode)
 			case m.Captures["flow.ret"] != nil:
-				walker.handleReturn(m.Captures["flow.ret"].Node)
+				walker.handleReturn(matchNode)
 			case m.Captures["flow.field"] != nil:
-				walker.handleMemberRead(m.Captures["flow.field"].Node)
+				walker.handleMemberRead(matchNode)
 			}
 		})
 	}
@@ -124,21 +148,8 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 	if params == nil {
 		return
 	}
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		p := params.NamedChild(i)
-		if p == nil {
-			continue
-		}
+	for _, p := range csharpParameterNodes(fn) {
 		nameNode := p.ChildByFieldName("name")
-		if nameNode == nil {
-			for j := 0; j < int(p.NamedChildCount()); j++ {
-				c := p.NamedChild(j)
-				if c != nil && c.Type() == "identifier" {
-					nameNode = c
-					break
-				}
-			}
-		}
 		if nameNode == nil {
 			continue
 		}
@@ -146,8 +157,9 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
-		w.ensureParamNode(paramID, name, int(p.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column))
+		location := csharpParameterSource(p)
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(location.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column), IsResolved: false})
+		w.ensureParamNode(paramID, name, int(location.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		typeName := csParamTypeName(p, w.src)
 		if typeName != "" {
@@ -161,4 +173,14 @@ func csParamTypeName(param *sitter.Node, src []byte) string {
 		return normalizeCSharpTypeName(ty.Content(src))
 	}
 	return ""
+}
+
+// csharpDataflowMatchNode returns the syntax occurrence captured by one flow query match.
+func csharpDataflowMatchNode(m prequery.QueryResult) *sitter.Node {
+	for _, name := range []string{"flow.decl", "flow.assign", "flow.call", "flow.ret", "flow.field"} {
+		if capture := m.Captures[name]; capture != nil {
+			return capture.Node
+		}
+	}
+	return nil
 }

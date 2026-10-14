@@ -204,22 +204,15 @@ func findPHPParamName(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	if nameNode := node.ChildByFieldName("name"); nameNode != nil {
-		if nameNode.Type() == "variable_name" {
-			return nameNode
-		}
-		if nameNode.Type() == "by_ref" {
-			return phpFindNamedChild(nameNode, "variable_name")
-		}
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		return nil
 	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		if child.Type() == "variable_name" {
-			return child
-		}
+	if nameNode.Type() == "by_ref" {
+		return phpFindNamedChild(nameNode, "variable_name")
+	}
+	if nameNode.Type() == "variable_name" {
+		return nameNode
 	}
 	return nil
 }

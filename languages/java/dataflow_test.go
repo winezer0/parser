@@ -179,8 +179,9 @@ func TestJavaDataflow_CallArgEdge(t *testing.T) {
 }
 
 func TestJavaDataflow_RequestHelperBindsConcreteReturnValue(t *testing.T) {
-	result, err := NewJavaExtractor().Extract("Handler.java", []byte(`class Handler {
-  String handler(Request request) {
+	result, err := NewJavaExtractor().Extract("Handler.java", []byte(`import jakarta.servlet.http.HttpServletRequest;
+class Handler {
+  String handler(HttpServletRequest request) {
     String host = request.getParameter("host");
     return host;
   }

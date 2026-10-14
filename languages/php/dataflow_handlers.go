@@ -35,7 +35,12 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 			w.emitPhpAssignment(srcID, localID, line)
 		}
 		if w.mode == phpFlowBase {
-			w.recordPhpCallResult(right, localID, line)
+			w.recordPhpCallResult(right, localID)
+		} else if callee, ok := w.phpCallTargetNode(right); ok {
+			calleeID := w.em.ToNodeID(callee)
+			if w.facts == nil || !w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+				w.handlePhpReturnsToExpr(right, localID)
+			}
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
@@ -47,30 +52,39 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		fieldPath := w.phpFieldPath(left)
 		if fieldPath != "" {
 			line := int(left.StartPoint().Row) + 1
+			col := basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column)
+			site := phpFieldWriteSite{ownerID: w.ownerID, line: line, col: col}
+			if _, exists := w.fieldWriteSites[site]; exists {
+				return
+			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: w.ownerID,
 				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldPath, Language: basetypes.LanguagePHP, IsResolved: false},
-				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
+				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line, SourceCol: col,
 			}))
+			if w.fieldWriteSites == nil {
+				w.fieldWriteSites = make(map[phpFieldWriteSite]struct{})
+			}
+			w.fieldWriteSites[site] = struct{}{}
 		}
 	}
 }
 
 func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
-	callee := w.phpCallTargetName(node)
-	if callee == "" {
+	calleeNode, ok := w.phpCallTargetNode(node)
+	if !ok {
 		return
 	}
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
-	if w.mode == phpFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
+	calleeTo := w.em.ToNodeID(calleeNode)
+	line := int(node.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	if w.mode == phpFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, line) {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {
@@ -80,17 +94,17 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 		for _, srcID := range sources {
 			if w.mode == phpFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}}}})
 				}
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
-				SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
+				SourceFile: w.filePath, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
 			}))
 		}
 		if w.mode == phpFlowBase && len(sources) == 0 && !w.isPhpBaseSource(arg) && w.facts != nil {
-			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: false})
+			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: false})
 		}
 	}
 }
@@ -115,8 +129,8 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 	if w.mode == phpFlowBase && len(sources) == 0 {
 		switch expr.Type() {
 		case "function_call_expression", "member_call_expression", "scoped_call_expression":
-			if callee := w.phpCallTargetName(expr); callee != "" {
-				sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+			if callee, ok := w.phpCallTargetNode(expr); ok {
+				sources = []string{w.em.ToNodeID(callee)}
 			}
 		}
 	}

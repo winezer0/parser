@@ -14,6 +14,9 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, fact.Meta, em)
 	}
 	for _, fact := range facts.Returns {
+		if fact.Source == "" || fact.Target == "" {
+			continue
+		}
 		meta := map[string]any{
 			basetypes.MetaReturnPosition: fact.Position,
 		}

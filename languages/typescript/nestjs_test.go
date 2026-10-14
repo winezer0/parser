@@ -8,11 +8,13 @@ import (
 )
 
 func TestNestJS_DispatchUseGuards(t *testing.T) {
-	src := []byte(`@Controller("cats")
+	src := []byte(`import { UseGuards } from '@nestjs/common';
+@Controller("cats")
 export class CatsController {
   @UseGuards(AuthGuard)
   findAll() {}
 }
+
 `)
 	extractor := NewTypeScriptExtractor()
 	result, err := extractor.Extract("test.ts", src, nil)
@@ -59,7 +61,8 @@ export class CatsController {
 }
 
 func TestNestJS_DispatchMultipleGuards(t *testing.T) {
-	src := []byte(`@Controller("cats")
+	src := []byte(`import { UseGuards } from '@nestjs/common';
+@Controller("cats")
 export class CatsController {
   @UseGuards(AuthGuard, RolesGuard)
   findAll() {}
@@ -98,7 +101,8 @@ export class CatsController {
 }
 
 func TestNestJS_DispatchUseInterceptors(t *testing.T) {
-	src := []byte(`@Controller("cats")
+	src := []byte(`import { UseInterceptors } from '@nestjs/common';
+@Controller("cats")
 export class CatsController {
   @UseInterceptors(LoggingInterceptor)
   findAll() {}
@@ -138,7 +142,8 @@ export class CatsController {
 }
 
 func TestNestJS_DispatchUseFilters(t *testing.T) {
-	src := []byte(`@Controller("cats")
+	src := []byte(`import { UseFilters } from '@nestjs/common';
+@Controller("cats")
 export class CatsController {
   @UseFilters(HttpExceptionFilter)
   findAll() {}
@@ -178,7 +183,8 @@ export class CatsController {
 }
 
 func TestNestJS_DispatchUsePipes(t *testing.T) {
-	src := []byte(`@Controller("cats")
+	src := []byte(`import { UsePipes } from '@nestjs/common';
+@Controller("cats")
 export class CatsController {
   @UsePipes(ValidationPipe)
   findAll() {}

@@ -36,9 +36,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	for _, srcID := range sources {
 		w.emitKotlinAssignment(srcID, localID, line)
 	}
-	if w.mode == ktFlowBase {
-		w.recordKotlinCallResult(initExpr, localID, line)
-	}
+	w.recordKotlinCallResult(initExpr, localID, line)
 	w.scope.bindings[name] = []string{localID}
 	if initExpr != nil {
 		if receiverType := w.resolveKotlinExprType(initExpr); receiverType != "" {
@@ -49,21 +47,7 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 
 // findKotlinPropertyInitExpr finds the initialization expression in property_declaration
 func (w *ktFlowWalker) findKotlinPropertyInitExpr(node *sitter.Node) *sitter.Node {
-	if node == nil {
-		return nil
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		switch child.Type() {
-		case "variable_declaration", "modifiers", "binding_pattern_kind", "type_parameters", "getter", "setter", "type_constraints":
-			continue
-		}
-		return child
-	}
-	return nil
+	return kotlinLocalDeclarationInit(node)
 }
 
 // handleKotlinAssignment handles assignment expressions
@@ -83,14 +67,22 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
+		if w.ownerReceiver != "" {
+			if field, ok := w.fieldIndex[w.ownerReceiver+"::"+name]; ok && !kotlinLocalShadowsField(left, name, w.src) {
+				ownerID := kotlinFieldOwnerAt(left, w.em.Result, w.ownerID)
+				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), Meta: map[string]any{basetypes.MetaReceiverType: w.ownerReceiver}}))
+				for _, source := range w.flowSources(right) {
+					w.emitKotlinAssignment(source, field.id, line)
+				}
+				return
+			}
+		}
 		localID := w.ensureKotlinLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitKotlinAssignment(srcID, localID, line)
 		}
-		if w.mode == ktFlowBase {
-			w.recordKotlinCallResult(right, localID, line)
-		}
+		w.recordKotlinCallResult(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveKotlinExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -99,10 +91,15 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 	}
 	// Handle field assignments (e.g. p.x = value)
 	if fields := w.extractKotlinAssignFieldAccess(left); fields.receiver != nil && fields.fieldName != "" {
-		if w.mode != ktFlowFull {
-			return
+		fieldID := w.kotlinAssignedFieldID(fields.receiver, fields.fieldName)
+		for _, source := range w.flowSources(right) {
+			if fieldID != "" {
+				w.emitKotlinAssignment(source, fieldID, line)
+			}
 		}
-		w.emitKotlinMemberWrite(fields.receiver, fields.fieldName, line)
+		if w.mode == ktFlowFull {
+			w.emitKotlinMemberWrite(fields.receiver, fields.fieldName, line)
+		}
 	}
 }
 
@@ -163,7 +160,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 		return ktAssignFieldAccess{receiver: receiver, fieldName: fieldName}
 	}
 	// Handle navigation_suffix in directly_assignable_expression (like c.value = 42)
-	if expr.Type() == "simple_identifier" {
+	if expr.Type() == "simple_identifier" || expr.Type() == "this_expression" {
 		for i := 1; i < int(left.NamedChildCount()); i++ {
 			suffix := left.NamedChild(i)
 			if suffix == nil || suffix.Type() != "navigation_suffix" {
@@ -180,24 +177,6 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 			return ktAssignFieldAccess{receiver: expr, fieldName: fieldName}
 		}
 	}
-	// Handling navigation suffixes in _postfix_unary_expression
-	if expr.Type() == "_postfix_unary_expression" {
-		for i := 0; i < int(expr.NamedChildCount()); i++ {
-			suffix := expr.NamedChild(i)
-			if suffix != nil && suffix.Type() == "navigation_suffix" {
-				receiver := expr.NamedChild(0)
-				fieldName := ""
-				for j := 0; j < int(suffix.NamedChildCount()); j++ {
-					child := suffix.NamedChild(j)
-					if child != nil && child.Type() == "simple_identifier" {
-						fieldName = child.Content(w.src)
-						break
-					}
-				}
-				return ktAssignFieldAccess{receiver: receiver, fieldName: fieldName}
-			}
-		}
-	}
 	return ktAssignFieldAccess{}
 }
 
@@ -211,27 +190,18 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 		return
 	}
 	args := kotlinFindValueArguments(node)
-	// Get the lowdown: Find value_arguments directly in the call_expression child node
-	if args == nil {
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			child := node.NamedChild(i)
-			if child != nil && child.Type() == "value_arguments" {
-				args = child
-				break
-			}
-		}
-	}
 	if args == nil {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
 	calleeID := w.em.ToNodeID(callee)
-	if w.mode == ktFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	if w.mode == ktFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, col) {
 		return
 	}
 	var baseFact basetypes.CallFact
 	if w.mode == ktFlowBase {
-		baseFact = basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true}
+		baseFact = basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true}
 	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
@@ -249,7 +219,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 				continue
 			}
 			edge := w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line,
+				From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col,
 				Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
 			})
 			w.em.Result.AddEdge(edge)

@@ -6,13 +6,21 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 	if result == nil || ctx == nil {
 		return
 	}
-	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
-		candidates := result.Nodes
-		if result.FileFactIndex != nil {
-			candidates = result.FileFactIndex.Functions()
+	for _, node := range result.Nodes {
+		if node != nil && ctx.FullValueFlowCandidates[node.ID] {
+			if canonicalID := fullValueFlowCallableID(node); canonicalID != node.ID {
+				delete(ctx.FullValueFlowCandidates, node.ID)
+				ctx.FullValueFlowCandidates[canonicalID] = true
+			}
 		}
-		for _, node := range candidates {
-			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
+	}
+	if len(ctx.FullValueFlowCandidates) == 0 && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
+		for _, node := range result.Nodes {
+			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod && node.Kind != basetypes.KindClosure) {
+				continue
+			}
+			candidateID := fullValueFlowCallableID(node)
+			if ctx.FullValueFlowCandidates[candidateID] {
 				continue
 			}
 			if ctx.FullValueFlowMaxCandidates > 0 && len(ctx.FullValueFlowCandidates) >= ctx.FullValueFlowMaxCandidates {
@@ -20,13 +28,13 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 				result.FullValueFlow.CandidateBudgetHit = true
 				continue
 			}
-			ctx.FullValueFlowCandidates[node.ID] = true
+			ctx.FullValueFlowCandidates[candidateID] = true
 		}
 	}
 	if len(ctx.FullValueFlowCandidates) == 0 {
 		return
 	}
-	result.FullValueFlow.CandidateCount = len(ctx.FullValueFlowCandidates) + result.FullValueFlow.CandidateRejectedCount
+	result.FullValueFlow.CandidateCount = selectedFullValueFlowCount(result, ctx) + result.FullValueFlow.CandidateRejectedCount
 	for _, node := range result.Nodes {
 		if node == nil || !ctx.FullValueFlowCandidates[node.ID] || node.Meta == nil {
 			continue
@@ -36,6 +44,35 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 			result.FullValueFlow.ComplexityRejectedCount++
 		}
 	}
+}
+
+// selectedFullValueFlowCount excludes alternate callable-identity lookup keys.
+func selectedFullValueFlowCount(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) int {
+	if result == nil || ctx == nil {
+		return 0
+	}
+	selected := make(map[string]bool)
+	for _, node := range result.Nodes {
+		if node != nil && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindClosure) {
+			canonicalID := fullValueFlowCallableID(node)
+			if ctx.FullValueFlowCandidates[canonicalID] {
+				selected[canonicalID] = true
+			}
+		}
+	}
+	return len(selected)
+}
+
+func fullValueFlowCallableID(node *basetypes.Node) string {
+	if node != nil && node.Meta != nil {
+		if canonicalID, ok := node.Meta[basetypes.MetaCanonicalCallableID].(string); ok && canonicalID != "" {
+			return canonicalID
+		}
+	}
+	if node == nil {
+		return ""
+	}
+	return node.ID
 }
 
 // exceedsComplexityBudget checks the canonical complexity metadata key.

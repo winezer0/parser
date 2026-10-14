@@ -21,7 +21,7 @@ func (h *KtHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if !ok {
 		return
 	}
-	h.emitDeferredCalls(em, hc.tenv, hc.aliases, hc.calls)
+	h.emitDeferredCalls(src, em, hc.aliases, hc.calls)
 }
 
 func (h *KtHandler) emitKotlinTypedAsEdge(fromID string, rawType string, line int, em *tsemitter.NodeEmitter) {

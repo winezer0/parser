@@ -29,6 +29,12 @@ type cppFlowScope struct {
 	types    map[string]string
 }
 
+type cppCallSiteKey struct {
+	owner string
+	line  int
+	col   int
+}
+
 type cppFlowMode uint8
 
 const (
@@ -52,6 +58,7 @@ type cppFlowWalker struct {
 	scope          *cppFlowScope
 	em             *tsemitter.NodeEmitter
 	fieldIndex     map[string]cppFieldInfo
+	callTargets    map[cppCallSiteKey]string
 	emittedLocals  map[string]struct{}
 	localTypeEnv   cppTypeEnv
 	mode           cppFlowMode
@@ -68,6 +75,7 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 		funcRanges = buildFuncRanges(em.Result)
 	}
 	fieldIndex := h.buildCppFieldIndex(em.Result)
+	callTargets := cppStructuralCallTargets(em.Result)
 	if localTypeEnvs == nil {
 		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
 	}
@@ -77,9 +85,6 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 	for _, ownerID := range functionBodies.Order {
 		entry, ok := functionBodies.ByID[ownerID]
 		if !ok {
-			continue
-		}
-		if mode == cppFlowFull && len(candidates) > 0 && !candidates[ownerID] {
 			continue
 		}
 		body := entry.Body
@@ -95,46 +100,109 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 			scope:          newCppFlowScope(),
 			em:             em,
 			fieldIndex:     fieldIndex,
+			callTargets:    callTargets,
 			emittedLocals:  map[string]struct{}{},
 			localTypeEnv:   localTypeEnvs[ownerID],
 			mode:           mode,
 			facts:          facts,
 		}
 		walker.seedParams(entry.Declaration)
-		// Use precompiled query instead of manual AST traversal
-		q := getCppQDataflow()
-		prequery.EachMatch(q, body, src, func(m prequery.QueryResult) {
-			switch {
-			case m.Captures["flow.decl"] != nil:
-				walker.handleDeclaration(m.Captures["flow.decl"].Node)
-			case m.Captures["flow.assign"] != nil:
-				walker.handleAssignment(m.Captures["flow.assign"].Node)
-			case m.Captures["flow.call"] != nil:
-				walker.handleCall(m.Captures["flow.call"].Node)
-			case m.Captures["flow.field"] != nil:
-				walker.handleMemberRead(m.Captures["flow.field"].Node)
-			case m.Captures["flow.ret"] != nil:
-				walker.handleReturnStatement(m.Captures["flow.ret"].Node)
-			case m.Captures["flow.update"] != nil:
-				walker.handleUpdateExpression(m.Captures["flow.update"].Node)
-			}
-		})
+		if mode != cppFlowFull || len(candidates) == 0 || candidates[ownerID] {
+			walkCppFlowBody(walker, body, entry.Declaration)
+		}
+		walkCppLambdaFlows(walker, body, functionBodies, candidates)
 	}
 }
 
-func walkCppFunctions(node *sitter.Node, ranges *funcRange, visit func(fn *sitter.Node, ownerID string)) {
-	if node == nil {
-		return
-	}
-	if node.Type() == "function_definition" {
-		ownerID := findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
-		if ownerID != "" {
-			visit(node, ownerID)
+// cppStructuralCallTargets indexes unambiguous call targets by exact invocation position.
+func cppStructuralCallTargets(result *basetypes.ExtractionResult) map[cppCallSiteKey]string {
+	targets := make(map[cppCallSiteKey]string)
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.To == "" {
+			continue
+		}
+		key := cppCallSiteKey{owner: edge.From, line: edge.Line, col: edge.SourceCol}
+		if existing, ok := targets[key]; ok && existing != edge.To {
+			targets[key] = ""
+			continue
+		}
+		if _, conflicted := targets[key]; !conflicted {
+			targets[key] = edge.To
 		}
 	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		walkCppFunctions(node.NamedChild(i), ranges, visit)
+	return targets
+}
+
+// walkCppLambdaFlows processes nested lambdas using their own callable identities.
+func walkCppLambdaFlows(parent *cppFlowWalker, body *sitter.Node, owners *functions.FunctionBodyIndex, candidates map[string]bool) {
+	walkCppNodes(body, func(lambda *sitter.Node) bool {
+		if lambda.Type() != "lambda_expression" {
+			return true
+		}
+		lambdaBody := lambda.ChildByFieldName("body")
+		if lambdaBody == nil {
+			return false
+		}
+		closureID := cppFactOwnerIDAt(lambda, owners, parent.em.Result)
+		if closureID == "" {
+			return false
+		}
+		walker := *parent
+		walker.ownerID = closureID
+		walker.ownerStartLine = int(lambda.StartPoint().Row) + 1
+		walker.scope = newCppFlowScope()
+		walker.emittedLocals = map[string]struct{}{}
+		for name, binding := range parent.scope.bindings {
+			if cppLambdaCapturesName(lambda, parent.src, name) {
+				walker.scope.bindings[name] = append([]string(nil), binding...)
+				walker.scope.types[name] = parent.scope.types[name]
+			}
+		}
+		walker.seedParams(lambda)
+		if walker.mode != cppFlowFull || len(candidates) == 0 || candidates[closureID] {
+			walkCppFlowBody(&walker, lambdaBody, lambda)
+		}
+		walkCppLambdaFlows(&walker, lambdaBody, owners, candidates)
+		return false
+	})
+}
+
+// walkCppFlowBody processes facts from only the requested callable body.
+func walkCppFlowBody(walker *cppFlowWalker, body, callable *sitter.Node) {
+	prequery.EachMatch(getCppQDataflow(), body, walker.src, func(m prequery.QueryResult) {
+		for _, capture := range m.Captures {
+			if capture != nil && cppInsideNestedLambda(capture.Node, callable) {
+				return
+			}
+		}
+		switch {
+		case m.Captures["flow.decl"] != nil:
+			walker.handleDeclaration(m.Captures["flow.decl"].Node)
+		case m.Captures["flow.assign"] != nil:
+			walker.handleAssignment(m.Captures["flow.assign"].Node)
+		case m.Captures["flow.call"] != nil:
+			walker.handleCall(m.Captures["flow.call"].Node)
+		case m.Captures["flow.field"] != nil:
+			walker.handleMemberRead(m.Captures["flow.field"].Node)
+		case m.Captures["flow.ret"] != nil:
+			walker.handleReturnStatement(m.Captures["flow.ret"].Node)
+		case m.Captures["flow.update"] != nil:
+			walker.handleUpdateExpression(m.Captures["flow.update"].Node)
+		}
+	})
+}
+
+// cppInsideNestedLambda reports when a fact belongs to a nested lambda.
+func cppInsideNestedLambda(node, callable *sitter.Node) bool {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Equal(callable) {
+			return false
+		}
+		if current.Type() == "lambda_expression" {
+			return true
+		}
 	}
+	return false
 }
 
 func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
@@ -149,7 +217,7 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 	pos := 0
 	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
 		param := paramsNode.NamedChild(i)
-		if param == nil || param.Type() != "parameter_declaration" {
+		if !cppIsValueParameter(param) {
 			continue
 		}
 		if cppParameterIsVoid(param, w.src) {

@@ -15,6 +15,15 @@ func (c *FlowFactBuilder) HasBaseCompleteCall(caller, callee string, line int) b
 	return false
 }
 
+// HasBaseCompleteCallAt reports whether BaseValueFlow completed this exact call site.
+func (c *FlowFactBuilder) HasBaseCompleteCallAt(caller, callee string, line, col int) bool {
+	if c == nil || !c.Collected {
+		return false
+	}
+	_, ok := c.baseCalls[callFactKey(caller, callee, line, col)]
+	return ok
+}
+
 // Reset releases the current file's derived fact slices for reuse.
 func (c *FlowFactBuilder) Reset() {
 	if c == nil {
@@ -185,12 +194,12 @@ func appendUniqueStrings(values []string, additions ...string) []string {
 	return values
 }
 
-// appendUniqueArgumentFacts appends facts keyed by source and position.
+// appendUniqueArgumentFacts appends facts keyed by source, position, and keyword name.
 func appendUniqueArgumentFacts(values []CallArgumentFact, additions ...CallArgumentFact) []CallArgumentFact {
 	for _, addition := range additions {
 		found := false
 		for _, value := range values {
-			if value.Source == addition.Source && value.Position == addition.Position {
+			if value.Source == addition.Source && value.Position == addition.Position && dataflowMetaValue(value.Meta, MetaArgumentName) == dataflowMetaValue(addition.Meta, MetaArgumentName) {
 				found = true
 				break
 			}

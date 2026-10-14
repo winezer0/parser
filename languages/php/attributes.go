@@ -1,18 +1,19 @@
 package php
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 type phpAttribute struct {
-	name string
-	line int
-	args map[string]string
-	raw  string
+	name     string
+	line     int
+	args     map[string]string
+	argNodes map[string]*sitter.Node
+	raw      string
 }
 
 func collectPHPAttributes(node *sitter.Node, src []byte) []phpAttribute {
@@ -77,14 +78,19 @@ func parseAttributeGroup(attrList *sitter.Node, src []byte) []phpAttribute {
 			if nameNode == nil {
 				continue
 			}
-			parsed := phpAttribute{name: strings.TrimSpace(nameNode.Content(src)), line: int(attr.StartPoint().Row) + 1, args: map[string]string{}, raw: strings.TrimSpace(attr.Content(src))}
-			if argsNode := attr.ChildByFieldName("arguments"); argsNode != nil {
+			parsed := phpAttribute{name: strings.TrimSpace(nameNode.Content(src)), line: int(attr.StartPoint().Row) + 1, args: map[string]string{}, argNodes: map[string]*sitter.Node{}, raw: strings.TrimSpace(attr.Content(src))}
+			argsNode := attr.ChildByFieldName("parameters")
+			if argsNode == nil {
+				argsNode = attr.ChildByFieldName("arguments")
+			}
+			if argsNode != nil {
 				for argIndex := 0; argIndex < int(argsNode.NamedChildCount()); argIndex++ {
 					arg := argsNode.NamedChild(argIndex)
 					if arg == nil || arg.Type() != "argument" {
 						continue
 					}
-					key, value := phpAttributeArgument(arg, src)
+					key, value, valueNode := phpAttributeArgument(arg, src)
+					parsed.argNodes[key] = valueNode
 					if value != "" {
 						parsed.args[key] = value
 					}
@@ -96,9 +102,10 @@ func parseAttributeGroup(attrList *sitter.Node, src []byte) []phpAttribute {
 	return out
 }
 
-func phpAttributeArgument(node *sitter.Node, src []byte) (string, string) {
+func phpAttributeArgument(node *sitter.Node, src []byte) (string, string, *sitter.Node) {
 	key := ""
 	value := ""
+	var valueNode *sitter.Node
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
 		if child == nil {
@@ -110,9 +117,10 @@ func phpAttributeArgument(node *sitter.Node, src []byte) (string, string) {
 		}
 		if value == "" {
 			value = phpAttributeArgumentValue(child, src)
+			valueNode = child
 		}
 	}
-	return key, value
+	return key, value, valueNode
 }
 
 func phpAttributeArgumentValue(node *sitter.Node, src []byte) string {
@@ -138,37 +146,32 @@ func (h *PhpHandler) emitPHPAttributeEdges(attrs []phpAttribute, fromID string, 
 
 func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID string, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	for _, attr := range attrs {
-		switch attr.name {
-		case "AsEventListener":
+		name := phpImportedAttributeName(attr.name, result.ImportBindingFacts)
+		switch name {
+		case "AsEventListener", "Symfony\\Component\\EventDispatcher\\Attribute\\AsEventListener":
 			eventClass := attr.args["event"]
-			if eventClass == "" {
-				eventClass = phpExtractNamedAttributeValue(attr.raw, "event")
-			}
 			if eventClass == "" {
 				continue
 			}
+			eventClass = phpImportedClassArgument(eventClass, attr.argNodes["event"], result.ImportBindingFacts)
 			toNode := basetypes.ToNode{Name: eventClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeConsumes, Line: attr.line, Meta: map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyEvent: eventClass}})
 			result.AddEdge(edge)
-		case "AsMessageHandler":
+		case "AsMessageHandler", "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler":
 			messageClass := attr.args["handles"]
-			if messageClass == "" {
-				messageClass = phpExtractNamedAttributeValue(attr.raw, "handles")
-			}
 			if messageClass == "" {
 				continue
 			}
+			messageClass = phpImportedClassArgument(messageClass, attr.argNodes["handles"], result.ImportBindingFacts)
 			toNode := basetypes.ToNode{Name: messageClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeConsumes, Line: attr.line, Meta: map[string]any{basetypes.MetaDispatchAttribute: attr.name, basetypes.MetaSymfonyMessage: messageClass}})
 			result.AddEdge(edge)
 		case "ObservedBy":
 			observerClass := attr.args[""]
 			if observerClass == "" {
-				observerClass = phpExtractFirstAttributeValue(attr.raw)
-			}
-			if observerClass == "" {
 				continue
 			}
+			observerClass = phpImportedClassArgument(observerClass, attr.argNodes[""], result.ImportBindingFacts)
 			toNode := basetypes.ToNode{Name: observerClass, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeAnnotated, Line: attr.line, Meta: map[string]any{basetypes.MetaFrameworkAttribute: attr.name, basetypes.MetaLaravelObserver: observerClass}})
 			result.AddEdge(edge)
@@ -176,38 +179,24 @@ func (h *PhpHandler) emitPHPAttributeSemanticEdges(attrs []phpAttribute, fromID 
 	}
 }
 
-func phpExtractNamedAttributeValue(raw string, key string) string {
-	needle := key + ":"
-	idx := strings.Index(raw, needle)
-	if idx < 0 {
-		return ""
+// phpImportedClassArgument expands imports only for explicit Foo::class arguments.
+func phpImportedClassArgument(value string, node *sitter.Node, facts []basetypes.ImportBindingFact) string {
+	if node == nil || node.Type() != "class_constant_access_expression" {
+		return value
 	}
-	value := strings.TrimSpace(raw[idx+len(needle):])
-	if comma := strings.Index(value, ","); comma >= 0 {
-		value = value[:comma]
-	}
-	value = strings.TrimSpace(value)
-	value = strings.TrimSuffix(value, ")]")
-	value = strings.TrimSuffix(value, ")")
-	value = strings.TrimSuffix(value, "]")
-	value = strings.TrimSpace(value)
-	value = strings.TrimSuffix(value, "::class")
-	value = strings.Trim(value, "\"'`")
-	return strings.TrimSpace(value)
+	return phpImportedAttributeName(value, facts)
 }
 
-func phpExtractFirstAttributeValue(raw string) string {
-	start := strings.Index(raw, "(")
-	end := strings.LastIndex(raw, ")")
-	if start < 0 || end <= start {
-		return ""
+// phpImportedAttributeName resolves a local attribute name using existing import facts.
+func phpImportedAttributeName(name string, facts []basetypes.ImportBindingFact) string {
+	name = strings.TrimPrefix(name, "\\")
+	for _, fact := range facts {
+		if fact.LocalName == name {
+			return strings.TrimPrefix(fact.ImportPath, "\\")
+		}
+		if strings.HasPrefix(name, fact.LocalName+"\\") {
+			return strings.TrimPrefix(fact.ImportPath, "\\") + strings.TrimPrefix(name, fact.LocalName)
+		}
 	}
-	value := strings.TrimSpace(raw[start+1 : end])
-	if comma := strings.Index(value, ","); comma >= 0 {
-		value = value[:comma]
-	}
-	value = strings.TrimSpace(value)
-	value = strings.TrimSuffix(value, "::class")
-	value = strings.Trim(value, "\"'`")
-	return strings.TrimSpace(value)
+	return name
 }

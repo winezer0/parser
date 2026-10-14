@@ -17,12 +17,14 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if !ok {
 		return
 	}
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
-
 	for _, c := range hc.calls {
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		callerID, _ := jsCallableBodyOwner(hc.functionBodies, c.expr)
+		callerID = jsClosureOwnerID(ctx, callerID)
 		if callerID == "" {
-			continue
+			if c.isNew || !jsFileLevelCall(c.expr) {
+				continue
+			}
+			callerID = em.FileID
 		}
 		if c.isDynamic {
 			emitJSDynamicCall(callerID, c, src, em)
@@ -91,6 +93,47 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 }
 
+// jsFileLevelCall excludes unindexed callable bodies from the file caller.
+func jsFileLevelCall(call *sitter.Node) bool {
+	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+		if jsTypeCallable(parent) {
+			return false
+		}
+	}
+	return true
+}
+
+type jsCallSite struct {
+	line, col int
+}
+
+// jsRemoveRouteRegistrationCalls keeps route facts distinct from business calls.
+func jsRemoveRouteRegistrationCalls(result *basetypes.ExtractionResult) {
+	if result == nil {
+		return
+	}
+	sites := make(map[jsCallSite]bool)
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindEvent && node.StartCol > 0 &&
+			node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			sites[jsCallSite{line: node.StartLine, col: node.StartCol}] = true
+		}
+	}
+	if len(sites) == 0 {
+		return
+	}
+	kept := make([]*basetypes.Edge, 0, len(result.Edges))
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls && sites[jsCallSite{line: edge.Line, col: edge.SourceCol}] {
+			continue
+		}
+		kept = append(kept, edge)
+	}
+	if len(kept) != len(result.Edges) {
+		result.ReplaceEdges(kept)
+	}
+}
+
 func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tsemitter.NodeEmitter) {
 	key, keyKind := dynamicJSKey(call.key)
 	toNode := basetypes.ToNode{Method: key, NodeKind: basetypes.KindMethod, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: call.argCount}
@@ -123,29 +166,10 @@ func dynamicJSKey(raw string) (string, basetypes.DynamicKeyKind) {
 	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
 		return value[1 : len(value)-1], basetypes.DynamicKeyLiteral
 	}
-	if isDynamicIdentifier(value) {
-		return value, basetypes.DynamicKeyConstant
-	}
 	return value, basetypes.DynamicKeyUnknown
 }
 
-func isDynamicIdentifier(value string) bool {
-	if value == "" || (value[0] < 'A' || value[0] > 'Z') && (value[0] < 'a' || value[0] > 'z') && value[0] != '_' {
-		return false
-	}
-	for i := 1; i < len(value); i++ {
-		ch := value[i]
-		if (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '_' {
-			return false
-		}
-	}
-	return true
-}
-
 func boundedJSExpression(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
 	value := node.Content(src)
 	if len(value) > 512 {
 		return value[:512]
@@ -154,9 +178,6 @@ func boundedJSExpression(node *sitter.Node, src []byte) string {
 }
 
 func jsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
-	if result == nil {
-		return basetypes.ImportBindingFact{}, false
-	}
 	return langimports.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
 }
 

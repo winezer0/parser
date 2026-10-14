@@ -21,34 +21,29 @@ func (h *TSHandler) emitClassIndexSignature(m prequery.QueryResult, em *tsemitte
 		basetypes.MetaReceiver:   className,
 		basetypes.MetaIsIndexSig: true,
 	}
-	if typeText := extractTSTypeAnnotation(def.Node, src); typeText != "" {
+	if typeText := tsParamTypeRaw(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
-	typeID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       className,
-			NodeKind:   basetypes.KindType,
-			StartLine:  def.StartLine + 1,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
+	if ownerID := tsIndexSignatureOwnerID(def.Node, className, em.Result); ownerID != "" {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
+	}
 }
 
-// extractTSTypeAnnotation extracts type text from a node type_annotation child
-func extractTSTypeAnnotation(node *sitter.Node, src []byte) string {
-	if node == nil {
+// tsIndexSignatureOwnerID binds the signature to the exact emitted container.
+func tsIndexSignatureOwnerID(signature *sitter.Node, name string, result *basetypes.ExtractionResult) string {
+	for ancestor := signature.Parent(); ancestor != nil; ancestor = ancestor.Parent() {
+		if ancestor.Type() != "class_declaration" && ancestor.Type() != "interface_declaration" {
+			continue
+		}
+		line := int(ancestor.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(ancestor.StartPoint().Column)
+		for _, node := range result.Nodes {
+			if node != nil && (node.Kind == basetypes.KindType || node.Kind == basetypes.KindInterface) && node.Name == name && node.StartLine == line && node.StartCol == col {
+				return node.ID
+			}
+		}
 		return ""
 	}
-	typeNode := node.ChildByFieldName("type")
-	if typeNode == nil {
-		return ""
-	}
-	return typeNode.Content(src)
+	return ""
 }

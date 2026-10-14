@@ -4,19 +4,19 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitKtorEdges scans the Ktor framework semantics in Kotlin source code and emits associated edges
-func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter, _ *basetypes.HandlerCtx) {
+func (h *KtHandler) emitKtorEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	if !hasKtorRoutingImport(em.Root, src) {
 		return
 	}
-	result := em.Result
-	funcRanges := buildFuncRanges(result)
+	functionBodies := h.kotlinFunctionBodies(em, ctx)
 	walkKtorNodes(em.Root, func(node *sitter.Node) bool {
-		h.emitKtorRouteCall(node, src, em, funcRanges)
+		h.emitKtorRouteCall(node, src, em, functionBodies)
 		return true
 	})
 }
@@ -58,7 +58,7 @@ var ktorHTTPMethods = map[string]string{
 }
 
 // emitKtorRouteCall detects Ktor route calls and emits edges
-func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
+func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, functionBodies *functions.FunctionBodyIndex) {
 	if node == nil {
 		return
 	}
@@ -86,7 +86,7 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitt
 	routePath, hasRoutePath := extractKtorRoutePath(args, src)
 	handler := extractKtorRouteHandler(args, src)
 	line := int(node.StartPoint().Row) + 1
-	callerID := findEnclosingFunc(funcRanges, line)
+	callerID := functionBodies.FindEnclosingFuncAtByte(node.StartByte())
 	if callerID == "" {
 		return
 	}
@@ -133,14 +133,16 @@ func extractKtorRoutePath(args *sitter.Node, src []byte) (path string, hasPath b
 			continue
 		}
 		if arg.Type() == "string" || arg.Type() == "string_literal" {
+			var literal strings.Builder
 			for j := 0; j < int(arg.NamedChildCount()); j++ {
 				frag := arg.NamedChild(j)
-				if frag != nil {
-					text := strings.TrimSpace(frag.Content(src))
-					if text != "" {
-						return text, true
-					}
+				if frag == nil || frag.Type() != "string_content" {
+					return "", false
 				}
+				literal.WriteString(frag.Content(src))
+			}
+			if arg.NamedChildCount() > 0 {
+				return literal.String(), true
 			}
 			rawPath := strings.TrimSpace(arg.Content(src))
 			if len(rawPath) >= 2 && rawPath[0] == '"' && rawPath[len(rawPath)-1] == '"' {

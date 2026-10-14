@@ -1,8 +1,6 @@
 package javascript
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -29,29 +27,15 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			for _, srcID := range w.flowSources(valueNode) {
 				w.emitJSAssignment(srcID, localID, line)
 			}
-			if w.mode == jsFlowBase {
-				w.recordJSCallResult(valueNode, localID, line)
-			}
+			w.recordJSCallResult(valueNode, localID, line)
 			w.scope.bindings[name] = []string{localID}
-			if typeName := w.constructorTypeName(valueNode); typeName != "" {
-				w.scope.types[name] = typeName
+			if typeName := jsConstructorName(valueNode, w.src); typeName != "" {
 				w.emitLocalTypedAs(localID, typeName, line)
 			}
 			continue
 		}
 		w.bindPatternValue(nameNode, valueNode)
 	}
-}
-
-func (w *jsFlowWalker) constructorTypeName(node *sitter.Node) string {
-	if node == nil || node.Type() != "new_expression" {
-		return ""
-	}
-	constructor := node.ChildByFieldName("constructor")
-	if constructor == nil {
-		return ""
-	}
-	return strings.TrimSpace(constructor.Content(w.src))
 }
 
 func (w *jsFlowWalker) emitLocalTypedAs(localID, typeName string, line int) {
@@ -91,18 +75,13 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 		for _, srcID := range w.flowSources(right) {
 			w.emitJSAssignment(srcID, localID, line)
 		}
-		if w.mode == jsFlowBase {
-			w.recordJSCallResult(right, localID, line)
-		}
+		w.recordJSCallResult(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
 	if jsIsPatternNode(left) {
 		w.bindPatternValue(left, right)
 		return
-	}
-	if jsIsMemberLikeAccess(left) {
-		w.handleMemberWrite(left)
 	}
 }
 
@@ -129,10 +108,6 @@ func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
-	}
-	if jsIsMemberLikeAccess(left) {
-		w.emitMemberRead(left)
-		w.emitMemberWrite(left)
 	}
 }
 
@@ -189,13 +164,6 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 	}
 }
 
-func (w *jsFlowWalker) handleMemberRead(node *sitter.Node) {
-	if !jsIsReadableMemberAccess(node) {
-		return
-	}
-	w.emitMemberRead(node)
-}
-
 func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
 	if expr == nil && node.NamedChildCount() > 0 {
@@ -209,6 +177,9 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		for _, call := range calls {
 			for _, srcID := range w.returnSources(call) {
 				if srcID == "" {
+					continue
+				}
+				if w.mode == jsFlowFull && w.baseReturnCovered(srcID, line, basetypes.EdgeReturnsTo) {
 					continue
 				}
 				if w.mode == jsFlowBase {
@@ -227,6 +198,9 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			continue
 		}
 		kind := basetypes.EdgeValueFlow
+		if w.mode == jsFlowFull && w.baseReturnCovered(srcID, line, kind) {
+			continue
+		}
 		if w.mode == jsFlowBase {
 			if w.facts != nil {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
@@ -238,6 +212,19 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 			SourceFile: w.filePath, Line: line,
 		}))
 	}
+}
+
+// baseReturnCovered reports an exact return fact already emitted by BaseValueFlow.
+func (w *jsFlowWalker) baseReturnCovered(source string, line int, kind basetypes.EdgeKind) bool {
+	if w.facts == nil || !w.facts.Collected {
+		return false
+	}
+	for _, fact := range w.facts.Returns {
+		if fact.Source == source && fact.Target == w.ownerID && fact.Line == line && fact.Kind == kind {
+			return true
+		}
+	}
+	return false
 }
 
 // returnSources preserves the callable target for return call().field and similar expressions.
@@ -271,7 +258,7 @@ func (w *jsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {
 	sources = w.flowSources(valueNode)
 	returnsTarget := jsUnderlyingCallExpression(valueNode)
 	w.bindPatternSources(patternNode, sources, line)
-	if returnsTarget != nil && w.mode == jsFlowBase {
+	if returnsTarget != nil {
 		w.emitReturnsToPattern(patternNode, returnsTarget, line)
 	}
 }
@@ -297,6 +284,10 @@ func (w *jsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		}
 	case "pair_pattern":
 		w.bindPatternSources(patternNode.ChildByFieldName("value"), sourceIDs, line)
+	case "rest_pattern":
+		if patternNode.NamedChildCount() > 0 {
+			w.bindPatternSources(patternNode.NamedChild(0), sourceIDs, line)
+		}
 	case "object_assignment_pattern", "assignment_pattern":
 		w.bindPatternSources(patternNode.ChildByFieldName("left"), sourceIDs, line)
 	}
@@ -315,63 +306,17 @@ func (w *jsFlowWalker) emitReturnsToPattern(patternNode, callNode *sitter.Node, 
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		w.scope.bindings[name] = []string{localID}
 		w.recordJSCallResult(callNode, localID, line)
-		w.emitReturnsTo(callNode, localID, line)
 	case "array_pattern", "object_pattern":
 		for i := 0; i < int(patternNode.NamedChildCount()); i++ {
 			w.emitReturnsToPattern(patternNode.NamedChild(i), callNode, line)
 		}
 	case "pair_pattern":
 		w.emitReturnsToPattern(patternNode.ChildByFieldName("value"), callNode, line)
+	case "rest_pattern":
+		if patternNode.NamedChildCount() > 0 {
+			w.emitReturnsToPattern(patternNode.NamedChild(0), callNode, line)
+		}
 	case "object_assignment_pattern", "assignment_pattern":
 		w.emitReturnsToPattern(patternNode.ChildByFieldName("left"), callNode, line)
 	}
-}
-
-func (w *jsFlowWalker) handleMemberWrite(node *sitter.Node) {
-	if !jsIsWritableMemberAccess(node) {
-		return
-	}
-	w.emitMemberWrite(node)
-}
-
-func (w *jsFlowWalker) handleUpdateExpression(node *sitter.Node) {
-	if node == nil || node.Type() != "update_expression" {
-		return
-	}
-	argument := node.ChildByFieldName("argument")
-	if !jsIsMemberLikeAccess(argument) {
-		return
-	}
-	w.emitMemberRead(argument)
-	w.emitMemberWrite(argument)
-}
-
-func (w *jsFlowWalker) emitMemberRead(node *sitter.Node) {
-	field, receiverType := w.resolveFieldAccess(node)
-	if field.id == "" || receiverType == "" {
-		return
-	}
-	line := int(node.StartPoint().Row) + 1
-	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
-	if field.isStatic {
-		meta[basetypes.MetaIsStaticAccess] = true
-	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: meta})
-	w.em.Result.AddEdge(edge)
-}
-
-func (w *jsFlowWalker) emitMemberWrite(node *sitter.Node) {
-	field, receiverType := w.resolveFieldAccess(node)
-	if field.id == "" || receiverType == "" {
-		return
-	}
-	line := int(node.StartPoint().Row) + 1
-	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
-	if field.isStatic {
-		meta[basetypes.MetaIsStaticAccess] = true
-	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line, Meta: meta})
-	w.em.Result.AddEdge(edge)
 }

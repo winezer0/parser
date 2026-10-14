@@ -495,3 +495,1050 @@ edges remain unresolved until codeindex confirms the cross-file class method.
 - `MetaArgIndex`, `MetaPosition`, and `ToNode.PosIndex` now use 1-based values with `0` reserved for unknown. `MetaReturnPosition` remains unchanged.
 - Parser language producers, call facts, parameter identities, import facts, and extraction snapshots were migrated together; generated indexes must be rebuilt.
 - The prequery package keeps its local Tree-sitter column adapter to avoid a basetypes/prequery test import cycle; the adapter is named and isolated at the protocol boundary.
+
+## 2026-09-23 C return type precision and extractor gap audit
+
+- The C function query now accepts nested declarators instead of enumerating one pointer level. The function name is recovered from the captured declarator; a regression covers plain, pointer, double-pointer, and qualified-pointer returns.
+- Pointer-return prototypes use the existing prototype emitter and require a nested parameter list. A function-pointer variable is explicitly excluded by the regression, so broadening the query does not classify it as a function declaration.
+- C return facts retain pointer depth and leading type qualifiers in `MetaDeclaredType`; `EdgeReturns` still targets the base type through the existing declared-type contract. This fixes one demonstrated D20 case without claiming complete C declarator coverage.
+- D19, D21, D22, and D24 were stale in the language-status document: existing dedup/function/value-flow tests and a new canonical `arg_of` identity regression contradict those claims. D23, D26, D27, and D28 remain scoped audits, not blanket missing-feature assertions.
+
+## 2026-09-23 C declaration precision and FullValueFlow follow-up
+
+- The prior return-type fix was too narrow: fields with pointer/array/function-pointer declarators were omitted, and pointer-parameter field reads resolved to an unknown receiver. The C type environment now seeds named parameter base types; field and local declarations retain each declarator's raw spelling independently.
+- Local declarations, including uninitialized locals, now emit local nodes and explicit type evidence. Composite arrays/function pointers retain raw metadata without inventing a single named `typed_as` target; named `struct` targets omit the tag keyword while preserving it in raw metadata.
+- Local and field type spelling is formed per declarator. Leading storage classes (for example `static` and `register`) are excluded from raw type text, while qualifiers such as `const` and `volatile` remain.
+- Field `reads`/`writes` remain owned by StructuralFacts in both modes. The redundant assignment-side write path was removed so FullValueFlow cannot emit a competing target. The former read/write passes were merged into one field-access producer, reducing C's production file count from 16 to the 15-file package limit. Default/full regressions cover canonical field endpoints, complex expression flow, stage status, and edge-budget truncation.
+- Unused duplicate C helpers were removed after confirming there were no callers. The C snapshot digest changed because its local gained declared type evidence; the deterministic snapshot expectation was updated.
+- Full parser regression and C-package coverage are the validation gates. The 90% extractor coverage target remains open; additional semantic and negative-case tests are needed rather than marking D20 complete.
+
+## 2026-09-23 C D20 lexical and declarator completion
+
+- Function-local parameters and declarations now share an AST byte-range binding index. Resolution requires a visible declaration and chooses the nearest compound/for scope, so same-line shadows, later declarations, and expired blocks cannot hijack field or value-flow facts. Locals are materialized before query matches, avoiding query-order dependence; BaseValueFlow and FullValueFlow use the same bindings.
+- Field accesses and deferred calls use AST function-body ownership instead of line-only lookup. This distinguishes multiple functions on one line and leaves global initializer expressions without fabricated callable owners. Field edges carry source columns for same-line occurrences.
+- Parameter/local/field raw types remove only the declarator's own identifier by AST span. This preserves same-named nested callback parameters and array bounds. Return types retain qualifiers at each pointer level while `EdgeReturns` still targets the base type.
+- The shared `langutils/references` and `langutils/endpoints` utilities were inspected; they use line-oriented or canonical endpoint binding and do not provide C AST lexical scope, so the C binding index remains local to this handler.
+- Tests cover scope shadows, for initializers, source-order negatives, same-line function ownership, nested declarators, qualifier combinations, expression-stage separation, and syntax/lifecycle guards in both modes. C package statement coverage is 90.1%; the D20-specific coverage gate is met. The earlier open-gate note above records the state before this follow-up.
+
+## 2026-09-23 JavaScript D27 property-access follow-up
+
+- Property reads/writes now use AST occurrences and byte-range callable ownership instead of line-only deferred captures. A lexical binding index tracks parameters, destructuring, block/for shadows, declaration order, and reassignment to explicit constructors; unknown receiver evidence stays unresolved.
+- Plain assignment emits a write; augmented assignment and update emit both read and write. Literal computed keys can target declared fields; dynamic keys retain unresolved targets with key evidence. Direct method call targets are excluded from property-read facts. Ordinary callable property facts have one structural producer; closure facts use the same emitter in the closure stage, independently of BaseValueFlow and FullValueFlow.
+- The shared field-endpoint resolver no longer resolves an explicit but unmatched receiver to a unique same-name field. This prevents unknown JavaScript bindings from acquiring an unrelated class field. PHP's `$this` remains a special self-receiver with the prior unique-name fallback when no method type is encoded.
+- The JavaScript package delegates Express, Fastify, Hono, and Next.js route extraction to `javascript/routing` through its sole public `EmitAll` API. Dependencies are one-way: `javascript` → `routing` → parser primitives. Closely related field/JSX, callable metadata, and base-flow materialization code was consolidated; the root package now has 15 handwritten production files, each under 400 lines.
+- Default and FullValueFlow regressions cover same-line owners, nested and for-scoped shadows, destructuring, constructor evidence order, closure ownership, access direction, computed keys, dynamic keys, and duplicate suppression. A route-boundary test covers all four frameworks. The D27 scope is not marked complete: JavaScript root-package statement coverage is 71.0% and routing coverage is 65.6%, both below the 90% extractor target; remaining language read/write depth also needs dedicated tests.
+
+## 2026-09-23 JavaScript D27 dynamic-key and closure-stage correction
+
+- An unknown computed key is never a concrete field name. The shared field-endpoint resolver now leaves its unresolved target untouched and excludes it from parser-owned field materialization; declared literal keys still resolve normally. This is keyed by `MetaDynamicKeyKind=unknown`, rather than by bracket-shaped display names.
+- Arrow-function property facts are emitted after creation of the closure node in `ProcessClosures`; the structural traversal skips arrow subtrees, and the value-flow walker no longer emits property facts. This gives one producer per occurrence and keeps reads/writes present when BaseValueFlow is disabled or FullValueFlow selects only other callables.
+- Regression tests cover dynamic method keys beside literal keys, captured and anonymous arrows, lexical `this`, ownership, source columns, exact read/write counts, and all relevant value-flow configurations. Full parser tests pass without short-mode skips. The current JavaScript root-package statement coverage is 71.3% and routing coverage is 65.6%; D27 remains open pending the previously recorded scope and coverage gates.
+
+## 2026-09-23 JavaScript catch bindings and function-expression ownership
+
+- Catch parameters, including destructuring, now enter the lexical type index for the catch clause. Constructor reassignment within a catch updates the catch binding rather than the outer same-name variable; omitted catch parameters leave outer bindings visible.
+- Function expressions already emitted as function nodes are matched to their syntax by the full source span (the object-pair capture spans the pair, not just its function value). Unmodeled function expressions receive closure nodes, including at file scope; their property facts do not fall back to enclosing callable ownership.
+- Ordinary function expressions have dynamic `this`; their field targets retain an unresolved dynamic-this receiver rather than being resolved through an enclosing method. Nested arrows inherit that dynamic receiver, while ordinary arrows in methods retain lexical `this`.
+- Property reads/writes remain structural or closure-stage facts in default and FullValueFlow modes. This change does not claim complete value-flow or call attribution within previously unmodeled function expressions. Full parser tests pass without short-mode skips; JavaScript package statement coverage is 73.7%, so D27 coverage and depth gates remain open.
+
+## 2026-09-23 JavaScript callable ownership and flow follow-up
+
+- JavaScript closure nodes and ownership edges are now created in `ExtractNodes`, before call processing and full-flow candidate selection. The closure stage retains captures and property facts; its disabled state does not remove callable identity needed by other stages.
+- Calls use the AST callable-body index, not line-only range fallback. Emitted object function expressions retain their function node; other function expressions and nested arrows use closure owners. An exact AST-span match maps emitted arrow functions to their closure identity, preventing same-line outer functions from being overwritten.
+- Base and full value flow walk function-expression closure bodies as independent owners. Full mode processes simple roots when base flow was disabled; when base ran, it keeps the existing no-duplicate split. Explicit and automatic full-flow selection include closure IDs, and a fully rejected selection cannot become an unbounded file-wide pass.
+- Full-flow candidate and executed counts use canonical callable IDs, excluding alternate callable-identity lookup keys and duplicate function/closure nodes for one arrow body. A function-node ID still selects its canonical closure. File-level calls outside any callable remain a separate gap: the former same-line fallback produced a false edge from an inline arrow to its enclosing `map()` call, so that test now rejects the misattribution instead of asserting its existence.
+- Full parser tests and focused `go vet` pass. JavaScript package statement coverage is 74.9%; D27 remains open against its 90% coverage target and the file-level call gap.
+
+## 2026-09-24 D27 cross-language field access audit
+
+- A shared 11-language contract now checks one named field read and write in both default and FullValueFlow modes, including callable owner and one-based source column. This is a common behavioral gate, not a claim that all language-specific access syntax is exhausted.
+- JavaScript top-level arrows now acquire closure nodes at P0 and emit their property facts in the closure stage. Calls outside any callable body use the existing file node as caller; top-level `new` remains excluded because the edge semantic contract does not allow `instantiates` from a file. Framework route extraction removes only call edges at its exact AST line/column registration sites, leaving same-line business calls intact. No synthetic script function or second route classifier was introduced.
+- C++ and C# structural/flow field edges now carry the same AST occurrence position so equivalent read/write facts deduplicate. Rust deferred field facts and its full-flow write carry source columns. Python, PHP, Kotlin, TypeScript, and Go field facts now preserve their source columns. Go's short-variable initializer selector is a read, and Java parameter receiver types are looked up by callable ownership before file-wide local type hints.
+- Java field deduplication now keys each AST declaration and field name, rather than the file-wide name alone. A two-class regression checks that same-named fields remain distinct and parameter receiver types select the correct target.
+- A stricter common contract also rejects opposite-direction and extra field edges at the two access sites. It exposed FullValueFlow-only duplicates in Kotlin and PHP. Kotlin now carries AST access nodes through deferred extraction to infer parameter receiver types by callable, and its full-flow fallback uses the same field/type endpoint as structural extraction. PHP skips a full-flow fallback field write when the structural stage already recorded that exact owner/line/column; otherwise the fallback keeps its source column.
+- After the duplicate fix, focused coverage is Kotlin 76.4% and PHP 74.4%; both remain below 90%.
+- The pre-change coverage baseline was C 90.1%, C++ 74.7%, C# 72.3%, Go 73.8%, Java 64.9%, JavaScript 74.9% (routing 65.6%), Kotlin 75.6%, PHP 74.4%, Python 71.5%, Rust 73.7%, and TypeScript 73.7%. Thus passing the shared access contract does not satisfy the per-extractor 90% test gate. D27 must remain open while language-specific negative/compound cases and coverage are completed.
+- The post-change language-package coverage check passes but still reads C 90.1%, C++ 74.7%, C# 72.2%, Go 73.8%, Java 65.0%, JavaScript 75.5% (routing 65.6%), Kotlin 75.6%, PHP 74.4%, Python 71.5%, Rust 73.8%, and TypeScript 73.7%. These are statement percentages, not a substitute for semantic acceptance cases.
+
+## 2026-09-24 D27 exact access and owner-scope follow-up
+
+- The common 11-language field-access contract now checks exact 1-based columns, a real callable owner ID, field endpoint kind, identical read/write target IDs, and absence of extra or reversed field edges. It runs with BaseValueFlow disabled, default options, and FullValueFlow. TypeScript's structural-only subtest is explicitly skipped because its field facts currently depend on BaseValueFlow; this is an open D27 gap, not a passed contract.
+- Kotlin's line/name call-target suppression dropped an independent same-line property read. Call-target exclusion now uses AST node identity. Its structural pass also emits both directions for augmented field assignment and postfix increment/decrement; query and walker facts deduplicate at the source site.
+- Java's file-wide local type map could bind a field access in the first method to a same-named local in a later method. The field receiver lookup now prefers a declaration in the current callable before the access position, and refuses cross-method or later-declaration fallback. Augmented assignment and update emit both read and write field facts. Block-lifetime and same-line nested callable precision remain separate negative-case gates.
+- PHP's FullValueFlow structural-write check now builds one owner/line/column index per extraction instead of scanning all edges for every assignment. Two same-line writes remain distinct. Augmented assignment and update are read-modify-write field facts in all three tested modes.
+
+## 2026-09-24 D27 TypeScript structural field facts
+
+- TypeScript now emits named-callable field reads/writes during the structural stage, before BaseValueFlow. Arrow-function field facts run after closure nodes are created so their owner is the closure when one exists. Both paths reuse the existing field resolver and edge emitter; the structural walk tracks receiver types but emits no value-flow facts or synthetic local/parameter nodes.
+- Receiver-type inference for local declarations and identifier assignments is shared between structural and flow walks. Access identity and metadata match across structural, base, and full passes, allowing `ExtractionResult.AddEdge` to deduplicate them. The shared 11-language contract no longer skips TypeScript's structural mode; focused TypeScript tests cover same-line writes, compound assignment, updates, exact sites, and closure ownership with BaseValueFlow disabled.
+- Full parser tests, language vet, and whitespace checks pass. TypeScript statement coverage is 74.3%; this closes the structural-mode sub-gap, not D27 as a whole. Complex scopes, other language-specific access shapes, and the per-extractor 90% coverage gate remain open.
+
+## 2026-09-24 D27 Java lexical field receivers
+
+- Java field access owners now come from the nearest AST method/constructor identity at an exact source site, not a line-only function range. Lambda field facts are deferred until the closure stage creates their owner node; captured method parameters and typed lambda parameters resolve without assigning the edge to the outer method.
+- Local receiver declarations are indexed by their direct lexical AST scope. Reads use the nearest visible declaration before the access byte, including block and ordinary/enhanced `for` lifetimes; expired block/loop declarations no longer override class fields. Parameter and nearest-class field fallback are scoped to the actual callable/class. The file-wide type environment is no longer used as a receiver fallback, preventing cross-method and out-of-scope false resolved edges.
+- The unused second Java field-read/write walker was removed; the deferred structural access stream is the sole field-fact producer. Structural-only, default, and FullValueFlow tests cover block exit, class-field shadowing, loop exit, same-line nested methods, lambda ownership, and exact targets/columns. Full parser tests, focused vet, and whitespace checks pass; Java statement coverage is 69.1%. This does not claim complete Java nested-value-flow or every lexical construct (for example catch/resource bindings); D27 coverage and depth gates remain open.
+
+## 2026-09-24 Java nested callable value-flow ownership
+
+- Method bodies and field receivers now share an exact AST declaration-site owner index. Nested local-class methods receive their own data-flow pass; parent walks stop at nested methods and lambdas instead of attributing their locals, arguments, and returns to the parent.
+- The closure stage records lambda bodies and source-column-distinct closure identities. BaseValueFlow and FullValueFlow run each closure under that identity, with enclosing method parameters available as captures. Full-flow candidate IDs select only the named callable; its value-flow edge budget still applies at emission.
+- Focused tests cover default/full ownership of `member_of`, `value_flow`, `arg_of`, and `returns_to`, same-line sibling lambdas, nested method-only selection, closure-only selection, and edge-budget truncation. FullValueFlow alone now retains simple assignments/returns when BaseValueFlow is disabled; when BaseValueFlow ran, direct call returns are not emitted twice. Java statement coverage is 69.0%. Lambda-local parameter materialization, captured outer locals, and expression-body lambda returns remain separate depth gaps; this does not close D27 or the 90% Java coverage gate.
+
+## 2026-09-24 Java lambda completion and D27 compound-field follow-up
+
+- Java creates lambda callable identities and parameter nodes in P0, before call processing and full-flow candidate admission. Closure stage now resolves only actually referenced lexical method/lambda parameters and locals, emits canonical `captures` edges, and materializes an outer local when a selected inner closure needs it while the outer full-flow pass is skipped. Block and expression-body lambdas share return handling; nested methods and lambdas retain distinct call, argument, and return owners.
+- The Java local-capture resolver checks direct ancestor scopes and declaration order; it does not equate a same-name declaration in a sibling or later block. Its capture map seeds both BaseValueFlow and FullValueFlow. Closure-stage disablement leaves P0 callable identity intact but intentionally omits capture facts. Remaining cases include catch/resource bindings, mutation of captured variables, and broader grammar-specific negatives.
+- Java Temporal tests exposed a `calls` target with ad-hoc node kind `workflow`, rejected by the edge semantic contract. The target now uses `KindFunction` with Temporal workflow identity metadata. Tests cover typed/inferred lambda parameters, nested captures, expression returns, calls, candidate-only full flow, Temporal exact/constant/configured/environment names, and signal metadata. Java statement coverage rose from 69.0% to 77.0%; the 90% gate remains open.
+- C++ and C# now treat compound assignment and prefix/postfix update as both field read and write, while plain assignment stays write-only. Python augmented attribute assignment now emits the missing read beside its write. A cross-language contract checks exact owner, target, source site, direction, and dedup in structural, default, and FullValueFlow modes.
+- `codeindex/analysiscontract` increments the C++, C#, Java, and Python extractor revisions because persisted edge/node output changed; a stale-revision test covers all four. This is an extractor-scoped invalidation, not a change to the shared parser graph schema. D27 remains open for the other language-specific cases and per-extractor coverage gates.
+
+## 2026-09-24 Java lexical binding follow-up: package boundary design
+
+- The Java root package currently has 33 handwritten production files, above the 15-file package limit. Before adding production files, the intended boundary is a light root extractor/handler composition layer depending one-way on `internal/lexical` (AST declaration visibility and source-order binding), `internal/valueflow` (callable-local propagation), and `internal/framework` (framework fact extraction). Lower-level packages must not import the root package; shared binding DTOs belong to the lexical capability, and graph node/edge materialization stays at the parser-owned integration boundary. A behavior-preserving migration and dependency audit are separate from the lexical correctness fix; this turn adds no Java production file and does not claim the existing file-count debt is closed.
+- Java does not allow reassignment of a captured local or parameter inside a lambda. The valid mutation case is a write through a captured object reference (`box.x++`), which must retain both `captures` for the receiver and `reads`/`writes` for the field. Tests for catch/resource bindings and their visibility precede changes to the existing lexical resolver and flow walker.
+- The red tests showed that catch parameters and try-with-resources declarations had no local binding. The shared Java lexical declaration index now recognizes both, with source-order checks and try-body-only resource visibility; field receiver resolution and lambda capture consume this one binding definition. The value-flow walker scopes declarations by lexical frame, restores shadowed names on exit, and preserves assignments to outer names. A resource is not visible in catch, finally, or following code.
+- Regression tests cover grammar fields, catch/resource capture and field reads in structural/default/full modes, exact 1-based access sites, legal writes through a captured receiver, and closure-only FullValueFlow with BaseValueFlow disabled. Java package statement coverage is 77.4%; the 90% extractor gate and 15-file package limit remain open. The Java extractor revision is incremented because persisted facts change.
+
+## 2026-09-24 D27 JavaScript/TypeScript dynamic field follow-up
+
+- Existing JavaScript dynamic-key tests now also run with BaseValueFlow disabled and assert exact source columns; no JavaScript production behavior changed. TypeScript previously dropped `reads`/`writes` for a non-literal subscript because its field lookup required a concrete declared name. A failing three-mode contract reproduced missing direct, compound, update, and arrow-closure access facts.
+- TypeScript now emits an unresolved `KindField` endpoint for a computed key, retaining the raw `MetaDynKey`, `DynamicKeyUnknown` classification, known receiver type, exact AST source site, and callable owner. The same endpoint-selection path retains existing resolved literal-key behavior, and `ExtractionResult` deduplicates structural/base/full emissions. Unknown keys cannot be materialized as named fields by endpoint resolution. FullValueFlow preserves the access fact but does not invent a resolved value-flow source for an unknown field.
+- Focused JS/TS package tests and vet pass. Current statement coverage is JS 75.5% and TS 74.4%, both below the 90% extractor gate. TS has 34 handwritten production files; no new production file or split was added, honoring the decision to defer package splitting until after semantic and integration work. D27 remains open for other language-specific access shapes and coverage.
+
+## 2026-09-24 D27 Go/Rust compound receiver follow-up
+
+- A failing three-mode test showed that Go compound assignment and increment/decrement had field writes without matching reads, while Rust compound assignment had a read without a write. The Go AST operator field now distinguishes plain `=` from read-modify-write selectors; increments and decrements reuse the same deferred selector identity for both directions. Rust's existing deferred field writer now consumes the grammar's `compound_assignment_expr` match; its existing field-expression read is retained.
+- Structural-only, default, and FullValueFlow contracts require exact callable owner, resolved same-file target, receiver type, 1-based source site, one read and one write for each read-modify-write operation, and write-only plain assignment. A second contract uses two same-named fields to prevent receiver cross-binding. No new value-flow propagation or production file was added; the existing Go and Rust packages remain above the 15-file limit, with behavior-preserving splitting deferred to the final stage. D27 and the 90% coverage gate remain open.
+- Full parser tests, focused Go/Rust coverage tests, and analysis-contract tests pass. Go statement coverage is 73.8% and Rust 73.8%; neither meets the 90% extractor requirement.
+
+## 2026-09-24 D27 C++/C#/Python receiver-scope follow-up
+
+- Three-mode red tests found that C++ dropped unknown typed fields and used the last same-named local type across nested blocks; C# used a file-global local-type map across methods and dropped fields whose declared receiver type had no local field; Python applied the last file-global type to earlier and unknown locals. A later negative test showed C++ also dropped access through an undeclared receiver and C# mislabeled that receiver name as type evidence.
+- C++ field access now resolves a receiver from declarations visible before the AST site and inside its lexical block; Base/FullValueFlow use the same site-specific type before emitting field facts. Unknown fields retain an unresolved `KindField` target, with `MetaReceiverType` only when a type is known. C# field access now uses site-visible local and parameter declarations and the same resolved/unresolved endpoint builder for reads and writes. Unknown variable names are not stamped as receiver types. Call qualifiers retain their prior unresolved static-call handling, as the `Process.Start` regression requires.
+- Python field access now searches complete prior assignments and parameters through the current function, enclosing functions, and module, stopping at a local shadow and skipping nested callable bodies. Tests check same-name sibling functions, nested lexical blocks/functions, captured/module variables, typed parameters, unknown receivers, exact owners/targets/sites, and one read and write in structural/default/FullValueFlow modes. Other call-target type environments and broader control-flow dominance are outside this targeted field-access correction; D27 and the 90% coverage gate remain open. No production file or package split was added; the existing C++/C#/Python packages exceed the 15-file limit, with splitting deferred to the final stage.
+- Focused language-package tests, vet, and analysis-contract tests pass. Current statement coverage is C++ 74.3%, C# 72.7%, and Python 71.4%; all remain below the 90% extractor gate.
+
+## 2026-09-24 D27 Kotlin/PHP field receiver source-order follow-up
+
+- Three-mode red tests showed Kotlin's file-wide type environment selecting a later or nested `p: B` for an earlier `p: A` field access. The structural receiver lookup now checks complete declarations and assignments before the exact AST byte site, rejects sibling lexical blocks and nested callables, and falls back to parameters and preceding top-level declarations. Unknown variable receivers remain unresolved without invented `receiver_type`; explicit type qualifiers remain eligible for static resolution. Base/FullValueFlow field facts use the same site-specific receiver and endpoint path, avoiding stale walker-scope type evidence and duplicate facts. The site-aware helper also replaces file-wide type hints for deferred calls; broader call-target and value-flow scope precision remains a separate audit.
+- PHP's line-only scope lookup selected the wrong same-line function and used a later same-line assignment for an earlier field access. The field path now selects the narrowest AST byte scope, accepts only assignments completed before the access, clears stale type evidence on unknown reassignment, and identifies the exact enclosing named function or closure by AST location. Read/write endpoints share one receiver-evidence builder; FullValueFlow structural-write dedup remains intact. PHP member-call lookup still uses its older line-based fallback and requires its own focused audit.
+- Tests assert same-name sibling functions, inner-block expiry, declaration order, same-line PHP scopes and assignments, scalar reassignment, exact owner/target/source site, one read and write, and unknown receiver preservation in structural-only, default, and FullValueFlow modes. No new production file or package split was added. Kotlin and PHP statement coverage is 77.3% and 75.2%, below the 90% gate; D27 remains open.
+- Complete (non-short) `parser go test ./... -count=1`, focused language vet, `codeindex/analysiscontract` tests and vet, formatting, and scoped whitespace checks pass.
+
+## 2026-09-24 D27 PHP same-line calls and Kotlin control-scope field receivers
+
+- A three-mode PHP call regression exposed line-only owner selection across same-line sibling functions and line-only receiver lookup across same-line assignments. Member calls now use the same AST-site owner and byte-scoped type lookup as field access; constructor calls retain their source AST node for owner attribution. The old line-based local type lookup was removed, leaving one source-order authority. Unknown and scalar-reassigned receivers keep unresolved `Method` targets without a fabricated receiver type.
+- Kotlin branch, `when`, loop, and `try` local shadows already stayed local in the three-mode counterexample. Missing evidence was confined to `catch` and lambda parameters; both now resolve from their actual lexical AST nodes before outer function parameters. Closure identities and `member_of` are emitted in P0 so structural field facts can name the closure owner; the ClosureProcessor adds captures later. Base/FullValueFlow field emitters use the same owner selection, avoiding a second outer-function field fact.
+- Tests cover exact owner, target type, source column, read/write direction, deduplication, and post-scope restoration in structural-only, default, and FullValueFlow modes. The previous Kotlin bare-brace fixture is parsed as a lambda, so its expected field owner was corrected from the enclosing function to the closure. This slice does not claim full branch-sensitive value propagation or all call/value-flow facts inside Kotlin lambdas. Kotlin/PHP statement coverage is 77.8%/75.2%; D27 and the 90% gate remain open. No new production file or package split was added.
+- Complete (non-short) `parser go test ./... -count=1`, focused Kotlin/PHP vet, `codeindex/analysiscontract` tests and vet, gofmt, and scoped whitespace checks pass.
+
+## 2026-09-24 D27 Kotlin conservative branch receiver join
+
+- Kotlin receiver lookup now evaluates completed `if` and `when` branches independently. It confirms a post-branch type only when every path reaching the site has the same type; missing `else` includes the incoming state, and a branch ending in `return` or `throw` does not reach the join. Nested branches use the same rule. A later direct assignment can establish a new type after an unknown join.
+- Branch-local declarations are not exported as outer receiver evidence. A shadow-only branch preserves the incoming type; if it also assigns to that name, the outer type is conservatively unknown because the assignment may have preceded the shadow. The former file-wide type map was unused for site-aware field access and could incorrectly stamp a deferred call after a conflicting branch; it is removed, leaving AST-site receiver lookup as the single authority for call and field facts in structural, base, and FullValueFlow modes. This does not claim branch-sensitive value-flow propagation or complete Kotlin smart-cast semantics.
+- Table-driven regressions cover equal/conflicting `if` and `when`, missing `else`, early return/throw, nested branches, later reassignment, unknown assignment, shadowing, and a loop that may skip its body in all three modes. Loop/try writes inside a branch are conservatively unknown rather than treated as unconditional. The Kotlin extractor revision advances to 7 because persisted receiver evidence and endpoints change. D27 coverage and the existing package-size debt remain open; no production file was added.
+- Complete non-short parser tests, final focused Kotlin package tests, Kotlin vet, and analysis-contract tests/vet pass. Kotlin statement coverage is 78.9%, below the 90% extractor gate.
+
+## 2026-09-24 D27 Kotlin full-flow and PHP capture follow-up
+
+- Kotlin BaseValueFlow and FullValueFlow previously used sequential walker type state to choose a member-call `arg_of` target, which could resolve a conflicting branch to its last visited class while the structural call stayed unresolved. Direct identifier receivers now use the shared AST-site receiver lookup; a missing type retains a wildcard method target. FullValueFlow emits simple argument sources when BaseValueFlow is disabled and retains the prior no-duplicate split when BaseValueFlow collected facts.
+- PHP anonymous closures now use their direct `anonymous_function_use_clause` as the sole explicit-capture source. The lexical type environment carries only by-value capture names to the closure, sampling the immediate parent at closure creation and respecting later local assignments. Nested closures require their own `use`; by-reference capture still emits `captures` but does not assert a fixed creation-time receiver type. Arrow-function implicit captures and broader PHP control-flow typing remain separate work.
+- Isolated three-mode Kotlin and PHP tests cover owner, receiver, target, field writes, call/argument alignment, capture edges, nested closure visibility, and Base-disabled FullValueFlow. Reusable `vulndemo/others/receiver-flow` fixtures verify both languages after codeindex Phase 1–3 with FullValueFlow; the two integration tests were initially short-skipped, corrected in the next slice.
+- Kotlin/PHP extractor revisions advance to 8/6 for changed persisted facts and cache invalidation. Current package statement coverage is 79.0%/75.7%, below the 90% extractor gate; D27 remains open. No production file or package split was added, preserving the decision to split last.
+
+## 2026-09-24 D27 arrow and wrapped receiver follow-up
+
+- PHP arrow functions now reuse one implicit capture-name authority for `captures` and lexical type evidence. Nested arrow references propagate capture requirements through the outer arrow; a parameter or local shadows the outer binding. Receiver types are sampled at arrow creation, so later outer reassignment does not rewrite by-value captures. This follows the PHP arrow-function manual's nested by-value capture semantics. Anonymous `use (&$p)` still contributes a capture edge but not fixed creation-time type evidence.
+- Kotlin unwraps AST-verified parentheses around one receiver identifier for both deferred structural calls and value-flow `arg_of` targets. Arbitrary complex receivers remain unresolved without evidence. Top-level `for`, `while`, and `try` counterexamples retained the declared `Any` receiver rather than confirming a branch-local `B`, so no control-flow production change was needed.
+- Three-mode parser tests and reusable `vulndemo/others/receiver-flow` Phase 1–3 fixtures cover the new shapes. Kotlin/PHP extractor revisions advance to 9/7 because persisted call/access facts change. Core integration tests now run under `-short`; package splitting remains the final behavior-preserving stage.
+
+## 2026-09-24 PHP receiver control-flow join follow-up
+
+- A three-mode red test showed that the previous linear PHP type environment leaked a then-branch `B` assignment into `else`, after an optional loop, and into `catch`/the following statement. Bindings now carry AST origins; lookup rejects sibling-branch evidence. At an `if` join, a type is confirmed only when all reaching arms agree, including the incoming type when `else` is absent. `while`/`for`/`foreach` include the zero-iteration path. `catch`/`finally` conservatively clear type evidence changed by an earlier exceptional arm; the post-`try` join stays unresolved on disagreement.
+- Regression cases cover divergent/equal branches, branch-local calls, optional loops, and `try/catch` in structural, default, and FullValueFlow modes. A Phase 1–3 fixture checks persisted PHP calls and Memory/SQLite parity, including the unresolved post-branch call. This does not model all PHP `switch`/`match`, arbitrary expression types, or precise exception paths. This slice advanced the extractor revision to 8; the subsequent value-flow slice advances it again to 9.
+
+## 2026-09-24 PHP FullValueFlow member-call alignment
+
+- A red three-mode regression showed that `calls` used A/B/wildcard method targets but `arg_of` and `returns_to` used a generic same-name function. Base, Full, and Base-disabled FullValueFlow now construct call-result and argument endpoints from the same AST-site type environment as structural `calls`; dynamic member calls remain wildcard and cannot inherit a fixed receiver type. The type environment is cached per file extraction context.
+- Base call facts now retain the 1-based call column; emitted `arg_of`/`returns_to` edges use the exact call site, including Full-only fallback `returns_to`. Parser and indexed Phase 1–3 regressions cover A/B parameter resolution, a speculative unresolved post-join argument, and a dynamic member call that stays wildcard. Persisted PHP facts change again, advancing its extractor revision to 9. PHP statement coverage is now 76.6%; the 90% coverage and package-count gates remain open.
+- A further red control-flow case found that assignments in `while` conditions and `for` update expressions still leaked past a possibly skipped loop. Loop control children now participate in the conservative join (including `do`), so the incoming type is retained as a possible path. Three-mode regressions cover both header shapes. This additional persisted-fact change advances PHP's final revision to 10.
+
+## 2026-09-24 PHP switch receiver branch isolation
+
+- A three-mode red test showed that a `switch` case assignment was incorrectly used to resolve calls in sibling cases and after the switch. Each `case`/`default` now has separate receiver evidence; the post-switch type is confirmed only when every reachable arm agrees, including the incoming type when there is no `default`. A case without a direct terminal break/return conservatively clears carried evidence at the next case to avoid false certainty from fall-through.
+- Regression cases cover conflicting cases, default and no-default joins, same-type arms, and fall-through in structural, default, and FullValueFlow modes. The reusable Phase 1–3 PHP fixture checks persisted `calls`/`arg_of` targets and Memory/SQLite parity. PHP package statement coverage is 76.8%; this does not claim complete PHP control-flow semantics or the 90% coverage gate. Persisted PHP facts change, so the extractor revision advances to 11.
+
+## 2026-09-25 PHP match receiver isolation
+
+- A red three-mode counterexample showed that an assignment in one `match` return arm falsely resolved a call in the default arm and after the expression. `match` arms now use the existing AST-origin visibility and same-type join. An unmatched expression without `default` throws rather than reaching the join; assignments in the subject remain visible to all arms.
+- A second red case showed that condition expressions can mutate a receiver, and short-circuit evaluation makes that mutation uncertain in later arms and the current arm's return expression. Those condition-origin bindings are conservatively cleared at those boundaries; return-expression assignments remain arm-local. This favors unresolved targets over false confirmation and does not claim exhaustive PHP expression evaluation.
+- Structural, default, FullValueFlow, and Base-disabled FullValueFlow tests cover differing/same-type arms, no default, subject assignments, condition side effects, field read/write owner and 1-based sites, and `calls`/`arg_of`/`returns_to` endpoints. Nested, default-first, and conditional-exit `switch` counterexamples passed without a further production change. PHP package statement coverage is 77.0%, below the 90% gate. Persisted PHP call/access facts change, so the extractor revision advances to 12.
+
+## 2026-09-25 PHP fallback-order and switch-label effects
+
+- A default arm written before later `match` conditions could falsely confirm a call against the pre-match receiver. All condition writes now conservatively clear receiver certainty at the fallback expression after the full match block has been scanned; branch-local return writes still remain local.
+- `switch` case-label expressions may write a receiver before a later case or the default body is entered. Earlier labels and the current label now clear certainty at those sites; a default written before case labels is processed after the full switch block. The shared type environment remains the only authority for structural calls and value-flow call endpoints.
+- Four-mode parser regressions and a reusable Phase 1–3 fixture cover these boundaries. A no-default `match` inside `try` also keeps catch/post-try calls unresolved; that negative test does not claim a precise exceptional-path type. The analysis revision advances from PHP 12 to 13 because persisted call and argument targets change. Precise PHP exception/early-exit path modeling and the 90% extractor gate remain open. No production file or package split was added.
+
+## 2026-09-25 Cross-language coverage follow-up
+
+- A non-short package-by-package statement-coverage pass measured all 11 extractors. C remains above 90%; the other ten remain below the 90% parser gate. The new C++ FullValueFlow member-update regression checks one read and one write per prefix/postfix update, raising C++ coverage from 74.3% to 74.9%.
+- Nine previously uncovered public `Capabilities` methods now have exact declaration-contract tests. A Python Base-disabled FullValueFlow counterexample showed a missing simple `arg_of`; `flowSources` now skips simple roots only when BaseValueFlow actually collected facts. Python coverage moves from 71.4% to 71.9%, and its persisted facts require extractor revision 8. Broader language-specific uncovered branches remain open; no package splitting is part of this round.
+## 2026-10-08 Parser overall plan baseline refresh
+
+- Stage A of `docs/解析器整体完善实施计划.md` was executed with `GOCACHE=C:\ISEC\Deving\mgcodesec\go-build`, `GOMODCACHE=C:\ISEC\Deving\mgcodesec\gomod`, CGO enabled, and the MinGW toolchain. All 11 language packages passed `go test -coverprofile ... -count=1`.
+- Current statement coverage: C 90.1%, C++ 74.9%, C# 72.7%, Go 73.8%, Java 77.5%, JavaScript 75.6%, Kotlin 79.2%, PHP 77.5%, Python 71.9%, Rust 73.8%, and TypeScript 74.4%. The measurements match the previous recorded baseline; they are now confirmed with the fixed cache configuration.
+- No parser implementation was changed in this baseline stage. D27 semantic status, per-language 90% coverage status, P0/P1 capability status, integration status, and package structure status remain independent gates.
+- The next closed loop is PHP: first select one uncovered, behavior-bearing control-flow or exception branch from the coverage report, then run semantic, capability, coverage, and integration checks before moving to Kotlin.
+
+## 2026-10-08 PHP switch return-arm coverage follow-up
+
+- Added a three-mode regression for a `switch` case ending in `return`. The test verifies that the returning arm's `B` assignment does not leak into later reachable cases or the post-switch call; all three calls remain resolved to `A` with one-based sites and no duplicates.
+- A precise post-switch assertion exposed a real join defect: the returning arm's `B` assignment made the reachable `A` call unresolved. The switch join now excludes arms ending in a direct `return`; `break` arms still participate. Persisted PHP call targets change, requiring extractor revision 14. The 90% gate and complex exception/control-flow paths remain open.
+
+## 2026-10-08 PHP switch throw-arm coverage follow-up
+
+- A three-mode red test showed that a `throw` expression wrapped in an `expression_statement` was not treated as a terminal switch arm. Terminal detection now unwraps that AST wrapper and treats `throw_expression` as both non-fall-through and unreachable at the post-switch join. PHP coverage and the 90% gate remain open.
+
+## 2026-10-08 PHP conditional exit and indexed fixture follow-up
+
+- A `switch` arm with a conditional `return` followed by a `B` assignment and fall-through keeps the next case and post-switch receiver unresolved; the independent default case retains its `A` type. Structural, default, FullValueFlow, and Base-disabled FullValueFlow tests pass without a production change.
+- The shared receiver-flow PHP fixture now includes direct `return` and `throw` switch exits. Phase 1–3 tests verify the resulting `A.sink` calls and parameter targets; Memory/SQLite parity passes. PHP statement coverage remains 77.6%. Extractor revision stays at 15.
+
+## 2026-10-08 PHP finally and attribute evidence follow-up
+
+- A four-mode `try/catch/finally` regression confirms that mixed exceptional receiver paths stay unresolved in the try body, catch, finally, and following statement. The existing conservative type environment passed without a production change.
+- A three-mode `AsEventListener(event: ...::class)` regression confirms one attribute edge and one event-consumption edge. Initial coverage showed the grammar's attribute arguments use the `parameters` field, so the structured argument path required a production fix rather than a fallback-only claim.
+- PHP package tests and vet pass; statement coverage moves from 77.6% to 79.6%. Extractor revision advances to 16; the 90% and P0/P1 audit gates remain open.
+
+## 2026-10-08 PHP attribute parameter field fix
+
+- Red tests showed that the PHP grammar exposes attribute arguments through the `parameters` field. Reading that field fixes named `AsEventListener` event classes and Symfony `Route(path: ...)` values; the existing `arguments` lookup remains as a compatibility fallback. PHP extractor revision advances to 16 because persisted attribute facts change.
+
+## 2026-10-08 PHP Symfony route method arrays
+
+- Symfony `Route(methods: ['GET', 'POST'])` previously persisted the array source as one HTTP method and contract ID. Attribute parsing now retains the value AST; Symfony emits one route per literal method with method-specific node identity. Dynamic constants and interpolated methods do not create a false confirmed route. Default and FullValueFlow parser tests cover single, multiple, and unknown methods. The PHP 90% and P0/P1 gates remain open.
+
+## 2026-10-08 PHP Symfony route path audit
+
+- Confirmed that the existing AST path gate rejects class constants, concatenation, and interpolation while accepting a complete string literal. Added default and FullValueFlow regression coverage. No production fact changed, so extractor revision remains 17. Import alias consumption remains the next PHP P1 audit item.
+
+## 2026-10-08 PHP Symfony Route import alias
+
+- Route extraction now consumes existing PHP import binding facts for Symfony Route aliases. An unrelated import named `Route` or `WebRoute` does not create a Symfony route. This changes persisted route facts; PHP extractor revision advances to 18. The PHP coverage and broader P0/P1 gates remain open.
+
+## 2026-10-08 PHP framework attribute aliases
+
+- Symfony event and message attributes and Doctrine entity attributes now consume existing PHP import binding facts. Unrelated imports with matching short names do not create framework facts. Route recognition uses the same resolver. PHP extractor revision advances to 19 because persisted facts change. The PHP 90% coverage gate remains open.
+
+## 2026-10-08 PHP framework target aliases
+
+- Event, message, and observer class targets expressed as `Alias::class` now consume PHP import bindings; string arguments remain literal. Doctrine `Table` import aliases retain their explicit table name. Parser and Phase 1–3 indexer tests verify all four facts. PHP extractor revision advances to 20; the 90% coverage gate remains open.
+
+## 2026-10-08 PHP Laravel route aliases and array handlers
+
+- Laravel route recognition now consumes PHP import bindings for the facade. An unrelated imported `Route` no longer emits a Laravel route or suppresses its scoped call. The `[Controller::class, 'action']` handler form extracts the action from the second array element; dynamic actions stay unconfirmed. These persisted route facts advance the PHP extractor revision to 21. PHP coverage is 79.9%, below the 90% gate.
+
+## 2026-10-08 PHP property reassignment and Laravel controller identity
+
+- Constructor assignments with unknown right-hand types now remain in property evidence, preventing an earlier `new A()` assignment from confirming later `$this->property` calls. Laravel route handler metadata now keeps the imported controller's short type with its action (`UserController.index`); resource routes use the same qualification. This prevents a different same-file controller's `index` method from acquiring a false `provides` edge. Parser tests cover structural, base, full, and full-only flow; cross-file indexer and contracts resolver fixtures cover persisted facts. PHP extractor revision advances to 22; PHP package coverage is 80.2%. Full namespace collisions remain a separate resolver audit item.
+
+## 2026-10-08 PHP route controller namespace identity
+
+- Laravel route handlers now preserve the import-resolved controller namespace (for example, `App\Http\Controllers\UserController.index`). This removes the short-name collision across PHP namespaces. The cross-file fixture contains both intended and unrelated `UserController.index` methods; only the intended method provides the route after contract resolution. PHP extractor revision advances to 23 because persisted route facts change.
+
+## 2026-10-08 PHP constructor receiver audit
+
+- Added regression coverage for anonymous classes extending a named class, two namespaced classes sharing the same short name, and a constructor-assigned property holding a fully qualified class. Anonymous-class calls keep unknown receiver evidence; qualified and property calls resolve to the correct namespace. No production behavior changed. PHP package coverage is 80.4%; the 90% gate remains open.
+
+## 2026-10-08 PHP single-language closure
+
+- Audited PHP receiver identity, constructor property evidence, relative scoped calls, import aliases, Laravel/Symfony/ThinkPHP routes, framework attributes, and Base/Full-only value flow. Each confirmed defect has a focused regression and relevant Phase 1–3 fixture. Dynamic or conflicting evidence remains unresolved.
+- ThinkPHP `Route::rule` now accepts only literal, valid HTTP method names; dynamic/invalid methods cannot create confirmed contracts. The parser and indexer assert independent GET/POST facts. PHP extractor revision advances to 31. PHP package coverage is 2276/2528 (90.032%).
+- PHP remains at 25 hand-written production Go files. Per user scope, this package structure debt is retained; no split was performed. Cross-language D27 and other language coverage gates remain open.
+- Final verification: parser and semantic complete non-short tests passed; codeindex's default 10-minute package timeout expired during its full indexer suite under concurrent load, and the complete indexer package passed on rerun with `-timeout=30m` (482 seconds). All other codeindex packages passed. Parser/codeindex `go vet`, formatting, and diff checks passed.
+- Downstream mgsast complete test run passed all reported packages except `skills`: Windows refused to launch its generated test executable with `Access is denied`. A standalone `go test ./skills` reproduced the launch error; this is an environment execution failure, not a test assertion. The PHP closure relies on parser, codeindex, and semantic validation above.
+
+## 2026-10-08 Kotlin single-language closure, first batch
+
+- The refreshed Kotlin package baseline was 79.2%. Generic class and function parameters now emit bound metadata and separate `typed_as` facts, including `where` constraints. Signature metadata reads parameter names and return types from the AST, preserving generic commas and function-type parentheses; `vararg` arity is unbounded. Full and Full-only `when` expression provenance is covered.
+- Spring mapping paths and entity table names now require static AST string literals. Dynamic expressions no longer become confirmed routes or table names; an explicit single `RequestMapping(method = RequestMethod.POST)` preserves POST while dynamic methods remain unconfirmed. Ktor interpolated paths no longer become partial confirmed routes. Field injection emits `consumes` from the owning type to the declared dependency type.
+- Parser and Phase 1–3 indexer fixtures check persisted generic, signature, Spring/Ktor route, entity and injection facts. Kotlin extractor revision advances to 10. Follow-up tests now cover class and singleton `this` writes, unqualified field writes, local shadows, block expiry and multi-method `RequestMapping` contracts, including persisted GET/POST identities. Incomplete syntax does not invent Spring routes. Kotlin package coverage is 1911/2254 (84.8%), below the 90% gate by 118 covered statements; remaining P0/P1/D27 audits stay open. The package has not been split.
+- Complete non-short parser, codeindex and semantic tests passed with the fixed Go caches before the final singleton `this` receiver refinement. Final-code Kotlin package and `kotlin-contracts` Phase 1–3 tests, focused parser/codeindex `go vet`, formatting and diff checks passed. Existing Kotlin receiver-flow backend parity remains covered by codeindex's full indexer suite.
+
+## 2026-10-08 Kotlin single-language closure, final batch
+
+- Bare class-field reads in local initializers, call arguments, assignment right-hand sides and returns now emit structural `reads` only when the lexical field remains visible. Class and singleton member assignments connect parameters to declared fields; fields connect to later locals in Base, Full and Full-only flow. Block-local shadows do not leak after scope exit.
+- Named and unnamed companion objects now have distinct type nodes and `contains` edges from their owning classes. Partial AST, route method, reflection key, constant, inheritance and expression-source contracts have focused regressions. Removed the duplicate initializer scan and two unreachable textual/grammar fallbacks.
+- Kotlin package coverage is 2034/2259 (90.0398%) using the fixed CGO/cache configuration. The `kotlin-contracts` fixture verifies field and companion facts through Phase 1–3, semantic execution and Memory/SQLite parity. Kotlin extractor revision advances to 11. The package remains at 24 production Go files under the user's no-splitting scope; no production Go file exceeds 400 lines.
+- The final Kotlin graph query finds the persisted parameter→field→local value-flow path on both Memory and SQLite. Full non-short parser, codeindex, semantic, slogs and xcanvas tests, parser/codeindex `go vet`, and diff/format checks passed. The downstream mgsast suite found a PHP `shell_exec` audit expectation failure and a Windows `Access is denied` error launching `skills.test.exe`; the Kotlin audit case passed. These downstream issues remain open separately.
+
+## 2026-10-09 Java single-language closure, in progress
+
+- Java Spring route extraction now uses annotation AST and import identity, emits separate GET/POST route nodes, and rejects dynamic path or method expressions. Endpoint canonicalization preserves the qualified identity of distinct route events; the shared parser contract revision advances to 17. Java extractor revision advances to 8.
+- Java callable receiver lookup now uses lexical declarations and class fields before flat type evidence. Full-only expression flow handles parenthesized, cast and ternary sources. Pub/sub facts are emitted from AST calls with per-call transport and method ownership, avoiding text matches in comments and same-line owner confusion.
+- Focused parser tests cover signatures, generic interfaces, HTTP calls, routes, ORM, Temporal, field scope, calls and full flow. A same-line Kafka/Redis topic regression now uses source columns to keep distinct event identities. Phase 1–3 fixtures verify Spring route, scoped receiver and topic facts; Spring GET/POST providers match on Memory and SQLite with semantic phase enabled. Java extractor revision advances to 9. Java package coverage is 85.9%, below the 90% gate; P0/P1 and D27 remain open. The existing 33 production files were not split under the user's scope.
+- Final-code non-short parser and codeindex `go test ./... -count=1`, relevant `go vet`, formatting and diff checks pass. The downstream mgsast SQLite audit regression passes; the Windows `skills.test.exe` launch remains blocked before test execution.
+
+## 2026-10-09 Java method identity and HTTP response classification
+
+- Methods and constructors now deduplicate by AST declaration position. Previously a file-wide name key omitted `Beta.ping`, overloaded methods and secondary constructors; the Phase 1–3 scoped receiver fixture now resolves both Alpha and Beta targets. This avoids changing the common emitter's identity contract.
+- Java HTTP response classification now requires an explicit Spring import or fully qualified `ResponseEntity` receiver chain for `ok`, `status` and `body`; ordinary same-name calls and a local class named `ResponseEntity` no longer gain `response_encode`. Parser and indexer fixtures verify both positive and negative facts. Java extractor revision advances to 12 for changed persisted nodes and edge metadata.
+- Java package coverage is 85.8% after these changes. The 90% gate and remaining P0/P1/D27 audit stay open; no package splitting was performed.
+- Final-code parser and codeindex non-short `go test ./... -count=1` pass. Java and related indexer `go vet`, formatting, and diff checks pass. Next Java batch should test field index ownership, parameter shape, and imported type shadowing before changing more production logic.
+
+## 2026-10-09 Java shadowing, nested fields, and parameter dimensions
+
+- An imported Spring `ResponseEntity` no longer overrides a same-named parameter, local, or field when classifying response calls. The Base, Full, and Full-only paths share the lexical flow scope; Phase 1–3 retains the positive Spring category and rejects a shadowed argument.
+- Same-name nested classes retain separate type nodes. Field receiver types and direct `this` fields use the enclosing AST class; member edges use the real class column instead of zero. Parser and Phase 1–3 regressions check both nested owners. Java trailing parameter dimensions such as `String names[]` are preserved in declared type metadata and shared flow type extraction.
+- Java extractor revision advances to 14 for changed persisted type and edge facts. Package coverage remains 85.8%, below the 90% gate. Existing 33 production files remain unsplit under the agreed scope.
+- Final-code parser and codeindex complete non-short `go test ./... -count=1`, related `go vet`, formatting, and diff checks pass. The next batch will audit reflection calls, interface inheritance names, and object-creation bindings using failing semantic examples before implementation.
+
+## 2026-10-09 Java reflection receiver and qualified interfaces
+
+- File-level `var` inference now reads only each declarator's direct constructor initializer. It no longer borrows a nested `new Worker()` from a factory argument; parser and type-environment regressions cover direct and nested forms.
+- Reflection `type_lookup` now requires `Class.forName` or `java.lang.Class.forName` with no conflicting lexical value, import, or same-file type binding; ordinary receivers and shadowing `Class` symbols remain regular calls. Qualified `implements` and `extends` targets retain full package identity, including generic interfaces, instead of collapsing distinct simple names.
+- Java extractor revision advances to 15 because persisted call and inheritance facts change. The Phase 1–3 fixture checks the ordinary call and qualified inheritance targets; unresolved reflection evidence is checked at parser level. Java package coverage is 86.4%, below the 90% gate. Package splitting remains outside the agreed scope.
+
+## 2026-10-09 Java constructed field receiver
+
+- A direct `new Box().x` field read previously had no structural `reads` edge. The structural resolver and FullValueFlow now share the constructor AST type evidence; tests verify owner, exact field identity, Full-only `arg_of`, and no same-name `Other.x` confusion.
+- Phase 1–3 fixture confirms the persisted `reads` edge. Java extractor revision advances to 16. Java package coverage remains 86.4%, below the 90% gate; D27 and the Java language closure remain open. Package splitting remains outside scope.
+
+## 2026-10-09 Java enhanced-for value binding
+
+- Full-only value flow omitted the enhanced `for` element binding. The walker now visits the collection expression before declaring the element, then removes that binding after the body. A shadowing regression checks `Box.x` inside the loop and restored `Other.x` afterward.
+- Parser Full-only emits the two expected `arg_of` sources. The indexer test helper initially registered default parser options, so its reported absence of persisted `arg_of` was a test setup error. With options propagated, Phase 1–3 preserves both `reads` and `arg_of` in in-process and crash-isolated runs. Java extractor revision advances to 17 because loop-local nodes and flow facts change. Coverage is 86.5%, below 90%; D27 remains open.
+
+## 2026-10-09 Java same-line value-flow calls
+
+- Base and Full previously matched completed calls by caller, callee and line only. A complete `sink(x)` suppressed the separate `sink(x + 1)` on the same line. The shared fact builder now offers exact-column completion lookup, used by Java call and direct call-result handling; the existing line-only API remains available to other languages.
+- Parser Full and Full-only tests require one `x` and one literal `1` source at the second callsite. A Phase 1–3 fixture verifies the parameter flow at columns 21 and 30. Java extractor revision advances to 18 because persisted `arg_of` facts change. Java coverage remains 86.5%, below the 90% gate; D27 remains open.
+
+## 2026-10-09 Java trailing return dimensions
+
+- Java permits array dimensions after method parameters, such as `String names()[]`. Return extraction previously read only the leading type field. Method and interface declarations now append the AST `dimensions` field to return metadata and type slots.
+- Parser tests cover one and two trailing dimensions; a Phase 1–3 fixture verifies stored method return types. Java extractor revision advances to 19 because persisted method facts change. The 90% coverage gate and D27 remain open; no package split is included.
+
+## 2026-10-09 Java inherited field access
+
+- Direct `this.x` access in a subclass previously looked up only the subclass field index, omitting a field declared by a same-file superclass. The structural and FullValueFlow paths now share an AST lookup for one unambiguous top-level parent class. A field declared by the subclass keeps precedence; external or ambiguous parent evidence stays unresolved.
+- Parser regressions cover nested same-name classes, inherited reads/writes, Full-only `arg_of`, and subclass field shadowing. A Phase 1–3 fixture checks persisted `Base.x` and its argument source. Java extractor revision advances to 20 because field and flow facts change. D27 and the Java 90% gate remain open; no package split is included.
+
+## 2026-10-09 Java cross-file inherited field access
+
+- For an unresolved `this.x` under an explicit direct `extends`, the extractor now preserves read/write facts with the superclass syntax. It does not guess a field target from a matching name. Both same-file lookup and cross-file graph resolution reject private superclass fields. The resolver binds only when a same-package parent type and its non-private `member_of` field are unique; qualified external parents remain unresolved. The cross-file fixture includes an unrelated `Other.x` and a private superclass field to guard against unsafe resolution.
+- Java extractor revision advances to 21 and resolver rule revision to 15 because persisted field facts and target decisions change. Java coverage remains 86.5%; D27 and the 90% gate remain open. No package split is included.
+
+## 2026-10-09 Java HTTP call evidence
+
+- HTTP semantic categories now require a lexical receiver type and an exact servlet or client import, or an exact fully qualified type. Similar variable names and unqualified `setStatus` no longer create HTTP facts. ResponseEntity retains its separate import and shadow checks.
+- Full-only `arg_of` now carries the same semantic category as the Base call fact. Parser tests cover positive and negative calls in default, Full, and Full-only modes; the Phase 1-3 fixture confirms persisted categories. Java extractor revision advances to 23. Coverage is 86.6%; the 90% gate and D27 remain open. No package split is included.
+
+## 2026-10-09 Java multilevel inherited field flow
+
+- Same-file AST lookup and cross-file graph resolution now follow a bounded, cycle-checked superclass chain and select the nearest declaration. A private intermediate declaration blocks confirmation; unrelated same-name fields cannot substitute for a missing ancestor. Qualified/imported external parents remain unresolved.
+- Full-only field arguments with cross-file ancestors carry an unresolved field source whose type evidence names the direct parent. Pending dataflow resolution reuses the exact inheritance lookup before any name fallback. Parser and Phase 1–3 tests cover grandparent, middle-class shadowing, and private intermediate fields. Java extractor revision advances to 22 and resolver rule revision to 16. Coverage is 86.4%; D27 and the 90% gate remain open.
+- Final parser and codeindex non-short `go test ./... -count=1`, related `go vet`, formatting, and diff checks passed. The cross-file index regressions each run in under one second and remain ordinary correctness tests.
+
+## 2026-10-09 Java chained field receivers
+
+- `h.box.x` and `h.box.send()` now follow the declared type of each field hop from the lexical `Holder h` parameter. Structural `reads`, Full/Full-only `arg_of`, and call receiver metadata share this type chain; an unknown hop is not borrowed from an unrelated `Box` declaration.
+- Parser and Phase 1–3 index tests cover the exact `Box.x` field and `Box` call receiver, including `this.holder.box`, `new Holder().box`, and an unknown field type. Java extractor revision advances to 24. Java package coverage is 86.5%; the independent 90% gate and D27 remain open. No package split.
+
+## 2026-10-09 Java method-return receiver chains
+
+- A call result such as `makeHolder().box.x` now uses the unique same-class method declaration with matching arity to establish `Holder`, then follows declared field types. A typed cross-class receiver such as `supplier.makeHolder()` selects the unique local declaration of `Supplier`; it cannot borrow an unrelated same-name method. The same evidence feeds structural `reads`, Full-only `arg_of`, and the `send()` call receiver. Different-arity overloads select distinct results; a parameter named like a class field keeps its own type.
+- `Runtime.getRuntime().exec()` retains the existing static-chain fallback after a full Java package regression exposed its loss. Phase 1–3 indexing confirms the new field, argument, and call facts. Java extractor revision advances to 25; coverage remains 86.5%, below the independent 90% gate. D27 remains open, and no package split is included.
+
+## 2026-10-09 Java same-arity method return evidence
+
+- When several methods share a name and argument count, a return type is selected only if every argument has an exact AST-backed type and exactly one overload matches. String, integer/long, boolean, direct constructor, typed identifier, and parenthesized identifier cases have precise field-read tests. Unknown or nonexact argument types do not confirm a return type.
+- Phase 1–3 verifies separate same-arity overload fields. A two-file fixture confirms that `supplier.makeHolder()` resolves to the external declaration without borrowing a same-name local method. Its subsequent `.box.x` read, argument source, and `.send()` receiver remain absent or unresolved: preserving and resolving that cross-file chain is a separate open gap. Java extractor revision advances to 26; coverage is 86.6%, still below 90%. D27 remains open; no package split.
+
+## 2026-10-09 Java cross-file return chain closure
+
+- The parser now preserves an exact call site and intervening field path on unresolved method-return receiver facts. The resolver follows a uniquely resolved method, its declared return type, and declared field members in the same graph scope; missing or ambiguous declarations stay unresolved. Structural reads/writes, calls, and Base/Full/Full-only `arg_of` share this evidence. Same-line calls retain distinct source columns. The Phase 1–3 `java-chain` fixture checks positive and negative cases, source positions, and Memory/SQLite parity; private cross-file methods stay unresolved.
+- Java extractor revision 27 and resolver rule revision 18 invalidate old graphs after the persisted fact and resolution changes. FullValueFlow's Base-complete call-result lookup now includes argument count, matching the ID emitted by BaseValueFlow; extractor revision 28 covers this final correction. `@Bean` provider direction, marker Spring routes, Javadoc attachment, generic `var` receivers, overload evidence, and Temporal names have exact tests. Java package coverage is 2580/2866 (90.02%). The Java semantic, coverage, and Phase 1–3 gates are satisfied; D27 across all languages and the preexisting package file-count exception remain open. No package split was performed.
+
+## 2026-10-09 Python destructuring field writes
+
+- A Python attribute on the left of a tuple/list assignment or a `for` target was incorrectly emitted as `reads`, because the structural access classifier inspected only its immediate parent. It now follows only destructuring wrappers to the assignment or loop target; an inner attribute used as a receiver remains a read.
+- Parser regressions cover tuple and list targets, nested receiver reads, source columns, and structural/default/FullValueFlow/Full-only configurations. A Phase 1–3 fixture confirms persisted writes for the tuple target. Python extractor revision advances from 8 to 9 because persisted edge directions change.
+- A second red test showed that the outer function's flow walker descended into a nested function and emitted a duplicate `arg_of` with the outer owner. The walker now stops at nested functions, classes, and lambdas; the nested function is handled by its own indexed body. Default, FullValueFlow, Full-only, and Phase 1–3 tests verify one inner-owned argument. The same extractor revision 9 covers both persisted fact corrections.
+- Python package coverage is 72.6%, below the independent 90% gate. Lambda flow ownership, broader FullValueFlow branches, and P0/P1 evidence remain for the next Python batch; this change does not close cross-language D27. Existing package structure remains unsplit.
+## 2026-10-09 Python lambda field identity and conditional flow
+
+- Two lambda expressions on one source line previously shared one closure ID because the node identity omitted its source column. Their attribute reads were attributed to the enclosing method. Closure nodes now retain distinct 1-based columns; structural field traversal skips lambda bodies, and the closure stage emits each lambda's own field reads. A lambda parameter named `self` or `cls` prevents inheritance of the enclosing method receiver type. Lambda default arguments execute in the defining callable: tests distinguish method defaults from nested lambda defaults and assign their field reads to that enclosing owner. Parser and Phase 1–3 tests assert owners, targets, and source positions.
+- Tree-sitter Python 0.25 exposes `conditional_expression` as three named children without `consequence` or `alternative` fields. FullValueFlow previously dropped all argument sources for `(x + 1) if flag else 2`. It now reads the result arms at child positions 0 and 2, excluding the condition; Full-only parser and Phase 1–3 tests confirm `x`, `1`, and `2` as independent `arg_of` sources.
+- Python extractor revision advances from 9 to 10 because persisted closure identities, access owners, and full-flow facts change. Package coverage is 74.8%, still below 90%. Lambda-contained calls and value flow, other callable ownership boundaries, and P0/P1 evidence remain open. The package is not split.
+
+## 2026-10-09 Python lambda call and flow ownership
+
+- Calls inside same-line lambdas previously belonged to the enclosing function while their argument flow was absent. Closure identities and parameter nodes are now emitted during node extraction, before the calls stage. The closures stage still emits captures and body field reads. Parameter nodes are necessary for canonical persisted `arg_of` sources; Phase 1–3 initially rejected the file until they were added.
+- Base, FullValueFlow, and Full-only now walk lambda bodies as independent callable scopes. FullValueFlow candidate selection treats each closure separately from its enclosing function. Lambda default expressions run in the defining callable and keep its call and argument ownership. Tests assert exact columns, owners, slots, counts, and a Phase 1–3 persisted call/argument path.
+- Python extractor revision advances from 10 to 11. Package coverage is 75.3%; the 90% gate, other callable boundaries, P0/P1 audit, and cross-language D27 remain open. No package split was performed.
+
+## 2026-10-09 Python lambda returns and comprehension scope
+
+- Expression-bodied lambdas previously emitted no return flow. They now use the same return-fact path as explicit returns: Base covers direct parameter values, while FullValueFlow covers complex expressions and Full-only remains independent. A nested lambda expression returns the inner closure node rather than leaking the inner body's parameter as an outer return source.
+- Comprehension value flow previously scanned all children, treating iterable and filter calls as result values and borrowing an outer same-name parameter for a locally bound iteration variable. It now takes the grammar's `body` field and temporarily shadows bound names while resolving that body. Unknown element flow stays unresolved rather than borrowing the outer binding. Phase 1–3 verifies a lambda return and a comprehension argument.
+- Python extractor revision advances from 11 to 12. Package coverage is 75.8%, below 90%. Generator execution timing, broader nested scope cases, P0/P1 evidence, and cross-language D27 remain open; no package split.
+
+## 2026-10-09 Python generator execution ownership
+
+- A generator expression previously had no callable identity, so calls in its deferred body belonged to the enclosing function. Generator expressions now have source-positioned closure nodes during node extraction. The first `for` iterable executes in the defining callable; the value body and later clauses belong to the generator. A generator expression itself is a closure-valued flow source, while a locally bound iteration variable cannot borrow an outer same-name parameter.
+- Structural field reads follow the same execution boundary, including generators inside lambda bodies. The lambda emits the eager first-iterable read, and the generator emits its deferred value read exactly once. Parser tests cover default, FullValueFlow, Full-only, and nested closure ownership; Phase 1–3 confirms persisted call owners and no borrowed argument source.
+- Python extractor revision advances from 12 to 13. Package coverage is 76.4%; the 90% target, deeper generator scope and capture evidence, P0/P1 audit, and cross-language D27 remain open. Later `for`/`if` clause calls have a separate deferred-owner regression. No package split.
+
+## 2026-10-09 Python generator captures and parameter flow
+
+- Generator captures now come from the deferred value body and later clauses. Iteration targets are excluded; the first iterable executes in the defining callable and is not captured by the generator. An enclosing lambda traverses only that eager iterable when collecting its own captures. Exact tests distinguish `factor`/`others` from `item`/`items` and nested lambda capture ownership.
+- Full-only generator value flow may use a canonical enclosing parameter when its declaration is visible and no generator iteration target shadows it. Other unproven bindings remain unresolved. Phase 1–3 confirms `factor` and literal `1` as separate argument sources for a generator-owned call.
+- Python extractor revision advances from 13 to 14; package coverage is 76.9%. Local assignment capture, deeper nested generator bindings, P0/P1 audit, 90% coverage, and cross-language D27 remain open. No package split.
+
+## 2026-10-09 Python generator direct local flow
+
+- Full-only generator flow can reuse one direct enclosing assignment before generator creation. The source uses the canonical local node. Conditional, repeated, and later assignments are not promoted to a definite source; their names also block fallback to an outer parameter. Iteration targets remain isolated.
+- Parser and Phase 1–3 tests cover the definite and ambiguous paths. Python extractor revision advances from 14 to 15; package coverage is 77.1%. Deeper nested bindings, P0/P1, the 90% target, and cross-language D27 remain open. No package split.
+
+## 2026-10-09 Python language closure
+
+- Python call, type, and framework facts now keep conservative identities: dynamic calls retain normalized key evidence; FastAPI `Depends` requires import identity and accepts the explicit `dependency` keyword; PEP 695 bounds, optional/union type references, qualified exceptions, and Windows relative imports have focused contracts. Awaiting an existing task no longer creates a spawn edge.
+- PubSub and environment key extraction use executable AST nodes. Unknown, interpolated, or compound topics and config keys do not become confirmed events; repeated call sites retain their owner and location. Module-aliased `os` reads work unless the alias is locally shadowed; string and comment text does not create config facts. Dynamic ORM table declarations do not fall back to convention names.
+- Default, FullValueFlow, and Full-only tests cover ownership and source propagation. The Python package reaches 90.1% statement coverage with fixed CGO and Go caches. The `receiver-flow/python` Phase 1–3 fixture checks persisted async, generic, config, PubSub, and dynamic call facts. Python extractor revision 18 invalidates earlier graph facts. Cross-language D27 and the pre-existing 27-file Python package structure remain separate open items; this batch does not split packages.
+
+## 2026-10-09 JavaScript dynamic call key evidence
+
+- A computed call with a variable key, such as `obj[key]()`, no longer labels that key as a constant. Only string literal keys receive literal evidence; unresolved expressions retain unknown key evidence. This prevents the downstream speculative resolver from treating an unrelated same-named constant as proof of the runtime key.
+- Base and FullValueFlow parser tests and the `receiver-flow/javascript` Phase 1–3 fixture verify key kind, call position, and unresolved target. JavaScript extractor revision 7 invalidates earlier dynamic-call facts. Package coverage is 76.0%; the broader JavaScript semantic and 90% coverage gates remain open. No package split.
+
+## 2026-10-10 JavaScript language closure
+
+- Callable identity, lexical receiver evidence, imports, framework routes and value flow now have exact owner, endpoint, position and unresolved-target contracts. Single-parameter arrows retain signature and argument flow; nested conditional assignments invalidate outer receiver certainty; `new Box` has zero arity; quoted import names use the AST `name` and `alias` fields. Full mode no longer duplicates a Base return fact. Unsupported dynamic keys and route templates remain unconfirmed.
+- The JavaScript root package reaches 1595/1772 statements (90.0113%); `routing` reaches 90.1%. Focused tests cover Default, FullValueFlow and Full-only modes. The `receiver-flow/javascript` Phase 1–3 fixture checks persisted arrow arguments and constructor arity, including Memory/SQLite parity. JavaScript extractor revision 9 and import semantics revision 3 invalidate older facts. The root package remains at 15 production files; no package split was performed. Cross-language D27 remains open.
+- Full non-short `parser go test ./... -count=1`, `codeindex go test ./analysiscontract ./indexer -count=1`, and targeted `go vet` pass with the fixed CGO and Go caches. JavaScript single-language semantic, coverage and integration gates are complete; package structure and other-language D27 work remain separate.
+## 2026-10-10 TypeScript TypeORM entity evidence
+
+- The TypeORM model detector was not called by the extraction pipeline. Class processing now emits a table node and `models_table` only when the decorator local name binds to `Entity` from `typeorm`. Static string and object names, import aliases, and no-argument naming have parser regressions; unrelated imports and dynamic names do not create a confirmed table. No-argument names follow TypeORM's default snake_case strategy instead of the dormant GORM-style pluralizer.
+- A Phase 1–3 indexer regression checks the persisted table edge and excludes a same-name local decorator. A separate red/green regression found that qualified `ext.Base` heritage borrowed a same-file `Base`; the unresolved edge now retains the qualifier. TypeScript extractor revision advances from 7 to 9 for these persisted fact changes. Package coverage is 76.6%, below the independent 90% gate. TypeScript P0/P1, D27, and full single-language integration remain open; no package split was performed.
+## 2026-10-10 TypeScript JSX ownership and Full-only flow
+
+- FullValueFlow previously skipped direct identifier, member and parenthesized roots even when BaseValueFlow was disabled. It now skips Base-owned simple roots only after Base fact collection actually ran. A Full-only argument regression checks the canonical `input -> sink` source.
+- The dormant TSX JSX emitter now runs during the framework stage. It stops at nested callable boundaries, so `Page` renders `Header` while its nested `Inner` renders `Badge`. Parser and Phase 1–3 fixture tests check ownership, intrinsic tag filtering, source lines, and persisted Full-only arguments.
+- A realistic multiline `@Model` plus `export class` fixture exposed decorators stored under `export_statement`; class decorator lookup now reads that AST parent. TypeORM and TSX indexer tests use shared `vulndemo/others` fixtures. TypeScript extractor revision advances to 10 because persisted model, render and dataflow facts change. Package coverage is 77.8%, below 90%; P0/P1 and D27 remain open. No package split was performed.
+- Final non-short `parser go test ./... -count=1`, `codeindex go test ./analysiscontract ./indexer -count=1 -timeout=30m`, targeted `go vet`, formatting and diff checks pass with fixed CGO and Go caches.
+
+## 2026-10-10 TypeScript same-line call identity
+
+- Two calls to the same callee on one line previously merged their BaseValueFlow call facts and collapsed identical `arg_of` endpoints into one edge with unknown source column. The Base and Full passes now use the AST call column for exact call-site identity and preserve it on argument edges. A parser regression checks both columns; a `vulndemo/others/typescript-render-flow` Phase 1–3 regression checks persistence.
+- TypeScript extractor revision advances to 11 for changed persisted argument facts. Package coverage remains 77.8%, below 90%; closure calls, member reads/writes, import consumption, P0/P1 and cross-language D27 remain open. No package split was performed.
+- Full non-short `parser go test ./... -count=1`, `codeindex go test ./analysiscontract ./indexer -count=1 -timeout=30m`, targeted `go vet`, formatting and diff checks pass with the fixed CGO and Go caches.
+
+## 2026-10-10 TypeScript captured fields and import shadowing
+
+- Same-line closure and outer function field reads/writes and field-to-argument facts now use the AST callable owner; visible outer parameter types seed closure field resolution. Parser default/full/full-only and Phase 1–3 regressions cover distinct owners and call sites.
+- Direct, constructor, and namespace member calls consume import bindings only when the import remains lexically visible. A parser regression checks shadowed and unshadowed calls; the index fixture checks persisted direct and member calls.
+- TypeScript extractor revision advances to 13. Package coverage is 78.6%; the 90% goal and remaining P0/P1/D27 audit are open. No package split was performed.
+
+## 2026-10-10 TypeScript callable, framework, and event facts
+
+- Same-line field facts and `arg_of` now retain the nearest callable owner. Captured outer parameter and local types seed arrow field resolution, while shadowed and future declarations stay unresolved. Direct, member and constructor calls respect visible import bindings; the resolver accepts only same-file or exact imported constructor candidates. Wrapped calls, object arrow parameters, NestJS routes/providers, JSX, TypeORM, WebSocket/config call locations and multi-target heritage have parser or Phase 1–3 regressions.
+- Fastify unnamed default and CommonJS function exports now produce plugin facts. Pub/Sub facts are derived from AST calls, with exact callable owner, static topic and receiver transport; Kafka and Redis sharing a topic retain distinct event identities. The shared semantic contract permits closures to emit or subscribe, as required for callable-owned event facts. Destructured parameters and locals, and nested local function names, no longer appear as false arrow captures.
+- TypeScript extractor revision 14, parser contract revision 18 and resolver rule revision 19 invalidate changed persisted facts. Existing TypeScript package structure is retained; coverage and the remaining P0/P1/D27 audit are independent open gates.
+
+## 2026-10-10 TypeScript closure call ownership
+
+- Call edges inside named arrow functions previously used the emitted function ID while field and flow facts used the canonical closure ID. Closure identities now exist before the call stage; ownership and captures remain in the closure stage. Calls resolve their nearest callable AST ancestor, preventing same-line calls in the enclosing function from borrowing the arrow owner.
+- Parser regressions cover default/full modes, multiline and same-line calls, including a preceding function. The `typescript-render-flow` Phase 1–3 fixture checks persisted owners. TypeScript extractor revision advances to 12 for changed call facts. Coverage is 77.9%; member reads/writes, import consumption, P0/P1, 90% and cross-language D27 remain open. No package split was performed.
+- Full non-short `parser go test ./... -count=1`, `codeindex go test ./analysiscontract ./indexer -count=1 -timeout=30m`, targeted `go vet`, formatting and diff checks pass with the fixed CGO and Go caches.
+
+## 2026-10-10 TypeScript object route evidence
+
+- Fastify and Hapi object routes previously matched `url`, `path`, and `method` text inside comments or dynamic expressions, and could borrow an object from a second call argument. Both now read exact AST fields from the first argument and accept only complete static strings, interpolation-free templates or static arrays of methods. Hapi additionally requires a server variable created by an imported Hapi factory, so an unrelated object's `route` method cannot generate Hapi facts. Dead regex route-handler parsing was removed.
+- Parser regressions cover comment and dynamic-value false positives, multi-method routes, and unrelated receivers. `typescript-render-flow` fixtures check Phase 1–3 persisted facts. TypeScript extractor revision advances to 15. Package coverage is 85.1%, below the 90% gate; remaining P0/P1/D27 checks and the existing package structure exception stay open.
+
+## 2026-10-10 TypeScript index signature endpoint
+
+- Index signatures and interface properties previously emitted `member_of` targets synthesized from the member line rather than the enclosing type node. Constructor parameter properties, ordinary fields and methods could also borrow an earlier same-name class; duplicate-name methods could be dropped by coarse deduplication. All now use exact emitted AST container IDs, and methods deduplicate by declaration position. Parser and Phase 1–3 regressions cover same-line classes, interfaces and scoped duplicate names. TypeScript extractor revision advances to 16; the 90% coverage and remaining semantic gates stay open.
+
+## 2026-10-10 TypeScript closure catch scope and Fastify prefix
+
+- A catch parameter inside an arrow function previously generated a false capture of an outer same-name parameter. Capture analysis now checks the enclosing catch binding only for identifiers inside that clause; a use after catch still captures the outer value.
+- Fastify `register(plugin, {prefix})` was incorrectly applied to subsequent parent-instance routes. The route extractor now leaves parent paths unchanged and retains the plugin mount fact for cross-file prefix propagation, consistent with Fastify's plugin scope. Parser and Phase 1–3 fixtures cover the parent route. TypeScript extractor revision advances to 17. Coverage and the remaining semantic gates stay open.
+
+## 2026-10-10 TypeScript Fastify factory and plugin evidence
+
+- Commented imports, factory assignments, plugin exports and direct `get/post` calls previously created false Fastify routes or router facts. Receiver, export, mount and direct-call detection now use AST evidence; mounts require a static prefix. Unnamed ESM arrow plugins using a parameter other than `fastify` now emit their route and export facts. Parser and Phase 1–3 regressions cover positive and negative forms. TypeScript extractor revision advances to 18; 90% coverage and remaining P0/P1/D27 checks stay open.
+
+## 2026-10-10 TypeScript Fastify factory forms
+
+- Fastify's documented named import, namespace import and CommonJS `require` factory forms now establish route receiver evidence. Parser and Phase 1–3 fixtures cover all three; unrelated imports do not establish a receiver. TypeScript extractor revision advances to 19. The 90% coverage and remaining semantic gates stay open.
+
+## 2026-10-10 TypeScript scoped calls and executable routes
+
+- Fastify CommonJS alias shadowing no longer creates a false route. Typed calls use the visible binding and enclosing class field; same-name locals in different functions remain distinct. Anonymous function expressions own their calls, captures and basic/full value-flow facts.
+- Express routes and mounts require a real AST call, a static path and an unshadowed factory receiver. Parser and Phase 1–3 fixtures cover the changes. Extractor revision is 28. Latest TypeScript package coverage is 86.5%; 90% and the remaining P0/P1/D27 audit stay open. No package split was made.
+
+## 2026-10-10 TypeScript conditional receiver evidence
+
+- A declared receiver may change before a call. Calls after a possible assignment now retain explicit varying-receiver evidence instead of a single type. This prevents Phase 1–3 constructor inference from resolving a conditional `Alpha`/`Beta` receiver to one class. Parser and indexer regressions cover the branch; TypeScript extractor revision advances to 29. Coverage is 86.7%, so the 90% and remaining semantic gates remain open.
+- The same conditional reassignment also affected structural `reads`: `item.value` after the branch previously resolved to the declared `Alpha.value`. Field access now withholds a definite target after a prior write while preserving the proven access before it. Default, FullValueFlow and Phase 1–3 regressions cover the boundary. Extractor revision advances to 30.
+- A nested arrow previously borrowed the captured variable's original type after a possible write in its enclosing function. Receiver invalidation now follows callable ancestors until the captured binding and keeps a shadowing arrow parameter independent. `CapturedReceiver.ts` verifies unresolved indexed calls/reads and a resolved shadowed field. Extractor revision advances to 31.
+- `this.service` could likewise be overwritten conditionally while a later method call retained the declared property type. Receiver invalidation now recognizes exact member assignments; the call before a write retains its type, and the later call stays unresolved. `ReassignedClassField.ts` covers Phase 1–3. Extractor revision advances to 32.
+- A nested `let` reassignment no longer invalidates an outer binding with the same name; a nested `var` write still invalidates its function-scoped binding. Parser default/full and indexed `ScopedCalls.ts` regressions cover the distinction. Extractor revision advances to 33. TypeScript coverage remains 86.8%; semantic and 90% gates remain open.
+- A completed immediately invoked arrow/function expression can write a captured receiver before the next call. That write now invalidates the old receiver type; an uncalled closure leaves it intact. Parser and indexed `ScopedCalls.ts` regressions cover this boundary. Extractor revision advances to 34.
+- A local `const` arrow/function invoked by a direct statement before the next receiver call now carries its captured write into receiver evidence. Uncalled local closures still leave the declared type intact. Extractor revision advances to 35; indirect or conditional invocation remains for later audit.
+- A direct local `const` closure call inside a conditional branch now also invalidates the single receiver type, while a same-name closure in a nested lexical block does not. Default, FullValueFlow, Full-only and indexed `ScopedCalls.ts` regressions cover the boundary. Extractor revision advances to 36; indirect invocation remains open.
+- Immutable same-block aliases of a local closure now carry its captured write when invoked before the receiver call. Alias chains and conditional invocation retain the may-vary boundary; uncalled and lexically shadowed aliases leave the outer type intact. Default/FullValueFlow and indexed regressions cover this bounded alias case. Extractor revision advances to 37. Complete parser tests, targeted codeindex tests and TypeScript vet pass; package coverage remains 86.8%. Mutable aliases, cross-scope propagation and the 90% gate remain open.
+- Named `Inject` and `UseGuards` imports aliased from `@nestjs/common` now emit NestJS consumer and dispatch facts; identically named aliases from other modules do not. Parser and Phase 1–3 regressions cover both. Extractor revision advances to 38. TypeScript package coverage remains below 90%; remaining P0/P1 audit stays open.
+- A same-block `let` alias of a closure now carries its captured receiver write when directly called before a receiver access. A reassignment before that call prevents attribution to the original closure. Parser and indexed `MutableAlias.ts` regressions cover the distinction. Extractor revision advances to 39; cross-scope aliases and the 90% gate remain open.
+- A closure alias declared in a nested lexical block now carries a captured write when directly invoked there; a changed nested alias does not. Parser and indexed `NestedAlias.ts` regressions cover the bounded cross-block case. Extractor revision advances to 40; deeper alias chains and the 90% gate remain open.
+- NestJS WebSocket gateway namespaces and subscribed message names now require complete static literals before a route event is emitted. Dynamic shorthand/quoted namespaces and identifier message names no longer persist invented paths; quoted static namespace keys remain supported. Parser and indexed `WebSocketDynamic.ts` regressions cover the boundary. Extractor revision advances to 41; TypeScript package coverage is 87.0%, and the 90% and remaining P0/P1 gates stay open.
+- Nested TypeScript lexical blocks now resolve directly invoked closure alias chains at each declaration site. A catch parameter, loop binding, or reassigned alias with the same name does not trigger the outer closure's captured write. Default, FullValueFlow, Full-only, and indexed `DeepAlias.ts` regressions cover these boundaries. Extractor revision advances to 42; package coverage is 86.9%, and the 90% and remaining P0/P1 gates stay open.
+- TypeScript calls through `this.field` inside an ordinary nested function no longer borrow the enclosing class field type; arrows retain lexical `this`. Parser default, FullValueFlow, Full-only and indexed `DynamicThis.ts` regressions cover both. Extractor revision advances to 43; package coverage remains 86.9%, and the 90% and remaining P0/P1 gates stay open.
+- TypeScript static methods now use only static class fields for `this.field` call types, while instance methods use instance fields. Cross-side accesses remain unresolved rather than borrowing the other field type. Parser and indexed `StaticThis.ts` regressions cover the four cases; extractor revision advances to 44. Complete parser tests, targeted codeindex tests and related vet pass. Coverage is 87.0%; the 90% and remaining P0/P1 gates stay open.
+- Fastify CommonJS plugin mounts now require an unshadowed `require` binding. A parameter or local binding named `require` no longer creates a false router mount. Parser and indexed `FastifyRequireShadow.ts` regressions cover the boundary; extractor revision advances to 45.
+- NestJS decorator dispatch and dynamic module provider facts now belong to the nearest enclosing class, including classes nested inside methods. Parser and indexed `NestedNestClass.ts` regressions cover both. Extractor revision advances to 46.
+- NestJS dynamic module providers now recognize exact quoted static object keys such as `'providers'`, `'provide'`, and `'useClass'`. The same nested-class fixture verifies persistence. Extractor revision advances to 47; TypeScript coverage is 87.1%, so the 90% and remaining P0/P1 gates stay open.
+- Express CommonJS factory detection now requires an unshadowed `require` binding. A local loader parameter no longer generates a false route; parser and indexed `ExpressRequireShadow.ts` regressions cover both the shadowed and global calls. Extractor revision advances to 48; package coverage is 87.2%.
+- A bare arrow parameter (`item => ...`) is now represented in callable arity, signature metadata, `Param`/`param_of`, and argument value flow. The AST uses the singular `parameter` field for this syntax. Named arrows and closure flow reuse an existing parameter at the same source position so a rest parameter has one owner even when destructuring changes the flow slot count. Default, FullValueFlow, Full-only, existing destructuring, and indexed `BareArrow.ts` regressions verify the boundary. Extractor revision advances to 49; package coverage is 87.3%.
+- Expression-body arrows now emit an implicit return value-flow fact through the same return-expression path as explicit `return`. This covers Base, FullValueFlow, and Full-only without adding structural flow edges. `BareArrow.ts` verifies the persisted parameter-to-function edge. Extractor revision advances to 50; TypeScript coverage remains 87.3%, with the 90% and P0/P1 gates open.
+- Nested callback and object-property expression-body arrows now have exact regression assertions for parameter and call returns, including one edge per source, closure ownership, and Full-only candidate filtering. Current production behavior passes these checks without a further change; coverage remains 87.3%. The largest remaining uncovered TypeScript statement groups are NestJS helpers, dataflow utilities, closure capture, and import visibility.
+- Named function expressions now bind their own name within their body when checking whether an imported call receiver is visible. An inner `function api()` call no longer borrows the file import `api`, while the outer call retains it. Parser and indexed `NamedFunctionShadow.ts` tests cover both sites. Extractor revision advances to 51; the 90% and remaining P0/P1 gates stay open.
+- Type inference from a class field `inject(Service)` now requires a visible `inject` import from `@angular/core`. A local helper or shadowing parameter no longer lends its argument type to `this.service` calls. The existing Angular import behavior and indexed `InjectInitializerShadow.ts` contrast are covered; a union-typed NestJS constructor property remains conservatively unresolved. Extractor revision advances to 52; the 90% and remaining P0/P1 gates stay open.
+- Named class expressions now bind their own class name within methods, and block-scoped class declarations shadow a same-name import inside that block. Outside the class/block, the import remains visible. Parser and indexed `NamedClassShadow.ts` regressions cover all four call sites. Extractor revision advances to 53; the 90% and remaining P0/P1 gates stay open.
+- NestJS `@Inject` consumer facts now require a visible `Inject` binding imported from `@nestjs/common`, including aliases. Local same-name decorators and shadowing parameters no longer create false DI consumers. Parameter binding checks now inspect only the binding pattern, so a decorator identifier is not mistaken for a parameter that shadows its own import. Parser and indexed `NestDecoratorShadow.ts` regressions cover the boundary; extractor revision advances to 54, with the 90% and P0/P1 gates open.
+- NestJS dispatch decorators (`UseGuards`, `UseInterceptors`, `UseFilters`, `UsePipes`) now require a visible binding from `@nestjs/common`. Local same-name and block-shadowed decorators no longer create synthetic dispatch calls. Parser and indexed `NestDispatchShadow.ts` regressions cover the boundary; extractor revision advances to 55. Coverage is 87.2%; the 90% and remaining P0/P1 gates stay open.
+- Closure capture collection now distinguishes function-scoped `var` and parameters from lexical declarations visible only in their own block or loop. A nested `const input` no longer hides a separate outer `input` use. Parser and indexed `CaptureBlockScope.ts` tests cover the boundary; extractor revision advances to 56.
+- TypeORM `@Entity` must still refer to the visible `typeorm` import at the decorator site. A block-local same-name decorator cannot emit `models_table`; the `typescript-orm` fixture verifies this after indexing. Extractor revision advances to 57.
+- tRPC provider procedure keys must be static identifiers or string literals. A computed `[key]` no longer becomes a confirmed route, while a quoted static key remains supported. Parser and indexed `TrpcRoutes.ts` regressions cover this; extractor revision advances to 58. TypeScript coverage is 87.5%; the 90% and remaining P0/P1 gates stay open.
+- TypeORM quoted `name` keys, object spread/write order, computed keys, and escaped table strings now require actual static table evidence. Fastify and Hapi object routes reuse one ordered field lookup, so a later spread cannot leave an earlier path/method falsely confirmed. Static route strings containing escapes remain unconfirmed until decoded. Parser and indexed `Model.ts`/`FastifyOverrides.ts` regressions cover these changes; TypeScript extractor revision advances through 59–62 and 64.
+- Standalone TypeScript FullValueFlow now emits call-result `returns_to` for direct variables and nested destructuring. BaseValueFlow keeps its fact materializer as the sole source for direct call-result edges, eliminating duplicate returns. Parser default/full/Full-only and indexed `ResultFlow.ts` tests verify one edge per target; extractor revision 63. Package coverage is 87.7%, so 90% and remaining P0/P1 gates stay open.
+- NestJS dynamic-module provider objects now share ordered field resolution with route and ORM objects. A later spread can invalidate a previously explicit token or providers list; an explicit token after the spread remains confirmed. Parser and indexed `NestProviderOverrides.ts` tests cover this at revision 65.
+- Closure parameter binding collection now descends only into binding positions. An outer variable referenced by a destructuring default is captured instead of being mistaken for the parameter's local binding. Parser and indexed `CaptureDestructuredDefault.ts` tests cover revision 66. TypeScript coverage is 87.8%; the 90% and remaining P0/P1 gates stay open.
+- Class field arrow initializers now receive stable closure identities before call extraction. Their calls, lexical `this` receiver types, captures, and JSX render facts belong to the closure; instance and static fields remain distinct. The graph contract now permits `renders_child` from a closure. Parser and indexed `ClassFieldArrow.ts`/`ClassFieldRender.tsx` tests cover default, FullValueFlow, and Full-only call extraction. TypeScript extractor revision is 67 and parser contract revision is 19. Coverage is 87.9% (3335/3792 statements), leaving 78 covered statements to reach 90%; P0/P1 and the coverage gate remain open.
+- Nested anonymous JSX closures inside class field function expressions now retain their own render facts. Named nested arrows continue to emit only one render fact from their function node. Parser and indexed `NestedClassFieldRender.tsx` regressions cover this at TypeScript revision 68. Class field arrows also preserve `arg_of` and implicit `returns_to` in default, FullValueFlow, and Full-only modes. Coverage is 88.0% (3338/3795), still 78 covered statements short of 90%.
+- NestJS string DI tokens containing escapes no longer become confirmed raw-source token identities. A shared TypeScript static-string reader now serves NestJS, TypeORM, Fastify, and WebSocket string consumers; unresolved escape syntax remains unconfirmed until decoded. Parser default/full and indexed `NestEscapedToken.ts` tests retain the plain-token contrast. Extractor revision advances to 69. Coverage is 88.0% (3337/3793), still 77 covered statements short of 90%; P0/P1 audit remains open.
+- tRPC quoted procedure keys now use the same static-string evidence; an escaped key cannot become a literal contract ID. NestJS Controller and HTTP method decorator paths are parsed from AST literals, so dynamic or escaped paths no longer create confirmed contracts; an unknown Controller prefix invalidates its class routes. Parser and indexed `TrpcRoutes.ts`/`NestStaticPaths.ts` contrasts cover revisions 70–71. Coverage is 88.1% (3341/3794), leaving 74 covered statements to reach 90%; P0/P1 and D27 review remain open.
+- TypeScript static import and re-export paths now require exact string literal evidence. Escaped paths no longer claim a raw-source module identity; dynamic imports retain their raw expression while leaving `ImportPath`, module class, and unit hint unconfirmed. Parser and indexed `EscapedImportPath.ts` contrasts cover revisions 72–73. P0/P1 and D27 remain open.
+- Switch case lexical declarations now shadow a same-name import across the shared switch body; outside the switch, the import remains visible. Parser and indexed `SwitchImportShadow.ts` regressions cover this at revision 73, alongside catch destructuring and generator parameter contrasts. Coverage is 88.1% (3352/3804), still 72 covered statements short of 90%; P0/P1 and D27 remain open.
+- Direct `new Alpha()` initializers now provide the same local receiver type evidence to calls as to the existing constructor value-flow facts. Switch-local writes remain separate from an annotated outer receiver. Parser and indexed `ConstructorReceiver.ts` tests cover revision 74. Coverage is 88.1% (3358/3810), still 71 covered statements short of 90%; P0/P1 and D27 remain open.
+- Calls inside a switch now resolve a case-local annotated receiver without borrowing an outer same-name type. Other cases in the shared switch lexical scope stay unconfirmed when that binding has no proven initializer; the outer type resumes after the switch. Parser and indexed `SwitchReceiverType.ts` regressions cover revision 75. Coverage is 88.1% (3368/3823), still 73 covered statements short of 90%; P0/P1 and D27 remain open.
+- Field flow now isolates a switch-local lexical receiver across case arms. `BetaField.value` in the declaring arm and `AlphaField.value` after the switch keep their own read/write targets; the default arm does not borrow either field. Parser and indexed `SwitchFieldScope.ts` regressions cover revision 76. Unknown ordinary property accesses currently emit no field edge, so the default arm is checked for absence of a false resolved target. Coverage is 88.2% (3394/3849), still 71 covered statements short of 90%; P0/P1 and D27 remain open.
+- Switch-local function and class declarations now use the same lexical binding index as call and import visibility, preventing their property access from borrowing an outer annotated receiver. Parser contrasts and indexed `SwitchDeclarationShadow.ts` cover revision 77. Constructor and switch call fixtures use distinct method names to avoid overwhelming the shared integration fixture's name-based candidate limit; this preserves the earlier `ScopedCalls.ts` resolver contract. The 90% and P0/P1 gates remain open.
+- A `new Box()` initializer no longer supplies class receiver evidence when the constructor name is a callable parameter. The constructor call carries `receiver_evidence=none`; codeindex must not infer a local variable's type from that unconfirmed constructor edge, even when a same-file class has the same name. Parser default/full and indexed `ShadowConstructor.ts` contrasts cover TypeScript revision 78 and resolver rule revision 21. Coverage is 88.2% (3407/3863), still 70 covered statements short of 90%; remaining P0/P1 gates stay open.
+- NestJS WebSocket contracts now require visible `WebSocketGateway` and `SubscribeMessage` bindings from `@nestjs/websockets`. Local same-name decorators cannot create a NestJS route; named import aliases retain the contract. Parser default/full and indexed `NestWebSocketImports.ts` contrasts cover TypeScript revision 79. The package 90% and remaining P0/P1 gates stay open.
+- NestJS WebSocket gateway messages with the same contract ID now retain each distinct source handler. Contract ID is route identity, not a per-file occurrence deduplication key. Parser and indexed `NestWebSocketImports.ts` regressions cover revision 80. Coverage is 88.2% (3410/3867), still 71 covered statements short of 90%; remaining P0/P1 gates stay open.
+- TypeScript revisions 81–83 preserve distinct NestJS HTTP and Express route occurrences with source columns, and read re-export symbols from Tree-sitter `name`/`alias` fields. Parser and indexed fixtures cover repeated contracts, comments, quoted aliases, and namespace/wildcard exports; import semantics revision advances to 5.
+- TypeScript revision 84 requires visible `@nestjs/common` bindings for NestJS HTTP decorators. Local same-name decorators cannot create confirmed routes, while named import aliases remain supported. HTTP and WebSocket use one provider-binding check. Parser and indexed `NestHttpImports.ts` contrasts cover this.
+- TypeScript revisions 85–86 retain unresolved ordinary member reads/writes when no declared field is proven. Codeindex no longer binds an edge marked with no receiver evidence to an unrelated same-name field; an explicitly typed field still resolves. Resolver rule revision advances to 22. Wildcard re-exports with intervening comments use the AST `*` token, and import semantics revision advances to 6. Parser and indexed fixtures cover these contracts; the 90% and overall P0/P1/D27 gates remain open.
+- TypeScript revisions 87–89 preserve individual Fastify, Hapi, and tRPC route occurrences while retaining a shared contract ID in metadata. Source position and method identify each event, so repeated handlers and provider/consumer uses persist independently. Closure capture analysis now scans default parameter expressions, including object assignment patterns, because those expressions execute in the closure. Parser and indexed regressions cover these changes. The 90% and P0/P1/D27 gates remain open.
+- TypeScript revision 90 indexes nested closures inside parameter defaults and attaches their capture and ownership facts to the inner callable. Default, FullValueFlow, and Full-only tests also check that calls and arguments inside the nested default keep that callable as owner. A redundant function-name capture check was removed because `isTSClosureCapture` already enforces it; update-expression field writes use the existing dedicated read/write handler. Parser and indexed `NestedDefaultCapture.ts` regressions cover the change. Final package coverage is 88.5% (3408/3852), 59 covered statements short of 90%; P0/P1/D27 remain open.
+- TypeScript revision 91 preserves both callable alternatives of logical and nullish returns as `returns_to`; a parameter alternative keeps its separate `value_flow` edge. A computed `+` result is not treated as a direct call return. Return edge materialization moved to the existing dataflow materializer file to keep source files within 400 lines. Parser default/full/Full-only and indexed `LogicalReturns.ts` regressions cover these facts. Coverage is 88.4% (3413/3862), 63 covered statements short of 90%; P0/P1/D27 remain open.
+- TypeScript revision 92 unwraps grouped, asserted, non-null, `satisfies`, and awaited return expressions before splitting logical or ternary alternatives. The shared branch walker also feeds local assignment call-result facts. Parser default/full/Full-only and indexed `LogicalReturns.ts` contrasts keep both parameter `value_flow` and call `returns_to` sources.
+- TypeScript revision 93 stops copying a destructured container annotation onto each member binding. `const {x}: Box = box` no longer resolves `x.value` to `Box.value`; it retains an unresolved field read until member-type evidence exists. Parser three-mode and indexed `DestructuredReceiver.ts` contrasts cover the change. A redundant Fastify `ALL` conversion was removed because the shared method parser already returns `ANY`. Package coverage is 88.6% (3407/3846), 55 covered statements short of 90%; P0/P1/D27 remain open.
+- TypeScript revisions 94–96 preserve only the final sequence operand as a return source, reject an overridden NestJS WebSocket namespace, and infer member call receivers from class field constructor initializers while respecting constructor shadowing. The related parser and Phase 1–3 fixtures pass. Shared type annotation extraction now has one path. Exact TypeScript package coverage is 3400/3777 (90.02%); the final full workspace gate is pending. The D27 cross-language state and the user-deferred package split remain separate.
+- 2026-10-12 C++ continuation: Full-only call arguments now retain simple sources when BaseValueFlow is disabled. Call-site columns separate same-line `arg_of` facts, and AST callable ownership separates same-line functions. Typed field and method targets no longer borrow a same-named class from an `auto` local with unknown type; the shared symbol endpoint pass honors `receiver_evidence=none`. C++ lambdas receive column-specific identities before structural/call stages, and their read, call, and return facts use closure ownership, including nested lambdas and selected FullValueFlow candidates. C++ `operator[]` no longer masquerades as a named field. Parser package and indexed `cpp-flow` tests pass. C++ coverage is 78.5%; its 90% gate and the C#/Go/Rust language closures remain open. Full module tests are deferred until all four language closures finish, as requested. C++ extractor revision 8 and parser contract revision 20 invalidate changed persisted facts.
+- 2026-10-12 four-language continuation: C# revision 9 preserves same-line field/call owners and Full-only call results, with indexed `csharp-flow/SameLine.cs`. Go revision 10 resolves same-line field owners by AST position and records proven Temporal environment-default names with source evidence; unknown parameter names retain no confirmed origin. Rust revision 8 resolves same-line field and method-call owners using function-local type declarations, without borrowing another function's receiver type. Targeted parser and Phase 1–3 regressions pass. Latest independent coverage: C++ 78.6%, C# 76.3%, Go 77.7%, Rust 75.1%. All four semantic and 90% gates remain open; full workspace testing remains deferred.
+- 2026-10-12 Rust revision 9 reads `match` alternatives from Tree-sitter's `match_block`, preserving both Full-only return sources through Phase 1–3. Function-local receiver bindings now expire at the lexical block boundary, preventing an inner `Beta` shadow from changing an outer `Alpha` field edge. C# Full-only conditional returns preserve both parameters; the old unused EF Core tree walk and return helper were removed. Latest targeted coverage: C# 76.9%, Rust 76.6%. Go Temporal name tracing tests also exposed and fixed a test parser lifetime bug; its package coverage is 77.7%. All four 90% gates remain open.
+- 2026-10-12 C++ revision 9 accepts Tree-sitter `optional_parameter_declaration` in signatures, type environments, and flow binding. Default expressions are excluded from declared type text. Full-only parser and Phase 1–3 indexed regressions retain the parameter source and `arg_of` endpoint. Independent C++ coverage remains 78.6%; all four language closures and comprehensive testing remain open.
+- 2026-10-12 C# revision 10 traverses every interpolation child to collect embedded expressions; the first named child is a brace token in the current Tree-sitter grammar. Full-only parser and indexed `Formatter.Format` regressions preserve both parameter-to-return flow edges. Independent C# coverage is 77.3%; its 90% and other language gates remain open.
+- 2026-10-12 C# revision 11 includes built-in `predefined_type` children in tuple signature references. Parser and indexed `Pairing.Echo` tests verify both `int` and `string` constituents for the parameter and return value. C# package coverage is 77.8%; language closure and comprehensive testing remain pending.
+- 2026-10-12 Rust revision 10 includes primitive constituents of composite tuple signatures; parser and Phase 1–3 tests verify `i32` and `String` references on both parameter and function. Rust coverage is 77.2%. Go revision 11 traverses composite literal values in FullValueFlow and skips keyed field names; `Pair{Left: left, Right: right}` returns only the two parameter sources in parser and indexer tests. Go coverage is 78.1%. Four-language closure remains open.
+- 2026-10-12 Rust revision 11 reads Tree-sitter `field_initializer_list`, including shorthand struct fields, for Full-only return sources; parser and indexed regressions verify both parameters. Rust coverage is 77.5%. Go removed unused parallel call/return, Gin/gRPC, and binding helper paths while preserving the active emitters; a same-file zero-argument Temporal helper with a single literal return now has positive parser/indexer evidence, while multiple returns stay unresolved. Go package coverage is 80.3%. Comprehensive testing is still deferred.
+- 2026-10-12 C++ revision 10 reads template parameter names from AST `name` and `declarator` fields, including non-type `N`, defaulted `T`, and qualified `U`. A qualified parameter is not stamped with a concept bound because this grammar also uses the same node type for scoped value types. Parser and indexed regressions pass; C++ coverage is 78.8%, with P1 concept-bound resolution and the 90% gate still open.
+- 2026-10-12 C# revision 12 keeps a shared environment key node while emitting each `Environment.GetEnvironmentVariable` read from its own AST call position. Two same-line methods and repeated reads in one method retain distinct owners and columns; comment text is ignored. Parser and indexed regressions pass. C# package coverage is 78.6%; P0/P1/D27 and the 90% gate remain open.
+- 2026-10-12 C# revision 12 also requires the complete environment-key argument to be one unescaped string literal. A computed `"PRE" + suffix` no longer creates a confirmed `PRE` key or `reads_config` edge. Parser and indexed positive/negative contrasts pass; coverage stays 78.6%.
+- 2026-10-12 Rust revision 12 replaces text-regex environment reads with complete AST call arguments and innermost function-body ownership. Repeated reads share one key node but retain three distinct source columns and owners; computed arguments and comments do not create confirmed keys. Restricted visibility, C# array returns, and Rust configuration have targeted parser/indexer regressions. Current independent coverage: C++ 78.8%, C# 78.8%, Go 80.3%, Rust 79.0%. Four 90% gates and full workspace testing remain open.
+- 2026-10-12 Rust configuration reads inside closures are not attributed to their outer function. The current edge contract disallows `reads_config` from closure nodes, so those reads remain unconfirmed until the shared contract and closure identity can be revised together. The closure contrast is covered by a parser regression; Rust coverage is 79.1%.
+- 2026-10-12 Rust revision 13 adds declared parameter types to the structural receiver environment before local bindings, preserving local shadowing. Parameter field writes now resolve to declared fields; FullValueFlow no longer adds a conflicting unresolved write. Parser Full-only, shadowing, and indexed `Pair.left` regressions pass. Rust coverage is 79.9%; its 90% gate and other three language closures remain open.
+- 2026-10-12 Go revision 12 retains AST call positions for configuration reads, selecting the exact function body for same-line functions and preserving repeated read columns. A config read inside an unmodeled function literal is not attributed to the outer function; `reads_config` cannot currently originate from closure nodes. Parser and indexed occurrence regressions pass. Go coverage remains 80.3%; full workspace testing is still deferred.
+- 2026-10-12 Go revision 12 also requires the first configuration argument to be a complete static string literal and decodes it with Go literal semantics. `"PRE\\x41"` now identifies `PREA` rather than the source spelling; parser and indexed contrasts pass. Go coverage remains 80.3%.
+- 2026-10-12 Rust removed three unreachable legacy helpers: the old call-to-local return emitter, a symbol unquoter, and a single-import wrapper. The active return-fact and grouped-import paths remain; the Rust package test still passes and independent coverage is 80.8%. No persisted fact change beyond revision 13 is expected from this cleanup.
+- 2026-10-12 C++ revision 11 preserves qualified friend type names such as `ns::Trusted` in access metadata, instead of truncating them to `ns`. Parser and indexed `Vault` regressions pass; independent C++ coverage is 79.3%. The four remaining 90% gates remain open.
+- 2026-10-12 Rust revision 14 traverses actual named children for unary, reference, and dereference expressions in FullValueFlow. `-value` and `*value` now preserve parameter-to-return edges; parser table tests also cover parentheses and binary expressions, and Phase 1–3 tests verify the two repaired forms. Rust coverage is 81.1%; the 90% gate remains open.
+- 2026-10-12 C# revision 13 selects only switch-expression arm results as FullValueFlow return sources. The selector and constant patterns no longer become return flow. Parser Full-only and indexed `Switcher.Choose` regressions pass; C# coverage is 78.9%. A proposed `var` multiple-declarator case was removed after confirming it is invalid C# (CS0819); no production support was retained for that syntax.
+- 2026-10-12 Go revision 13 resolves constant aliases from lexical AST declarations. The old file-wide name map confused normalized string literals with references and could borrow a constant from another function. Local shadows, forward package aliases, and chained aliases pass parser tests. The indexed constant sidecar now retains the same values in Memory and SQLite. Go coverage is 81.1%; its 90% gate remains open.
+- 2026-10-12 C++ revision 12 consumes a unique, previously declared `using` alias chain when resolving a parameter field receiver. A chained `Alias2 -> Alias -> Box` read now targets the declared field, with parser and indexed regressions. Multiple same-name aliases remain unresolved to avoid inventing a target. C++ coverage is 79.5%; its 90% gate remains open.
+- 2026-10-12 C# Full-only unary return regressions verify negation, complement, and parenthesized negation preserve parameter provenance. No production change was needed; independent coverage is 79.1%.
+- 2026-10-12 Rust revision 15 gives closure nodes source-column identity and permits `reads_config` from closures. Two same-line closures now retain distinct config-read owners instead of losing their reads or claiming the outer function; parser and Phase 1–3 regressions pass. Shared edge semantics now allow closure sources for `reads_config`. Rust coverage remains 81.1%, so its 90% gate stays open.
+- 2026-10-12 Go Full-only nested call argument regression preserves both the nested callee and direct parameter as `arg_of` sources. The existing implementation passed; Go coverage increased to 81.2%.
+- 2026-10-12 Rust Full-only nested call argument regression preserves both the nested callee and direct parameter as `arg_of` sources. The existing implementation passed; Rust coverage increased to 81.3%.
+- 2026-10-12 C# revision 14 replaces line-regex pub/sub extraction with AST calls, exact callable owners, source columns, and complete literal topic arguments. Repeated same-line emissions remain distinct; comments and dynamic topics do not create events. Transport participates in event identity. Parser and indexed occurrence regressions pass; C# coverage is 79.3%, below 90%.
+- 2026-10-12 Go revision 14 gives function literals source-column identity and assigns configuration reads to their closure nodes. Two same-line literals retain distinct owners in parser and indexed regressions instead of dropping their reads. Go coverage stays 81.2%, below 90%.
+- 2026-10-12 C# pub/sub transport matrix confirmed that event node identity must include transport on the emitted node itself; setting only the target ID was overwritten during normalization. Kafka, Redis, RabbitMQ, NATS, and Azure Service Bus now keep distinct same-topic nodes. C# revision stays 14; coverage is 79.5%.
+- 2026-10-12 C++ alias consumption now selects the nearest lexical alias scope. Same-name aliases in separate functions resolve to their own `Left.value` and `Right.value` fields in parser and indexed fixtures; ambiguous declarations within one scope remain unresolved. C++ coverage remains 79.5%.
+C# HTTP call evidence (2026-10-12): `GetAsync`-style method names alone are insufficient to classify an argument as an HTTP client source. The C# flow walker now passes its receiver type evidence into the existing semantic classifier. Only recognized `HttpClient` or WebRequest receivers receive `http_client`. Parser default/full and codeindex default/full-only regressions cover a same-name user method. C# package coverage is 79.7%; the remaining 90% language gate stays open.
+
+C# query receiver evidence (2026-10-12): substring matches such as `RunQuery` and a `Fake.Query` method previously labeled their argument `query_get`. Query semantics now require a recognized HttpRequest receiver and an exact query method name. Parser and Phase 1–3 default/Full-only tests pass. C# revision 16, coverage 79.8%; 90% remains open.
+Rust and Go pub/sub occurrence evidence (2026-10-12): Rust replaced line-text scanning with AST call facts, complete string literals, per-receiver transports, and exact callable owners. Go retains its query collector but resolves each event by the call AST body, records source columns, and gives transport-specific event identities. Parser package and Phase 1–3 targeted regressions cover same-line calls and transport separation. Rust coverage is 81.6%, Go 81.2%; both 90% gates remain open.
+
+Go pub/sub topic position (2026-10-12): a dynamic topic argument previously borrowed the first later string literal payload and emitted a false confirmed topic. Static extraction now accepts only the complete first literal argument, using Go string unquoting. The parser and Phase 1–3 fixture reject `Publish(topic, "PAYLOAD")`. Go coverage is 81.3%, revision remains 15, and its 90% gate remains open.
+
+Rust pub/sub follow-up (2026-10-12): transport-matrix and closure-owner regressions cover NATS, RabbitMQ, Pulsar, Kafka, an unrelated receiver, and a closure publish. The pub/sub edge targets the specific topic node and retains closure identity. Rust coverage is 81.8%; the 90% gate remains open.
+
+Rust Actix server evidence (2026-10-12): an imported Actix module previously caused any bare `run()` to emit `spawns`, while `HttpServer::new(...).run()` was missed. The extractor now requires the factory-call receiver and assigns the exact AST callable owner and column. Constant literal sidecar forms are also covered. Parser/indexer targeted regressions pass; Rust coverage is 82.6%, its 90% gate remains open.
+
+Rust route evidence (2026-10-12): Actix route attributes are separate AST siblings of their function declarations; line-range lookup missed them. The extractor binds the next function sibling and accepts only a complete literal path. Axum explicit `axum::routing::get` now records GET instead of ANY. Parser and Phase 1–3 regressions pass. Rust revision 19, coverage 82.6%; language closure remains open.
+
+Rust consecutive route attributes (2026-10-12): attribute-to-handler binding skips adjacent `attribute_item` siblings before selecting the next function declaration. GET and POST attributes on one handler persist as separate route events. Rust coverage remains 82.6%.
+
+Rust scoped call and flow evidence (2026-10-12): scoped `reqwest::get` is now classified from its explicit package path; `fake::get` stays unclassified. Full-only assignment and return provenance is verified. A scoped constant path such as `Module::value` previously matched a same-named local by final segment, producing a false `value_flow`; this unsupported partial lookup is removed. Parser and Phase 1–3 regressions pass. Rust revision 21, coverage 83.8%; its 90% gate remains open.
+C# response and binder evidence (2026-10-12): response_encode on member calls requires an HttpResponse or Controller receiver, and request_binding requires ModelBinder/IModelBinder. Ordinary same-name methods remain unclassified. Parser and Phase 1–3 default/Full-only regressions pass. C# revision 17, coverage 80.0%; its 90% gate remains open.
+Rust receiver spelling evidence (2026-10-12): HTTP argument categories no longer use substring matches on receiver names. The queryLogger/pathfinder/jsonClient/reqwestClient false positives are excluded in parser and Phase 1–3 regressions. Rust revision 22, coverage 83.8%; its 90% gate remains open.
+C++ lexical receiver evidence (2026-10-12): block-local shadowing and restoration of an outer parameter resolve to the correct field in default and Full-only modes. The existing AST-scoped lookup passes; no extractor revision change is needed. C++ coverage remains 79.6%.
+Go HTTP receiver evidence (2026-10-12): HTTP client category on selector calls now requires a net/http import binding visible at the call site, not a substring in the receiver name. FakeClient.Get and a locally shadowed http.Get are unclassified, while default and explicit import aliases are classified after checking lexical scope. Default, Full-only and Phase 1–3 regressions pass. Go revision 16, coverage 81.8%; its 90% gate remains open.
+Rust index field facts (2026-10-12): removed duplicate typed/untyped branches that emitted identical unresolved reads and writes. Existing index read/write regression tests pass without a fact change, so revision 22 remains. Rust coverage is 83.9%; its 90% gate remains open.
+C++ Qt signal evidence (2026-10-12): the `emit` source spelling is still detected by the existing pattern, but each occurrence is checked against its narrowest AST node to reject comments, strings, and preprocessor definitions. Its edge owner now comes from the exact callable syntax body, and its source column is preserved. Parser and Phase 1–3 same-line regressions pass. C++ package coverage is 79.6%; its 90% gate remains open.
+Rust lexical flow ownership (2026-10-12): the value-flow walker now copies bindings on block entry and restores the outer mapping on exit. An inner `let value` no longer replaces the source of a return or argument after the block. Nested `function_item` bodies are processed under their own function owner; closure bodies are excluded from the outer function's value flow until closure value flow has a separate owner. Default and Full-only parser tests and Phase 1–3 indexing tests pass. Rust coverage is 84.1%; the 90% gate remains open.
+Rust index and import evidence (2026-10-12): index writes now capture the left index expression, and index reads/writes use source-position callable ownership so same-line functions keep separate facts. Nested `use` groups expand to leaf bindings rather than a synthetic group name; `self` leaves bind the enclosing module, including aliases. Parser and Phase 1–3 regressions pass. Rust coverage remains below 90%; revision 24 covers these persisted fact changes.
+Rust Axum route ownership (2026-10-12): route emissions now use the function-body source range and column rather than a line-only owner. Two functions on one line persist separate `/first` GET and `/second` POST route events under their respective owners. Parser and Phase 1–3 tests pass; revision 25 covers the persisted owner change.
+Rust Axum raw path (2026-10-12): `route(r#"/raw/items"#, ...)` now uses the complete raw string literal as route evidence; dynamic path calls remain unconfirmed. Parser and Phase 1–3 tests pass. Extractor revision 26 invalidates prior missing raw-literal route facts.
+Rust Axum import evidence (2026-10-12): framework routing is gated by a structured import path beginning with the exact `axum` package segment. `fake_axum::Router` no longer creates a false route, while a real `axum::Router` still does. Parser and Phase 1–3 tests pass; extractor revision 27 invalidates the prior false route fact.
+Rust implicit return flow (2026-10-12): final expressions in Rust function bodies now contribute return value flow; semicolon-terminated statements remain unit-valued. Full-only mode also preserves both sources of an implicit `if` return, while default mode records only its bounded simple tail cases. Parser and Phase 1–3 regressions pass; revision 28 invalidates prior missing return facts.
+Rust tail block scope (2026-10-12): expression-bodied returns now retain each block's tail source before restoring the enclosing lexical binding map. A shadowed inner `let` supplies the tail value without leaking into later outer statements; semicolon statements remain excluded. Parser and Phase 1–3 regressions pass. Revision 29 invalidates previously incorrect or missing tail-block flow facts.
+Rust initializer evaluation order (2026-10-12): `let` binding is installed only after walking its initializer. A block initializer now flows from its inner tail local to the new outer local, and `let value = sink(value)` reads the prior binding instead of the new declaration. Parser and Phase 1–3 tests pass; revision 30 invalidates the affected flow and argument facts.
+Rust source owner boundaries (2026-10-12): a top-level constant's index expression preceding a function on the same line no longer falls back to that function as its read owner. Exact body lookup remains primary; declaration lookup preserves parameter type evidence before the body begins. Parser and Phase 1–3 tests pass, including existing typed field writes. Revision 31 invalidates the false global-index read.
+Rust response receiver evidence (2026-10-12): response_encode no longer derives from arbitrary `.json()` / `into_response()` or bare `json()` names. It requires an explicitly scoped Actix response or Json constructor path. Parser and Phase 1–3 regressions reject ordinary object and unbound HttpResponse names while retaining `actix_web::HttpResponse::Ok().json(body)`. Revision 32 invalidates false semantic categories.
+Rust trait default methods (2026-10-12): a trait `function_item` with a body is emitted as a method owned by its trait; it is no longer duplicated as a free function with a second parameter owner. Parser and Phase 1–3 regressions pass. Revision 33 invalidates missing method facts. Rust package coverage is 85.7%; the 90% gate remains open.
+Rust method generics (2026-10-12): type parameters declared on trait signatures, trait default methods, and impl methods now use the existing generic-param graph emitter with the method as owner. Parser and Phase 1–3 regressions pass. Revision 34 invalidates missing method generic facts; the 90% coverage gate remains open.
+Go generic embedding (2026-10-12): type canonicalization now removes type arguments before selecting a qualified base name. `GenericBox[time.Time]` composes `GenericBox`, not `Time]`; parser and Phase 1–3 regressions pass. Extractor revision 17 invalidates wrong composition targets. Go coverage remains 81.8%.
+C# nullable receiver (2026-10-12): type normalization now removes a trailing nullable marker before looking up a declared field. `NullableProfile? profile` reads the declared `NullableProfile.Name` field rather than an unresolved target. Parser and Phase 1–3 regressions pass; revision 18 invalidates affected read facts. C# coverage remains 80.0%.
+C++ reference-return methods (2026-10-12): class declarations now recognize a function declarator wrapped in a return reference or pointer as a method. A function pointer member remains a field. Parser and Phase 1–3 regressions verify `factory.make().value` resolves to the declared field. Revision 14 invalidates former field/method and chained read facts; C++ coverage is 79.8%.
+Rust assignment field reads (2026-10-12): only the left field of an ordinary assignment is excluded from read facts. `value.left = value.right` emits a write to `left` and a read from `right` in default and FullValueFlow modes. Parser and Phase 1–3 regressions pass; Rust coverage is 85.8%. Revision 35 invalidates graphs missing right-side reads. Rust, Go, C#, and C++ remain below 90%; comprehensive workspace tests remain pending.
+Go asserted receiver chains (2026-10-12): a pointer assertion is no longer treated as the final type when more calls follow. `value.(*Parent).Next().Run()` resolves the `Run` receiver to `Child`; parser and Phase 1–3 regressions pass. Go coverage is 82.0%, revision 18 invalidates stale receiver facts. Four language coverage gates remain open.
+C# nested field types (2026-10-12): field declarations now take their type from the variable declaration AST child; FullValueFlow resolves a member expression to its field value type. `parent.Next.Value` reads both declared fields in parser and Phase 1–3. C# revision 19, coverage 80.2%.
+C++ unknown local shadow (2026-10-12): a visible `auto item` with unknown inferred type blocks fallback to an older parameter named `item`; the inner field access no longer resolves to the parameter's field. Parser and Phase 1–3 regressions pass. C++ revision 15, coverage 79.9%. Four language coverage gates remain open; comprehensive workspace tests remain pending.
+C++ nested field facts (2026-10-12): structural reads, writes, and calls now follow the declared type of each field in `parent.next.value` and `parent.next.run()`. The previous structural path emitted a spurious unresolved `Parent.value` alongside the correct dataflow read; parser and Phase 1–3 regressions now reject it. Unknown member chains remain unresolved instead of inheriting the outer receiver type. C++ revision 16, coverage 80.3%. C# chained writes were verified without a production change; C# coverage is 80.4%. Four language coverage gates remain open.
+C++ nested method flow (2026-10-12): BaseValueFlow and FullValueFlow reuse the structural call target at the exact callable, line, and column. `parent.next.send(item)` now gives `calls`, `arg_of`, and `returns_to` the same `Child.send` identity before indexing; Phase 1–3 binds the argument to `Child.send`'s parameter. Exact-position matching avoids same-line call collisions, and ambiguous structural targets retain the prior unresolved fallback. Full-only nested updates also preserve one read and one write. C++ revision 17, coverage 80.4%; the 90% gate remains open.
+
+C# same-arity overloads (2026-10-12): a typed `Box.Convert(value)` call no longer selects an arbitrary overload when declarations share the receiver and method name. The shared return-source endpoint resolver now reuses its callable ambiguity index, so later value-flow facts cannot overwrite an unresolved call. Parser and Phase 1–3 regressions preserve unresolved evidence; revision 20 invalidates prior false call targets. C# coverage is 80.9%; the 90% gate remains open.
+
+C# overload arity and reflection constants (2026-10-12): a call selects a method only when one declaration accepts its argument count; same-arity overloads remain unresolved. C# value flow now reuses that target for `arg_of` and `returns_to`. Reflection through `GetMethod(nameof(Run))` records a constant dynamic key, while malformed `nameof` stays unresolved. Parser and Phase 1–3 regressions pass; revision 21 invalidates changed call and dynamic facts. C# coverage is 81.1%; the 90% gate remains open.
+
+C# bare controller helpers (2026-10-12): bare `Ok`-style calls now require a `Controller` or `ControllerBase` owner before receiving response evidence. Same-named calls in ordinary classes remain unclassified. Parser and Phase 1–3 default/Full-only tests pass; revision 22 invalidates prior false response facts. C# coverage remains below 90%.
+
+C++ overload arity evidence (2026-10-12): method resolution now selects a C++ method only when the receiver, name, and argument count identify one signature. Same-arity declarations remain unresolved instead of selecting an arbitrary target; exact structural targets continue to align calls, arg_of, and returns_to. Parser and Phase 1-3 fixture regressions pass. Revision 18 invalidates affected call and value-flow facts; coverage remains below 90%.
+
+C++ namespace-qualified receiver calls (2026-10-12): method indexing now records both the declared receiver and its package-qualified receiver key. A local pi::Client therefore resolves Client.ping inside namespace pi; a differently qualified type still cannot borrow an unrelated method key. Parser and Phase 1–3 regressions pass. Revision 19 invalidates corrected call targets; C++ remains below the 90% gate.
+
+C# local function owner boundary (2026-10-12): a local function body is no longer traversed as part of its containing method for reads, writes, calls, or value flow. Local functions are not yet emitted as callable nodes, so their internal facts remain unconfirmed rather than being assigned to the outer method. Parser and Phase 1–3 regressions pass. Revision 23 invalidates false outer-owner facts; C# remains below the 90% gate.
+
+C# lambda owner boundary (2026-10-12): lambda bodies now use the same nested-callable boundary as local functions. Their reads, writes, calls, and flow are not assigned to the containing method while closure-owned facts lack a callable identity. Parser and Phase 1–3 regressions pass. Revision 24 invalidates false outer-owner facts; C# remains below the 90% gate.
+
+C# conditional field access (2026-10-12): receiver?.Member now reads the AST condition and member-binding nodes rather than treating the expression as an opaque access. Nullable ConditionalProfile?.Name resolves to its declared field in default and FullValueFlow modes. Parser and Phase 1–3 regressions pass. Revision 25 invalidates missing conditional read facts; C# remains below the 90% gate.
+
+C# conditional method calls (2026-10-12): receiver?.Method(args) now reuses the conditional receiver and member-binding syntax for deferred calls and value flow. The extractor resolves Profile?.Ping(value) to Profile.Ping and excludes the member name from field reads. Parser and Phase 1–3 regressions pass. Revision 26 invalidates corrected calls and removes false reads; C# remains below the 90% gate.
+
+C# named call arguments (2026-10-12): the dataflow argument reader now skips a named-argument label and uses its value expression. Full-only and Phase 1–3 regressions preserve `arg_of` for `profile?.Ping(value: value)`. Revision 27 invalidates graphs missing the argument edge; C# coverage is 81.8% and remains below the 90% gate.
+
+C++ lexical namespaces (2026-10-12): class and inline method identity now uses the AST namespace enclosing each declaration. Two same-named classes in `api` and `other` retain distinct method identities, and a typed `other::Client` call resolves only to `other::Client.ping`. Parser and Phase 1–3 regressions pass. Revision 20 invalidates collided method facts; C++ coverage is 81.0% and remains below the 90% gate.
+
+Rust value-flow and generic receiver closure (2026-10-12): BaseValueFlow records a call result only as returns_to and recognizes wrapped calls; Full-only branch sources retain if/match block tails. Generic impl member identities now normalize instantiated receivers such as Boxed<i32> to Boxed. HTTP and route classification reject unsupported dynamic evidence. Parser and Phase 1-3 regressions pass; revision 37 invalidates affected Rust call and flow facts. Rust package coverage is 90.2%.
+
+Go reflection and Temporal coverage progress (2026-10-12): MethodByName(identifier).Call now preserves symbolic dynamic-key evidence instead of dropping the reflection call. Plural Temporal registration retains its worker type, and parenthesized identifiers preserve bounded BaseValueFlow. Parser and Phase 1-3 reflection regressions pass; revision 19 invalidates the new Go reflection facts. Go package coverage is 82.6%, so the language closure remains open.
+
+Go generic, gRPC, configuration, and Temporal progress (2026-10-12): Tree-sitter's generic type-instantiation call form now produces local generic call and arg_of facts without classifying a generic type conversion as a call. gRPC registration edges retain service and implementation metadata. Viper facts require the imported receiver alias, and aliased os.Getenv remains recognized. Temporal registration recognizes pointer function arguments; function-local constants remain unconfirmed Temporal name evidence. Parser and Phase 1-3 regressions pass; extractor revision 25 invalidates affected Go facts. Go package coverage is 84.2%, so the language closure remains open.
+
+Go value-flow ownership progress (2026-10-12): selector ownership now compares 1-based source columns with converted Tree-sitter body bounds, preserving exact same-line function ownership. Indexed assignment keeps the container binding, standard-library method values retain typed chain evidence, and Temporal defaults distinguish literals from constant references. Parser and Phase 1-3 same-line regressions pass; extractor revision 26 invalidates affected Go facts. Go package coverage is 84.7%, so the language closure remains open.
+
+Go generic local declaration progress (2026-10-12): explicit generic locals such as Box[string] and *Box[string] now emit typed_as edges to their named type. Parser and Phase 1-3 indexing regressions pass; extractor revision 27 invalidates affected Go type facts. Go package coverage is 84.9%, so the language closure remains open.
+
+Go GORM TableName override (2026-10-12): the receiver resolver now prefers the declared receiver type over its parameter name, so User.TableName() rewrites the emitted table node and models_table metadata to custom_users. Parser and Phase 1–3 fixture regressions pass; extractor revision 28 invalidates affected ORM table facts. Go package coverage is 85.0%, so the language closure remains open.
+
+Go generic composite literals (2026-10-12): generic_type composite literals such as Box[string]{} now normalize to Box in the local type environment, allowing later method calls to retain receiver evidence. Parser and Phase 1–3 fixture regressions pass; extractor revision 29 invalidates affected Go call facts. Go package coverage is 85.0%, so the language closure remains open.
+
+Go conditional GORM TableName handling (2026-10-12): a TableName override now requires every outer return path to use the same string literal; divergent, non-literal, and nested-function returns retain the conventional table fact. Parser and Phase 1–3 fixture regressions pass; extractor revision 30 invalidates false Go ORM override facts. Go package coverage is 85.0%, so the language closure remains open.
+
+Go generic constraint self-reference (2026-10-12): a type parameter's own name is now excluded from its constraint targets, so T GenericConstraint[T] emits typed_as GenericConstraint without a false typed_as T edge. Parser and Phase 1–3 fixture regressions pass; extractor revision 31 invalidates affected generic type facts. Go package coverage is 85.0%, so the language closure remains open.
+
+Go generic Temporal registrations (2026-10-12): RegisterActivities(&GenericWorker[string]{}) and qualified generic workers now normalize to GenericWorker for Temporal registration evidence. Parser and Phase 1–3 regressions pass; revision 32 invalidates affected Go Temporal facts. Go coverage remains pending this batch.
+
+Go qualified generic composites (2026-10-12): pkg.Worker[string]{} retains Worker and the exact import path for subsequent selector calls. Parser and Phase 1–3 regressions pass; revision 33 invalidates affected Go receiver facts. Go coverage will be refreshed after this batch.
+
+Go closure constants (2026-10-12): const declarations inside func literals now materialize KindLocal nodes before nested edge rewriting, so closure reads resolve to their local constant. Parser and Phase 1–3 regressions pass; revision 34 invalidates affected closure facts. Go coverage is refreshed below.
+
+Go nested closures (2026-10-12): func literals nested inside another closure now emit their own KindClosure node, member_of relation, and captures. Parser and Phase 1–3 regressions pass; revision 35 invalidates affected Go closure facts. Go coverage is refreshed below.
+
+Go Temporal nested helper returns (2026-10-12): goTemporalFuncReturnName now ignores returns from nested func literals, retaining an outer helper's unique literal name. Parser and Phase 1–3 regressions pass; revision 36 invalidates affected Temporal facts. Go coverage is refreshed below.
+
+Go method expressions (2026-10-12): pointer method expressions now preserve typed receiver evidence, while a visible local binding takes precedence over a same-named type. Parser and Phase 1–3 regressions pass; extractor revision 37 invalidates affected Go call facts. Go coverage is 85.4%, so the language closure remains open.
+
+Go revision 38 (2026-10-12): value method expressions now retain typed receiver evidence through Phase 1–3, using the same shadow-aware receiver lookup as pointer method expressions. The go-flow MethodExpression fixture verifies both receiver forms. Go coverage remains 85.4%, so the language closure remains open.
+
+Go grouped var import shadowing (2026-10-13): every identifier in a var spec now hides a net/http import alias before HTTP semantic classification. Parser and Phase 1–3 fixture regressions pass; extractor revision 39 invalidates affected Go HTTP call facts. Go coverage remains 85.4%, so the language closure remains open.
+
+Go typed HTTP clients (2026-10-13): dataflow call classification now uses the current callable's parameter and local type evidence to recognize net/http.Client Get and Do calls. Parser and Phase 1–3 fixture regressions pass; extractor revision 40 invalidates affected Go HTTP call facts. Go coverage remains 85.4%, so the language closure remains open.
+
+Go default HTTP client (2026-10-13): http.DefaultClient now has explicit net/http receiver evidence for consumer HTTP semantics. Parser and Phase 1–3 fixture regressions pass; extractor revision 41 invalidates affected Go HTTP call facts. Go coverage remains 85.4%, so the language closure remains open.
+
+Go HTTP header evidence (2026-10-13): Header.Get semantics now require a current-scope net/http.Request receiver, preventing same-shaped local fields from being classified as request headers. Parser and Phase 1–3 fixture regressions pass; extractor revision 42 invalidates affected Go header facts. Go coverage remains 85.4%, so the language closure remains open.
+
+Go HTTP query evidence (2026-10-13): URL.Query().Get semantics now require a current-scope net/http.Request receiver, preventing same-shaped local query chains from being classified as HTTP input. Parser and Phase 1–3 fixture regressions pass; extractor revision 43 invalidates affected Go query facts. Go coverage remains 85.4%, so the language closure remains open.
+
+Go request accessor evidence (2026-10-13): FormValue, PostFormValue, and PathValue now require net/http.Request receiver evidence, while framework-specific accessors retain their existing classification. Parser and Phase 1–3 fixture regressions pass; extractor revision 44 invalidates affected Go request-input facts. Go coverage remains 85.4%, so the language closure remains open.
+
+- 2026-10-13 Go：BaseValueFlow 现过滤缺少来源或目标的返回事实，避免持久化无效 `returns_to` 边；新增导入绑定与调用目标身份契约测试。revision 45；覆盖率 86.4%，尚未达到 90%。
+
+- 2026-10-13 Go：闭包引用判定现仅排除真实函数或方法名，局部使用可保留为值引用和捕获事实。revision 46；覆盖率 86.7%，尚未达到 90%。
+
+- 2026-10-13 Go：补充匿名函数调用、Temporal 注册空/字面量参数和无接收者复合字面量的契约回归；未改变生产语义。覆盖率 86.8%，继续审计 `calleeRef` 与值流表达式分支。
+
+- 2026-10-13 Go：Temporal 注册支持括号包裹的结构体字面量；特性开关仅接受首个字符串字面量作为开关键，避免动态键后的回退值被误判。revision 47；覆盖率仍为 86.8%，尚未达到 90%。
+
+- 2026-10-13 Go：特性开关的端到端回归确认动态键不会生成伪标识；覆盖率升至 86.9%，继续审计调用、类型和框架语义分支。
+
+- 2026-10-13 Go：空白标识符参数现保留其槽位，后续具名参数的 `MetaPosition` 不再错位。revision 48；覆盖率为 87.0%，尚未达到 90%。
+
+- 2026-10-13 Go：分组泛型声明 `[T, U any]` 现为每个名称生成参数节点与约束边，同组名称不会误作约束。revision 49；覆盖率仍为 87.0%，尚未达到 90%。
+
+- 2026-10-13 Go revision 50：调用实参取址/解引用保留正确指针层级；原始参数类型按可见声明消费，覆盖分组参数、变参、块遮蔽、声明前访问与 if 初始化作用域。复用已有声明名称识别，不建立第二套声明名字规则。map 的数组/泛型键通过标准库 go/parser 解析，避免首个方括号截断。Temporal 名称追踪排除不可见短声明但保留捕获写入的不确定性；字符串使用 strconv.Unquote，单返回字面量不再受前置注释影响。当前绑定的 Go grammar 明确不允许 composite_literal.type 为 pointer_type，删除两处不可达旧分支，保留真实取址字面量回归。指针与 Temporal Phase 1–3 核心测试分别为 0.90s/0.88s，无 short 跳过。最新覆盖率 4314/4792=90.025%，独立覆盖率已达标。
+- 同批补充：普通括号和明确泛型实例化调用复用现有调用发射器；单参数泛型存在类型转换语法歧义时保持原保守规则。命名错误返回值由标准 Go AST 提取；无 Workspace 的 ParserContext 不再触发 ScopeID 空指针。索引反例确认同源不同参数槽位在持久化前被合并，EdgeArgOf 的 RelationIdentity 现包含参数索引；overlay 仍以原拓扑和独立 binding 比较，ParserContractRevision 升至 22。Memory/SQLite 槽位去重与括号调用 Phase 1–3 回归通过（1.06s，核心门禁不跳过 short），相关共享包回归继续执行。
+
+- 2026-10-13 C++ revision 21：修复 Qt 标记的注释/字符串误识别、未命名参数槽位、模板指针/引用参数、嵌套限定调用名和内层类方法归属；结构调用目标复用于参数与返回值流，保留规范化未解析端点。可见性反例修复匿名命名空间嵌套、friend 归属和字段访问级别，struct 复用现有成员遍历。参数包展开由共享 arity 判为未知。C++ 全包非 short 测试通过，覆盖率 90.2%；声明与归属 Phase 1–3 测试分别 0.53s/0.45s。Go 已达 90.025%，Rust 先前 90.2%；下一阶段 C#（81.8%），全面工作区测试仍按约定留至四包全部达标。
+
+## 2026-10-13 C# 调用、类型与框架审计
+
+- C# revision 28：泛型调用名称与结构目标统一，var 初始化接收者和 cast/as/is/conditional 表达式按真实 AST 字段取证；params 数组按 parameter_list 的直接 name/type 字段建立参数身份、槽位与 arity。
+- ASP.NET 属性路径只确认完整字面量，保留逗号和 verbatim 字符串，拒绝常量/拼接/插值；EF Core 只确认外层 DbSet 泛型，拒绝名称近似与嵌套容器。System/Microsoft 导入按命名空间边界分类。
+- 统一参数枚举与返回类型发射，删除经固定语法字段验证不可达的旧回退。新增默认、FullValueFlow、Full-only、候选过滤及表达式来源回归。
+- C# 独立覆盖率 1864/2070=90.0483%；Phase 1–3 检查 calls、arg_of 参数槽、returns_to、路由及实体事实，耗时 0.71s，属于核心门禁，不加 short 跳过。C++ 定向索引复跑通过。
+- Go/C++/C#/Rust 四包达到独立覆盖率门槛，开始完整工作区非 short 验收。工作区脚本仍覆盖规范固定缓存，因此直接执行同等前端构建、静态门禁与各模块编译/测试命令，统一固定 GOCACHE/GOMODCACHE。不拆包，保留已有结构债；全量结果尚待记录。
+
+验收执行方式补充：首次按脚本 GOWORK=off 启动的任务已停止，未计入验收；最终使用绝对 go.work 路径、固定缓存及 -p 2 测试本地六模块依赖，四个业务模块分别编译与完整非 short 测试。codeindex 根据既有长测记录使用 -timeout=30m。四模块 go vet、五项架构门禁与前端构建已通过。semantic 的 LSP 测试增加有序通知接收屏障后，20 次定向回归及完整模块复跑通过；其他模块全量结果仍待完成。
+
+最终 parser 全量回归发现 gofulldemo/framework.go 的旧预期仍要求约定表名 products，而源码 TableName() 明确返回 shop_products。单返回字面量 AST 修复已使覆盖值生效；已按源码同时更新表节点及 models_table 目标的精确断言。独立 gofulldemo 回归通过，parser 完整非 short 正在复跑；生产逻辑与 revision 未再次变更。
+
+## 2026-10-13 本轮最终验收
+
+- Rust 1621/1797=90.20590%、Go 4314/4792=90.02504%、C++ 1712/1898=90.20021%、C# 1864/2070=90.04831%；四包独立语句覆盖率达标。
+- 四模块 parser、semantic、codeindex、mgsast 完整非 short 测试最终均通过；四模块编译与 go vet、前端 npm ci/build、五项架构静态门禁均通过。固定缓存与当前绝对 go.work 生效；Go 包调度 -p 2，codeindex 完整复跑使用 -timeout=30m，无 short 跳过参数。
+- 全量门禁中处置三项问题：Go fulldemo 的表名预期改为源码明确的 shop_products；semantic 的异步通知观测使用有序请求屏障；C# 同名方法集成测试按源码位置选择 owner。后两项均连续 20 次定向通过，各所属模块随后完整复跑通过。
+- 本轮语义修复、覆盖率和集成验收目标完成。动态常量、未知接收者、歧义调用等仍按既有契约保留未确认；不宣称全部语言/框架语法完备。既有生产文件数量结构债继续独立保留，未拆包，变更未提交。
+- 后续进入回归维护：新增语法或框架需求须独立建立正反例和证据，再更新相应缓存 revision；结构治理须按独立范围安排，不在本轮自动扩张。
+
+## 2026-10-13 验收入口与缺陷账本校正
+
+- D23/D28 的笼统旧描述由当前测试证据替代，D27 的已验收语义与覆盖率独立记录；旧路线图明确标为历史，保留原始测量记录。
+- 在现有字段矩阵补 Full-only、Full-only 未命中候选两种模式，复用源码与 owner/目标/方向/位置/去重断言。覆盖 11 语言基础字段，以及 C++/C#/Python 的遮蔽、未知接收者、复合读写；定向测试通过，无生产事实变化，不提升 revision。
+- D26 仍有明确缺口：C# 已通过共享发射器生成 GenericParam，声明外 where 约束尚未接入；Kotlin 构造 calls 已有测试，但 instantiates 统一仍未实施。这两项作为后续能力任务，不伪装成动态未解析值或覆盖率问题。
+- 本批全面验收以修订后的根脚本最终退出码为准；不拆包，不提交既有工作区改动。
+## 2026-10-13 验收账本与统一脚本实施结果
+
+本批 1–4 已执行：校正现行缺陷表与历史路线图；修复正式测试/编译入口的缓存、workspace、超时与日志行为；扩展既有字段契约的 Full-only 和候选未命中模式；最后通过统一入口验收。模式反例未发现新的生产语义错误，无 extractor revision 变化。C# where 与 Kotlin instantiates 属于审计后明确保留的下一批能力任务，不能记作已修复。
+
+验收命令：根目录 `script/go-test-workspace.ps1 -CountOne`，非 short，默认 `-p 2 -timeout 30m`，固定缓存、CGO 和本地 go.work。退出码 0、WORKSPACE_TEST_RESULT=PASS，总耗时 1973.60 秒；前端构建、四模块编译/完整测试/vet、五项架构检查及精确覆盖率自测全部通过。
+
+| 包 | 已覆盖/总语句 | 覆盖率 |
+|---|---:|---:|
+| C | 856/950 | 90.10526316% |
+| C++ | 1712/1898 | 90.20021075% |
+| C# | 1864/2070 | 90.04830918% |
+| Go | 4314/4792 | 90.02504174% |
+| Java | 2580/2866 | 90.02093510% |
+| JavaScript | 1595/1772 | 90.01128668% |
+| JavaScript routing | 354/393 | 90.07633588% |
+| Kotlin | 2034/2259 | 90.03984064% |
+| PHP | 2276/2528 | 90.03164557% |
+| Python | 2278/2527 | 90.14641868% |
+| Rust | 1621/1797 | 90.20589872% |
+| TypeScript | 3400/3777 | 90.01853323% |
+
+覆盖率比较使用语句计数交叉相乘，拒绝四舍五入后显示 90.0% 但实际未达标的情况。原始 profile：`C:\Users\jackma\AppData\Local\Temp\mgcodesec-coverage-d29cd97f7acb44b19e21f7d87fd1abeb.out`；测试日志目录：`C:\Users\jackma\AppData\Local\Temp\mgcodesec-03c614d1b5e548fbb5ac16e55c7b2089`。
+
+结构复核：C/JS 各 15 个生产文件；C++ 23、C# 25、Go 53、Java 33、Kotlin 24、PHP 25、Python 27、Rust 24、TS 34。按约定不拆包，九包结构债保留。本批新增的是测试与脚本，没有增加语言包生产文件，未提交现有工作区变更。
+
+下一批顺序：先用 C# `where T : IBase` 及组合约束反例确定 MetaBound、typed_as 和泛型 owner 契约，再处理 Kotlin 构造 calls 与 instantiates 的互补事实，分别验证 FullValueFlow、参数端点和索引持久化；生产事实改变时更新 revision。历史诊断脚本的缓存迁移另列工具维护，不冒充本轮正式入口已覆盖。
+## 2026-10-13 C# where 与 Kotlin 构造关系收口
+
+- C# 以声明 AST 的 type_parameter_list/constraints_clause 建立参数归属，MetaBound 保留原始约束；仅 type 字段的类型约束经 csharpDeclaredTypeRef 生成 typed_as。class/struct/new()/notnull/unmanaged 不伪造成类型。泛型节点复用 declare.EmitGenericParamNode，增加精确行列避免同行同名参数合并；共享旧入口保持原有参数位置策略。
+- Kotlin 构造调用增加 instantiates；结构与值流复用 kotlinConstructorTarget，已声明的大写函数不再误判构造。保留调用 AST，按精确可调用体位置归属，同一行函数和闭包不串归属。
+- 修复构造 calls 与 arg_of/returns_to 的类型端点不一致，以及 Full-only 局部初始化/赋值漏 returns_to。CallFact 保存调用列号，Base/Full 的去重与 materialization 使用该位置。Main.kt 快照只随调用/参数位置精度变化更新。
+- 回归覆盖结构、默认、Full、Full-only、Full-only 候选未命中；跨模块 fixture 位于 vulndemo/others/generic-constructor-contracts。Phase 1–3、semantic 和 Memory/SQLite 校验 bound owner、构造类型与导入别名；JSON 实测核心集成测试 0.91 秒，保留普通/short 模式。
+- C# revision 29、Kotlin revision 12。未新增语言生产文件，修改的生产文件均低于 400 行；按用户要求不拆包。
+- 定向包级测试通过，C#/Kotlin 覆盖率显示均为 90.1%；最终精确计数与全面工作区验收尚待统一脚本完成。
+
+## 2026-10-13 本轮能力补全最终验收
+
+C# where 与 Kotlin instantiates 两项约定任务已完成，连同复现出的 Kotlin 构造值流端点、Full-only 返回边和同行归属缺陷一并修复。本轮进入完成状态，不把尚未提出或验证的新语法无限追加为当前待办。
+
+最终统一命令：`script/go-test-workspace.ps1 -CountOne`，完整非 short、固定缓存、本地 go.work、CGO，退出码 0，`WORKSPACE_TEST_RESULT=PASS`，耗时 1775.60 秒。前端构建、四模块编译、parser/semantic/codeindex/mgsast 完整测试与 vet、五项架构检查、覆盖率契约自测均通过。
+
+| 包 | 已覆盖/总语句 | 精确覆盖率 |
+|---|---:|---:|
+| C | 856/950 | 90.10526316% |
+| C++ | 1712/1898 | 90.20021075% |
+| C# | 1892/2099 | 90.13816103% |
+| Go | 4314/4792 | 90.02504174% |
+| Java | 2580/2866 | 90.02093510% |
+| JavaScript | 1595/1772 | 90.01128668% |
+| JavaScript routing | 354/393 | 90.07633588% |
+| Kotlin | 2054/2279 | 90.12724879% |
+| PHP | 2276/2528 | 90.03164557% |
+| Python | 2278/2527 | 90.14641868% |
+| Rust | 1621/1797 | 90.20589872% |
+| TypeScript | 3400/3777 | 90.01853323% |
+
+测试日志：`C:\Users\jackma\AppData\Local\Temp\mgcodesec-f46b84ad0e4a405fbc499d290e93de25`。
+编译日志：`C:\Users\jackma\AppData\Local\Temp\mgcodesec-f246c119c04642ec97931968641fe77f`。
+覆盖率：`C:\Users\jackma\AppData\Local\Temp\mgcodesec-coverage-2685d9a2ef37422fbb3f67ec58b35244.out`。
+
+最终 C# revision 29、Kotlin revision 12；其余 extractor revision 和 ParserContractRevision 22 未变。未新增语言生产文件、未提交工作区。九包超过 15 个生产文件的既有结构例外按用户不拆包要求保留，不能称全部结构规范达标。后续进入独立维护：新语法按反例登记；历史诊断脚本缓存迁移另列工具任务，不阻塞本轮已完成的语义与测试门禁。
+
+## 2026-10-13 跨语言路由身份审计
+
+- 对照 C#、PHP、Python 的多方法及重复注册：Flask 多方法身份已有公共层保证，新增反例通过；Symfony 重复 Route 只保留末项、Flask 不同 Blueprint 同路径被去重两项真实漏发已修复。
+- Symfony 每个属性独立提取路径/方法/handler，并使用该属性行号；动态末项不再抹掉前序静态事实。复用原有 symfony.go，不新增语言生产文件。Symfony Route 的 IS_REPEATABLE 依据：https://github.com/symfony/routing/blob/7.4/Attribute/Route.php 。
+- Flask 去掉路径级二次去重，仍由统一 NodeEmitter/ExtractionResult 处理身份。集成反例额外发现 Flask 接收者被 FastAPI 同时识别；两条检测路径共享导入构造类型冲突检查，复用 pyLocalReceiverTypeAt。构造别名被赋值或参数遮蔽时不排除原启发式候选。
+- 该检查仅覆盖有直接局部类型和对应命名导入证据的接收者；未知、模块限定工厂、复杂工厂返回和动态重绑定不据此宣称已完成框架裁决。现有启发式事实状态需要独立审计。
+- 默认/Full/Full-only、框架别名及遮蔽回归通过；C# 同类已有回归通过。统一 fixture 位于 vulndemo/others/route-registration-contracts，Phase 1–3/Memory/SQLite 精确验证 contract、handler、行号和 provides，JSON 耗时 2.40 秒，核心回归不跳过 short。
+- PHP revision 32、Python revision 19；ParserContractRevision 22 不变。统一非 short 门禁首次在 mgsast 回执重放计数（期望 1、实得 2）失败；其他三模块全量测试/vet 通过。失败用例单独连续 5 次及 mgsast 全量复跑/vet 通过，未修改断言，时序波动根因仍开放。补执行覆盖率门禁全部通过：PHP 2268/2519，Python 2310/2558，12 包均超过 90%。日志和覆盖率路径见整体计划末尾。下一批按调用/类型证据和上述未知框架边界登记反例，本批不是 11 语言所有语义的全面证明。
+
+## 2026-10-14 Python 定义遮蔽与调用接收者审计
+
+反例确认两条路径仍沿用旧证据：函数/类声明绑定覆盖导入构造别名后仍排除框架候选；方法调用读取全文件类型表，忽略词法作用域。另确认局部 def 覆盖 import 后调用仍携带旧 import_path。
+
+修复复用 pyAssignedReceiverType：记录定义名但不进入定义体；直接标识符调用接收者使用 pyLocalReceiverTypeAt，并同步清除旧 chain_type。导入调用遮蔽检查复用同一绑定扫描，保留既有解构赋值检查。未新增生产文件，helpers.go 381 行、edges.go 393 行；Python revision 20。
+
+默认/Full/Full-only 回归覆盖函数、类、导入别名遮蔽及无关嵌套函数体。共享 fixture 扩展到 vulndemo/others/route-registration-contracts/rebound.py；Memory/SQLite Phase 1–3 检查接收者、导入证据、owner 和行列。JSON 首次耗时 14.10 秒；这是确定性的核心语义门禁，继续保留普通模式，未按耗时排除。
+
+Python 全包非 short 与 vet 通过，覆盖率 2328/2570；覆盖率文件 C:\Users\jackma\AppData\Local\Temp\mgcodesec-python-binding-audit.out。parser 完整非 short 测试通过；加强后的三模式 Memory/SQLite 集成、analysiscontract 和相关 vet 均通过。完整日志位于 C:\Users\jackma\AppData\Local\Temp\mgcodesec-definition-binding-parser.log，索引 JSON 位于 C:\Users\jackma\AppData\Local\Temp\mgcodesec-definition-binding-index.json。本批不重跑整个工作区；前批 mgsast 回执时序波动根因仍开放。
+
+下一阶段核查模块级导入重绑定、属性链根接收者及未知工厂候选状态，按反例逐项推进；未宣称全部 Python 动态语义无缺口。
+
+## 2026-10-14 Python 链根作用域审计
+
+三模式反例确认 client.child().execute() 会借用其他函数内的 Client 类型；无类型参数与 unknown_factory 重赋值后均被错误标记 chain_type=Child。修复在现有 edges_semantics.go 内统一直接接收者和链根词法取证，再复用 callsutils.ResolveChainType；未知链根不回退到全文件类型表。已知链根仍保留原返回类型证据。不新增生产文件。
+
+Python revision 21；全包非 short 测试通过，2343/2588 语句覆盖，保持 90% 以上。共享 fixture chains.py 与三模式 Memory/SQLite Phase 1–3 通过，JSON 耗时 2.50 秒，继续作为普通核心回归。日志：C:\Users\jackma\AppData\Local\Temp\mgcodesec-chain-index.json；覆盖率：C:\Users\jackma\AppData\Local\Temp\mgcodesec-python-chain-audit.out。
+
+parser 完整非 short 回归、Python 及 codeindex indexer/analysiscontract 的 vet 全部通过。完整日志：C:\Users\jackma\AppData\Local\Temp\mgcodesec-chain-parser.log。本批未执行全工作区测试；未修改公共链式解析器。模块级导入重绑定、直接工厂调用的返回类型裁决仍待下一批反例，不能据此宣称全部属性链或未知工厂已收口。
+
+## 2026-10-14 Python 模块级导入重绑定
+
+三模式红测确认模块级 assignment/def/class 覆盖导入别名后仍携带旧 import_path。修复在既有 imports.go 中按源码顺序检查模块绑定：复用 ImportBindingFact 的位置确认直接模块导入，覆盖后重新导入恢复证据；不进入嵌套函数/类体，也不让其中的导入恢复外层证据。调用与配置读取共用 pyCallShadowsImport。该策略是单文件源码位置证据，不推断运行时调用顺序或动态模块状态。
+
+Python revision 22，生产文件数不变；imports.go 274 行、edges.go 387 行。Python 全包非 short 测试通过，覆盖率 2377/2625。三模式单测覆盖模块赋值、函数/类定义、重新导入、无关绑定及嵌套导入。共享 module_rebound.py 用于 Memory/SQLite Phase 1–3。
+
+parser 完整非 short 测试、Memory/SQLite 三模式集成和相关 vet 均通过。集成 JSON 耗时 3.30 秒，核心回归不跳过 short。证据：C:\Users\jackma\AppData\Local\Temp\mgcodesec-module-parser.log、mgcodesec-module-index.json、mgcodesec-python-module-audit.out。本批不重跑全工作区。下一批优先验证不同模块重复导入同一别名的目标选择，以及直接工厂返回类型的唯一性；复杂条件导入和运行时 global/nonlocal 状态仍未作为已完成能力。
+
+## 2026-10-14 Python 重复导入别名选择
+
+红测确认普通 import 固定选择最早模块，而 from import 将最后模块错误用于较早调用。修复 lookupPyImport：调用位置向外查找直接词法导入，复用 ImportBindingFact 与 AST 位置匹配，一次返回模块路径和原始符号。删除独立的 pyImportedName 首项查找，防止路径/符号来自不同绑定。保持其他复杂导入的既有回退，未宣称条件导入、未来执行顺序全部解决。
+
+Python revision 23；不新增生产文件，imports.go 306 行。默认/Full/Full-only 单元测试及 Python 全包通过，覆盖率 2393/2641。共享 repeated_alias.py 增加模块和命名别名的前后调用，验证 Memory/SQLite Phase 1–3 的路径、目标名及列号。
+
+parser 完整非 short 回归、三模式 Memory/SQLite 集成和相关 vet 均通过。集成 JSON 耗时 3.95 秒，核心回归保留普通模式。证据文件前缀：C:\Users\jackma\AppData\Local\Temp\mgcodesec-import-selection-（parser.log、index.json）；覆盖率为 mgcodesec-python-import-selection.out。本批不重跑全工作区。下一批针对直接工厂返回类型的同名候选、局部遮蔽和返回注解冲突写反例；不提前宣称工厂语义收口。
+
+## 2026-10-14 Python 工厂返回类型的词法证据
+
+反例确认 make().execute() 会借用参数遮蔽、局部赋值、无关嵌套函数、类方法及重复定义的返回类型。Python 侧限定直接可见且唯一的函数定义，匹配已发射节点位置读取返回注解，再复用 callsutils.ResolveChainType；共享解析器不变。条件定义、装饰器和导入冲突保守保留未知。本批不建模运行时 global/nonlocal、条件绑定以及重复定义的执行顺序，也不声明这些能力已收口。
+
+默认、Full、Full-only 单测及 Python 全包非 short 测试通过，2442/2692 语句覆盖（90.7%）。Python revision 24；不新增生产文件，edges_semantics.go 353 行。共享 factories.py 验证 Memory/SQLite 的目标证据、owner、位置及去重，仍属普通模式核心回归。parser 完整非 short 回归、Python 与 codeindex 相关 vet、analysiscontract 均通过；Memory/SQLite 三模式集成通过（测试 14.80 秒，核心正确性门禁不跳过 short）。日志位于临时目录 mgcodesec-factory-parser.log、mgcodesec-factory-index.json。本批未重跑整个工作区。
+
+下一阶段：核查工厂链的后续方法返回类型同名冲突，先写反例，再决定是否修正；全工作区首次门禁的 mgsast 回执时序波动根因仍开放。
+
+## 2026-10-14 Python 重复方法的链式返回证据
+
+同一接收者重复声明方法时，现有节点去重保留首个节点及返回注解，导致 client.child().execute() 错误携带首个返回类型。红测覆盖返回冲突和后续声明无注解；在 emitMethodNode 的已有重复分支撤销 MetaReturnType，不改变共享链式解析器或新增生产文件。唯一方法、不同接收者同名方法仍保留原有类型证据。
+
+默认、Full、Full-only 与 Python 全包非 short 测试通过，2446/2695 语句覆盖（90.8%）；Python revision 25。共享 method_chains.py 验证 Memory/SQLite 持久化不恢复旧返回注解或 chain_type。该修复保留既有节点去重和首个声明的结构签名事实，不宣称重复定义的完整运行时语义已建模；下一批核查重复定义的签名/返回类型边与调用绑定一致性。
+
+parser 完整非 short 测试、Python 及索引相关 vet、analysiscontract、三模式 Memory/SQLite 集成均通过。日志为临时目录 mgcodesec-method-chain-parser.log 和 mgcodesec-method-chain-index.json。本轮未重跑整个工作区。
+
+## 2026-10-14 Python 重复声明的结构事实
+
+红测确认按名称去重会丢弃第二个函数/方法及其参数、返回边和函数体调用 owner。函数与方法改用规范节点 ID 去重，保留源码位置不同的声明；撤销 revision 25 在重复方法上删除首个返回注解的处理。链式推断通过 pyUniqueChainType 排除重复 receiver/name 候选，再复用 callsutils.ResolveChainType，不修改共享算法。声明事实与推断证据分别处理。
+
+Python revision 26；默认、Full、Full-only 回归精确验证四个声明的返回类型、参数数量及函数体调用归属，Python 全包非 short 通过，2453/2704 语句覆盖（90.7%）。无新增生产文件，edges_semantics.go 373 行。共享 method_chains.py 验证 Memory/SQLite 中各声明与 returns 端点保留，重复方法的 chain_type 仍未知；索引包 JSON 耗时 4.16 秒，核心门禁保留普通模式。
+
+parser 完整非 short 测试、Python 与索引相关 vet、analysiscontract 及 Memory/SQLite 三模式集成均通过；本批未重跑整个工作区。日志为临时目录 mgcodesec-signature-parser.log、mgcodesec-signature-index.json。本批不实现 Python 重复定义的运行时覆盖顺序，也未证明 resolver 对重复被调函数的候选选择已收口。下一批写调用点反例，检查不同签名重复定义的 calls/arg_of/returns_to 候选是否一致。
+
+## 2026-10-14 Python 重复调用端点与 Full-only 结果边
+
+反例确认歧义函数调用的 calls 使用源码位置候选，而 arg_of/returns_to 使用无位置的名字候选；Full-only 赋值调用另缺 returns_to。统一 pyCallEndpoint：按 owner/行/列复用已发射 calls 的 ToNode，调用参数、表达式来源和返回事实消费同一入口；未建模调用保留既有回退。recordPyCallResult 在没有 Base 收集时发射 Full-only 返回边，避免 Base+Full 重复。
+
+Python revision 27。默认、Full、Full-only 单测及 Python 全包非 short 通过，2463/2716 语句覆盖（90.7%）。共享 repeated_call.py 的两个条件定义在 Memory/SQLite 下均保留两个候选，参数边与 calls 的候选、位置和 owner 一致；未解析 returns_to 留在 PendingDataflowEvidence。索引层允许参数候选 ID 规范化，集成验证语义候选集合，parser 单测验证精确端点 ID。集成包 JSON 耗时 2.00 秒，普通模式核心回归。
+
+不增加生产文件，不修改共享 resolver。parser 完整非 short、codeindex 的全部 TestPython 回归（43.63 秒）、analysiscontract、三模式 Memory/SQLite 及相关 vet 均通过。日志为临时目录 mgcodesec-call-endpoint-parser.log、mgcodesec-call-endpoint-index.json、mgcodesec-python-index-regression.log。本批未重跑整个工作区。下一批检查同一行多个调用的端点隔离，以及嵌套调用结果的值流；运行时重复定义覆盖顺序仍不在本批完成范围。
+
+## 2026-10-14 Python 同行与嵌套调用验收
+
+新增 TestPythonCallSiteFlowIsolation：同一行 transform(x)/transform(y+1) 分别记录列 9/27 的参数和结果；outer(inner(x)) 在 Full/Full-only 中以 inner 结果供给 outer，默认 Base 不承担复杂表达式传播。精确比较来源名、目标名、行列、槽位及边数量。所有用例直接通过，没有新增生产缺陷或实现修改。
+
+共享 call_sites.py 扩展三模式 Memory/SQLite Phase 1–3 验收，参数边连接对应参数节点，returns_to 分别指向 a/b/c，四个调用位置互不混淆。集成测试 1.88 秒（包 1.98 秒），为普通模式核心门禁。Python 全包非 short、相关 vet、格式与差异检查通过，覆盖率 90.7%，revision 保持 27。本批仅测试变更，未重复执行整个 parser 或工作区全量测试。证据文件：临时目录 mgcodesec-call-sites-index.json、mgcodesec-python-call-sites.out。
+
+下一批审计关键字参数和解包参数的槽位归属，先用反例检查调用、参数和返回证据，避免将源码顺序误当作形参位置。
+
+## 2026-10-14 Python keyword/unpacked argument slots
+
+三模式反例确认：Base 漏收集关键字和解包参数，Full 将源码顺序误当成形参槽位。现在在现有 handleCall 中读取参数值，关键字、解包及解包后的参数使用未知槽位 0，确定的位置前缀仍使用 1-based 槽位。未实现按关键字名称匹配形参，不将未知槽位伪装成确定参数。Python 全包覆盖率 90.7%，extractor revision 28。下一阶段验证这些未知槽位经过 Phase 1–3 后的实际持久化结果，并审计关键字名称映射契约。
+
+验收：parser 完整非 short 测试通过；codeindex analysiscontract、resolver/dataflow 全包及 Python/RouteRegistrationBackendParity 相关 indexer 回归通过（indexer 111.266 秒）；Python go vet、gofmt 和差异检查通过。未运行整个 workspace 全量测试。parser 日志位于临时目录 mgcodesec-python-arguments-parser.log。
+## 2026-10-14 Python unknown argument slots: Phase 1–3
+
+新增共享 argument_shapes.py 及 assertPythonArgumentShapes，复用既有三模式 Memory/SQLite 核心门禁。精确断言六条参数边的来源、槽位、目标、行列和 owner：关键字、解包以及解包后的参数保持槽位 0、目标为 callable；确定的首个位置参数连接 first 参数节点。六种组合全部通过，无生产修改，Python revision 维持 28，覆盖率沿用上一批 90.7%（本批未复测）。JSON 首次耗时 2.28 秒（包 2.392 秒），保留普通模式核心门禁。证据：临时目录 mgcodesec-argument-shapes-index.json。
+
+审计发现 resolver/dataflow 仅按 MetaArgIndex 映射形参，尚无 Python 关键字名称到形参的消费路径。MetaArgNames 是通用名称列表，不能直接当作已定义的逐实参映射契约。下一阶段先建立重排关键字、仅关键字形参、位置专用形参及解包混用的反例矩阵，再设计名称证据与 resolver 消费规则；未知解包保持保守。此测试批次不重复运行整个工作区全量。
+## 2026-10-14 Python variadic parameter identity
+
+关键字参数审计发现前置缺陷：extractPyParamName 将任意可变形参写成 *args/**kwargs；带注解的可变形参未生成参数节点，函数体按裸名引用也未绑定。新增三模式红测后修复：保留 *items/**options 等真实声明名，递归读取 typed_parameter 内的 splat pattern，统一以去星号名称建立正文绑定，MetaVariadic 根据声明名前缀识别。沿用现有文件和入口，没有新增生产文件。
+
+Python 全包非 short 通过，覆盖率 90.7%，revision 29。共享 argument_shapes.py 增加带注解的 forward_shapes，验证 Phase 1–3 参数来源与 first/second 目标。关键字名称到形参的映射仍未实现；下一阶段建立重排、仅关键字和位置专用形参的映射契约，避免仅按名称连接不允许关键字传入的参数。
+
+本批最终验收：parser 完整非 short 测试、analysiscontract、三模式 Memory/SQLite 集成以及 Python/indexer go vet 全部通过。集成测试 JSON 耗时 28.96 秒，为确定性核心回归，保留普通模式；未运行整个 workspace 全量。日志：临时目录 mgcodesec-variadic-parser.log、mgcodesec-variadic-index.json。格式和差异检查通过。
+## 2026-10-14 Python keyword argument binding
+
+新增 argument_name（单条 arg_of 的显式关键字名）和 parameter_kind（positional_only、positional_or_keyword、keyword_only、var_positional、var_keyword）事实。Python 从 AST 分隔符和 splat 声明提取类别，实参保留未知 MetaArgIndex=0 与独立名称证据；resolver 只对已解析目标的唯一同名、允许关键字的参数改写端点。位置参数不会按序号连接 keyword_only/var_keyword；缺类别、未知名称、动态解包不伪造命名映射。本次不展开 **kwargs 字典，也不实现整个调用的重复赋值或签名合法性判定。
+
+红测证实重排关键字未连接形参、同一来源的两个关键字参数被合并。共享 EdgeRelationIdentity、DataflowEdgeIdentity 和 CallArgumentFact 去重现都保留名称；无名称的旧身份不变。未新增生产文件或包。Python revision=30、ParserContractRevision=23、ResolverRuleRevision=23。Python 全包覆盖率 90.8%；参数类别、resolver 禁止映射与共享去重测试通过。Memory/SQLite 的默认、Full、Full-only 集成通过，JSON 耗时14.40秒，为核心门禁，保留普通模式。
+
+下一阶段审计跨文件关键字映射以及仅关键字必填参数的 arity 证据，补复杂表达式关键字与解包混用反例；不得将本批标为 Python 全部语义完成。
+
+最终验收：parser 与 codeindex 完整非 short 测试均退出 0；相关 go vet、gofmt、差异检查通过。未执行 semantic/mgsast 全量。日志位于临时目录 mgcodesec-keyword-parser.log、mgcodesec-keyword-codeindex.log、mgcodesec-keyword-index.json。
+## 2026-10-14 Python keyword arity and cross-file binding
+
+红测确认：函数参数计数将 /、* 分隔符计为必填参数，带注解的 *items/**options 误判为固定参数。现在通过共享 arity.CountFieldParameters 和 Python 专用分类器计数；方法继续排除既有 self/cls 隐式接收者，复用同一分类规则，删除重复的范围构造逻辑。必填关键字参数计入最小数量，默认参数只计入最大数量，可变参数保留开放上界。
+
+TestPythonKeywordArity 精确断言 keyword=1..2、mixed=2..3、variadic=1..*、method=1。共享 keyword_api.py/keyword_client.py 验证跨文件导入、重排名称、默认值、复杂表达式和 **extra：默认模式保留简单来源，Full/Full-only 补齐复杂表达式来源；未知解包保留 callable 目标。Memory/SQLite 六种组合通过，核心集成耗时 4.77 秒（包 4.951 秒），保留普通模式。Python 全包覆盖率 90.9%，revision 31；公共 parser/resolver revision 保持 23。
+
+下一阶段审计实例/类/静态方法接收者对参数槽位的影响，以及同一调用中重复关键字/位置赋值的证据边界。当前 arity 是数量范围，不代表已验证所有 Python 调用合法性。日志：临时目录 mgcodesec-keyword-import.json。
+
+最终验收：parser 完整非 short 测试退出 0；跨文件三模式 Memory/SQLite、analysiscontract 和相关 go vet 全部通过。格式与差异检查通过。未重复执行整个 codeindex/workspace 全量。parser 日志：临时目录 mgcodesec-keyword-arity-parser.log。
+
+## 2026-10-14 全语言审计与 Python 接收者参数
+
+复核现有全语言字段读写、作用域、导入绑定、类型关系及语言专用调用/框架契约；languages 与 testdata-parser 非 short 回归通过。12 个包精确覆盖率门禁通过，Python 为 2501/2752，其余计数见当前账本。
+
+Python 最小反例确认：普通函数/静态方法的 self、cls、_ 被按名字漏掉，而自定义实例/类方法接收者误占显式参数槽。现统一通过 pyImplicitReceiver 按直接类成员、首参数及静态方法装饰器判定；声明计数、参数节点、值流参数初始化共用该规则。TestPythonReceiverParameterRoles 与跨文件 receiver_parameters.py 在默认、Full、Full-only 及 Memory/SQLite 下精确验证来源、目标和槽位；核心集成约 10.24 秒，作为正确性门禁保留普通模式。Python revision=32，公共 parser/resolver revision=23。
+
+审计结论仅覆盖当前静态提取契约，不等于完整运行时语义：动态装饰器/装饰器别名、重复关键字与位置赋值的调用合法性、运行时定义替换仍不声明已解决。九包文件数结构例外按用户要求保留，不拆包。历史 mgsast 回执重放计数偶发失败未确认根因，不因一次复跑通过删除记录。四模块统一全量门禁正在执行，结果随后补录。
+
+最终验收（2026-10-14）：关闭 npm 更新提示后执行 script/go-test-workspace.ps1 -CountOne，退出 0，WORKSPACE_TEST_RESULT=PASS，耗时 1949.93 秒。前端安装/构建、四模块编译、架构与工具契约检查、parser/semantic/codeindex/mgsast 完整非 short 测试、四模块 go vet、12 包精确覆盖率门禁全部通过。测试前最后改动仅调整两个新增测试的导入分组。未拆包，未提交变更。
+
+日志：C:/Users/jackma/AppData/Local/Temp/mgcodesec-final-workspace-audit-retry.log；各模块详细日志位于 C:/Users/jackma/AppData/Local/Temp/mgcodesec-67e4a416b8984218804782839a90b8ad。首次 npm 提示中止的日志为 mgcodesec-final-workspace-audit.log。本轮约定契约审计及测试目标完成；运行时建模边界与九包结构债继续作为明确例外，不宣称所有语言运行时语义或全部结构规范完成。
+
+## 2026-10-14 Python decorated receivers and argument conflicts
+
+红测确认 @static_alias 等未知装饰器下首参数被错误排除，导致 arity、param_of 和 arg_of 丢失。现在仅对无装饰器、明确 @classmethod 或 @property 的直接类成员排除首个隐式接收者；其他装饰器保留显式参数证据，不猜测运行时绑定方式。TestPythonReceiverParameterRoles 在默认、Full、Full-only 模式通过；共享 receiver_parameters.py 的 Memory/SQLite 六种组合验证别名路径。Python extractor revision 33。任意装饰器的运行时替换规则仍未实现。
+
+同一调用中的位置与关键字双重绑定被 resolver 同时提升到同一形参，红测确认了错误确定性。MaterializeParams 现在仅对同调用点、同形参且同时有位置/关键字角色的边保留 callable 目标；其他实参仍逐条按既有规则处理。单元和三模式 Memory/SQLite 索引回归通过。ResolverRuleRevision=24。重复显式关键字、动态 ** 解包与整次调用是否合法仍不是当前图契约的已验证结论。
+
+## 2026-10-14 风险收口最终验收
+
+Python 最终覆盖率 2503/2754（90.89%）。四模块统一非 short 门禁 `script/go-test-workspace.ps1 -CountOne` 通过，耗时 1920.69 秒；parser 完整测试、vet、编译、架构检查及 12 个语言包（含 JavaScript routing）覆盖率均通过。日志：`C:/Users/jackma/AppData/Local/Temp/mgcodesec-risk-closeout-workspace.log`。未拆包；九包文件数限制仍作为用户明确保留的结构债。动态装饰器运行时替换、重复显式关键字、动态 `**` 解包等仍不纳入静态提取结论。
+
+## 2026-10-14 剩余 Python 边界评审
+
+对照 `vulndemo/others/route-registration-contracts` 与现有 parser/indexer 回归后，确认 `argument_shapes.py`、`keyword_client.py` 已覆盖未知位置和 `**` 展开保持不确定，`rebound.py`、`module_rebound.py`、`chains.py` 已覆盖源码可见的局部/模块重绑定。尚有一项可静态证明的缺口：`pyImplicitReceiver` 仅识别字面 `@classmethod`/`@property`，未解析 `class_alias = classmethod; @class_alias`，可能把绑定接收者误计入 arity 和参数槽位。下一批建议仅解析可证明且未重绑定的模块级内置 classmethod 别名，并验证参数节点、调用实参及 Memory/SQLite；任意 decorator 执行、`exec`/monkey patch 和重复显式关键字不纳入实现范围，除非真实项目样例证明影响。
+
+## 2026-10-14 Python module-level classmethod alias
+
+红测确认 `class_alias = classmethod` 后使用 `@class_alias` 会把隐式 owner 错计入方法 arity 和形参槽位。接收者绑定逻辑移入同包 `receiver_binding.go`，以满足单文件 400 行限制；只识别源码中直接、模块级且未被后续直接/条件赋值重绑定的别名。别名被覆盖或模块名 `classmethod` 被覆盖时保留显式参数，不尝试执行任意 decorator。`TestPythonClassmethodAliasReceiver` 覆盖稳定别名、别名重绑、内置名遮蔽与条件重绑，默认、Full、Full-only 均通过。跨模块 fixture 验证方法 arity、`param_of`、调用与 `arg_of` 参数位置在 Memory/SQLite 三模式一致。Python revision=34；包覆盖率 2557/2837（90.13%）。
+
+## 2026-10-14 Python builtins classmethod import alias
+
+最小反例确认 `from builtins import classmethod as cm` 后的 `@cm` 将 `owner` 错计入 arity 和 `param_of` 槽位。`pyModuleClassmethodAlias` 现复用已有 import binding 解析，只识别模块路径精确为 `builtins`、导入符号为 `classmethod` 的直接绑定；其他模块来源或别名重绑定仍保留显式 receiver。默认、Full、Full-only parser 测试通过；共享 fixture 的 Memory/SQLite 三模式验证方法 arity、参数槽位、调用和 `arg_of`。Python extractor revision=35，覆盖率 2579/2851（90.46%）。parser 完整非 short 测试与 Python `go vet` 通过。
+
+## 2026-10-14 Python chained classmethod alias resolution
+
+红测确认模块导入扫描遗漏未出现在装饰器表达式中的新绑定名，导致 `from builtins import classmethod as cm` 后的 `class_alias = cm` 丢失内置身份。现按 AST 顺序应用每个模块导入绑定，再处理赋值及重绑定。直接导入、qualified builtins、链式别名、直接与条件重绑定均在 default/Full/Full-only 回归中验证。共享 `receiver_parameters.py` 覆盖链式别名的 persisted arity、`param_of`、calls 与 arg_of 槽位/端点。Python revision=36；全包覆盖率 90.7%。parser 完整非 short 测试、codeindex analysiscontract/indexer/resolver-dataflow 完整测试及相关 vet 均通过。动态导入、exec 与运行时 monkey patch 仍保守未知。
+
+## 2026-10-14 Python deleted decorator aliases
+
+红测确认模块级 `del class_alias` 后，静态绑定扫描仍保留旧的内置 classmethod 证据；另一反例确认 try/except 内部的导入可能重绑定旧别名，而扫描原先只识别直接顶层导入。扫描现识别 `delete_statement`，只使直接名称及 tuple/list 解包目标失效；并用既有 import binding 提取器识别控制流中的模块名写入。对象属性删除不会误判为删除局部名称。删除与条件导入重绑定在 default、Full、Full-only 下通过。Python extractor revision=38；全包覆盖率 90.6%。parser 完整非 short 测试、codeindex analysiscontract/indexer/resolver-dataflow 完整测试及两模块相关 vet 均通过。
+
+## 2026-10-14 Python builtins attribute deletion
+
+`del bi.classmethod` 的失败回归证明，仅跟踪模块别名是否重绑定不足以确认 `@bi.classmethod`：删除已导入 builtins 模块上的属性也会改变解析。删除分析现仅在接收者已被证实为 builtins 模块别名时，使该模块成员证据失效；删除普通对象属性不视为本地变量删除。default、Full、Full-only 回归通过。Python extractor revision=39；包覆盖率为 90.4%，parser 完整非 short 测试、codeindex analysiscontract/indexer/resolver-dataflow 完整测试及相关 vet 均通过。
+
+## 2026-10-14 Python exhaustive classmethod alias branches
+
+红测确认简单 `if/else` 两臂都将同一模块别名直接绑定到 `classmethod` 时，旧扫描仍丢弃确定证据，令方法显式参数槽位偏移。现仅合流条件为简单标识符、存在 `else`、每臂仅有一条对同名别名的直接赋值，且 RHS 两边均静态解析为内置 `classmethod`；冲突分支、无 `else`、复杂条件和嵌套语句仍保持未知。模块扫描同时只关注 decorator 表达式的实际根绑定，避免将赋值后重绑来源名称误当作别名对象被重绑。default、Full、Full-only 的稳定/冲突用例通过；共享 `receiver_parameters.py` 在 Memory/SQLite 下验证持久化 arity、`param_of`、`calls`、`arg_of` 槽位。Python extractor revision=40，包覆盖率 90.3%。本批只运行 Python 包与针对性的索引 parity 测试；按用户要求，全工作区测试留待静态语义审计完成后执行。
+
+## 2026-10-14 Python classmethod alias loop and finally audit
+
+新增三模式回归确认模块级 `for` 目标重绑定及 `finally` 中的赋值都会撤销旧 decorator alias 证据；异常目标与无关异常目标已有正反测试。本批未发现新的生产缺陷，未改变持久化事实，Python extractor revision 保持 41。`TestPythonClassmethodAliasReceiver`、Python 全包非 short（90.5%）及 `go vet ./languages/python` 通过；codeindex analysiscontract、Memory/SQLite 的 default/Full/Full-only parity 与相关 vet 通过。按用户要求，全工作区测试留到静态语义审计完成后运行。
+## 2026-10-14 Python with-as decorator alias rebinding
+
+红测确认模块级 `with context as class_alias` 会覆盖旧绑定，但扫描器未识别 `with_item` 中的 `as_pattern`，导致后续方法被错误当作 classmethod 并排除 owner。现统一扫描 AST `as_pattern.alias`，同时处理 `except ... as name` 与 `with ... as name`，避免两套特殊分支。default、Full、Full-only 精确断言 arity 与参数槽位通过；共享 `receiver_parameters.py` 的 Memory/SQLite parity 验证持久化 arity、param_of、calls、arg_of。Python extractor revision 从 41 升至 42；全包非 short 覆盖率 90.5%，Python 包 go vet、codeindex analysiscontract/indexer parity 与相关 vet 通过。全工作区测试仍留待静态语义审计完成后运行。
+## 2026-10-14 Python type-alias rebinding and control-flow audit
+
+红测确认 Python 3.12 `type class_alias = object` 覆盖模块名后，旧 classmethod 别名证据仍被使用，导致 owner 参数被错误排除。现将 `type_alias_statement.left` 纳入既有名字绑定扫描；不增加生产文件，`receiver_binding.go` 为 398 行。default、Full、Full-only 回归通过。循环 `else` 和 `try/else` 写入反例也通过，确认递归扫描会保守失效旧证据。共享 fixture 在 Memory/SQLite 下验证 with-as 与 type-alias 重绑定后的 arity、param_of、calls、arg_of；Python extractor revision 从 42 升至 43。Python 全包非 short 覆盖率 90.5%，parser Python 包与 codeindex parity/vet 均通过。workspace 全量仍待静态语义审计完成。
+## 2026-10-14 Python walrus decorator-alias rebinding
+
+新反例发现 `named_expression` 的目标字段为 `name`，而统一模块绑定扫描误读 `left`，导致 `(class_alias := custom)` 未清除旧 classmethod 证据。现对 walrus 按其 AST 字段取绑定目标；同时验证多个 context manager、循环 `else`、`try/else` 的目标扫描。default、Full、Full-only 回归通过。此修复与 type-alias 变更同批，Python extractor revision 保持 43；全包覆盖率 90.5%，parser Python 包和 codeindex parity/vet 通过。`receiver_binding.go` 恰为 400 行。
+## 2026-10-14 Python match-pattern decorator alias audit
+
+红测确认裸捕获模式 `case class_alias` 会绑定模块名并覆盖旧 classmethod 证据；qualified value pattern `case module.class_alias` 不绑定该名称，必须保留原 alias。现仅在完整 `case_pattern` 文本等于目标名称且不是 `_` 时视为捕获，解构捕获通过嵌套 pattern 回归；qualified value pattern 保持已解析。此前同时验证多目标 with、loop else、try else、嵌套控制流。default、Full、Full-only 全部通过，Python revision 43、覆盖率 90.5%，Python 全包、Memory/SQLite parity、相关 vet 均通过。此处收口仅覆盖可静态识别的模块级 decorator alias 重绑定，不涵盖动态执行与任意 decorator 运行时行为。
+## 2026-10-14 Python static decorator alias audit final gate
+
+The in-scope module-level alias writes are audited across assignment, augmented assignment, walrus, imports/deletion, def/class declarations, loop targets, except/with `as`, type aliases, match captures, and nested if/try/loop/with branches. Python coverage is 2651/2929 (90.51%). `script/go-test-workspace.ps1 -CountOne` passed: compile regression, parser/semantic/codeindex/mgsast complete non-short tests, all four module vet checks, architecture/diagnostic contracts, and all 12 language-package coverage thresholds. Workspace duration 1878.62s; compile duration 583.97s. Logs: `C:/Users/jackma/AppData/Local/Temp/mgcodesec-81874c79a75a4ea2aba3fc9b564a7692` and `C:/Users/jackma/AppData/Local/Temp/mgcodesec-e97c0b0ccdad4aab88b19625ab1a34b0`. Runtime decorator execution, dynamic imports, exec, and monkey patching remain outside the static alias audit.
+
+## 2026-10-14 Remaining-language P0/P1 audit: Go import alias scope
+
+P0/P1 review found Go call classification consumed a file-wide import alias map without checking lexical shadowing. A local parameter or nested-block declaration named `fmt` could therefore turn `fmt.Println()` into an imported package function. Calls now consult the existing lexical declaration/scope evidence before applying imported-package target metadata. Scope starts after short-var, range-clause, and var-spec declarations, so the imported alias remains visible in the initializer; after the declaration it is shadowed, and the enclosing import becomes visible again after an inner block.
+
+Hard-coded parser regressions cover parameter shadowing, nested-block shadowing/restoration, and short-var/var initializer timing. Go package tests pass. A `go-flow/ImportAliasShadow.go` fixture plus Phase 1–3 indexing regression preserve the unresolved method target and local receiver metadata. Go extractor revision advances from 50 to 51 because persisted call target identity/classification changes. This is the first language in the remaining-language audit; runtime-only cases listed in the current plan are excluded.
+
+## 2026-10-14 Remaining-language P0/P1 audit: C#, Kotlin, and Java imports
+
+C# namespace-local `using` aliases were being treated as file-wide by deferred call resolution. Alias visibility now follows the containing namespace, local parameters shadow aliases, and parser-owned `import_local_name` evidence tells the resolver when an alias is explicitly usable or out of scope. Resolver import matching honors that evidence instead of re-deriving aliases from receiver text. Kotlin no longer treats an uppercase local callable shadowing an imported alias as a constructor. Java static import declarations now trim the `static` modifier before persisting the import path.
+
+Parser regressions cover namespace alias visibility plus parameter/local-variable shadowing, Kotlin uppercase callable shadowing under function/lambda/catch bindings and restoration after a nested lambda, and Java static-import binding consumption. C# local-declaration lookup now reads the AST's `variable_declaration` child and compares Tree-sitter node identity rather than wrapper pointers. `vulndemo/others/import-alias-audit` plus a Phase 1–3 indexer regression checks persisted calls and import bindings. C# extractor revision advances 29→30, Kotlin 12→13, Java 28→29, and ResolverRuleRevision 24→25. Coverage is C# 1980/2195 (90.21%), Kotlin 2088/2315 (90.19%), Java 2581/2866 (90.06%). Full workspace gate passed on 2026-10-14 (`-CountOne`, non-short) in 1927.00 seconds with all four modules' full tests and vet, workspace compile regression, architecture checks, and all 12 parser coverage gates ≥90%; logs are under `C:/Users/jackma/AppData/Local/Temp/mgcodesec-d00fae3c0f4f47beb87efcfcbdf0390d`.
+
+## 2026-10-14 SQL callsite owner byte-range audit
+
+A reproduced C# regression showed that SQL callsites on one physical line were all assigned to the first method because ownership used only the line number. The shared SQL callsite scanner now exposes exact byte offsets; `FunctionBodyIndex.FindEnclosingFuncAtByte` selects the smallest indexed AST declaration containing the offset. JavaScript, TypeScript, Java, C#, PHP, Python, Rust, and Go SQL adapters now use source-position ownership. Regression tests cover same-line methods/functions for C#, Java, JavaScript, TypeScript, PHP, Rust, and Go; Python definitions cannot be declared as sibling functions on one line. A C# vulndemo fixture verifies ownership survives Phase 1–3 indexing.
+
+Extractor revisions were advanced for all affected languages: Go 52, Java 30, JavaScript 10, PHP 33, Python 44, Rust 38, TypeScript 97; C# remains at 31 from this audit's initial change. The legacy line-based shared API remains only for unit tests; no language production adapter calls it. Further audit remains for SQL calls inside unindexed nested callables and for other line-based framework callsite emitters.
+
+## 2026-10-14 Nested callable SQL and Go event ownership
+
+PHP closures, Python lambdas, Rust closures, and Go function literals now participate in SQL callsite ownership by AST byte range. Python's framework PubSub path also resolves the concrete call node through the same callable index, preventing its duplicate event edge from retaining the outer function owner. Go SQL table facts, call edges, observability, flags, Gin/Gorilla routes, router facts, and WebSocket callsites use byte-offset ownership where their facts are emitted from call expressions. Go route scopes intentionally use the function/method-only index because route contracts reject closure nodes as scope owners. The callable index is cloned before adding literals so SQL processing cannot mutate the shared function-only route index.
+
+Regressions cover PHP/Python/Rust/Go SQL calls inside closures, Python PubSub inside a lambda, Go same-line observability calls, Go calls inside function literals, and chi route closure scopes. Full package tests passed for Go, Python, PHP, Rust, Java, JavaScript, TypeScript, and C#. Extractor revisions advance to Go 53, PHP 34, Python 45, and Rust 39. Workspace-wide tests remain deferred until the agreed audit phases finish.
+
+## 2026-10-14 PHP framework route ownership
+
+Laravel and ThinkPHP route emitters now resolve their owner from each scoped call's AST byte offset through the PHP function-body index. Same-line methods registering distinct routes previously assigned both `EdgeEmits` edges to the first method; parser regressions cover both frameworks, and a `vulndemo/others/php-route-owner` Phase 1–3 integration test verifies persisted ownership. PHP extractor revision advances from 34 to 35. PHP package coverage is 90.1%; workspace-wide tests remain deferred until the callsite ownership audit closes.
+
+Rust Actix builder route facts now resolve owners at the regex callsite byte offset through the Rust function-body index. A same-line sibling-function regression exposed both routes being assigned to the first function; parser and Phase 1–3 `vulndemo` regressions now verify distinct persisted owners. Rust extractor revision advances from 39 to 40; Rust package coverage is 90.2%.
+
+Kotlin Ktor calls now resolve by route-call byte offset; Spring annotation routes resolve from the exact annotated method declaration. C# ASP.NET action attributes use their method AST declaration, and Azure Function triggers use the containing method at the trigger byte offset. Java `System.getenv` facts now use regex match byte offsets through the method-body index instead of line lookup and first-string search. Same-line regressions reproduce and prevent cross-method ownership for all four paths, with Phase 1–3 fixtures. Extractor revisions advance to Kotlin 15, C# 33, and Java 31; package coverage is Kotlin 90.2%, C# 90.3%, Java 90.1%.
+
+## 2026-10-14 Rust tracing and channel event ownership
+
+Tracing macros and channel calls now resolve their owner from the call AST byte offset instead of the line number. Event nodes and `EdgeEmits`/`EdgeListensOn` facts preserve the occurrence column, so two same-line `info!` events no longer collapse into one node. Same-line parser and Phase 1–3 index regressions cover two sibling functions; Rust extractor revision advances from 40 to 41. Focused Rust package and indexer tests pass. Workspace-wide tests remain deferred until the ownership audit closes.
+
+## 2026-10-14 Python config and WebSocket callable ownership
+
+Python config-key reads and WebSocket call facts now use AST byte offsets and the callable body index. Reads inside lambdas are owned by their closure; direct client WebSocket calls retain the call node's source column. FastAPI decorator and Django Channels route facts resolve their enclosing callable from the declaration/call offset. A shared `vulndemo/others/receiver-flow/python/LambdaConfig.py` fixture and Phase 1–3 integration regression verify persisted closure ownership. Python extractor revision advances from 45 to 46; Python package coverage remains 90.5%. Focused Python package/indexer tests and vet pass. Workspace-wide tests remain deferred.
+
+Python ownership follow-up: callable ownership now uses executable body ranges rather than full declaration ranges. This keeps calls in lambda bodies on their closure while assigning lambda and nested-function default expressions to the enclosing function that evaluates them. Regressions cover both cases; Python package coverage is 90.3% after the current package run.
+
+## 2026-10-14 C# event declaration ownership contract
+
+A same-line event declaration and method reproduced a line-only owner lookup that emitted an invalid `EdgeEmits` relation from the method to an event field; the edge semantic contract rejected the extraction. Event declarations now emit only their field/container structure, not an emission fact. The regression passes, C# package coverage is 90.3%, and C# extractor revision advances from 33 to 34. Focused C# indexer tests pass; workspace-wide tests remain deferred.
+
+## 2026-10-14 Go same-line type and value reference ownership
+
+Go type instantiation, type-reference, and identifier-read facts now resolve their enclosing callable from the captured AST node byte offset. Reference edges preserve their source node, avoiding line-based reassignment when sibling functions share a line. A parser regression and the `vulndemo/others/go-flow/SameLineReferences.go` Phase 1–3 integration test cover two same-line functions. Go extractor revision advances from 53 to 54. The Go package passes with 90.0% statement coverage; focused codeindex integration passes. Workspace-wide tests remain deferred until the owner audit closes.
+
+## 2026-10-14 Go reference owner follow-up
+
+A same-line Go regression exposed a shared reference-candidate bug: callback-function and distinctive-constant references in the second function were deduplicated under the first function's line-derived owner. Shared reference collectors now accept AST owner resolvers and preserve each identifier source node. Go passes a resolver backed by its callable body index, including closures; Java and Python pass their existing exact callable-owner logic. Revisions advance to Go=54, Java=32, Python=47. Package coverage: Go=90.0%, Java=90.1%, Python=90.3%. Focused Go index integration, package tests, and vet pass. Full workspace testing remains deferred.
+
+## 2026-10-14 Kotlin anonymous-function ownership
+
+A Kotlin regression with two anonymous functions on one line reproduced that neither expression emitted a closure node, so calls and property reads were attached to the outer function. Kotlin now emits closure identities for `anonymous_function` AST nodes, recursively handles nested callable bodies, captures parameters correctly, and resolves call/property owners from the exact AST callable. Structural, BaseValueFlow, and FullValueFlow regressions pass. The Kotlin package passes at 90.3% coverage; focused Phase 1–3 indexing and vet pass. Kotlin extractor revision advances from 15 to 16.
+
+## 2026-10-14 Callable-owner audit inventory closed
+
+Remaining line-based lookups were classified. Python call/property owners are line-derived only for block-bodied definitions, which cannot share a source line; lambda and generator callable bodies use AST closure ownership. Go selector ownership is constrained by AST body ranges and source columns; identifier captures carry AST nodes, with line fallback only for absent captures. Shared reference-candidate collectors receive exact owner resolvers at every repository callsite. C#/Java/Kotlin/Rust range helpers remaining in declaration-index construction are not callsite owner decisions; unused line-helper wrappers remain compatibility utilities. No additional concrete owner defect was found. The focused language/index regressions and vet are green; proceed to full workspace acceptance.
+
+## 2026-10-15 Callable-owner audit workspace acceptance
+
+The prescribed `script/go-test-workspace.ps1` full non-short run passed, including frontend build, workspace compile regression, static architecture checks, parser/semantic/codeindex/mgsast tests and vet, plus language coverage gates. All 11 language packages and JavaScript routing meet the 90% coverage threshold. The first run exposed stale integration assertions for Java FullValueFlow stage totals and newly added same-line Kotlin Spring/Ktor fixture routes; assertions now accept the additional successful Java candidate and explicitly verify all six Spring and three Ktor contracts with source lines. The second full run passed: parser, semantic, codeindex, and mgsast tests/vet all green; coverage gate passed.

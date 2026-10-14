@@ -2,7 +2,6 @@ package java
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
@@ -13,13 +12,13 @@ import (
 var javaEnvRe = regexp.MustCompile(`System\.getenv\s*\(\s*"([^"]+)"`)
 
 func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRanges := buildFuncRanges(em.Result)
+	functionBodies := h.javaFunctionBodies(em, ctx)
 	text := string(src)
 	seen := make(map[string]struct{})
-	for _, m := range javaEnvRe.FindAllStringSubmatch(text, -1) {
-		key := m[1]
-		line := srcutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := findEnclosingFunc(funcRanges, line)
+	for _, m := range javaEnvRe.FindAllStringSubmatchIndex(text, -1) {
+		key := text[m[2]:m[3]]
+		line := srcutils.LineAt(src, m[0])
+		callerID := javaOwnerIDAtByte(uint32(m[0]), functionBodies)
 		if callerID == "" {
 			continue
 		}

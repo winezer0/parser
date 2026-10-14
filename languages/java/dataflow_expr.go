@@ -56,16 +56,16 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		case "null_literal":
 			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "null", Language: basetypes.LanguageJava, IsResolved: false}))
 		case "parenthesized_expression":
-			inner := n.ChildByFieldName("expression")
+			inner := n.NamedChild(0)
 			if inner != nil {
 				collect(inner)
 			}
-		case "binary_expression", "conditional_expression":
+		case "binary_expression", "ternary_expression":
 			for i := 0; i < int(n.NamedChildCount()); i++ {
 				collect(n.NamedChild(i))
 			}
 		case "cast_expression":
-			inner := n.ChildByFieldName("expression")
+			inner := n.ChildByFieldName("value")
 			if inner != nil {
 				collect(inner)
 			}
@@ -90,12 +90,16 @@ func (w *javaFlowWalker) simpleJavaExprSources(expr *sitter.Node) []string {
 		if ids, ok := w.scope.bindings[expr.Content(w.src)]; ok {
 			return append([]string(nil), ids...)
 		}
+	case "field_access":
+		if javaReturnChainMeta(expr.ChildByFieldName("object"), w.src, w.em.Result, w.ownerID) != nil {
+			return w.javaExprSources(expr)
+		}
 	case "string_literal":
 		return w.javaExprSources(expr)
 	case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal", "true", "false", "null_literal":
 		return w.javaExprSources(expr)
 	case "parenthesized_expression":
-		if inner := expr.ChildByFieldName("expression"); inner != nil {
+		if inner := expr.NamedChild(0); inner != nil {
 			return w.simpleJavaExprSources(inner)
 		}
 	}
@@ -107,7 +111,7 @@ func (w *javaFlowWalker) flowSources(expr *sitter.Node) []string {
 	if w.mode == javaFlowBase {
 		return w.simpleJavaExprSources(expr)
 	}
-	if w.mode == javaFlowFull && len(w.simpleJavaExprSources(expr)) > 0 {
+	if w.mode == javaFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleJavaExprSources(expr)) > 0 {
 		return nil
 	}
 	return w.javaExprSources(expr)
@@ -122,7 +126,7 @@ func isJavaBaseSource(expr *sitter.Node) bool {
 	case "identifier", "string_literal", "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal", "true", "false", "null_literal":
 		return true
 	case "parenthesized_expression":
-		return isJavaBaseSource(expr.ChildByFieldName("expression"))
+		return isJavaBaseSource(expr.NamedChild(0))
 	default:
 		return false
 	}
@@ -190,7 +194,28 @@ func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {
 	}
 	recvType := ""
 	objText := objNode.Content(w.src)
-	if objText == "this" && w.ownerReceiver != "" {
+	if objNode.Type() == "field_access" || objNode.Type() == "method_invocation" {
+		recvType = javaChainedReceiverType(objNode, w.src, w.fieldIndex, func(base string) string {
+			if base == "this" {
+				return w.ownerReceiver
+			}
+			if t, ok := w.scope.types[base]; ok {
+				return t
+			}
+			if ids := w.scope.bindings[base]; len(ids) > 0 {
+				return javaResolveTypeFromResult(w.em.Result, ids[0])
+			}
+			return ""
+		})
+	} else if constructed := javaConstructedReceiverType(objNode, w.src); constructed != "" {
+		recvType = constructed
+	} else if objText == "this" && w.ownerReceiver != "" {
+		if directID, found := javaDirectClassFieldID(fa, fieldName, w.src, w.em.Result); found {
+			return directID
+		}
+		if inheritedID, found := javaInheritedClassFieldID(fa, fieldName, w.src, w.em.Result); found {
+			return inheritedID
+		}
 		recvType = w.ownerReceiver
 	} else if ids, ok := w.scope.bindings[objText]; ok && len(ids) > 0 {
 		if t, ok := w.scope.types[objText]; ok {
@@ -202,11 +227,22 @@ func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {
 		recvType = objText
 	}
 	if recvType == "" {
+		if javaReturnChainMeta(objNode, w.src, w.em.Result, w.ownerID) != nil {
+			return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, Language: basetypes.LanguageJava, IsResolved: false})
+		}
 		return ""
 	}
 	key := recvType + "::" + fieldName
 	if fi, ok := w.fieldIndex[key]; ok {
 		return fi.id
+	}
+	if objText == "this" {
+		if parent := javaEnclosingSuperclass(fa, w.src); parent != "" {
+			return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: parent, Language: basetypes.LanguageJava, IsResolved: false})
+		}
+	}
+	if javaReturnChainMeta(objNode, w.src, w.em.Result, w.ownerID) != nil {
+		return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, Language: basetypes.LanguageJava, IsResolved: false})
 	}
 	return ""
 }
@@ -235,20 +271,33 @@ func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line, col int, typeName string) string {
 	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: true})
-	key := idStr
-	if _, ok := w.emittedLocals[key]; ok {
+	if _, ok := w.emittedLocals[idStr]; ok {
 		return idStr
 	}
-	w.emittedLocals[key] = struct{}{}
+	w.emittedLocals[idStr] = struct{}{}
+	return javaEmitLocalNode(w.em, javaLocalBindingSpec{ownerID: w.ownerID, name: name, line: line, col: col, typeName: typeName})
+}
+
+type javaLocalBindingSpec struct {
+	ownerID  string
+	name     string
+	line     int
+	col      int
+	typeName string
+}
+
+// javaEmitLocalNode materializes one lexical local for flow and capture edges.
+func javaEmitLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) string {
+	idStr := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: spec.name, StartLine: spec.line, StartCol: spec.col, FilePath: em.FilePath, IsResolved: true})
 	meta := map[string]any{}
-	if typeName != "" {
-		meta[basetypes.MetaType] = typeName //todo hardcoded type string
+	if spec.typeName != "" {
+		meta[basetypes.MetaType] = spec.typeName //todo hardcoded type string
 	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
-		ID: idStr, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageJava, Meta: meta,
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		ID: idStr, Kind: basetypes.KindLocal, Name: spec.name, FilePath: em.FilePath,
+		StartLine: spec.line, StartCol: spec.col, EndLine: spec.line, EndCol: spec.col + len(spec.name), Language: basetypes.LanguageJava, Meta: meta,
 	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: idStr, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: idStr, To: basetypes.ToNodeFromID(spec.ownerID), Kind: basetypes.EdgeMemberOf, Line: spec.line}))
 	return idStr
 }
 
@@ -263,30 +312,19 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 	}
 }
 
-func (w *javaFlowWalker) emitJavaArgOf(argSources []string, callee string, argIndex, line, col int) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
+func (w *javaFlowWalker) emitJavaArgOf(argSources []string, fact basetypes.CallFact, argIndex int, sourceMeta map[string]any) {
+	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fact.CalleeNode.Name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = nil
 	for _, src := range argSources {
 		if src == "" {
 			continue
 		}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(argIndex), basetypes.MetaCallerCallable: w.ownerID}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
-
-		w.em.Result.AddEdge(edge)
-	}
-}
-
-// emitJavaTaggedArgOf emits EdgeArgOf edges with semantic category labels
-func (w *javaFlowWalker) emitJavaTaggedArgOf(argSources []string, callee string, argIndex int, line int, category, helper string) {
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguageJava, IsResolved: false}
-	calleeNode.ArgCount = nil
-	for _, src := range argSources {
-		if src == "" {
-			continue
+		meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(argIndex), basetypes.MetaCallerCallable: w.ownerID}
+		for key, value := range sourceMeta {
+			meta[key] = value
 		}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{
-			basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(argIndex), basetypes.MetaSemanticCategory: category, basetypes.MetaHelper: helper, basetypes.MetaCallerCallable: w.ownerID,
-		}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+		applyJavaSemanticMeta(meta, fact.Semantic)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
 	}

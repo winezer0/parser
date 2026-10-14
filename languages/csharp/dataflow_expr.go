@@ -1,10 +1,10 @@
 package csharp
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -25,23 +25,14 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
 		}
-	case "cast_expression", "as_expression", "is_expression":
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			child := node.NamedChild(i)
-			if child == nil {
-				continue
-			}
-			switch child.Type() {
-			case "type", "type_arguments":
-				continue
-			default:
-				return w.exprSources(child)
-			}
-		}
+	case "cast_expression":
+		return w.exprSources(node.ChildByFieldName("value"))
+	case "as_expression", "is_expression":
+		return w.exprSources(node.ChildByFieldName("left"))
 	case "invocation_expression":
-		callee := csCallTarget(node, w.src)
-		if callee.Name != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+		callee := w.csFlowCallTarget(node)
+		if callee.Name != "" || callee.Method != "" || callee.ID != "" {
+			return []string{w.em.ToNodeID(callee)}
 		}
 	case "object_creation_expression":
 		typeNode := node.ChildByFieldName("type")
@@ -59,7 +50,7 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 			sources = append(sources, w.exprSources(node.NamedChild(i))...)
 		}
 		return dedupeStrings(sources)
-	case "ternary_expression":
+	case "conditional_expression":
 		var sources []string
 		if con := node.ChildByFieldName("consequence"); con != nil {
 			sources = append(sources, w.exprSources(con)...)
@@ -68,12 +59,22 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 			sources = append(sources, w.exprSources(alt)...)
 		}
 		return dedupeStrings(sources)
+	case "switch_expression":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			arm := node.NamedChild(i)
+			if arm == nil || arm.Type() != "switch_expression_arm" || arm.NamedChildCount() == 0 {
+				continue
+			}
+			sources = append(sources, w.exprSources(arm.NamedChild(int(arm.NamedChildCount())-1))...)
+		}
+		return dedupeStrings(sources)
 	case "prefix_unary_expression", "postfix_unary_expression":
-		arg := node.ChildByFieldName("operand")
+		arg := node.NamedChild(0)
 		if arg != nil {
 			return w.exprSources(arg)
 		}
-	case "spread_expression":
+	case "spread_element":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
 		}
@@ -84,9 +85,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 		return dedupeStrings(sources)
 	case "interpolation":
-		if node.NamedChildCount() > 0 {
-			return w.exprSources(node.NamedChild(0))
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.exprSources(node.NamedChild(i))...)
 		}
+		return dedupeStrings(sources)
 	case "initializer_expression":
 		var sources []string
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -130,7 +133,7 @@ func (w *csFlowWalker) flowSources(node *sitter.Node) []string {
 	if w.mode == csFlowBase {
 		return w.simpleExprSources(node)
 	}
-	if w.mode == csFlowFull && len(w.simpleExprSources(node)) > 0 {
+	if w.mode == csFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(node)) > 0 {
 		return nil
 	}
 	return w.exprSources(node)
@@ -149,20 +152,34 @@ func (w *csFlowWalker) emitCSAssignment(source, target string, line int) {
 
 // recordCSCallResult records a direct C# call-result binding.
 func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line int) {
-	if w.mode != csFlowBase || w.facts == nil || node == nil || target == "" {
+	if node == nil || target == "" {
 		return
 	}
 	call := node
 	if call.Type() != "invocation_expression" {
 		return
 	}
-	callee := csCallTarget(call, w.src)
-	if callee.Name == "" && callee.ID == "" {
+	calleeNode := w.csFlowCallTarget(call)
+	if calleeNode.Name == "" && calleeNode.ID == "" && calleeNode.Method == "" {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
 	calleeID := w.em.ToNodeID(calleeNode)
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}}
+	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+	calleeName := calleeNode.Method
+	if calleeName == "" {
+		calleeName = calleeNode.Name
+	}
+	meta := map[string]any{basetypes.MetaCalleeTarget: calleeName}
+	if w.mode != csFlowBase {
+		if w.facts == nil || !w.facts.Collected {
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
+		}
+		return
+	}
+	if w.facts == nil {
+		return
+	}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: meta}}}
 	if args := call.ChildByFieldName("arguments"); args != nil {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			for _, source := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
@@ -175,29 +192,12 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 
 type csCallTargetInfo struct {
 	Name string
-	ID   string
 }
 
+// csCallTarget shares callable-name interpretation with structural calls.
 func csCallTarget(node *sitter.Node, src []byte) csCallTargetInfo {
-	function := node.ChildByFieldName("function")
-	if function == nil {
-		return csCallTargetInfo{}
-	}
-	switch function.Type() {
-	case "identifier":
-		return csCallTargetInfo{Name: strings.TrimSpace(function.Content(src))}
-	case "member_access_expression":
-		nameNode := function.ChildByFieldName("name")
-		if nameNode != nil {
-			return csCallTargetInfo{Name: strings.TrimSpace(nameNode.Content(src))}
-		}
-	}
-	if n := function.NamedChildCount(); n > 0 {
-		return csCallTargetInfo{Name: strings.TrimSpace(function.NamedChild(int(n) - 1).Content(src))}
-	}
-	return csCallTargetInfo{Name: strings.TrimSpace(function.Content(src))}
+	return csCallTargetInfo{Name: buildCSharpDeferredCall(node, src).name}
 }
-
 func (w *csFlowWalker) resolveFieldAccess(node *sitter.Node) (string, string) {
 	receiverType, name := w.resolveFieldReference(node)
 	if receiverType == "" || name == "" {
@@ -244,8 +244,11 @@ func (w *csFlowWalker) resolveExprType(node *sitter.Node) string {
 		}
 		return name
 	case "member_access_expression":
-		_, receiverType := w.resolveFieldAccess(node)
-		return receiverType
+		receiverType, name := w.resolveFieldReference(node)
+		if receiverType == "" || name == "" {
+			return ""
+		}
+		return w.fieldIndex[receiverType+"::"+name].fieldType
 	case "invocation_expression":
 		return w.inferReturnType(node)
 	case "object_creation_expression":
@@ -254,11 +257,12 @@ func (w *csFlowWalker) resolveExprType(node *sitter.Node) string {
 			return normalizeCSharpTypeName(typeNode.Content(w.src))
 		}
 	case "cast_expression", "as_expression":
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			child := node.NamedChild(i)
-			if child != nil && child.Type() == "type" {
-				return normalizeCSharpTypeName(child.Content(w.src))
-			}
+		field := "type"
+		if node.Type() == "as_expression" {
+			field = "right"
+		}
+		if typeNode := node.ChildByFieldName(field); typeNode != nil {
+			return normalizeCSharpTypeName(typeNode.Content(w.src))
 		}
 	}
 	return ""
@@ -274,7 +278,8 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 	}
 	methods := w.methodInfoIndex
 	function := node.ChildByFieldName("function")
-	if function == nil || function.Type() != "member_access_expression" {
+	receiverNode, _ := csharpCallMemberParts(function)
+	if receiverNode == nil {
 		recv := w.ownerReceiver
 		if recv != "" {
 			if m := methods[recv+"::"+callee.Name]; m.returnType != "" {
@@ -283,7 +288,6 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 		}
 		return ""
 	}
-	receiverNode := function.ChildByFieldName("expression")
 	receiverType := w.resolveExprType(receiverNode)
 	if receiverType == "" {
 		return ""
@@ -334,23 +338,6 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int) {
 
 func csLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {
 	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: filePath, IsResolved: false})
-}
-
-func (w *csFlowWalker) handleReturnsToExpr(node *sitter.Node, localID string, line int) {
-	if node == nil || localID == "" {
-		return
-	}
-	if node.Type() != "invocation_expression" {
-		return
-	}
-	callee := csCallTarget(node, w.src)
-	if callee.Name == "" && callee.ID == "" {
-		return
-	}
-	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
-
-	w.em.Result.AddEdge(edge)
 }
 
 func dedupeStrings(list []string) []string {

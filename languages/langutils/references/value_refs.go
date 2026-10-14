@@ -7,7 +7,7 @@ import (
 )
 
 // CaptureValueRefCandidates records candidate value-reference reads.
-func CaptureValueRefCandidates(em *tsemitter.NodeEmitter, src []byte) {
+func CaptureValueRefCandidates(em *tsemitter.NodeEmitter, src []byte, ownerResolvers ...func(*sitter.Node) string) {
 	if em == nil || em.Root == nil || em.Result == nil {
 		return
 	}
@@ -42,6 +42,9 @@ func CaptureValueRefCandidates(em *tsemitter.NodeEmitter, src []byte) {
 		}
 		line := int(n.StartPoint().Row) + 1
 		fromID := funcRangeIndex.FindEnclosingFunc(line)
+		if len(ownerResolvers) > 0 && ownerResolvers[0] != nil {
+			fromID = ownerResolvers[0](n)
+		}
 		if fromID == "" || fromID == filePath {
 			return
 		}
@@ -53,7 +56,7 @@ func CaptureValueRefCandidates(em *tsemitter.NodeEmitter, src []byte) {
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: fromID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: name, IsResolved: false},
-			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: line, Origin: basetypes.OriginSpeculative,
+			Kind: basetypes.EdgeReads, SourceFile: filePath, Line: line, SourceNode: n, Origin: basetypes.OriginSpeculative,
 			Vias: []string{basetypes.ViaValueRefCandidate}, Meta: map[string]any{basetypes.MetaName: name},
 		}))
 	})

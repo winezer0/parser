@@ -19,6 +19,21 @@ var (
 
 // EmitSQLCallsiteEdges emits SQL callsite edges whose targets use ParserContext-aware unresolved ToNode values.
 func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemitter.NodeEmitter) {
+	if callerFor == nil {
+		return
+	}
+	emitSQLCallsiteEdges(src, func(line, _ int) string { return callerFor(line) }, em)
+}
+
+// EmitSQLCallsiteEdgesAt emits SQL callsite edges using each call's byte offset to resolve its owner.
+func EmitSQLCallsiteEdgesAt(src []byte, callerAt func(offset int) string, em *tsemitter.NodeEmitter) {
+	if callerAt == nil {
+		return
+	}
+	emitSQLCallsiteEdges(src, func(_, offset int) string { return callerAt(offset) }, em)
+}
+
+func emitSQLCallsiteEdges(src []byte, callerFor func(line, offset int) string, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || callerFor == nil {
 		return
 	}
@@ -26,17 +41,18 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 	filePath := em.FilePath
 	result := em.Result
 	type site struct {
-		fn   string
-		line int
-		col  int
+		fn     string
+		line   int
+		col    int
+		offset int
 	}
 	var sites []site
 	for _, m := range sqlRPCRe.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0]), offset: m[0]})
 	}
 	if language == "python" { // TODO: the language string is hardcoded here.
 		for _, m := range sqlAlchemyFnRe.FindAllSubmatchIndex(src, -1) {
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0]), offset: m[0]})
 		}
 	}
 	var frameworkSQLRe *regexp.Regexp
@@ -55,14 +71,14 @@ func EmitSQLCallsiteEdges(src []byte, callerFor func(line int) string, em *tsemi
 			if len(m) < 4 {
 				continue
 			}
-			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
+			sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: srcutils.LineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0]), offset: m[0]})
 		}
 	}
 	for _, s := range sites {
 		if s.fn == "" {
 			continue
 		}
-		caller := callerFor(s.line)
+		caller := callerFor(s.line, s.offset)
 		if caller == "" {
 			continue
 		}

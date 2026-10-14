@@ -8,6 +8,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // NestJS HTTP method decorator name -> HTTP method
@@ -35,27 +36,42 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		return
 	}
 	text := string(src)
-	receivers := tsExpressReceivers(text)
-	seen := make(map[string]struct{})
-	searchFrom := 0
-	for _, m := range expressRouteRe.FindAllStringSubmatch(text, -1) {
-		line := tsRouteMatchLine(text, m[0], &searchFrom)
-		if !receivers[m[1]] {
+	receivers, proven := tsExpressReceivers(em.Root, src)
+	callStarts := map[int]*sitter.Node{}
+	walkTSNodes(em.Root, func(node *sitter.Node) bool {
+		if node.Type() == "call_expression" {
+			callStarts[int(node.StartByte())] = node
+		}
+		return true
+	})
+	for _, match := range expressRouteRe.FindAllStringSubmatchIndex(text, -1) {
+		call := callStarts[match[0]]
+		if call == nil {
 			continue
 		}
-		method := strings.ToUpper(m[2])
+		group := func(index int) string {
+			start, end := match[index*2], match[index*2+1]
+			if start < 0 || end < 0 {
+				return ""
+			}
+			return text[start:end]
+		}
+		if !receivers[group(1)] || tsFastifyBindingShadowed(call, group(1), src, proven, false) {
+			continue
+		}
+		line := strings.Count(text[:match[0]], "\n") + 1
+		method := strings.ToUpper(group(2))
 		if method == "ALL" {
 			method = "ANY"
 		}
-		rawPath := m[3]
+		rawPath := group(3)
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() == 0 || tsWSStaticPath(args.NamedChild(0), src) != rawPath {
+			continue
+		}
 		canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
 
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: method + ":" + canonical, IsResolved: true})
-		if _, ok := seen[routeID]; ok {
-			continue
-		}
-		seen[routeID] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:             basetypes.EventKindRoute,
 			basetypes.MetaPath:                  canonical,
@@ -63,64 +79,98 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 			basetypes.MetaFramework:             basetypes.FrameworkExpress,
 			basetypes.MetaContractID:            contractID,
 			basetypes.MetaRouterOperation:       basetypes.RouterOperationRoute,
-			basetypes.MetaRouterSymbol:          m[1],
+			basetypes.MetaRouterSymbol:          group(1),
 			basetypes.MetaRouterScopeID:         em.FileID,
 			basetypes.MetaRouterRawPath:         rawPath,
 			basetypes.MetaRouterFrameworkProof:  "express_import_constructor",
 			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
-		if len(m) > 4 && m[4] != "" {
-			meta[basetypes.MetaRouteHandlers] = []string{m[4]}
+		if handler := group(4); handler != "" {
+			meta[basetypes.MetaRouteHandlers] = []string{handler}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
+			Kind: basetypes.KindEvent, Name: canonical, Ecosys: "express",
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-			StartLine: line, EndLine: line, Meta: meta,
+			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column),
+			EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), Meta: meta,
 		}))
 	}
-	emitTSExpressRouterFacts(text, em)
+	emitTSExpressRouterFacts(text, em, receivers, proven)
 }
 
-// tsRouteMatchLine returns the one-based line for a regex match while preserving
-// the scan order when identical route registrations occur more than once.
-func tsRouteMatchLine(source, match string, searchFrom *int) int {
-	start := 0
-	if searchFrom != nil && *searchFrom >= 0 {
-		start = *searchFrom
-	}
-	if start > len(source) {
-		return 0
-	}
-	offset := strings.Index(source[start:], match)
-	if offset < 0 {
-		return 0
-	}
-	offset += start
-	if searchFrom != nil {
-		*searchFrom = offset + len(match)
-	}
-	return strings.Count(source[:offset], "\n") + 1
-}
-
-// tsExpressReceivers resolves variables created by Express and Express.Router factories.
-func tsExpressReceivers(source string) map[string]bool {
+// tsExpressReceivers resolves variables created by executable Express factories.
+func tsExpressReceivers(root *sitter.Node, src []byte) (map[string]bool, map[uint32]bool) {
 	receivers := map[string]bool{}
-	factory := regexp.MustCompile(`(?m)(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:express\s*\(|express\.Router\s*\(|require\s*\(\s*['"]express['"]\s*\)\s*\()`)
-	for _, match := range factory.FindAllStringSubmatch(source, -1) {
-		receivers[match[1]] = true
-	}
-	return receivers
+	proven := map[uint32]bool{}
+	walkTSNodes(root, func(node *sitter.Node) bool {
+		if node.Type() != "variable_declarator" {
+			return true
+		}
+		name := node.ChildByFieldName("name")
+		value := node.ChildByFieldName("value")
+		if name == nil || name.Type() != "identifier" || value == nil || value.Type() != "call_expression" {
+			return true
+		}
+		fn := value.ChildByFieldName("function")
+		if fn == nil {
+			return true
+		}
+		if fn.Type() == "identifier" && fn.Content(src) == "express" {
+			receivers[name.Content(src)] = true
+			proven[node.StartByte()] = true
+		}
+		if fn.Type() == "member_expression" {
+			object := fn.ChildByFieldName("object")
+			property := fn.ChildByFieldName("property")
+			if object != nil && property != nil && object.Content(src) == "express" && property.Content(src) == "Router" {
+				receivers[name.Content(src)] = true
+				proven[node.StartByte()] = true
+			}
+		}
+		if fn.Type() == "call_expression" {
+			inner := fn.ChildByFieldName("function")
+			args := fn.ChildByFieldName("arguments")
+			if inner != nil && inner.Type() == "identifier" && inner.Content(src) == "require" && tsImportVisibleAtCall(fn, "require", src) && args != nil && args.NamedChildCount() == 1 && tsWSStaticPath(args.NamedChild(0), src) == "express" {
+				receivers[name.Content(src)] = true
+				proven[node.StartByte()] = true
+			}
+		}
+		return true
+	})
+	return receivers, proven
 }
 
 // emitTSExpressRouterFacts emits local export and mount facts for cross-file resolution.
-func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
-	facts := tsExpressExportFacts(source, em.FilePath)
-	searchFrom := 0
-	for _, match := range tsExpressMountRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: match[3], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[2], NormalizedPath: match[2], Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter, receivers map[string]bool, proven map[uint32]bool) {
+	facts := tsExpressExportFacts(source, em.FilePath, em.Root)
+	callStarts := map[int]*sitter.Node{}
+	walkTSNodes(em.Root, func(node *sitter.Node) bool {
+		if node.Type() == "call_expression" {
+			callStarts[int(node.StartByte())] = node
+		}
+		return true
+	})
+	for _, match := range tsExpressMountRe.FindAllStringSubmatchIndex(source, -1) {
+		call := callStarts[match[0]]
+		if call == nil {
+			continue
+		}
+		group := func(index int) string {
+			return source[match[index*2]:match[index*2+1]]
+		}
+		parent := group(1)
+		path := group(2)
+		if !receivers[parent] || tsFastifyBindingShadowed(call, parent, []byte(source), proven, false) {
+			continue
+		}
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() < 2 || tsWSStaticPath(args.NamedChild(0), []byte(source)) != path {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "use_mount", RouterSymbol: group(3), ParentRouter: parent, Operation: basetypes.RouterOperationMount, RawPath: path, NormalizedPath: path, Line: strings.Count(source[:match[0]], "\n") + 1, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	seen := map[string]bool{}
 	for _, fact := range facts {
@@ -136,25 +186,43 @@ func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter) {
 	}
 }
 
-// tsExpressExportFacts extracts direct router exports from one file.
-func tsExpressExportFacts(source, filePath string) []basetypes.RouterFact {
+// tsExpressExportFacts extracts direct router exports from executable statements.
+func tsExpressExportFacts(source, filePath string, root *sitter.Node) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
 	alias := filepath.Base(filePath)
 	alias = strings.TrimSuffix(alias, filepath.Ext(alias))
-	searchFrom := 0
-	for _, match := range tsExpressExportRe.FindAllStringSubmatch(source, -1) {
-		line := tsRouteMatchLine(source, match[0], &searchFrom)
-		if match[1] == "async" || match[1] == "function" {
+	exports, assignments := map[int]bool{}, map[int]bool{}
+	defaultLine := 0
+	walkTSNodes(root, func(node *sitter.Node) bool {
+		if node.Type() == "export_statement" {
+			exports[int(node.StartByte())] = true
+			if defaultLine == 0 && strings.HasPrefix(strings.TrimSpace(node.Content([]byte(source))), "export default") {
+				defaultLine = int(node.StartPoint().Row) + 1
+			}
+		}
+		if node.Type() == "assignment_expression" {
+			assignments[int(node.StartByte())] = true
+		}
+		return true
+	})
+	for _, match := range tsExpressExportRe.FindAllStringSubmatchIndex(source, -1) {
+		if !assignments[match[0]] {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		parent := source[match[2]:match[3]]
+		if parent == "async" || parent == "function" {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: parent, Operation: basetypes.RouterOperationExport, Line: strings.Count(source[:match[0]], "\n") + 1, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
-	searchFrom = 0
-	for _, match := range tsExpressESExportRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: match[1], Operation: basetypes.RouterOperationExport, Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+	for _, match := range tsExpressESExportRe.FindAllStringSubmatchIndex(source, -1) {
+		if !exports[match[0]] {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: source[match[2]:match[3]], Operation: basetypes.RouterOperationExport, Line: strings.Count(source[:match[0]], "\n") + 1, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
-	if len(facts) == 0 && strings.Contains(source, "export default") {
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Line: strings.Count(source[:strings.Index(source, "export default")], "\n") + 1, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
+	if len(facts) == 0 && defaultLine > 0 {
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkExpress, FrameworkProof: "export_router", RouterSymbol: alias, ParentRouter: alias, Operation: basetypes.RouterOperationExport, Line: defaultLine, Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate})
 	}
 	return facts
 }
@@ -166,31 +234,36 @@ type nestRouteEvent struct {
 	path    string
 	handler string
 	line    int
+	col     int
+}
+
+type nestControllerPrefix struct {
+	path      string
+	confirmed bool
 }
 
 func (h *TSHandler) emitNestJSRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	// collect controller prefixes
-	controllerPrefixes := detectNestControllerPrefixes(index, src)
+	controllerPrefixes := detectNestControllerPrefixes(index, src, em.Result)
 
-	events := detectNestRouteDecorators(index, src)
+	events := detectNestRouteDecorators(index, src, em.Result)
 	if len(events) == 0 {
 		return
 	}
-	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
 		path := e.path
 		// append controller prefix (if any)
-		if prefix, ok := controllerPrefixes[e.line]; ok && prefix != "" {
-			path = prefix + path
+		if prefix, ok := controllerPrefixes[e.line]; ok {
+			if !prefix.confirmed {
+				continue
+			}
+			if prefix.path != "" {
+				path = strings.TrimRight(prefix.path, "/") + "/" + strings.TrimLeft(path, "/")
+			}
 		}
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "nestjs", Name: e.method + ":" + canonical, IsResolved: true})
-		if _, ok := seen[routeID]; ok {
-			continue
-		}
-		seen[routeID] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:  basetypes.EventKindRoute,
 			basetypes.MetaPath:       canonical,
@@ -205,88 +278,81 @@ func (h *TSHandler) emitNestJSRoutes(index *basetypes.SyntaxFacts, src []byte, e
 			meta[basetypes.MetaPathParams] = paramNames
 		}
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
+			Kind: basetypes.KindEvent, Name: canonical, Ecosys: "nestjs",
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-			StartLine: e.line, EndLine: e.line, Meta: meta,
+			StartLine: e.line, StartCol: e.col, EndLine: e.line, EndCol: e.col, Meta: meta,
 		}))
 	}
 }
 
 // detectNestControllerPrefixes scans @Controller('prefix') decorators
-func detectNestControllerPrefixes(index *basetypes.SyntaxFacts, src []byte) map[int]string {
-	prefixes := make(map[int]string)
+func detectNestControllerPrefixes(index *basetypes.SyntaxFacts, src []byte, result *basetypes.ExtractionResult) map[int]nestControllerPrefix {
+	prefixes := make(map[int]nestControllerPrefix)
 	for _, n := range index.Nodes("decorator") {
-		text := n.Content(src)
-		if !strings.HasPrefix(text, "@Controller") {
+		if !tsNestDecoratorImported(n, "Controller", "@nestjs/common", src, result) {
 			continue
 		}
 		// find the first class definition after Controller
 		sibling := n.NextNamedSibling()
+		if parent := n.Parent(); parent != nil && parent.Type() == "class_declaration" {
+			sibling = parent
+		}
 		if sibling == nil || sibling.Type() != "class_declaration" {
 			continue
 		}
 		classLine := int(sibling.StartPoint().Row) + 1
-		// extract path arguments
-		args := decoratorArgs(text, "Controller")
-		if args != "" {
-			args = strings.Trim(args, `'"\x60`)
-			if !strings.HasPrefix(args, "/") {
-				args = "/" + args
-			}
+		args, confirmed := tsNestStaticRouteArg(tsNestDecoratorArgument(n), src)
+		if confirmed && args != "" && !strings.HasPrefix(args, "/") {
+			args = "/" + args
 		}
-		// associate the prefix with all decorator line numbers after this class definition
+		// Associate the prefix only with decorators inside this class.
 		endLine := int(sibling.EndPoint().Row) + 1
-		for i := classLine; i <= endLine+50; i++ {
-			prefixes[i] = args
+		for i := classLine; i <= endLine; i++ {
+			prefixes[i] = nestControllerPrefix{path: args, confirmed: confirmed}
 		}
 	}
 	return prefixes
 }
 
 // detectNestRouteDecorators scans @Get('/path'), @Post('/path') and similar decorators
-func detectNestRouteDecorators(index *basetypes.SyntaxFacts, src []byte) []nestRouteEvent {
+func detectNestRouteDecorators(index *basetypes.SyntaxFacts, src []byte, result *basetypes.ExtractionResult) []nestRouteEvent {
 	var events []nestRouteEvent
 	for _, n := range index.Nodes("decorator") {
-		text := n.Content(src)
-		if !strings.HasPrefix(text, "@") {
+		httpMethod := ""
+		for importedName, method := range nestRouteMethods {
+			if tsNestDecoratorImported(n, importedName, "@nestjs/common", src, result) {
+				httpMethod = method
+				break
+			}
+		}
+		if httpMethod == "" {
 			continue
 		}
-		// skip non-route decorators like @Controller, @Module, @Injectable
-		paren := strings.IndexByte(text, '(')
-		decoratorName := text[1:]
-		if paren > 0 {
-			decoratorName = text[1:paren]
-		}
-		httpMethod, ok := nestRouteMethods[decoratorName]
-		if !ok {
+		arg := tsNestDecoratorArgument(n)
+		args, confirmed := tsNestStaticRouteArg(arg, src)
+		if arg == nil || !confirmed {
 			continue
 		}
-		args := decoratorArgs(text, decoratorName)
-		if args == "" {
-			continue
-		}
-		args = strings.Trim(args, `'"\x60`)
 		events = append(events, nestRouteEvent{
 			method:  httpMethod,
 			path:    args,
 			handler: tsDecoratorHandlerName(n, src),
 			line:    int(n.StartPoint().Row) + 1,
+			col:     basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 		})
 	}
 	return events
 }
 
-// decoratorArgs extracts the args part from @Name(args)
-func decoratorArgs(text, name string) string {
-	prefix := "@" + name + "("
-	idx := strings.Index(text, prefix)
-	if idx < 0 {
-		return ""
+// tsNestStaticRouteArg accepts literal decorator paths, including an empty root.
+func tsNestStaticRouteArg(arg *sitter.Node, src []byte) (string, bool) {
+	if arg == nil {
+		return "", true
 	}
-	start := idx + len(prefix)
-	end := strings.LastIndex(text, ")")
-	if end <= start {
-		return ""
+	path := tsWSStaticPath(arg, src)
+	if path != "" {
+		return path, true
 	}
-	return text[start:end]
+	raw := arg.Content(src)
+	return "", raw == "''" || raw == `""` || raw == "``"
 }

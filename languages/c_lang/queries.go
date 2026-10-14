@@ -4,23 +4,14 @@ package c_lang
 const qCAll = `
 [
   (function_definition
-    declarator: (function_declarator
-      declarator: (identifier) @func.name)) @func.def
-
-  (function_definition
-    declarator: (pointer_declarator
-      (function_declarator
-        declarator: (identifier) @func.name))) @func.def
-
-  (function_definition
-    declarator: (parenthesized_declarator
-      (pointer_declarator
-        (function_declarator
-          declarator: (identifier) @func.name)))) @func.def
+    declarator: (_) @func.declarator) @func.def
 
   (declaration
     declarator: (function_declarator
-      declarator: (identifier) @proto.name)) @proto.def
+      declarator: (identifier)) @proto.declarator) @proto.def
+
+  (declaration
+    declarator: (pointer_declarator) @proto.declarator) @proto.def
 
   (struct_specifier
     name: (type_identifier) @struct.name

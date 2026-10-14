@@ -150,6 +150,13 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 	if !parsed.IsResolved && parsed.FilePath == "" && parsed.StartLine <= 0 && parsed.StartCol <= 0 {
 		return id
 	}
+	if parsed.NodeKind == KindEvent && parsed.QualName != "" {
+		for _, node := range nodes {
+			if node != nil && node.ID == id {
+				return id
+			}
+		}
+	}
 	var match *Node
 	var zeroColumnMatch *Node
 	zeroColumnCount := 0
@@ -195,6 +202,9 @@ func nodeMatchesToNodeIgnoringColumn(node *Node, parsed ToNode) bool {
 	if name := parsed.SymbolName(); name != "" && node.Name != name {
 		return false
 	}
+	if parsed.NodeKind == KindEvent && parsed.QualName != "" && node.QualName != parsed.QualName {
+		return false
+	}
 	return (parsed.FilePath == "" || parsed.FilePath == node.FilePath) &&
 		(parsed.StartLine <= 0 || parsed.StartLine == node.StartLine) &&
 		(parsed.TypeName == "" || parsed.TypeName == node.TypeName) &&
@@ -208,6 +218,9 @@ func nodeMatchesToNode(node *Node, parsed ToNode) bool {
 		return false
 	}
 	if name := parsed.SymbolName(); name != "" && node.Name != name {
+		return false
+	}
+	if parsed.NodeKind == KindEvent && parsed.QualName != "" && node.QualName != parsed.QualName {
 		return false
 	}
 	if parsed.FilePath != "" && parsed.FilePath != node.FilePath {

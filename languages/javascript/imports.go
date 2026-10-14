@@ -27,20 +27,23 @@ func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
 		}
 		switch node.Type() {
 		case "namespace_import":
-			alias := lastIdentifier(node, src)
+			alias := ""
+			if node.NamedChildCount() > 0 {
+				alias = strings.TrimSpace(node.NamedChild(0).Content(src))
+			}
 			if alias != "" {
 				bindings = append(bindings, jsImportBinding{ImportedName: "*", Alias: alias, BindingKind: basetypes.ImportBindingKindNamespace})
 			}
 			return
 		case "import_specifier":
-			first := firstIdentifier(node, src)
-			last := lastIdentifier(node, src)
-			if last != "" {
-				binding := jsImportBinding{ImportedName: first, Alias: last, BindingKind: basetypes.ImportBindingKindNamed}
-				if binding.ImportedName == "" {
-					binding.ImportedName = last
+			name := node.ChildByFieldName("name")
+			if name != nil {
+				imported := strings.Trim(strings.TrimSpace(name.Content(src)), "\"'")
+				alias := imported
+				if aliasNode := node.ChildByFieldName("alias"); aliasNode != nil {
+					alias = strings.TrimSpace(aliasNode.Content(src))
 				}
-				bindings = append(bindings, binding)
+				bindings = append(bindings, jsImportBinding{ImportedName: imported, Alias: alias, BindingKind: basetypes.ImportBindingKindNamed})
 			}
 			return
 		case "identifier":
@@ -73,64 +76,64 @@ func jsImportBindings(importNode *sitter.Node, src []byte) []jsImportBinding {
 	return result
 }
 
-func firstIdentifier(node *sitter.Node, src []byte) string {
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		if child.Type() == "identifier" {
-			return strings.TrimSpace(child.Content(src))
-		}
-		if value := firstIdentifier(child, src); value != "" {
-			return value
-		}
-	}
-	return ""
-}
-
-func lastIdentifier(node *sitter.Node, src []byte) string {
-	for i := int(node.NamedChildCount()) - 1; i >= 0; i-- {
-		child := node.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		if child.Type() == "identifier" {
-			return strings.TrimSpace(child.Content(src))
-		}
-		if value := lastIdentifier(child, src); value != "" {
-			return value
-		}
-	}
-	return ""
-}
-
-func jsRequireAlias(reqNode *sitter.Node, src []byte) string {
+// jsRequireBindings derives CommonJS bindings from the declarator pattern.
+func jsRequireBindings(reqNode *sitter.Node, src []byte) []jsImportBinding {
 	for node := reqNode; node != nil; node = node.Parent() {
-		if nameNode := node.ChildByFieldName("name"); nameNode != nil {
-			name := strings.TrimSpace(nameNode.Content(src))
-			if name != "" && name != "require" {
-				return name
+		if node.Type() != "variable_declarator" {
+			continue
+		}
+		value := node.ChildByFieldName("value")
+		if value == nil || reqNode == nil || value.StartByte() != reqNode.StartByte() || value.EndByte() != reqNode.EndByte() {
+			return nil
+		}
+		name := node.ChildByFieldName("name")
+		if name == nil {
+			return nil
+		}
+		if name.Type() == "identifier" {
+			return []jsImportBinding{{Alias: name.Content(src), BindingKind: basetypes.ImportBindingKindNamespace}}
+		}
+		if name.Type() != "object_pattern" {
+			return nil
+		}
+		var bindings []jsImportBinding
+		for i := 0; i < int(name.NamedChildCount()); i++ {
+			child := name.NamedChild(i)
+			if child == nil {
+				continue
+			}
+			switch child.Type() {
+			case "shorthand_property_identifier_pattern":
+				local := child.Content(src)
+				bindings = append(bindings, jsImportBinding{ImportedName: local, Alias: local, BindingKind: basetypes.ImportBindingKindNamed})
+			case "object_assignment_pattern", "assignment_pattern":
+				if local := jsRequirePatternLocal(child, src); local != "" {
+					bindings = append(bindings, jsImportBinding{ImportedName: local, Alias: local, BindingKind: basetypes.ImportBindingKindNamed})
+				}
+			case "pair_pattern":
+				key, value := child.ChildByFieldName("key"), child.ChildByFieldName("value")
+				if key != nil {
+					if local := jsRequirePatternLocal(value, src); local != "" {
+						bindings = append(bindings, jsImportBinding{ImportedName: key.Content(src), Alias: local, BindingKind: basetypes.ImportBindingKindNamed})
+					}
+				}
 			}
 		}
-		if node.Type() == "variable_declarator" {
-			break
-		}
+		return bindings
 	}
-	if reqNode == nil {
+	return nil
+}
+
+// jsRequirePatternLocal extracts a bound local name from a defaulted property pattern.
+func jsRequirePatternLocal(node *sitter.Node, src []byte) string {
+	if node == nil {
 		return ""
 	}
-	for i := 0; i < int(reqNode.NamedChildCount()); i++ {
-		child := reqNode.NamedChild(i)
-		if child == nil {
-			continue
-		}
-		if child.Type() == "identifier" {
-			name := strings.TrimSpace(child.Content(src))
-			if name != "require" {
-				return name
-			}
-		}
+	switch node.Type() {
+	case "identifier", "shorthand_property_identifier_pattern":
+		return node.Content(src)
+	case "object_assignment_pattern", "assignment_pattern":
+		return jsRequirePatternLocal(node.ChildByFieldName("left"), src)
 	}
 	return ""
 }
@@ -237,24 +240,13 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	line := reqCap.StartLine + 1
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
-	alias := jsRequireAlias(m.Captures["req.def"].Node, src)
-	if alias == "" {
+	bindings := jsRequireBindings(m.Captures["req.def"].Node, src)
+	if len(bindings) == 0 {
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: path, ImportPath: path, UnitHint: em.ImportCodeUnitHint(basetypes.LanguageJavaScript, path, "", basetypes.ImportBindingKindSideEffect), StartLine: line, StartCol: reqCap.StartCol, BindingKind: basetypes.ImportBindingKindSideEffect, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
 	}
-	if alias != "" {
-		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: path, ImportPath: path, LocalName: alias, ImportedName: "", UnitHint: em.ImportCodeUnitHint(basetypes.LanguageJavaScript, path, "", basetypes.ImportBindingKindNamespace), StartLine: line, StartCol: reqCap.StartCol, BindingKind: basetypes.ImportBindingKindNamespace, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
+	for _, binding := range bindings {
+		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{RawImportPath: path, ImportPath: path, LocalName: binding.Alias, ImportedName: binding.ImportedName, UnitHint: em.ImportCodeUnitHint(basetypes.LanguageJavaScript, path, binding.ImportedName, binding.BindingKind), StartLine: line, StartCol: reqCap.StartCol, BindingKind: binding.BindingKind, ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved, ModuleClass: importSource})
 	}
-}
-
-func jsImportPathLeaf(path string) string {
-	path = strings.TrimSuffix(path, "/")
-	if index := strings.LastIndexAny(path, "/\\"); index >= 0 {
-		path = path[index+1:]
-	}
-	if index := strings.LastIndex(path, "."); index > 0 {
-		path = path[index+1:]
-	}
-	return path
 }
 
 func jsImportSource(path string) basetypes.ModuleClass {

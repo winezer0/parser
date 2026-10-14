@@ -5,11 +5,18 @@ const (
 	// DefaultPersistedCandidateLimit is the shared complete-set persistence and projection boundary.
 	DefaultPersistedCandidateLimit = 10
 
-	MetaResolverReason  = "resolver_reason"  // Reason why unresolved-target resolution is needed.
-	MetaRelationSubtype = "relation_subtype" // Relation subtype; example: interface_impl/inferred_method_set.
-	MetaArgNames        = "arg_names"        // Argument name list.
-	MetaContractMeta    = "contract_meta"    // Supplemental contract metadata.
-	MetaContractOrigin  = "contract_origin"  // Contract matching evidence origin; score is derived at query time.
+	MetaResolverReason           = "resolver_reason"  // Reason why unresolved-target resolution is needed.
+	MetaRelationSubtype          = "relation_subtype" // Relation subtype; example: interface_impl/inferred_method_set.
+	MetaArgNames                 = "arg_names"        // Argument name list.
+	MetaArgumentName             = "argument_name"    // Explicit keyword name on one argument edge.
+	MetaParameterKind            = "parameter_kind"   // Declaration argument binding category.
+	ParameterPositionalOnly      = "positional_only"
+	ParameterPositionalOrKeyword = "positional_or_keyword"
+	ParameterKeywordOnly         = "keyword_only"
+	ParameterVarPositional       = "var_positional"
+	ParameterVarKeyword          = "var_keyword"
+	MetaContractMeta             = "contract_meta"   // Supplemental contract metadata.
+	MetaContractOrigin           = "contract_origin" // Contract matching evidence origin; score is derived at query time.
 
 	MetaCandidateCount                     = "candidate_count"                       // Number of candidates actually persisted.
 	MetaCandidateSource                    = "candidate_source"                      // Candidate source description.

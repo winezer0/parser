@@ -2,6 +2,7 @@ package csharp
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -39,7 +40,7 @@ func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, c
 		return
 	}
 
-	funcRanges := buildFuncRanges(result)
+	functionBodies := h.csharpFunctionBodies(em, ctx, src)
 
 	for _, n := range index.Nodes("attribute_list") {
 		parent := n.Parent()
@@ -50,7 +51,7 @@ func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, c
 		case "class_declaration":
 			h.emitAspNetControllerAttr(n, parent, src, result)
 		case "method_declaration":
-			h.emitAspNetActionAttr(n, parent, src, em, funcRanges)
+			h.emitAspNetActionAttr(n, parent, src, em, functionBodies)
 		}
 	}
 }
@@ -58,6 +59,7 @@ func (h *CSharpHandler) emitAspNetEdges(em *tsemitter.NodeEmitter, src []byte, c
 // emitAzureFunctionRoutes extracts explicit Azure Functions HTTP trigger routes.
 func (h *CSharpHandler) emitAzureFunctionRoutes(em *tsemitter.NodeEmitter, src []byte) {
 	text := string(src)
+	functionBodies := buildCSharpFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), em.Result, src)
 	for _, match := range azureHTTPTriggerRe.FindAllStringSubmatchIndex(text, -1) {
 		body := text[match[2]:match[3]]
 		routeMatch := azureHTTPRouteRe.FindStringSubmatch(body)
@@ -65,8 +67,9 @@ func (h *CSharpHandler) emitAzureFunctionRoutes(em *tsemitter.NodeEmitter, src [
 			continue
 		}
 		line := lineAtCSharpOffset(text, match[0])
-		methodNode := findCSharpMethodAtLine(em.Result, line)
-		if methodNode == nil {
+		methodID := csharpOwnerIDAtByte(uint32(match[0]), functionBodies)
+		methodNode := em.Result.NodeByID(methodID)
+		if methodNode == nil || methodNode.Kind != basetypes.KindMethod {
 			continue
 		}
 		methods := azureHTTPMethods(body)
@@ -93,21 +96,6 @@ func azureHTTPMethods(body string) []string {
 		methods = append(methods, method)
 	}
 	return methods
-}
-
-func findCSharpMethodAtLine(result *basetypes.ExtractionResult, line int) *basetypes.Node {
-	if result == nil {
-		return nil
-	}
-	for _, node := range result.Nodes {
-		if node == nil || node.Kind != basetypes.KindMethod || node.StartLine > line {
-			continue
-		}
-		if node.EndLine == 0 || node.EndLine >= line {
-			return node
-		}
-	}
-	return nil
 }
 
 func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNode *sitter.Node, src []byte, result *basetypes.ExtractionResult) {
@@ -144,7 +132,7 @@ func (h *CSharpHandler) emitAspNetControllerAttr(attrList *sitter.Node, classNod
 	}
 }
 
-func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
+func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, functionBodies csharpFunctionBodyIndex) {
 	methodName := extractCSharpMethodName(methodNode, src)
 	if methodName == "" {
 		return
@@ -175,7 +163,7 @@ func (h *CSharpHandler) emitAspNetActionAttr(attrList *sitter.Node, methodNode *
 
 		routePath := extractCSharpAttrRoutePath(a, src)
 		line := int(attrList.StartPoint().Row) + 1
-		callerID := findEnclosingFunc(funcRanges, line)
+		callerID := csharpOwnerIDAt(methodNode, functionBodies, nil)
 		if callerID == "" {
 			continue
 		}
@@ -242,30 +230,39 @@ func extractCSharpAttrName(a *sitter.Node, src []byte) string {
 	return name
 }
 
+// extractCSharpAttrRoutePath accepts only a positional or template-named literal argument.
 func extractCSharpAttrRoutePath(a *sitter.Node, src []byte) string {
-	for i := 0; i < int(a.ChildCount()); i++ {
-		inner := a.Child(i)
-		if inner == nil || inner.Type() != "attribute_argument_list" {
+	for i := 0; i < int(a.NamedChildCount()); i++ {
+		args := a.NamedChild(i)
+		if args.Type() != "attribute_argument_list" {
 			continue
 		}
-		txt := inner.Content(src)
-		txt = strings.TrimPrefix(txt, "(")
-		txt = strings.TrimSuffix(txt, ")")
-		txt = strings.TrimSpace(txt)
-		if txt == "" {
+		for j := 0; j < int(args.NamedChildCount()); j++ {
+			arg := args.NamedChild(j)
+			if arg.Type() != "attribute_argument" || arg.NamedChildCount() == 0 {
+				continue
+			}
+			if name := arg.ChildByFieldName("name"); name != nil && name.Content(src) != "template" {
+				continue
+			}
+			value := arg.NamedChild(int(arg.NamedChildCount()) - 1)
+			switch value.Type() {
+			case "string_literal":
+				text, err := strconv.Unquote(value.Content(src))
+				if err == nil {
+					return text
+				}
+			case "verbatim_string_literal":
+				text := value.Content(src)
+				if len(text) >= 3 {
+					return strings.ReplaceAll(text[2:len(text)-1], `""`, `"`)
+				}
+			}
 			return ""
 		}
-		parts := strings.Split(txt, ",")
-		path := strings.TrimSpace(parts[0])
-		path = strings.Trim(path, "\"")
-		if strings.HasPrefix(path, "name") || strings.HasPrefix(path, "order") {
-			return ""
-		}
-		return path
 	}
 	return ""
 }
-
 func extractCSharpClassName(classNode *sitter.Node, src []byte) string {
 	nameNode := classNode.ChildByFieldName("name")
 	if nameNode == nil {
@@ -280,14 +277,4 @@ func extractCSharpMethodName(methodNode *sitter.Node, src []byte) string {
 		return ""
 	}
 	return nameNode.Content(src)
-}
-
-func inspectCSharpNode(node *sitter.Node, src []byte, visit func(*sitter.Node, []byte)) {
-	if node == nil {
-		return
-	}
-	visit(node, src)
-	for i := 0; i < int(node.ChildCount()); i++ {
-		inspectCSharpNode(node.Child(i), src, visit)
-	}
 }

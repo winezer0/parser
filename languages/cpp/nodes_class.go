@@ -10,6 +10,10 @@ import (
 func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
+	pkgName := cppNamespaceAt(def.Node, src)
+	if pkgName == "" {
+		pkgName = em.PkgName
+	}
 	classID :=
 
 		em.ToNodeID(basetypes.ToNode{
@@ -18,7 +22,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			NodeKind:   basetypes.KindType,
 			StartLine:  def.StartLine + 1,
 			StartCol:   def.StartCol,
-			PkgName:    em.PkgName,
+			PkgName:    pkgName,
 			IsResolved: true,
 		})
 
@@ -32,7 +36,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	node := em.Node(tsemitter.NodeSpec{
 		ID: classID, Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol, Meta: meta,
+		Language: basetypes.LanguageCpp, PkgName: pkgName, StartCol: def.StartCol, EndCol: def.EndCol, Meta: meta,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
@@ -59,6 +63,9 @@ func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath 
 	if node == nil {
 		return
 	}
+	if node.Type() == "class_specifier" || node.Type() == "struct_specifier" {
+		return
+	}
 	if node.Type() == "function_definition" || node.Type() == "function_declaration" || isCppMethodFieldDeclaration(node) {
 		h.addMethodFromNode(node, src, filePath, fileID, className, classID, seen, result, em)
 		return
@@ -73,18 +80,28 @@ func isCppMethodFieldDeclaration(node *sitter.Node) bool {
 	if node == nil || node.Type() != "field_declaration" {
 		return false
 	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child != nil && child.Type() == "function_declarator" {
-			return true
+	declarator := node.ChildByFieldName("declarator")
+	for declarator != nil && (declarator.Type() == "reference_declarator" || declarator.Type() == "pointer_declarator") {
+		child := declarator.ChildByFieldName("declarator")
+		if child == nil && declarator.NamedChildCount() > 0 {
+			child = declarator.NamedChild(0)
 		}
+		declarator = child
 	}
-	return false
+	if declarator == nil || declarator.Type() != "function_declarator" {
+		return false
+	}
+	inner := declarator.ChildByFieldName("declarator")
+	return inner != nil && inner.Type() != "parenthesized_declarator"
 }
 func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
 	methodName := extractFuncName(funcNode, src)
 	if methodName == "" {
 		return
+	}
+	pkgName := cppNamespaceAt(funcNode, src)
+	if pkgName == "" {
+		pkgName = em.PkgName
 	}
 	startLine := int(funcNode.StartPoint().Row) + 1
 	endLine := int(funcNode.EndPoint().Row) + 1
@@ -95,6 +112,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		StartLine:  startLine,
 		StartCol:   basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column),
 		TypeName:   className,
+		PkgName:    pkgName,
 		IsResolved: true,
 	})
 	if seen[id] {
@@ -112,7 +130,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	stampCppFunctionShape(funcNode, src, meta)
 	node := em.Node(tsemitter.NodeSpec{
 		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
-		FilePath: filePath, StartLine: startLine, EndLine: endLine,
+		FilePath: filePath, PkgName: pkgName, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
 		StartCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.EndPoint().Column),
 	})
@@ -128,9 +146,6 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	name := m.Captures["qfunc.name"].Text
 	def := m.Captures["qfunc.def"]
 	className := cppQualifiedReceiverName(def.Node, src)
-	if className == "" {
-		className = findEnclosingCppClass(def.Node, src)
-	}
 	if className == "" {
 		return
 	}
@@ -238,6 +253,11 @@ func extractFuncName(node *sitter.Node, src []byte) string {
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
+		if child.Type() == "reference_declarator" || child.Type() == "pointer_declarator" {
+			if name := extractFuncName(child, src); name != "" {
+				return name
+			}
+		}
 		if child.Type() == "function_declarator" {
 			for j := 0; j < int(child.NamedChildCount()); j++ {
 				decl := child.NamedChild(j)
@@ -250,27 +270,10 @@ func extractFuncName(node *sitter.Node, src []byte) string {
 						return nameNode.Content(src)
 					}
 				case "destructor_name":
-					return "~" + decl.Content(src)
+					return decl.Content(src)
 				}
 			}
 		}
-	}
-	return ""
-}
-func findEnclosingCppClass(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	current := node.Parent()
-	for current != nil {
-		switch current.Type() {
-		case "class_specifier", "struct_specifier":
-			nameNode := current.ChildByFieldName("name")
-			if nameNode != nil {
-				return nameNode.Content(src)
-			}
-		}
-		current = current.Parent()
 	}
 	return ""
 }

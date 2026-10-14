@@ -43,7 +43,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 
 func javaImportPath(declaration, fallback string) string {
 	declaration = strings.TrimSpace(strings.TrimSuffix(declaration, ";"))
-	declaration = strings.TrimPrefix(declaration, "import")
+	declaration = strings.TrimSpace(strings.TrimPrefix(declaration, "import"))
 	declaration = strings.TrimSpace(strings.TrimPrefix(declaration, "static"))
 	if declaration == "" {
 		return fallback

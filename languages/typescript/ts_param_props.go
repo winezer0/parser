@@ -1,12 +1,11 @@
 package typescript
 
 import (
-	"strings"
+	"strconv"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
-	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitConstructorParamProp emits a constructor parameter property field node
@@ -18,6 +17,9 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *tsemitt
 	if name == "" || def == nil {
 		return
 	}
+	if !em.TryAdd(em.DupeKey("paramprop:" + name + ":" + strconv.FormatUint(uint64(def.Node.StartByte()), 10))) {
+		return
+	}
 	className := findEnclosingTSContainer(def.Node, src)
 	meta := map[string]any{
 		basetypes.MetaReceiver:           className,
@@ -26,25 +28,13 @@ func (h *TSHandler) emitConstructorParamProp(m prequery.QueryResult, em *tsemitt
 	if v := tsExtractVisibility(def.Node, src); v != "" {
 		meta[basetypes.MetaVisibility] = v
 	}
-	if typeText := extractTSParamType(def.Node, src); typeText != "" {
+	if typeText := tsParamTypeRaw(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
-	owner := findTSTypeOwnerID(em, em.Root, className, src)
-	if owner.ID == "" && owner.Name == "" {
+	ownerID := tsIndexSignatureOwnerID(def.Node, className, em.Result)
+	if ownerID == "" {
 		return
 	}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: owner, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
-}
-
-// extractTSParamType extracts type text from a required_parameter node
-func extractTSParamType(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	typeNode := node.ChildByFieldName("type")
-	if typeNode == nil {
-		return ""
-	}
-	return strings.TrimSpace(typeNode.Content(src))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }

@@ -187,21 +187,22 @@ func applyFullValueFlowQuality(report *basetypes.StageReport, stats basetypes.Fu
 // fullValueFlowExecutionCount counts the callables selected for this file's full-flow pass.
 func fullValueFlowExecutionCount(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) int {
 	if ctx != nil && len(ctx.FullValueFlowCandidates) > 0 {
-		return len(ctx.FullValueFlowCandidates)
+		return selectedFullValueFlowCount(result, ctx)
 	}
 	if result == nil {
 		return 0
 	}
-	if result.FileFactIndex != nil {
-		return len(result.FileFactIndex.Functions())
+	if ctx != nil && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0 ||
+		result.FullValueFlow.CandidateRejectedCount > 0 || result.FullValueFlow.ComplexityRejectedCount > 0) {
+		return 0
 	}
-	count := 0
+	callables := make(map[string]bool)
 	for _, node := range result.Nodes {
-		if node != nil && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) {
-			count++
+		if node != nil && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindClosure) {
+			callables[fullValueFlowCallableID(node)] = true
 		}
 	}
-	return count
+	return len(callables)
 }
 
 // countNewValueFlowEdges counts value-flow edges appended after a stage snapshot.

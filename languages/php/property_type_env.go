@@ -128,19 +128,35 @@ func phpAddConstructorPropertyBindings(node *sitter.Node, src []byte, scope *php
 			}
 		}
 	}
-	phpWalkConstructorAssignments(node, src, paramTypes, scope)
+	phpWalkConstructorAssignments(node, src, paramTypes, scope, false)
 }
 
 // phpWalkConstructorAssignments records assignments from typed parameters or new expressions.
-func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map[string]string, scope *phpPropertyScope) {
+func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map[string]string, scope *phpPropertyScope, conditional bool) {
 	if node == nil {
 		return
+	}
+	switch node.Type() {
+	case "if_statement", "else_clause", "else_if_clause", "switch_statement", "match_expression", "try_statement", "catch_clause", "for_statement", "foreach_statement", "while_statement", "do_statement", "conditional_expression":
+		conditional = true
 	}
 	if node.Type() == "assignment_expression" {
 		left := node.ChildByFieldName("left")
 		right := node.ChildByFieldName("right")
 		name := phpThisPropertyName(left, src)
 		typeName := phpAssignedPropertyType(right, src, paramTypes)
+		if conditional {
+			typeName = ""
+		} else if name != "" {
+			// A definite later write replaces earlier constructor assignment evidence.
+			kept := scope.bindings[:0]
+			for _, binding := range scope.bindings {
+				if binding.name != name || binding.priority != phpPropertyTypeAssignment {
+					kept = append(kept, binding)
+				}
+			}
+			scope.bindings = kept
+		}
 		phpAddPropertyBinding(scope, name, typeName, phpPropertyTypeAssignment)
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -148,7 +164,7 @@ func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map
 		if child != nil && phpIsTypeScope(child) {
 			continue
 		}
-		phpWalkConstructorAssignments(child, src, paramTypes, scope)
+		phpWalkConstructorAssignments(child, src, paramTypes, scope, conditional)
 	}
 }
 
@@ -167,9 +183,9 @@ func phpAssignedPropertyType(node *sitter.Node, src []byte, paramTypes map[strin
 	}
 }
 
-// phpAddPropertyBinding appends a non-empty property type binding.
+// phpAddPropertyBinding appends a property binding, including unknown assignments.
 func phpAddPropertyBinding(scope *phpPropertyScope, name, typeName string, priority int) {
-	if scope == nil || name == "" || typeName == "" || priority == 0 {
+	if scope == nil || name == "" || priority == 0 || (typeName == "" && priority != phpPropertyTypeAssignment) {
 		return
 	}
 	scope.bindings = append(scope.bindings, phpPropertyBinding{

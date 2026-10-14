@@ -27,6 +27,7 @@ type goSQLEvent struct {
 	columns []sqlutils2.ColumnRef
 	query   string
 	line    int
+	offset  uint32
 }
 
 // goSQLDriverDialects maps Go SQL driver import paths to dialect tags
@@ -103,7 +104,7 @@ func lastSegmentSlash(s string) int {
 }
 
 // emitGoSQLEvents Convert deferred SQL records to KindTable/KindColumn nodes and edges
-func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerLookup func(offset uint32) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
@@ -112,7 +113,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 	}
 	seenNodes := make(map[string]struct{})
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := callerLookup(e.offset)
 		if callerID == "" {
 			continue
 		}
@@ -172,21 +173,22 @@ var goSQLRPCPattern = regexp.MustCompile(`\.rpc\s*\(\s*['"\x60]([A-Za-z_][\w]*)[
 
 // emitGoSQLCallsiteEdges scans the SQL function call site (such as client.rpc('fn')) in the source code,
 // Emit placeholder EdgeCalls to sqlfn::<name> in UNRS::format for subsequent indexing stages to parse and land on the SQL function node
-func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoSQLCallsiteEdges(src []byte, callerLookup func(offset int) string, em *tsemitter.NodeEmitter) {
 	type site struct {
-		fn   string
-		line int
-		col  int
+		fn     string
+		line   int
+		col    int
+		offset int
 	}
 	var sites []site
 	for _, m := range goSQLRPCPattern.FindAllSubmatchIndex(src, -1) {
-		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0])})
+		sites = append(sites, site{fn: string(src[m[2]:m[3]]), line: goLineAt(src, m[0]), col: srcutils.ColumnAt(src, m[0]), offset: m[0]})
 	}
 	for _, s := range sites {
 		if s.fn == "" {
 			continue
 		}
-		callerID := callerLookup(s.line)
+		callerID := callerLookup(s.offset)
 		if callerID == "" {
 			continue
 		}

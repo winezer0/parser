@@ -89,7 +89,7 @@ func (w *jsFlowWalker) flowSources(node *sitter.Node) []string {
 	if w.mode == jsFlowBase {
 		return w.simpleExprSources(node)
 	}
-	if w.mode == jsFlowFull && w.isSimpleFlowRoot(node) {
+	if w.mode == jsFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
 		return nil
 	}
 	return w.exprSources(node)
@@ -190,13 +190,23 @@ func (w *jsFlowWalker) resolveExprType(node *sitter.Node) string {
 		if name == "" {
 			return ""
 		}
-		if typeName := w.scope.types[name]; typeName != "" {
-			return typeName
+		if w.typeIndex != nil {
+			if binding := w.typeIndex.resolve(name, node); binding != nil {
+				return w.typeIndex.typeAt(binding, node.StartByte())
+			}
+			if w.typeIndex.classes[name] {
+				return name
+			}
 		}
-		return name
+		return ""
 	case "member_expression", "subscript_expression":
 		field, _ := w.resolveFieldAccess(node)
 		return field.fieldType
+	case "parenthesized_expression":
+		if node.NamedChildCount() > 0 {
+			return w.resolveExprType(node.NamedChild(0))
+		}
+		return ""
 	case "new_expression":
 		constructor := node.ChildByFieldName("constructor")
 		if constructor == nil {
@@ -259,26 +269,5 @@ func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
-	w.em.Result.AddEdge(edge)
-}
-
-func (w *jsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
-	for _, call := range jsReturnCallExpressions(node) {
-		w.emitReturnsTo(call, localID, line)
-	}
-}
-
-func (w *jsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int) {
-	functionNode := call.ChildByFieldName("function")
-	if functionNode == nil {
-		return
-	}
-	callee := jsCallTarget(functionNode, w.src)
-	if callee.Name == "" && callee.ID == "" {
-		return
-	}
-	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
-	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callTarget), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
 	w.em.Result.AddEdge(edge)
 }

@@ -30,10 +30,14 @@ type fastapiRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFastAPIRoutes(index *basetypes.SyntaxFacts, src []byte) []fastapiRouteEvent {
+// detectPyFastAPIRoutes extracts route decorators unless receiver evidence proves a different framework.
+func (h *PyHandler) detectPyFastAPIRoutes(index *basetypes.SyntaxFacts, src []byte, imports []basetypes.ImportBindingFact) []fastapiRouteEvent {
 	prefixes := fastapiRouterPrefixes(string(src))
 	var events []fastapiRouteEvent
 	for _, n := range index.Nodes("decorator") {
+		if pyRouteFrameworkConflicts(n, src, imports, basetypes.FrameworkFastAPI) {
+			continue
+		}
 		text := strings.TrimSpace(n.Content(src))
 		text = strings.TrimPrefix(text, "@")
 		m := fastapiRouteRe.FindStringSubmatch(text)
@@ -117,7 +121,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 }
 
 func (h *PyHandler) minePyFastAPIRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
-	events := h.detectPyFastAPIRoutes(index, src)
+	events := h.detectPyFastAPIRoutes(index, src, em.Result.ImportBindingFacts)
 	h.emitPyFastAPIRoutes(events, em)
 	emitPyFastAPIRouterFacts(string(src), em)
 }

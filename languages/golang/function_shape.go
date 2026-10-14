@@ -57,12 +57,17 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 			continue
 		}
 		name := c.Content(ctx.src)
-		if name == "" || name == "_" {
+		if name == "" {
+			continue
+		}
+		position := ctx.nextPos
+		ctx.nextPos++
+		if name == "_" {
 			continue
 		}
 		line := int(c.StartPoint().Row) + 1
 		col := basetypes.SourceColumnFromTreeSitterColumn(c.StartPoint().Column)
-		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(ctx.nextPos)}
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(position)}
 		if typeNode != nil {
 			if declaredType := strings.TrimSpace(typeNode.Content(ctx.src)); declaredType != "" {
 				meta[basetypes.MetaDeclaredType] = declaredType
@@ -80,7 +85,6 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 			SourceFile: ctx.em.FilePath, Line: ctx.ownerLine,
 		}))
 		h.emitParamTypeEdge(node.ID, typeNode, ctx.src, ctx.em, line, ctx.imports)
-		ctx.nextPos++
 	}
 }
 

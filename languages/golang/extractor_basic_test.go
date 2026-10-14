@@ -199,6 +199,43 @@ func main() { _ = w.Client{} }
 	}
 }
 
+// TestExtractSpecialImports verifies side-effect, wildcard, and CGO import facts.
+func TestExtractSpecialImports(t *testing.T) {
+	src := []byte(`package main
+
+import (
+	_ "example.com/side-effect"
+	. "example.com/wildcard"
+	"C"
+)
+`)
+	result, err := NewGoExtractor().Extract("imports.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindings := map[string]*basetypes.ImportBindingFact{}
+	for index := range result.ImportBindingFacts {
+		binding := &result.ImportBindingFacts[index]
+		bindings[binding.ImportPath] = binding
+	}
+	for path, kind := range map[string]string{
+		"example.com/side-effect": basetypes.ImportBindingKindSideEffect,
+		"example.com/wildcard":    basetypes.ImportBindingKindWildcard,
+		"C":                       basetypes.ImportBindingKindPackage,
+	} {
+		binding := bindings[path]
+		if binding == nil || binding.BindingKind != kind {
+			t.Fatalf("binding %q = %#v, want kind %q", path, binding, kind)
+		}
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFile && node.Meta[basetypes.MetaUsesCGO] == true {
+			return
+		}
+	}
+	t.Fatal("file metadata does not mark CGO use")
+}
+
 // TestExtractVariable test variable extraction
 func TestExtractVariable(t *testing.T) {
 	src := []byte(`package main

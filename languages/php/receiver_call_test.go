@@ -4,7 +4,71 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
+
+// TestPHPMemberCallReceiverSameLine verifies exact callable ownership and assignment order.
+func TestPHPMemberCallReceiverSameLine(t *testing.T) {
+	const source = "<?php\nclass A { function ping() {} }\nclass B { function ping() {} }\nfunction first() { $p = new A(); $p->ping(); } function second() { $p = new B(); $p->ping(); }\nfunction temporal() { $p->ping(); $p = new B(); $p->ping(); $p = 42; $p->ping(); }\n"
+	type site struct{ line, col int }
+	want := map[site]struct{ owner, receiver string }{
+		{4, 34}: {"first", "A"}, {4, 82}: {"second", "B"},
+		{5, 23}: {"temporal", ""}, {5, 49}: {"temporal", "B"}, {5, 70}: {"temporal", ""},
+	}
+	for _, mode := range []struct {
+		name    string
+		options pipeline.ExtractOptions
+	}{
+		{"structural", pipeline.ExtractOptions{DisabledStages: map[pipeline.StageID]bool{pipeline.StageBaseValueFlow: true}}},
+		{"base", pipeline.DefaultExtractOptions()},
+		{"full", pipeline.FullValueFlowOptions()},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			result, err := NewPHPExtractorWithOptions(mode.options).Extract("same_line_call.php", []byte(source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owners := map[string]string{}
+			for _, node := range result.Nodes {
+				if node.Kind == basetypes.KindFunction {
+					owners[node.Name] = node.ID
+				}
+			}
+			seen := map[site]int{}
+			for _, edge := range result.Edges {
+				if edge.Kind != basetypes.EdgeCalls {
+					continue
+				}
+				target := basetypes.ToNodeFromID(edge.To)
+				if target.Method != "ping" && target.Name != "ping" {
+					continue
+				}
+				key := site{edge.Line, edge.SourceCol}
+				expected, ok := want[key]
+				if !ok {
+					t.Errorf("unexpected ping call at %#v: %#v", key, edge)
+					continue
+				}
+				seen[key]++
+				wantType := expected.receiver
+				if wantType == "" {
+					wantType = "*"
+				}
+				if edge.From != owners[expected.owner] || edge.SourceFile != "same_line_call.php" || target.TypeName != wantType || target.NodeKind != basetypes.KindMethod {
+					t.Errorf("site %#v fact = %#v, target = %#v, want %#v", key, edge, target, expected)
+				}
+				if expected.receiver == "" && edge.Meta[basetypes.MetaReceiverType] != nil || expected.receiver != "" && edge.Meta[basetypes.MetaReceiverType] != expected.receiver {
+					t.Errorf("site %#v receiver evidence = %#v", key, edge.Meta)
+				}
+			}
+			for key := range want {
+				if seen[key] != 1 {
+					t.Errorf("site %#v calls = %d, want one", key, seen[key])
+				}
+			}
+		})
+	}
+}
 
 func TestExtractMemberCallReceiverType(t *testing.T) {
 	tests := []struct {

@@ -23,17 +23,25 @@ func newPhpFlowScope() *phpFlowScope {
 }
 
 type phpFlowWalker struct {
-	ownerID        string
-	ownerStartLine int
-	ownerReceiver  string
-	filePath       string
-	src            []byte
-	scope          *phpFlowScope
-	em             *tsemitter.NodeEmitter
-	emittedLocals  map[string]struct{}
-	mode           phpFlowMode
-	facts          *basetypes.FlowFactBuilder
-	ctx            *basetypes.HandlerCtx
+	ownerID         string
+	ownerStartLine  int
+	ownerReceiver   string
+	typeEnv         *phpTypeEnv
+	filePath        string
+	src             []byte
+	scope           *phpFlowScope
+	em              *tsemitter.NodeEmitter
+	emittedLocals   map[string]struct{}
+	mode            phpFlowMode
+	facts           *basetypes.FlowFactBuilder
+	ctx             *basetypes.HandlerCtx
+	fieldWriteSites map[phpFieldWriteSite]struct{}
+}
+
+type phpFieldWriteSite struct {
+	ownerID string
+	line    int
+	col     int
 }
 
 type phpDataflowInput struct {
@@ -57,9 +65,14 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 		reportPHPBindingLookupFailure(input.ctx, input.filePath, "", 0, 0, "PHP dataflow requires the P0 file fact index")
 		return
 	}
+	typeEnv := phpTypeEnvForContext(input.ctx, root, input.src)
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(input.em.Result)
 	if input.functionBodies == nil {
 		input.functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
+	}
+	var fieldWriteSites map[phpFieldWriteSite]struct{}
+	if input.mode == phpFlowFull {
+		fieldWriteSites = buildPHPFieldWriteSites(input.em.Result)
 	}
 	for _, ownerID := range input.functionBodies.Order {
 		entry := input.functionBodies.ByID[ownerID]
@@ -73,17 +86,19 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 		}
 		receiver := phpCallerReceiverLookup(ownerID, input.em.Result)
 		walker := &phpFlowWalker{
-			ownerID:        ownerID,
-			ownerStartLine: entry.StartLine,
-			ownerReceiver:  receiver,
-			filePath:       input.filePath,
-			src:            input.src,
-			scope:          newPhpFlowScope(),
-			em:             input.em,
-			emittedLocals:  map[string]struct{}{},
-			mode:           input.mode,
-			facts:          input.facts,
-			ctx:            input.ctx,
+			ownerID:         ownerID,
+			ownerStartLine:  entry.StartLine,
+			ownerReceiver:   receiver,
+			typeEnv:         typeEnv,
+			filePath:        input.filePath,
+			src:             input.src,
+			scope:           newPhpFlowScope(),
+			em:              input.em,
+			emittedLocals:   map[string]struct{}{},
+			mode:            input.mode,
+			facts:           input.facts,
+			ctx:             input.ctx,
+			fieldWriteSites: fieldWriteSites,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)
@@ -98,21 +113,38 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 			body = closure
 		}
 		walker := &phpFlowWalker{
-			ownerID:        closureID,
-			ownerStartLine: int(closure.StartPoint().Row) + 1,
-			ownerReceiver:  phpClosureOwnerReceiver(closureID, input.em.Result),
-			filePath:       input.filePath,
-			src:            input.src,
-			scope:          newPhpFlowScope(),
-			em:             input.em,
-			emittedLocals:  map[string]struct{}{},
-			mode:           input.mode,
-			facts:          input.facts,
-			ctx:            input.ctx,
+			ownerID:         closureID,
+			ownerStartLine:  int(closure.StartPoint().Row) + 1,
+			ownerReceiver:   phpClosureOwnerReceiver(closureID, input.em.Result),
+			typeEnv:         typeEnv,
+			filePath:        input.filePath,
+			src:             input.src,
+			scope:           newPhpFlowScope(),
+			em:              input.em,
+			emittedLocals:   map[string]struct{}{},
+			mode:            input.mode,
+			facts:           input.facts,
+			ctx:             input.ctx,
+			fieldWriteSites: fieldWriteSites,
 		}
 		walker.seedPhpParams(closure)
 		walker.walk(body)
 	}
+}
+
+// buildPHPFieldWriteSites indexes structural field writes once for full-flow deduplication.
+func buildPHPFieldWriteSites(result *basetypes.ExtractionResult) map[phpFieldWriteSite]struct{} {
+	sites := make(map[phpFieldWriteSite]struct{})
+	if result == nil {
+		return sites
+	}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeWrites || basetypes.ToNodeFromID(edge.To).NodeKind != basetypes.KindField {
+			continue
+		}
+		sites[phpFieldWriteSite{ownerID: edge.From, line: edge.Line, col: edge.SourceCol}] = struct{}{}
+	}
+	return sites
 }
 
 func phpClosureOwnerReceiver(closureID string, result *basetypes.ExtractionResult) string {
@@ -171,20 +203,10 @@ func reportPHPBindingLookupFailure(ctx *basetypes.HandlerCtx, filePath, symbol s
 }
 
 func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult) string {
-	if result != nil && result.FileFactIndex != nil {
-		return result.FileFactIndex.Receiver(callerID)
+	if result == nil || result.FileFactIndex == nil {
+		return ""
 	}
-	for _, n := range result.Nodes {
-		if n.ID == callerID {
-			if r, ok := n.Meta[basetypes.MetaReceiver]; ok {
-				if s, ok := r.(string); ok {
-					return s
-				}
-			}
-			return ""
-		}
-	}
-	return ""
+	return result.FileFactIndex.Receiver(callerID)
 }
 
 func (w *phpFlowWalker) walk(node *sitter.Node) {

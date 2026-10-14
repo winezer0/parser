@@ -57,31 +57,16 @@ func tsParamsList(decl *sitter.Node) *sitter.Node {
 	if p := decl.ChildByFieldName("parameters"); p != nil {
 		return p
 	}
-	for i := 0; i < int(decl.ChildCount()); i++ {
-		c := decl.Child(i)
-		if c != nil && (c.Type() == "formal_parameters" || c.Type() == "call_signature") {
-			return c
-		}
+	if decl.Type() == "arrow_function" {
+		return decl.ChildByFieldName("parameter")
 	}
 	return nil
 }
 
 // tsReturnTypeRaw returns the raw return type text of a function/method (without normalization)
 func tsReturnTypeRaw(decl *sitter.Node, src []byte) string {
-	if decl == nil {
-		return ""
-	}
-	for i := 0; i < int(decl.NamedChildCount()); i++ {
-		c := decl.NamedChild(i)
-		if c == nil || c.Type() != "type_annotation" {
-			continue
-		}
-		if c.NamedChildCount() > 0 {
-			tn := c.NamedChild(0)
-			if tn != nil {
-				return strings.TrimSpace(tn.Content(src))
-			}
-		}
+	if annotation := tsReturnAnnotationNode(decl); annotation != nil {
+		return strings.TrimSpace(annotation.Content(src))
 	}
 	return ""
 }
@@ -92,26 +77,10 @@ func tsParamTypeRaw(p *sitter.Node, src []byte) string {
 		return ""
 	}
 	ta := p.ChildByFieldName("type")
-	if ta == nil {
-		for i := 0; i < int(p.NamedChildCount()); i++ {
-			c := p.NamedChild(i)
-			if c != nil && c.Type() == "type_annotation" {
-				ta = c
-				break
-			}
-		}
-	}
-	if ta == nil {
+	if ta == nil || ta.NamedChildCount() == 0 {
 		return ""
 	}
-	for i := 0; i < int(ta.NamedChildCount()); i++ {
-		c := ta.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		return strings.TrimSpace(c.Content(src))
-	}
-	return ""
+	return strings.TrimSpace(ta.NamedChild(0).Content(src))
 }
 
 // canonicalizeTSTypeRef normalizes a TS type reference, stripping generic wrappers and modifiers
@@ -186,23 +155,12 @@ func splitTSUnionType(t string) []string {
 	return parts
 }
 
-// isTSPrimitive checks if the type name is a TS built-in primitive type
-func isTSPrimitive(t string) bool {
-	switch t {
-	case "", "void", "any", "unknown", "never", "null", "undefined",
-		"string", "number", "boolean", "bigint", "symbol", "object",
-		"this", "true", "false":
-		return true
-	}
-	return false
-}
-
 // tsCallableNode extracts the callable function shape node (with parameters field)
 func tsCallableNode(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	if node.ChildByFieldName("parameters") != nil {
+	if node.ChildByFieldName("parameters") != nil || (node.Type() == "arrow_function" && node.ChildByFieldName("parameter") != nil) {
 		return node
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -214,5 +172,5 @@ func tsCallableNode(node *sitter.Node) *sitter.Node {
 			return found
 		}
 	}
-	return node
+	return nil
 }

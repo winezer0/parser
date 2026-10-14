@@ -8,52 +8,56 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult) tsFieldInfoIndex {
-	index := make(tsFieldInfoIndex)
-	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
-			for _, node := range nodes {
-				if node == nil || node.Kind != basetypes.KindField {
-					continue
-				}
-				receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-				if receiver == "" || node.Name == "" {
-					continue
-				}
-				fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
-				isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
-				index[receiver+"::"+node.Name] = tsFieldInfo{id: node.ID, fieldType: normalizeTypeName(fieldType), isStatic: isStatic}
-			}
+func tsMemberOwners(result *basetypes.ExtractionResult) map[string]string {
+	owners := map[string]string{}
+	for _, edge := range result.Edges {
+		if edge != nil && edge.Kind == basetypes.EdgeMemberOf {
+			owners[edge.From] = edge.To
 		}
+	}
+	return owners
+}
+
+func (h *TSHandler) buildTSFieldInfoIndex(result *basetypes.ExtractionResult, owners map[string]string) tsFieldInfoIndex {
+	index := make(tsFieldInfoIndex)
+	if result == nil || result.FileFactIndex == nil {
 		return index
 	}
-	for _, node := range result.Nodes {
-		if node.Kind != basetypes.KindField {
-			continue
+	ambiguous := map[string]bool{}
+	for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
+		for _, node := range nodes {
+			if node == nil || node.Kind != basetypes.KindField {
+				continue
+			}
+			receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
+			if receiver == "" || node.Name == "" {
+				continue
+			}
+			fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
+			isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
+			field := tsFieldInfo{id: node.ID, fieldType: normalizeTypeName(fieldType), isStatic: isStatic}
+			if owner := owners[node.ID]; owner != "" {
+				index["@"+owner+"::"+node.Name] = field
+			}
+			key := receiver + "::" + node.Name
+			if previous := index[key]; previous.id != "" && previous.id != node.ID {
+				ambiguous[key] = true
+			}
+			if ambiguous[key] {
+				index[key] = tsFieldInfo{}
+			} else {
+				index[key] = field
+			}
 		}
-		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-		if receiver == "" || node.Name == "" {
-			continue
-		}
-		fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
-		isStatic, _ := node.Meta[basetypes.MetaIsStatic].(bool)
-		index[receiver+"::"+node.Name] = tsFieldInfo{id: node.ID, fieldType: normalizeTypeName(fieldType), isStatic: isStatic}
 	}
 	return index
 }
 
 func findTSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
-	if result != nil && result.FileFactIndex != nil {
-		return result.FileFactIndex.Receiver(ownerID)
+	if result == nil || result.FileFactIndex == nil {
+		return ""
 	}
-	for _, node := range result.Nodes {
-		if node.ID != ownerID {
-			continue
-		}
-		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-		return receiver
-	}
-	return ""
+	return result.FileFactIndex.Receiver(ownerID)
 }
 
 func tsIsPatternNode(node *sitter.Node) bool {
@@ -106,10 +110,7 @@ func tsIsWritableMemberAccess(node *sitter.Node) bool {
 		left := parent.ChildByFieldName("left")
 		return left != nil && left.Equal(node)
 	}
-	if parent.Type() == "update_expression" {
-		arg := parent.ChildByFieldName("argument")
-		return arg != nil && arg.Equal(node)
-	}
+	// handleUpdateExpression emits both sides of an update once.
 	return false
 }
 
@@ -140,6 +141,10 @@ func tsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 		}
 	case "member_expression", "subscript_expression":
 		return tsUnderlyingCallExpression(node.ChildByFieldName("object"))
+	case "sequence_expression":
+		if count := node.NamedChildCount(); count > 0 {
+			return tsUnderlyingCallExpression(node.NamedChild(int(count) - 1))
+		}
 	case "as_expression", "satisfies_expression", "type_assertion":
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			child := node.NamedChild(i)
@@ -153,38 +158,6 @@ func tsUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 				return tsUnderlyingCallExpression(child)
 			}
 		}
-	}
-	return nil
-}
-
-// tsReturnCallExpressions returns every call that can supply a return value.
-// Conditional returns retain one returns_to edge per branch.
-func tsReturnCallExpressions(node *sitter.Node) []*sitter.Node {
-	if node == nil {
-		return nil
-	}
-	switch node.Type() {
-	case "call_expression":
-		return []*sitter.Node{node}
-	case "parenthesized_expression", "await_expression", "non_null_expression", "yield_expression", "instantiation_expression":
-		if node.NamedChildCount() > 0 {
-			return tsReturnCallExpressions(node.NamedChild(0))
-		}
-	case "member_expression", "subscript_expression":
-		return tsReturnCallExpressions(node.ChildByFieldName("object"))
-	case "as_expression", "satisfies_expression", "type_assertion":
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			child := node.NamedChild(i)
-			if child == nil || child.Type() == "type" || child.Type() == "type_arguments" {
-				continue
-			}
-			return tsReturnCallExpressions(child)
-		}
-	case "ternary_expression", "conditional_expression":
-		var calls []*sitter.Node
-		calls = append(calls, tsReturnCallExpressions(node.ChildByFieldName("consequence"))...)
-		calls = append(calls, tsReturnCallExpressions(node.ChildByFieldName("alternative"))...)
-		return calls
 	}
 	return nil
 }
@@ -274,31 +247,28 @@ func tsParamName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func tsParamTypeName(node *sitter.Node, src []byte) string {
-	if node == nil {
+// tsConstructorTypeName returns a direct constructor initializer's class name.
+func tsConstructorTypeName(node *sitter.Node, src []byte) string {
+	if node == nil || node.Type() != "new_expression" {
 		return ""
 	}
-	switch node.Type() {
-	case "required_parameter", "optional_parameter":
-		typeNode := node.ChildByFieldName("type")
-		if typeNode == nil {
-			return ""
-		}
-		return normalizeTypeName(typeNode.Content(src))
-	default:
+	constructor := node.ChildByFieldName("constructor")
+	if constructor == nil {
 		return ""
 	}
+	name := constructor.Content(src)
+	if tsConstructorParamShadows(node, name, src) {
+		return ""
+	}
+	return normalizeTypeName(constructor.Content(src))
 }
 
-func tsVariableTypeName(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
+// tsDeclaredOrConstructedTypeName shares direct receiver type evidence with value flow.
+func tsDeclaredOrConstructedTypeName(declaration *sitter.Node, src []byte) string {
+	if typeName := normalizeTypeName(tsParamTypeRaw(declaration, src)); typeName != "" {
+		return typeName
 	}
-	typeNode := node.ChildByFieldName("type")
-	if typeNode == nil {
-		return ""
-	}
-	return normalizeTypeName(typeNode.Content(src))
+	return tsConstructorTypeName(declaration.ChildByFieldName("value"), src)
 }
 
 func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {

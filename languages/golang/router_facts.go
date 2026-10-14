@@ -12,7 +12,8 @@ import (
 )
 
 type goRouterFactEvent struct {
-	fact basetypes.RouterFact
+	fact   basetypes.RouterFact
+	offset uint32
 }
 
 var goRouterReturnRe = regexp.MustCompile(`\breturn\s+([A-Za-z_]\w*)`)
@@ -52,7 +53,7 @@ func detectGoRouterFact(selection goSelectorCallMatch, src []byte, imports map[s
 	if operation == basetypes.RouterOperationUse {
 		router = parent
 	}
-	return goRouterFactEvent{fact: basetypes.RouterFact{
+	return goRouterFactEvent{offset: selection.expr.Node.StartByte(), fact: basetypes.RouterFact{
 		Framework: framework, FrameworkProof: "import_receiver", RouterSymbol: router,
 		ParentRouter: parent, Operation: operation, RawPath: path, NormalizedPath: path,
 		Handlers: handlers, Middlewares: middlewares,
@@ -162,7 +163,7 @@ func goRouterExportFacts(src []byte, result *basetypes.ExtractionResult, bodies 
 		if len(match) != 2 {
 			continue
 		}
-		events = append(events, goRouterFactEvent{fact: basetypes.RouterFact{
+		events = append(events, goRouterFactEvent{offset: entry.Declaration.StartByte(), fact: basetypes.RouterFact{
 			FrameworkProof: "function_return", RouterSymbol: node.Name, ParentRouter: match[1],
 			ScopeID: node.ID, Operation: basetypes.RouterOperationExport, Line: node.StartLine,
 			Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate,
@@ -182,11 +183,11 @@ func routerFactOrigin(state string) string {
 }
 
 // emitGoRouterFacts materializes router composition facts as scoped event nodes.
-func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup func(int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup func(uint32) string, em *tsemitter.NodeEmitter) {
 	seen := map[string]bool{}
 	for _, event := range events {
 		fact := event.fact
-		ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerLookup(fact.Line))
+		ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerLookup(event.offset))
 		if !ok {
 			ownerID = em.FileID
 		}

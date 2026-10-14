@@ -1,103 +1,119 @@
 package rust
 
 import (
-	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
-var rsPubSubPrefixes = []string{"kafka", "redis", "nats", "amqp", "lapin", "rdkafka", "pulsar"}
-var rsTopicRe = regexp.MustCompile(`"([^"]+)"`)
-var rsPubSubMethodRe = regexp.MustCompile(`\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
-
+// ProcessPubSub emits messaging facts from individual Rust AST calls.
 func (h *RustHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	text := string(src)
-	funcRanges := h.buildRustFuncRanges(em.Result)
-	var events []struct {
-		topic  string
-		method string
-		role   string
-		line   int
+	hc, _ := ctx.Get(rustCtxKey).(*rustHandlerContext)
+	if hc == nil || hc.functionBodies == nil {
+		return
 	}
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		for _, p := range rsPubSubPrefixes {
-			if !strings.Contains(trimmed, p) {
-				continue
-			}
-			methodMatch := rsPubSubMethodRe.FindStringSubmatch(trimmed)
-			if len(methodMatch) < 2 {
-				continue
-			}
-			if m := rsTopicRe.FindStringSubmatch(trimmed); m != nil {
-				method := methodMatch[1]
-				topic := m[1]
-				events = append(events, struct {
-					topic  string
-					method string
-					role   string
-					line   int
-				}{topic: topic, method: method, role: graphrelations.PubSubRoleForMethod(method), line: srcutils.LineAt(src, strings.Index(text, trimmed))})
-				break
-			}
+	eventIDs := make(map[string]string)
+	var walk func(*sitter.Node)
+	walk = func(node *sitter.Node) {
+		if node == nil {
+			return
+		}
+		if node.Type() == "call_expression" {
+			h.emitRustPubSubCall(node, src, em, hc, eventIDs)
+		}
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			walk(node.NamedChild(i))
 		}
 	}
-	seen := make(map[string]struct{})
-	for _, e := range events {
-		callerID := findEnclosingRustFunc(funcRanges, e.line)
-		if callerID == "" {
-			continue
-		}
-		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true})
-		transport := graphrelations.NormalizeTopicTransport(detectRustTransport(text))
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-			node := em.Node(tsemitter.NodeSpec{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
-				FilePath: em.FilePath, Language: basetypes.LanguageRust, Ecosys: "pubsub",
-				StartLine: e.line, EndLine: e.line,
-				Meta: map[string]any{
-					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-					basetypes.MetaTopic:      e.topic,
-					basetypes.MetaTransport:  transport,
-					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
-					basetypes.MetaContractID: contractID,
-				},
-			})
-			em.Result.AddNode(node)
-		}
-		if e.role == basetypes.PubSubRoleUnknown {
-			continue
-		}
-		edgeKind := basetypes.EdgeEmits
-		if e.role == basetypes.PubSubRoleSubscribe {
-			edgeKind = basetypes.EdgeListensOn
-		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNode{ID: topicID, IsResolved: true}, Kind: edgeKind,
-			Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
-		}))
-	}
+	walk(em.Root)
 }
 
-func detectRustTransport(text string) string {
-	lower := strings.ToLower(text)
-	switch {
-	case strings.Contains(lower, "kafka"), strings.Contains(lower, "rdkafka"):
+// rustPubSubCall returns a static topic, method, and transport for one call.
+func rustPubSubCall(call *sitter.Node, src []byte) (string, string, string) {
+	function := call.ChildByFieldName("function")
+	args := call.ChildByFieldName("arguments")
+	if function == nil || function.Type() != "field_expression" || args == nil || args.NamedChildCount() == 0 {
+		return "", "", ""
+	}
+	receiver := function.ChildByFieldName("value")
+	field := function.ChildByFieldName("field")
+	if receiver == nil || field == nil || receiver.Type() != "identifier" && receiver.Type() != "scoped_identifier" {
+		return "", "", ""
+	}
+	transport := detectRustTransport(receiver.Content(src))
+	if transport == "unknown" {
+		return "", "", ""
+	}
+	argument := args.NamedChild(0)
+	if argument == nil || argument.Type() != "string_literal" {
+		return "", "", ""
+	}
+	topic, err := strconv.Unquote(argument.Content(src))
+	if err != nil || topic == "" {
+		return "", "", ""
+	}
+	return topic, field.Content(src), graphrelations.NormalizeTopicTransport(transport)
+}
+
+// emitRustPubSubCall emits one occurrence after validating its owner and role.
+func (h *RustHandler) emitRustPubSubCall(call *sitter.Node, src []byte, em *tsemitter.NodeEmitter, hc *rustHandlerContext, eventIDs map[string]string) {
+	topic, method, transport := rustPubSubCall(call, src)
+	role := graphrelations.PubSubRoleForMethod(method)
+	if topic == "" || role == basetypes.PubSubRoleUnknown {
+		return
+	}
+	callerID := rustConfigOwner(call, hc.functionBodies, em.Result)
+	if callerID == "" {
+		return
+	}
+	line := int(call.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+	eventKey := transport + "\x00" + topic
+	topicID := eventIDs[eventKey]
+	if topicID == "" {
+		contractID := graphrelations.BuildTopicContractID(transport, "", topic)
+		node := em.Node(tsemitter.NodeSpec{
+			Kind: basetypes.KindEvent, Name: topic, Language: basetypes.LanguageRust, Ecosys: "pubsub", PkgName: transport,
+			StartLine: line, EndLine: line,
+			Meta: map[string]any{
+				basetypes.MetaEventKind: basetypes.EventKindPubSub,
+				basetypes.MetaTopic:     topic, basetypes.MetaTransport: transport,
+				basetypes.MetaRole: basetypes.PubSubRoleUnknown, basetypes.MetaContractID: contractID,
+			},
+		})
+		em.Result.AddNode(node)
+		topicID = node.ID
+		eventIDs[eventKey] = topicID
+	}
+	edgeKind := basetypes.EdgeEmits
+	if role == basetypes.PubSubRoleSubscribe {
+		edgeKind = basetypes.EdgeListensOn
+	}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: callerID, To: basetypes.ToNode{ID: topicID, IsResolved: true}, Kind: edgeKind,
+		Line: line, SourceCol: col, SourceNode: call, Origin: basetypes.OriginASTInferred,
+		Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: role, basetypes.MetaMethod: method},
+	}))
+}
+
+// detectRustTransport recognizes an explicit Rust transport receiver.
+func detectRustTransport(receiver string) string {
+	parts := strings.Split(strings.ToLower(strings.TrimSpace(receiver)), "::")
+	name := parts[len(parts)-1]
+	switch name {
+	case "kafka", "rdkafka":
 		return "kafka"
-	case strings.Contains(lower, "redis"):
+	case "redis":
 		return "redis"
-	case strings.Contains(lower, "nats"):
+	case "nats":
 		return "nats"
-	case strings.Contains(lower, "lapin"), strings.Contains(lower, "amqp"):
+	case "lapin", "amqp":
 		return "rabbitmq"
-	case strings.Contains(lower, "pulsar"):
+	case "pulsar":
 		return "pulsar"
 	}
 	return "unknown"

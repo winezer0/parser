@@ -113,11 +113,3 @@ type funcRange = basetypes.FuncRangeIndex
 func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
 	return basetypes.BuildFuncRangeIndex(result)
 }
-
-// findEnclosingFunc finds the function containing the given line number.
-func findEnclosingFunc(ranges *funcRange, line int) string {
-	if ranges == nil {
-		return ""
-	}
-	return ranges.FindEnclosingFunc(line)
-}

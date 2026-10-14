@@ -21,20 +21,9 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 		return w.exprSourcesNamed(node)
 	case "member_access_expression", "nullsafe_member_access_expression":
 		return nil
-	case "function_call_expression":
-		callee := w.phpCallTargetName(node)
-		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
-		}
-	case "member_call_expression":
-		callee := w.phpCallTargetName(node)
-		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
-		}
-	case "scoped_call_expression":
-		callee := w.phpCallTargetName(node)
-		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+	case "function_call_expression", "member_call_expression", "scoped_call_expression":
+		if callee, ok := w.phpCallTargetNode(node); ok {
+			return []string{w.em.ToNodeID(callee)}
 		}
 	case "object_creation_expression":
 		name := w.extractNewClassName(node)
@@ -68,8 +57,10 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 		}
 	case "conditional_expression":
 		var sources []string
-		if con := node.ChildByFieldName("consequence"); con != nil {
-			sources = append(sources, w.exprSources(con)...)
+		if body := node.ChildByFieldName("body"); body != nil {
+			sources = append(sources, w.exprSources(body)...)
+		} else if condition := node.ChildByFieldName("condition"); condition != nil {
+			sources = append(sources, w.exprSources(condition)...)
 		}
 		if alt := node.ChildByFieldName("alternative"); alt != nil {
 			sources = append(sources, w.exprSources(alt)...)
@@ -134,7 +125,7 @@ func (w *phpFlowWalker) flowSources(node *sitter.Node) []string {
 	if w.mode == phpFlowBase {
 		return w.simpleExprSources(node)
 	}
-	if w.mode == phpFlowFull && w.isSimpleFlowRoot(node) {
+	if w.mode == phpFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
 		return nil
 	}
 	return w.exprSources(node)
@@ -157,6 +148,8 @@ func (w *phpFlowWalker) isPhpBaseSource(node *sitter.Node) bool {
 		return false
 	}
 	switch node.Type() {
+	case "argument", "named_argument":
+		return node.NamedChildCount() == 1 && w.isPhpBaseSource(node.NamedChild(0))
 	case "variable_name", "integer", "float", "string", "boolean", "null":
 		return true
 	case "parenthesized_expression":
@@ -169,17 +162,18 @@ func (w *phpFlowWalker) isPhpBaseSource(node *sitter.Node) bool {
 }
 
 // recordPhpCallResult records PHP's callee-to-local call-result relationship.
-func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string, line int) {
+func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string) {
 	if w.mode != phpFlowBase || w.facts == nil || node == nil || target == "" {
 		return
 	}
-	callee := w.phpCallTargetName(node)
-	if callee == "" {
+	calleeNode, ok := w.phpCallTargetNode(node)
+	if !ok {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	calleeID := w.em.ToNodeID(calleeNode)
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	callLine := int(node.StartPoint().Row) + 1
+	callCol := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: callLine, CallCol: callCol, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: w.phpCallTargetName(node)}}}})
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -232,6 +226,45 @@ func (w *phpFlowWalker) phpCallTargetName(node *sitter.Node) string {
 	return ""
 }
 
+// phpCallTargetNode uses the same AST-site receiver evidence as structural calls.
+func (w *phpFlowWalker) phpCallTargetNode(node *sitter.Node) (basetypes.ToNode, bool) {
+	name := w.phpCallTargetName(node)
+	if name == "" || node == nil {
+		return basetypes.ToNode{}, false
+	}
+	args := phpCountArguments(node.ChildByFieldName("arguments"))
+	target := basetypes.ToNode{Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: args}
+	switch node.Type() {
+	case "function_call_expression":
+		target.NodeKind, target.Name = basetypes.KindFunction, name
+		if call := phpCaptureFunctionCall(node, w.src); call.isDynamic {
+			target.Name = call.dynamicKey
+			if target.Name == "" {
+				target.Name = "*"
+			}
+		}
+	case "member_call_expression":
+		if nameNode := node.ChildByFieldName("name"); nameNode != nil && nameNode.Type() == "variable_name" {
+			call := phpCaptureDynamicMemberCall(node, w.src)
+			key := call.dynamicKey
+			if key == "" {
+				key = "*"
+			}
+			target.NodeKind, target.Name, target.Method, target.TypeName = basetypes.KindMethod, key, key, "*"
+			break
+		}
+		call := phpCaptureMemberCall(node, w.src)
+		target.NodeKind, target.Method = basetypes.KindMethod, name
+		target.TypeName = phpCallReceiverTarget(phpResolveCallReceiverType(call, w.typeEnv, w.src))
+	case "scoped_call_expression":
+		call := phpCaptureScopedCall(node, w.src)
+		target.NodeKind, target.Method, target.TypeName = basetypes.KindMethod, name, phpScopedReceiverType(node, call.receiver, w.src, w.em.Result.ImportBindingFacts)
+	default:
+		return basetypes.ToNode{}, false
+	}
+	return target, true
+}
+
 func (w *phpFlowWalker) extractNewClassName(node *sitter.Node) string {
 	if node == nil || node.Type() != "object_creation_expression" {
 		return ""
@@ -257,18 +290,7 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 	if node == nil {
 		return nil
 	}
-	op := node.ChildByFieldName("operator")
-	arg := node.ChildByFieldName("argument")
-	if op != nil && arg != nil {
-		return arg
-	}
-	if arg != nil {
-		return arg
-	}
-	if node.NamedChildCount() > 0 {
-		return node.NamedChild(0)
-	}
-	return nil
+	return node.ChildByFieldName("argument")
 }
 
 func (w *phpFlowWalker) ensurePhpLocalNode(name string, line, col int) string {
@@ -298,19 +320,19 @@ func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line int) {
 	}))
 }
 
-func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string, line int) {
+func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string) {
 	if node == nil || localID == "" {
 		return
 	}
-	callee := w.phpCallTargetName(node)
-	if callee == "" {
+	calleeNode, ok := w.phpCallTargetNode(node)
+	if !ok {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
-		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: line,
-		Meta: map[string]any{basetypes.MetaCalleeTarget: callee},
+		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath,
+		Line: int(node.StartPoint().Row) + 1, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		Meta: map[string]any{basetypes.MetaCalleeTarget: w.phpCallTargetName(node)},
 	}))
 }
 

@@ -1,88 +1,98 @@
 package csharp
 
 import (
-	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var csPubSubPrefixes = []string{"KafkaProducer", "KafkaConsumer", "Redis", "RabbitMQ", "NATS", "ServiceBus", "EventHub"}
-var csTopicRe = regexp.MustCompile(`"([^"]+)"`)
-var csPubSubMethodRe = regexp.MustCompile(`\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
 
+// ProcessPubSub emits only complete static topic arguments from AST calls.
 func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	text := string(src)
 	funcRanges := buildFuncRanges(em.Result)
-	var events []struct {
-		topic  string
-		method string
-		role   string
-		line   int
-	}
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		for _, p := range csPubSubPrefixes {
-			if !strings.Contains(trimmed, p) {
-				continue
-			}
-			methodMatch := csPubSubMethodRe.FindStringSubmatch(trimmed)
-			if len(methodMatch) < 2 {
-				continue
-			}
-			if m := csTopicRe.FindStringSubmatch(trimmed); m != nil {
-				method := methodMatch[1]
-				topic := m[1]
-				events = append(events, struct {
-					topic  string
-					method string
-					role   string
-					line   int
-				}{topic: topic, method: method, role: graphrelations.PubSubRoleForMethod(method), line: srcutils.LineAt(src, strings.Index(text, trimmed))})
-				break
-			}
+	owners := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
+	eventIDs := make(map[string]string)
+	walkCSharpNodes(em.Root, func(call *sitter.Node) bool {
+		if call.Type() != "invocation_expression" {
+			return true
 		}
-	}
-	seen := make(map[string]struct{})
-	for _, e := range events {
-		callerID := findEnclosingFunc(funcRanges, e.line)
-		if callerID == "" {
-			continue
+		topic, method, transport := csPubSubCall(call, src)
+		role := graphrelations.PubSubRoleForMethod(method)
+		callerID := csharpOwnerIDAt(call, owners, funcRanges)
+		if topic == "" || role == basetypes.PubSubRoleUnknown || callerID == "" {
+			return true
 		}
-		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true})
-		transport := graphrelations.NormalizeTopicTransport(detectCSTransport(text))
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
+		line := int(call.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+		eventKey := transport + "\x00" + topic
+		topicID := eventIDs[eventKey]
+		if topicID == "" {
+			contractID := graphrelations.BuildTopicContractID(transport, "", topic)
 			node := em.Node(tsemitter.NodeSpec{
-				Kind: basetypes.KindEvent, Name: e.topic, Language: basetypes.LanguageCSharp, Ecosys: "pubsub",
-				StartLine: e.line, EndLine: e.line,
+				Kind: basetypes.KindEvent, Name: topic, Language: basetypes.LanguageCSharp, Ecosys: "pubsub", PkgName: transport,
+				StartLine: line, EndLine: line,
 				Meta: map[string]any{
 					basetypes.MetaEventKind:  basetypes.EventKindPubSub,
-					basetypes.MetaTopic:      e.topic,
+					basetypes.MetaTopic:      topic,
 					basetypes.MetaTransport:  transport,
 					basetypes.MetaRole:       basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
 			})
 			em.Result.AddNode(node)
-		}
-		if e.role == basetypes.PubSubRoleUnknown {
-			continue
+			topicID = node.ID
+			eventIDs[eventKey] = topicID
 		}
 		edgeKind := basetypes.EdgeEmits
-		if e.role == basetypes.PubSubRoleSubscribe {
+		if role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNode{ID: topicID, IsResolved: true}, Kind: edgeKind,
-			Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
+			Line: line, SourceCol: col, SourceNode: call, Origin: basetypes.OriginASTInferred,
+			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: role, basetypes.MetaMethod: method},
 		}))
+		return true
+	})
+}
+
+// csPubSubCall recognizes a transport receiver and one literal topic argument.
+func csPubSubCall(call *sitter.Node, src []byte) (string, string, string) {
+	function := call.ChildByFieldName("function")
+	args := call.ChildByFieldName("arguments")
+	if function == nil || function.Type() != "member_access_expression" || args == nil || args.NamedChildCount() == 0 {
+		return "", "", ""
 	}
+	receiver := function.ChildByFieldName("expression")
+	methodNode := function.ChildByFieldName("name")
+	if receiver == nil || methodNode == nil || receiver.Type() != "identifier" && receiver.Type() != "member_access_expression" {
+		return "", "", ""
+	}
+	receiverText := receiver.Content(src)
+	known := false
+	for _, prefix := range csPubSubPrefixes {
+		if receiverText == prefix || strings.HasSuffix(receiverText, "."+prefix) {
+			known = true
+			break
+		}
+	}
+	if !known {
+		return "", "", ""
+	}
+	arg := csArgumentExpression(args.NamedChild(0))
+	if arg == nil || arg.Type() != "string_literal" {
+		return "", "", ""
+	}
+	topic, err := strconv.Unquote(arg.Content(src))
+	if err != nil || topic == "" {
+		return "", "", ""
+	}
+	return topic, methodNode.Content(src), graphrelations.NormalizeTopicTransport(detectCSTransport(receiverText))
 }
 
 func detectCSTransport(text string) string {

@@ -23,17 +23,18 @@ func newRsFlowScope() *rsFlowScope {
 }
 
 type rsFlowWalker struct {
-	ownerID        string
-	ownerStartLine int
-	ownerReceiver  string
-	filePath       string
-	src            []byte
-	scope          *rsFlowScope
-	em             *tsemitter.NodeEmitter
-	emittedLocals  map[string]struct{}
-	emittedParams  map[string]struct{}
-	mode           rsFlowMode
-	facts          *basetypes.FlowFactBuilder
+	ownerID          string
+	ownerStartLine   int
+	ownerReceiver    string
+	filePath         string
+	src              []byte
+	scope            *rsFlowScope
+	em               *tsemitter.NodeEmitter
+	emittedLocals    map[string]struct{}
+	emittedParams    map[string]struct{}
+	blockTailSources map[uint32][]string
+	mode             rsFlowMode
+	facts            *basetypes.FlowFactBuilder
 }
 
 func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
@@ -58,20 +59,22 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 		}
 		receiver := rsCallerReceiverLookup(ownerID, em.Result)
 		walker := &rsFlowWalker{
-			ownerID:        ownerID,
-			ownerStartLine: entry.StartLine,
-			ownerReceiver:  receiver,
-			filePath:       filePath,
-			src:            src,
-			scope:          newRsFlowScope(),
-			em:             em,
-			emittedLocals:  map[string]struct{}{},
-			emittedParams:  map[string]struct{}{},
-			mode:           mode,
-			facts:          facts,
+			ownerID:          ownerID,
+			ownerStartLine:   entry.StartLine,
+			ownerReceiver:    receiver,
+			filePath:         filePath,
+			src:              src,
+			scope:            newRsFlowScope(),
+			em:               em,
+			emittedLocals:    map[string]struct{}{},
+			emittedParams:    map[string]struct{}{},
+			blockTailSources: map[uint32][]string{},
+			mode:             mode,
+			facts:            facts,
 		}
 		walker.seedRsParams(fn)
 		walker.walk(body)
+		walker.handleRsTailReturn(body)
 	}
 }
 
@@ -134,17 +137,36 @@ func (w *rsFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
 		return
 	}
+	if node.Type() == "function_item" || node.Type() == "function_signature_item" || node.Type() == "closure_expression" {
+		return
+	}
+	if node.Type() == "block" {
+		outer := w.scope.bindings
+		scoped := make(map[string][]string, len(outer))
+		for name, ids := range outer {
+			scoped[name] = append([]string(nil), ids...)
+		}
+		w.scope.bindings = scoped
+		defer func() { w.scope.bindings = outer }()
+	}
 	switch node.Type() {
-	case "let_declaration":
-		w.handleRsLetDecl(node)
 	case "assignment_expression":
 		w.handleRsAssignment(node)
 	case "call_expression":
 		w.handleRsCall(node)
-	case "return_expression":
-		w.handleRsReturn(node)
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		w.walk(node.NamedChild(i))
+	}
+	if node.Type() == "let_declaration" {
+		w.handleRsLetDecl(node)
+	}
+	if node.Type() == "block" {
+		if tail := rustTailExpression(node, w.src); tail != nil {
+			w.blockTailSources[node.StartByte()] = w.exprSources(tail)
+		}
+	}
+	if node.Type() == "return_expression" {
+		w.handleRsReturn(node)
 	}
 }

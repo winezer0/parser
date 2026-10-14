@@ -17,6 +17,19 @@ type javaFieldInfoIndex map[string]javaFieldInfo
 type javaFlowScope struct {
 	bindings map[string][]string
 	types    map[string]string
+	frames   []map[string]javaPriorBinding
+}
+
+type javaPriorBinding struct {
+	ids      []string
+	typeName string
+	hadIDs   bool
+	hadType  bool
+}
+
+type javaFlowBinding struct {
+	id       string
+	typeName string
 }
 
 type javaFlowMode uint8
@@ -30,6 +43,47 @@ func newJavaFlowScope() *javaFlowScope {
 	return &javaFlowScope{
 		bindings: map[string][]string{},
 		types:    map[string]string{},
+	}
+}
+
+// push starts a lexical frame without discarding assignments to outer bindings.
+func (s *javaFlowScope) push() {
+	s.frames = append(s.frames, make(map[string]javaPriorBinding))
+}
+
+// pop restores only names declared by the departing lexical frame.
+func (s *javaFlowScope) pop() {
+	frame := s.frames[len(s.frames)-1]
+	s.frames = s.frames[:len(s.frames)-1]
+	for name, prior := range frame {
+		if prior.hadIDs {
+			s.bindings[name] = prior.ids
+		} else {
+			delete(s.bindings, name)
+		}
+		if prior.hadType {
+			s.types[name] = prior.typeName
+		} else {
+			delete(s.types, name)
+		}
+	}
+}
+
+// declare shadows a name for the current lexical frame.
+func (s *javaFlowScope) declare(name, id, typeName string) {
+	if len(s.frames) > 0 {
+		frame := s.frames[len(s.frames)-1]
+		if _, saved := frame[name]; !saved {
+			ids, hadIDs := s.bindings[name]
+			priorType, hadType := s.types[name]
+			frame[name] = javaPriorBinding{ids: append([]string(nil), ids...), typeName: priorType, hadIDs: hadIDs, hadType: hadType}
+		}
+	}
+	s.bindings[name] = []string{id}
+	if typeName != "" {
+		s.types[name] = typeName
+	} else {
+		delete(s.types, name)
 	}
 }
 
@@ -48,47 +102,88 @@ type javaFlowWalker struct {
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *JavaHandler) emitJavaDataflow(filePath string, src []byte, em *tsemitter.NodeEmitter, mode javaFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies javaFunctionBodyIndex) {
+type javaFlowRun struct {
+	mode       javaFlowMode
+	facts      *basetypes.FlowFactBuilder
+	candidates map[string]bool
+	methods    javaFunctionBodyIndex
+	closures   []javaClosureBody
+}
+
+type javaFlowTask struct {
+	id          string
+	startLine   int
+	declaration *sitter.Node
+	body        *sitter.Node
+	receiverID  string
+	captures    map[string]javaFlowBinding
+}
+
+// emitJavaDataflow runs each method and closure under its own callable identity.
+func (h *JavaHandler) emitJavaDataflow(src []byte, em *tsemitter.NodeEmitter, run javaFlowRun) {
 	root := em.Root
 	if root == nil {
 		return
 	}
 	funcRanges := buildFuncRanges(em.Result)
-	if functionBodies == nil {
-		functionBodies = buildJavaFunctionBodyIndex(root, funcRanges, em.Result, src)
+	if run.methods == nil {
+		run.methods = buildJavaFunctionBodyIndex(root, em.Result)
 	}
 	fieldIndex := h.buildJavaFieldInfoIndex(em.Result)
+	tasks := make([]javaFlowTask, 0, len(run.methods)+len(run.closures))
 	for _, r := range funcRanges.Ranges() {
-		entry, ok := functionBodies[r.ID]
-		if !ok {
+		if entry, ok := run.methods[r.ID]; ok {
+			tasks = append(tasks, javaFlowTask{id: r.ID, startLine: r.StartLine, declaration: entry.declaration, body: entry.body, receiverID: r.ID})
+		}
+	}
+	for _, closure := range run.closures {
+		tasks = append(tasks, javaFlowTask{id: closure.id, startLine: int(closure.declaration.StartPoint().Row) + 1, declaration: closure.declaration, body: closure.body, receiverID: closure.outerID, captures: closure.captures})
+	}
+	for _, task := range tasks {
+		if task.body == nil || (run.mode == javaFlowFull && len(run.candidates) > 0 && !javaCandidateSelected(run.candidates, task.id)) {
 			continue
 		}
-		ownerID := r.ID
-		startLine := r.StartLine
-		if mode == javaFlowFull && len(candidates) > 0 && !javaCandidateSelected(candidates, ownerID) {
-			continue
-		}
-		body := entry.body
-		if body == nil {
-			continue
-		}
-		receiver := h.resolveJavaOwnerReceiver(em.Result, ownerID)
 		walker := &javaFlowWalker{
-			ownerID:        ownerID,
-			ownerStartLine: startLine,
-			ownerReceiver:  receiver,
-			filePath:       filePath,
+			ownerID:        task.id,
+			ownerStartLine: task.startLine,
+			ownerReceiver:  h.resolveJavaOwnerReceiver(em.Result, task.receiverID),
+			filePath:       em.FilePath,
 			src:            src,
 			scope:          newJavaFlowScope(),
 			em:             em,
 			fieldIndex:     fieldIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
-			mode:           mode,
-			facts:          facts,
+			mode:           run.mode,
+			facts:          run.facts,
 		}
-		walker.seedParams(entry.declaration)
-		walker.walk(body)
+		if task.declaration.Type() == "lambda_expression" {
+			walker.seedEnclosingParams(task.declaration)
+			for name, capture := range task.captures {
+				walker.scope.bindings[name] = []string{capture.id}
+				if capture.typeName != "" {
+					walker.scope.types[name] = capture.typeName
+				}
+			}
+		}
+		walker.seedParams(task.declaration)
+		if task.declaration.Type() == "lambda_expression" && task.body.Type() != "block" {
+			walker.handleJavaReturnExpr(task.body, int(task.body.StartPoint().Row)+1)
+		}
+		walker.walk(task.body)
+	}
+}
+
+// seedEnclosingParams makes captured parameters available without traversing outer bodies.
+func (w *javaFlowWalker) seedEnclosingParams(declaration *sitter.Node) {
+	var ancestors []*sitter.Node
+	for parent := declaration.Parent(); parent != nil; parent = parent.Parent() {
+		if isJavaFunctionDeclaration(parent) || parent.Type() == "lambda_expression" {
+			ancestors = append(ancestors, parent)
+		}
+	}
+	for i := len(ancestors) - 1; i >= 0; i-- {
+		w.seedParams(ancestors[i])
 	}
 }
 
@@ -101,32 +196,9 @@ func javaCandidateSelected(candidates map[string]bool, ownerID string) bool {
 }
 
 func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
-	params := fn.ChildByFieldName("parameters")
-	if params == nil {
-		for i := 0; i < int(fn.NamedChildCount()); i++ {
-			c := fn.NamedChild(i)
-			if c != nil && c.Type() == "formal_parameters" {
-				params = c
-				break
-			}
-		}
-	}
-	if params == nil {
-		return
-	}
-	pos := 0
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		decl := params.NamedChild(i)
-		if decl == nil {
-			continue
-		}
-		t := decl.Type()
-		if t != "formal_parameter" && t != "spread_parameter" {
-			continue
-		}
+	for _, decl := range javaCallableParameterDeclarations(fn) {
 		name := javaParamName(decl, w.src)
 		if name == "" || name == "_" {
-			pos++
 			continue
 		}
 		paramID :=
@@ -141,7 +213,6 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 				IsResolved: true,
 			})
 
-		pos++
 		w.scope.bindings[name] = []string{paramID}
 		typeName := javaParamTypeName(decl, w.src)
 		if typeName != "" {
@@ -151,6 +222,9 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 }
 
 func javaParamName(decl *sitter.Node, src []byte) string {
+	if decl.Type() == "identifier" {
+		return decl.Content(src)
+	}
 	if n := decl.ChildByFieldName("name"); n != nil {
 		return n.Content(src)
 	}
@@ -172,17 +246,14 @@ func javaParamName(decl *sitter.Node, src []byte) string {
 }
 
 func javaParamTypeName(decl *sitter.Node, src []byte) string {
-	if ty := decl.ChildByFieldName("type"); ty != nil {
-		n := normalizeJavaTypeName(ty.Content(src))
-		if n != "" {
-			return n
-		}
-	}
-	return ""
+	return normalizeJavaTypeName(javaParameterDeclaredType(decl, src))
 }
 
 func (w *javaFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
+		return
+	}
+	if isJavaFunctionDeclaration(node) || node.Type() == "lambda_expression" {
 		return
 	}
 	id := node.Id()
@@ -190,10 +261,25 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 		return
 	}
 	w.seenNodes[id] = struct{}{}
+	if node.Type() == "try_with_resources_statement" {
+		w.walkJavaTryResources(node)
+		return
+	}
+	if node.Type() == "enhanced_for_statement" {
+		w.walkJavaEnhancedFor(node)
+		return
+	}
+	switch node.Type() {
+	case "block", "switch_block", "for_statement", "catch_clause":
+		w.scope.push()
+		defer w.scope.pop()
+	}
 
 	switch node.Type() {
 	case "local_variable_declaration":
 		w.handleLocalVarDecl(node)
+	case "resource", "catch_formal_parameter":
+		w.handleJavaScopedLocalDecl(node)
 	case "assignment_expression":
 		w.handleAssignment(node)
 	case "method_invocation":
@@ -203,6 +289,42 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		w.walk(node.NamedChild(i))
+	}
+}
+
+// walkJavaEnhancedFor makes the element binding visible only inside the loop body.
+func (w *javaFlowWalker) walkJavaEnhancedFor(node *sitter.Node) {
+	w.walk(node.ChildByFieldName("value"))
+	w.scope.push()
+	defer w.scope.pop()
+	nameNode := node.ChildByFieldName("name")
+	typeNode := node.ChildByFieldName("type")
+	if nameNode != nil && typeNode != nil {
+		name := nameNode.Content(w.src)
+		if name != "" && name != "_" {
+			typeName := normalizeJavaTypeName(typeNode.Content(w.src))
+			line := int(nameNode.StartPoint().Row) + 1
+			col := basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column)
+			id := w.javaEnsureLocalNode(name, line, col, typeName)
+			w.scope.declare(name, id, typeName)
+		}
+	}
+	w.walk(node.ChildByFieldName("body"))
+}
+
+// walkJavaTryResources keeps resources out of catch, finally, and following code.
+func (w *javaFlowWalker) walkJavaTryResources(node *sitter.Node) {
+	resources := node.ChildByFieldName("resources")
+	body := node.ChildByFieldName("body")
+	w.scope.push()
+	w.walk(resources)
+	w.walk(body)
+	w.scope.pop()
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child != nil && (resources == nil || !child.Equal(resources)) && (body == nil || !child.Equal(body)) {
+			w.walk(child)
+		}
 	}
 }
 

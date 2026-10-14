@@ -418,7 +418,7 @@ public class UsersController {
 	result := &basetypes.ExtractionResult{}
 	fileID := basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "UsersController.cs", FilePath: "UsersController.cs", IsResolved: true}.ToNodeID()
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "UsersController.cs", FileID: fileID, Language: basetypes.LanguageCSharp, Result: result})
-	NewCSharpHandler().emitAspNetActionAttr(attrList, methodNode, src, em, buildFuncRanges(result))
+	NewCSharpHandler().emitAspNetActionAttr(attrList, methodNode, src, em, csharpFunctionBodyIndex{})
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeEmits {
 			t.Fatalf("route without an indexed method emitted EdgeEmits: %#v", edge)

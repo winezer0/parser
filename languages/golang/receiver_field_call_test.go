@@ -52,3 +52,20 @@ func (controller *UserController) Create() {
 	}
 	t.Fatal("nested field receiver call not found")
 }
+
+// TestGoCallerReceiverTypeUsesNodeFallback verifies receiver typing remains available without a fact index.
+func TestGoCallerReceiverTypeUsesNodeFallback(t *testing.T) {
+	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{
+		{ID: "receiver", Meta: map[string]any{basetypes.MetaReceiver: "*Controller"}},
+		{ID: "type", TypeName: "*Service"},
+	}}
+	if got := goCallerReceiverType("receiver", result); got != "Controller" {
+		t.Fatalf("metadata receiver type = %q, want Controller", got)
+	}
+	if got := goCallerReceiverType("type", result); got != "Service" {
+		t.Fatalf("node type receiver type = %q, want Service", got)
+	}
+	if got := goCallerReceiverType("missing", result); got != "" {
+		t.Fatalf("missing receiver type = %q, want empty", got)
+	}
+}

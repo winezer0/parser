@@ -10,7 +10,7 @@ import (
 // emitFlatMethod emits enum/top-level methods (no class prefix)
 func (h *JavaHandler) emitFlatMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, name string, startLine1 int) {
 	def := m.Captures["method.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	nodeAuto14 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})

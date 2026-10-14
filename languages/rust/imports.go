@@ -20,14 +20,6 @@ type rustUseInfo struct {
 	source       basetypes.ModuleClass
 }
 
-func parseRustUse(text string) rustUseInfo {
-	infos := parseRustUses(text)
-	if len(infos) == 0 {
-		return rustUseInfo{}
-	}
-	return infos[0]
-}
-
 // parseRustUses expands Rust use groups into one structured binding per leaf.
 // It deliberately preserves the exact module path and never guesses from a
 // basename when a group or wildcard cannot identify a single symbol.
@@ -48,12 +40,18 @@ func parseRustUses(text string) []rustUseInfo {
 		if path == "" {
 			continue
 		}
+		selfModule := strings.HasSuffix(path, "::self")
+		if selfModule {
+			path = strings.TrimSuffix(path, "::self")
+		}
 		importedName := normalizeRustTypeName(path)
 		if idx := strings.LastIndex(importedName, "::"); idx >= 0 {
 			importedName = strings.TrimSpace(importedName[idx+2:])
 		}
 		bindingKind := basetypes.ImportBindingKindNamed
-		if importedName == "*" {
+		if selfModule {
+			bindingKind = basetypes.ImportBindingKindNamespace
+		} else if importedName == "*" {
 			bindingKind = basetypes.ImportBindingKindWildcard
 		}
 		info := rustUseInfo{
@@ -89,8 +87,12 @@ func expandRustUsePath(raw string) []string {
 		if part == "" {
 			continue
 		}
-		if strings.HasPrefix(part, "{") && strings.HasSuffix(part, "}") {
-			for _, nested := range expandRustUsePath(prefix + "::" + part) {
+		if strings.Contains(part, "{") && strings.HasSuffix(part, "}") {
+			nestedPath := part
+			if prefix != "" {
+				nestedPath = prefix + "::" + part
+			}
+			for _, nested := range expandRustUsePath(nestedPath) {
 				result = append(result, nested)
 			}
 			continue
@@ -172,6 +174,9 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			localName = info.importedName
 		}
 		importPath := rustImportModulePath(info.path, info.importedName)
+		if info.bindingKind == basetypes.ImportBindingKindNamespace {
+			importPath = info.path
+		}
 		em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 			RawImportPath: info.path, ImportPath: importPath,
 			LocalName: localName, ImportedName: info.importedName,

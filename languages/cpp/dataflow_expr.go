@@ -19,11 +19,6 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 		if field.id != "" {
 			return []string{field.id}
 		}
-	case "subscript_expression":
-		field, _ := w.resolveFieldAccess(node)
-		if field.id != "" {
-			return []string{field.id}
-		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
@@ -31,9 +26,9 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		functionNode := node.ChildByFieldName("function")
 		if functionNode != nil {
-			callee := cppCallTarget(functionNode, w.src)
-			if callee.Name != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+			callee := w.cppFlowCallTarget(node)
+			if callee.Name != "" || callee.Method != "" || callee.ID != "" {
+				return []string{w.em.ToNodeID(callee)}
 			}
 		}
 	case "binary_expression":
@@ -79,7 +74,7 @@ func (w *cppFlowWalker) flowSources(node *sitter.Node) []string {
 	if w.mode == cppFlowBase {
 		return w.simpleExprSources(node)
 	}
-	if w.mode == cppFlowFull && len(w.simpleExprSources(node)) > 0 {
+	if w.mode == cppFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(node)) > 0 {
 		return nil
 	}
 	return w.exprSources(node)
@@ -95,13 +90,6 @@ func (w *cppFlowWalker) resolveFieldAccess(node *sitter.Node) (cppFieldInfo, str
 	case "field_expression":
 		receiverNode = cppFieldExpressionReceiverNode(node)
 		fieldName = cppFieldExpressionFieldName(node, w.src)
-	case "subscript_expression":
-		receiverNode = node.ChildByFieldName("argument")
-		indexNode := node.ChildByFieldName("index")
-		if indexNode == nil {
-			return cppFieldInfo{}, ""
-		}
-		fieldName = cppStringLiteralFieldName(indexNode, w.src)
 	}
 	if receiverNode == nil || fieldName == "" {
 		return cppFieldInfo{}, ""
@@ -123,6 +111,9 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 		name := node.Content(w.src)
 		if name == "" {
 			return ""
+		}
+		if typeName, scoped := cppDeclaredValueTypeAt(node, w.src, name); scoped {
+			return typeName
 		}
 		if typeName := w.scope.types[name]; typeName != "" {
 			return typeName
@@ -199,7 +190,7 @@ func (w *cppFlowWalker) emitCppAssignment(source, target string, line int) {
 
 // recordCppCallResult records a direct C++ call-result binding.
 func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, line int) {
-	if w.mode != cppFlowBase || w.facts == nil || node == nil {
+	if node == nil {
 		return
 	}
 	call := cppUnderlyingCallExpression(node)
@@ -210,50 +201,23 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 	if fn == nil {
 		return
 	}
-	callee := cppCallTarget(fn, w.src)
-	if callee.Name == "" && callee.ID == "" {
+	callee := w.cppFlowCallTarget(call)
+	if callee.Name == "" && callee.Method == "" && callee.ID == "" {
 		return
 	}
 	calleeID := w.em.ToNodeID(callee)
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}})
-}
-
-func (w *cppFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line int) {
-	call := cppUnderlyingCallExpression(node)
-	if call == nil {
+	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+	meta := map[string]any{basetypes.MetaCalleeTarget: calleeID}
+	if w.mode == cppFlowBase {
+		if w.facts != nil {
+			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: meta}}})
+		}
 		return
 	}
-	w.emitReturnsTo(call, localID, line)
-}
-
-func (w *cppFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int) {
-	functionNode := call.ChildByFieldName("function")
-	if functionNode == nil {
+	if w.facts != nil && w.facts.Collected {
 		return
 	}
-	callee := cppCallTarget(functionNode, w.src)
-	if callee.Name == "" && callee.ID == "" {
-		return
-	}
-
-	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
-	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callTarget), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
-	w.em.Result.AddEdge(edge)
-}
-
-func cppStringLiteralFieldName(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	text := node.Content(src)
-	if len(text) < 2 {
-		return ""
-	}
-	if (text[0] == '"' && text[len(text)-1] == '"') || (text[0] == '\'' && text[len(text)-1] == '\'') {
-		return text[1 : len(text)-1]
-	}
-	return ""
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
 }
 
 func cppUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
@@ -269,15 +233,44 @@ func cppUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 	return nil
 }
 
+// cppFlowCallTarget reuses the structural call target at the same source occurrence.
+func (w *cppFlowWalker) cppFlowCallTarget(call *sitter.Node) basetypes.ToNode {
+	if call == nil {
+		return basetypes.ToNode{}
+	}
+	key := cppCallSiteKey{
+		owner: w.ownerID,
+		line:  int(call.StartPoint().Row) + 1,
+		col:   basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column),
+	}
+	if target := w.callTargets[key]; target != "" {
+		return basetypes.ToNodeFromID(target)
+	}
+	return cppCallTarget(call.ChildByFieldName("function"), w.src)
+}
+
+// cppCallTarget builds only structured callable targets supported by syntax evidence.
 func cppCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if node == nil {
 		return basetypes.ToNode{}
 	}
-	name := node.Content(src)
+	kind := basetypes.KindFunction
+	name := ""
+	switch node.Type() {
+	case "identifier":
+		name = node.Content(src)
+	case "qualified_identifier":
+		name, kind = cppQualifiedCallName(node, src), basetypes.KindMethod
+	case "field_expression":
+		name, kind = cppFieldExpressionFieldName(node, src), basetypes.KindMethod
+	}
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
+	if kind == basetypes.KindMethod {
+		return basetypes.ToNode{NodeKind: kind, Method: name, TypeName: "*", Language: basetypes.LanguageCpp}
+	}
+	return basetypes.ToNode{NodeKind: kind, Name: name, Language: basetypes.LanguageCpp}
 }
 
 func dedupeStrings(values []string) []string {

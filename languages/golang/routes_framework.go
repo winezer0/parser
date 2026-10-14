@@ -54,19 +54,6 @@ func goRouterScopeSource(node *sitter.Node, src []byte) []byte {
 	return src
 }
 
-// goRouteReceiverPrefix resolves a bounded same-file Group prefix chain.
-func goRouteReceiverPrefix(receiver string, src []byte, depth int) string {
-	if depth > 4 || receiver == "" {
-		return ""
-	}
-	pattern := regexp.MustCompile(`(?m)\b` + regexp.QuoteMeta(receiver) + `\s*:?=\s*([A-Za-z_]\w*)\.Group\s*\(\s*["` + "`" + `]([^"` + "`" + `]+)["` + "`" + `]`)
-	match := pattern.FindSubmatch(src)
-	if len(match) != 3 {
-		return ""
-	}
-	return joinGoRouterPrefix(goRouteReceiverPrefix(string(match[1]), src, depth+1), string(match[2]))
-}
-
 // joinGoRouterPrefix joins two normalized router path fragments.
 func joinGoRouterPrefix(prefix, path string) string {
 	if prefix == "" {

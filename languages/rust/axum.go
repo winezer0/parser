@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -13,25 +14,25 @@ import (
 func (h *RustHandler) emitAxumEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
+	functionBodies := h.rustFunctionBodies(em, ctx)
 	hasAxumImport := false
-	index := ctx.GetSyntaxFacts(em.Root)
-	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
-		for _, n := range index.Nodes(nodeType) {
-			if strings.Contains(n.Content(src), "axum") {
-				hasAxumImport = true
-			}
+	for _, binding := range result.ImportBindingFacts {
+		if binding.RawImportPath == "axum" || strings.HasPrefix(binding.RawImportPath, "axum::") {
+			hasAxumImport = true
+			break
 		}
 	}
+	index := ctx.GetSyntaxFacts(em.Root)
 	if !hasAxumImport {
 		return
 	}
 	for _, n := range index.Nodes("call_expression") {
-		h.emitAxumRouteEdge(n, src, em, funcRanges)
+		h.emitAxumRouteEdge(n, src, em, funcRanges, functionBodies)
 	}
 }
 
 // emitAxumRouteEdge Detects `.route("/path", get(handler))` calls
-func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
+func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex, functionBodies *functions.FunctionBodyIndex) {
 	methodName := ""
 	if function := node.ChildByFieldName("function"); function != nil {
 		methodName = function.Content(src)
@@ -51,15 +52,48 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 		return
 	}
 	handler := extractRustHandlerArg(args.NamedChild(1), src)
+	httpMethod := rustAxumRoutingMethod(args.NamedChild(1), src)
 	line := int(node.StartPoint().Row) + 1
-	callerID := findEnclosingRustFunc(funcRanges, line)
+	callerID := rustOwnerAt(functionBodies, funcRanges, line, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column))
 	if callerID == "" {
 		return
 	}
 	canonical, _ := graphrelations.NormalizeRoutePath(path)
-	contractID := graphrelations.BuildContractID("http", "ANY", canonical)
+	contractID := graphrelations.BuildContractID("http", httpMethod, canonical)
 	// Emit route event node; handler metadata drives the route Provides edge.
-	emitRustRouteEvent(canonical, "ANY", contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
+	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
+}
+
+// rustAxumRoutingMethod confirms a static Axum routing wrapper.
+func rustAxumRoutingMethod(node *sitter.Node, src []byte) string {
+	if node == nil || node.Type() != "call_expression" {
+		return "ANY"
+	}
+	function := node.ChildByFieldName("function")
+	if function == nil {
+		return "ANY"
+	}
+	name := function.Content(src)
+	if !strings.HasPrefix(name, "axum::routing::") {
+		return "ANY"
+	}
+	switch strings.TrimPrefix(name, "axum::routing::") {
+	case "get":
+		return "GET"
+	case "post":
+		return "POST"
+	case "put":
+		return "PUT"
+	case "delete":
+		return "DELETE"
+	case "patch":
+		return "PATCH"
+	case "head":
+		return "HEAD"
+	case "options":
+		return "OPTIONS"
+	}
+	return "ANY"
 }
 
 // emitRustRouteEvent Emits a Rust route event KindEvent node
@@ -95,8 +129,18 @@ func extractRustStringArg(node *sitter.Node, src []byte) string {
 	}
 	text := node.Content(src)
 	text = strings.TrimSpace(text)
-	if len(text) >= 2 && (text[0] == '"' && text[len(text)-1] == '"') {
+	if node.Type() == "string_literal" && len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"' {
 		return text[1 : len(text)-1]
+	}
+	if node.Type() == "raw_string_literal" && strings.HasPrefix(text, "r") {
+		quote := strings.IndexByte(text, '"')
+		if quote < 1 || strings.Trim(text[1:quote], "#") != "" {
+			return ""
+		}
+		suffix := "\"" + strings.Repeat("#", quote-1)
+		if strings.HasSuffix(text, suffix) && len(text) > quote+len(suffix) {
+			return text[quote+1 : len(text)-len(suffix)]
+		}
 	}
 	return ""
 }

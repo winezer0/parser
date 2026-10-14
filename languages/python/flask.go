@@ -7,6 +7,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var flaskRouteRe = regexp.MustCompile(`([A-Za-z_]\w*)\.((?:route|get|post|put|delete|patch))\s*\(\s*['"](\/[^'"]*)['"]([^)]*)\)`)
@@ -28,10 +29,14 @@ type flaskRouteEvent struct {
 	line    int
 }
 
-func (h *PyHandler) detectPyFlaskRoutes(index *basetypes.SyntaxFacts, src []byte) []flaskRouteEvent {
+// detectPyFlaskRoutes extracts route decorators unless receiver evidence proves a different framework.
+func (h *PyHandler) detectPyFlaskRoutes(index *basetypes.SyntaxFacts, src []byte, imports []basetypes.ImportBindingFact) []flaskRouteEvent {
 	prefixes := flaskBlueprintPrefixes(string(src))
 	var events []flaskRouteEvent
 	for _, n := range index.Nodes("decorator") {
+		if pyRouteFrameworkConflicts(n, src, imports, basetypes.FrameworkFlask) {
+			continue
+		}
 		text := strings.TrimSpace(n.Content(src))
 		text = strings.TrimPrefix(text, "@")
 		m := flaskRouteRe.FindStringSubmatch(text)
@@ -55,19 +60,15 @@ func (h *PyHandler) detectPyFlaskRoutes(index *basetypes.SyntaxFacts, src []byte
 	return events
 }
 
+// emitPyFlaskRoutes preserves distinct registrations and delegates identity deduplication to the emitter.
 func (h *PyHandler) emitPyFlaskRoutes(events []flaskRouteEvent, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
-	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
 
-		if _, ok := seen[e.method+":"+canonical]; ok {
-			continue
-		}
-		seen[e.method+":"+canonical] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:       basetypes.EventKindRoute,
 			basetypes.MetaPath:            canonical,
@@ -117,9 +118,58 @@ func flaskRouteMethodsFromArgs(routeMethod, args string) []string {
 }
 
 func (h *PyHandler) minePyFlaskRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
-	events := h.detectPyFlaskRoutes(index, src)
+	events := h.detectPyFlaskRoutes(index, src, em.Result.ImportBindingFacts)
 	h.emitPyFlaskRoutes(events, em)
 	emitPyFlaskBlueprintFacts(string(src), em)
+}
+
+// pyRouteFrameworkConflicts rejects framework guesses contradicted by an imported constructor type.
+func pyRouteFrameworkConflicts(decorator *sitter.Node, src []byte, imports []basetypes.ImportBindingFact, framework string) bool {
+	call := decorator.NamedChild(0)
+	if call == nil || call.Type() != "call" {
+		return false
+	}
+	callee := call.ChildByFieldName("function")
+	if callee == nil || callee.Type() != "attribute" {
+		return false
+	}
+	receiver := callee.ChildByFieldName("object")
+	if receiver == nil {
+		return false
+	}
+	typeName, _ := pyLocalReceiverTypeAt(receiver, src, receiver.Content(src))
+	if typeName == "" {
+		return false
+	}
+	// A reassigned constructor name no longer proves its original imported type.
+	for scope := receiver.Parent(); scope != nil; scope = scope.Parent() {
+		if scope.Type() != "module" && scope.Type() != "function_definition" && scope.Type() != "lambda" {
+			continue
+		}
+		if _, bound := pyAssignedReceiverType(scope, src, typeName, receiver.StartByte()); bound {
+			return false
+		}
+		if _, bound := pyParameterReceiverType(scope, src, typeName); bound {
+			return false
+		}
+	}
+	var binding *basetypes.ImportBindingFact
+	for i := range imports {
+		candidate := &imports[i]
+		if candidate.LocalName == typeName && candidate.StartLine <= basetypes.SourceLineFromTreeSitterRow(receiver.StartPoint().Row) && (binding == nil || candidate.StartLine >= binding.StartLine) {
+			binding = candidate
+		}
+	}
+	if binding == nil {
+		return false
+	}
+	if binding.ImportPath == "flask" && (binding.ImportedName == "Flask" || binding.ImportedName == "Blueprint") {
+		return framework != basetypes.FrameworkFlask
+	}
+	if binding.ImportPath == "fastapi" && (binding.ImportedName == "FastAPI" || binding.ImportedName == "APIRouter") {
+		return framework != basetypes.FrameworkFastAPI
+	}
+	return false
 }
 
 // flaskBlueprintPrefixes extracts same-file Blueprint URL prefixes.

@@ -14,23 +14,20 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
-		if child == nil {
+		if child == nil || child.Type() != "init_declarator" {
 			continue
 		}
-		if child.Type() != "init_declarator" {
-			continue
-		}
-		name := cExtractDeclaratorName(child, w.src)
-		if name == "" {
-			continue
-		}
+		declarator := child.ChildByFieldName("declarator")
 		valueNode := child.ChildByFieldName("value")
-		if valueNode == nil {
-			w.scope.bindings[name] = nil
+		if declarator == nil || valueNode == nil {
 			continue
 		}
-		line := int(child.StartPoint().Row) + 1
-		localID := w.ensureCLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column))
+		ids := w.scope.bindings[declarator.StartByte()]
+		if len(ids) == 0 {
+			continue
+		}
+		localID := ids[0]
+		line := int(declarator.StartPoint().Row) + 1
 		sources := w.flowSources(valueNode)
 		for _, srcID := range sources {
 			w.emitCAssignment(srcID, localID, line)
@@ -38,7 +35,6 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 		if w.mode == cFlowBase {
 			w.recordCCallResult(valueNode, localID, line)
 		}
-		w.scope.bindings[name] = []string{localID}
 	}
 }
 
@@ -57,12 +53,15 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 			return
 		}
 		line := int(left.StartPoint().Row) + 1
-		var localID string
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
-			localID = ids[0]
-		} else {
-			localID = w.ensureCLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+		binding := w.tenv.resolve(w.ownerID, name, left)
+		if binding == nil {
+			return
 		}
+		ids := w.scope.bindings[binding.key]
+		if len(ids) == 0 {
+			return
+		}
+		localID := ids[0]
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitCAssignment(srcID, localID, line)
@@ -70,26 +69,9 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		if w.mode == cFlowBase {
 			w.recordCCallResult(right, localID, line)
 		}
-		w.scope.bindings[name] = []string{localID}
 		return
 	}
-	if left.Type() == "field_expression" {
-		line := int(left.StartPoint().Row) + 1
-		receiverNode := left.ChildByFieldName("argument")
-		fieldNode := left.ChildByFieldName("field")
-		if receiverNode == nil || fieldNode == nil {
-			return
-		}
-		receiver := strings.TrimSpace(receiverNode.Content(w.src))
-		field := strings.TrimSpace(fieldNode.Content(w.src))
-		if receiver != "" && field != "" {
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: w.ownerID,
-				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: field, TypeName: receiver, IsResolved: false},
-				Kind: basetypes.EdgeWrites, SourceFile: w.filePath, Line: line,
-			}))
-		}
-	}
+	// Field writes are owned by StructuralFacts in both flow modes.
 }
 
 func (w *cFlowWalker) handleCCall(node *sitter.Node) {

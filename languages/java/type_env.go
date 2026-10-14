@@ -1,10 +1,5 @@
 package java
 
-import (
-	langreferences "github.com/winezer0/parser/languages/langutils/references"
-	sitter "github.com/winezer0/parser/tsitter"
-)
-
 // buildJavaTypeEnv builds explicit and inferred variable types for one file.
 func buildJavaTypeEnv(varBuf []javaDeferredVar, src []byte) typeEnv {
 	tenv := make(typeEnv)
@@ -37,54 +32,31 @@ func addJavaExplicitFields(tenv typeEnv, varBuf []javaDeferredVar) {
 
 // inferJavaLocalTypes infers missing local types from object creation expressions.
 func inferJavaLocalTypes(tenv typeEnv, varBuf []javaDeferredVar, src []byte) {
-	definitions := make(map[uintptr][]javaDeferredVar)
 	for _, v := range varBuf {
 		if !shouldInferJavaLocal(tenv, v) || v.defNode == nil {
 			continue
 		}
-		definitions[v.defNode.Id()] = append(definitions[v.defNode.Id()], v)
-	}
-	for _, vars := range definitions {
-		if len(vars) == 0 {
-			continue
-		}
-		langreferences.WalkNodes(vars[0].defNode, func(n *sitter.Node) {
-			if n.Type() != "object_creation_expression" {
-				return
+		for i := 0; i < int(v.defNode.NamedChildCount()); i++ {
+			decl := v.defNode.NamedChild(i)
+			if decl == nil || decl.Type() != "variable_declarator" {
+				continue
 			}
-			typeName := inferTypeFromJavaNewExpr(n, src)
-			if typeName == "" {
-				return
+			name := decl.ChildByFieldName("name")
+			if name == nil || name.Content(src) != v.name {
+				continue
 			}
-			variableName := javaObjectCreationVariableName(n, src, vars[0].defNode)
-			for _, variable := range vars {
-				if variableName != "" && variableName != variable.name {
-					continue
-				}
-				if _, exists := tenv[variable.name]; !exists {
-					tenv[variable.name] = typeName
+			value := decl.ChildByFieldName("value")
+			for value != nil && value.Type() == "parenthesized_expression" {
+				value = value.NamedChild(0)
+			}
+			if value != nil && value.Type() == "object_creation_expression" {
+				if typeName := inferTypeFromJavaNewExpr(value, src); typeName != "" {
+					tenv[v.name] = typeName
 				}
 			}
-		})
-	}
-}
-
-// javaObjectCreationVariableName returns the local declarator owning an object creation.
-func javaObjectCreationVariableName(node *sitter.Node, src []byte, declaration *sitter.Node) string {
-	if node == nil || declaration == nil {
-		return ""
-	}
-	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
-		if parent.Type() == "variable_declarator" {
-			if name := parent.ChildByFieldName("name"); name != nil {
-				return name.Content(src)
-			}
-		}
-		if parent.Id() == declaration.Id() {
 			break
 		}
 	}
-	return ""
 }
 
 // shouldInferJavaLocal reports whether a local variable needs type inference.

@@ -19,6 +19,7 @@ type goObservabilityEvent struct {
 	method string
 	name   string
 	line   int
+	offset uint32
 }
 
 // detectGoLogEvent detects log call events
@@ -51,13 +52,13 @@ func detectGoLogEvent(callExpr *sitter.Node, method string, src []byte) (string,
 }
 
 // emitGoObservabilityEvents emits log event nodes and EdgeEmits edges
-func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, callerLookup func(offset uint32) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := callerLookup(e.offset)
 		if callerID == "" {
 			continue
 		}
@@ -93,7 +94,7 @@ func (h *GoHandler) ProcessObservability(src []byte, em *tsemitter.NodeEmitter, 
 	if !ok || state == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	bodies := goCallableBodies(em, ctx)
 	h.emitGoObservabilityEvents(state.observabilityEvents,
-		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+		func(offset uint32) string { return bodies.FindEnclosingFuncAtByte(offset) }, em)
 }

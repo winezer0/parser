@@ -10,11 +10,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitKotlinLambdaCaptures
-// - KindClosure node with is_closure metadata
-// - EdgeMemberOf
-// - EdgeCaptures
-func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []byte, functionBodies *functions.FunctionBodyIndex) {
+// emitKotlinLambdaFacts emits P0 closure identities before structural edges and captures later.
+func (h *KtHandler) emitKotlinLambdaFacts(em *tsemitter.NodeEmitter, src []byte, functionBodies *functions.FunctionBodyIndex, captures bool) {
 	filePath := em.FilePath
 	result := em.Result
 	root := em.Root
@@ -38,13 +35,13 @@ func (h *KtHandler) emitKotlinLambdaCaptures(em *tsemitter.NodeEmitter, src []by
 		}
 		entry, ok := functionBodies.ByID[n.ID]
 		if ok {
-			h.emitKotlinClosureNodes(n.ID, entry.Body, src, em, funcRanges)
+			h.emitKotlinClosureNodes(n.ID, entry.Body, src, em, funcRanges, captures)
 		}
 	}
 }
 
-// emitKotlinCloseNodes
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange) {
+// emitKotlinClosureNodes visits lambda syntax for the selected emission stage.
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange, captures bool) {
 	filePath := em.FilePath
 	result := em.Result
 	var walk func(*sitter.Node)
@@ -52,11 +49,10 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 		if node == nil {
 			return
 		}
-		if node.Type() == "lambda_literal" {
-			callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
-			if callerID != ownerID {
-				return
-			}
+		if node.Type() == "function_declaration" || node.Type() == "class_declaration" || node.Type() == "object_declaration" {
+			return
+		}
+		if node.Type() == "lambda_literal" || node.Type() == "anonymous_function" {
 			startLine := int(node.StartPoint().Row) + 1
 			closureNode := em.Node(tsemitter.NodeSpec{
 				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine), FilePath: filePath,
@@ -65,9 +61,15 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				Language: basetypes.LanguageKotlin, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			})
 			closureID := closureNode.ID
-			result.AddNode(closureNode)
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
-			h.emitKotlinClosureCaptures(closureID, node, src, filePath, result, em)
+			if captures {
+				h.emitKotlinClosureCaptures(closureID, node, src, filePath, result, em)
+			} else {
+				result.AddNode(closureNode)
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
+			}
+			if body := kotlinFunctionLiteralBody(node); body != nil {
+				h.emitKotlinClosureNodes(closureID, body, src, em, funcRanges, captures)
+			}
 			return
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
@@ -75,6 +77,22 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 		}
 	}
 	walk(root)
+}
+
+func kotlinFunctionLiteralBody(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "lambda_literal" {
+		for index := 0; index < int(node.NamedChildCount()); index++ {
+			child := node.NamedChild(index)
+			if child != nil && child.Type() == "statements" {
+				return child
+			}
+		}
+		return nil
+	}
+	return findKotlinFunctionBody(node)
 }
 
 // emitKotlinClosureCaptures EdgeCaptures
@@ -97,7 +115,7 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 		t := node.Type()
 		if node != body {
 			switch t {
-			case "lambda_literal", "function_declaration", "class_declaration", "object_declaration":
+			case "lambda_literal", "anonymous_function", "function_declaration", "class_declaration", "object_declaration":
 				return
 			}
 		}
@@ -139,6 +157,9 @@ func collectKotlinLambdaParams(lambda *sitter.Node, src []byte) map[string]bool 
 		return excluded
 	}
 	params := lambda.ChildByFieldName("parameters")
+	if params == nil {
+		params = kotlinFindChild(lambda, "function_value_parameters")
+	}
 	if params == nil {
 		params = kotlinFindChild(lambda, "lambda_parameters")
 	}

@@ -19,7 +19,6 @@ type jsFieldInfoIndex map[string]jsFieldInfo
 
 type jsFlowScope struct {
 	bindings map[string][]string
-	types    map[string]string
 }
 
 type jsFlowMode uint8
@@ -32,7 +31,6 @@ const (
 func newJSFlowScope() *jsFlowScope {
 	return &jsFlowScope{
 		bindings: map[string][]string{},
-		types:    map[string]string{},
 	}
 }
 
@@ -45,6 +43,7 @@ type jsFlowWalker struct {
 	scope          *jsFlowScope
 	em             *tsemitter.NodeEmitter
 	fieldIndex     jsFieldInfoIndex
+	typeIndex      *jsTypeIndex
 	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 	mode           jsFlowMode
@@ -62,17 +61,21 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	}
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
+	typeIndex := jsBuildTypeEnv(root, src)
+	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil && hc.typeIndex != nil {
+		typeIndex = hc.typeIndex
+	}
 	for _, ownerID := range functionBodies.Order {
 		entry := functionBodies.ByID[ownerID]
 		fn := entry.Declaration
-		if mode == jsFlowFull && len(candidates) > 0 && !candidates[ownerID] {
+		flowOwnerID := jsClosureOwnerID(ctx, ownerID)
+		if mode == jsFlowFull && jsFullSelectionActive(ctx, em.Result, candidates) && !candidates[ownerID] && !candidates[flowOwnerID] {
 			continue
 		}
 		body := entry.Body
 		if body == nil {
 			continue
 		}
-		flowOwnerID := jsClosureOwnerID(ctx, ownerID)
 		receiver := findJSOwnerReceiver(em.Result, ownerID)
 		if receiver == "" && flowOwnerID != ownerID {
 			receiver = findJSClosureReceiver(em.Result, flowOwnerID)
@@ -86,6 +89,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 			scope:          newJSFlowScope(),
 			em:             em,
 			fieldIndex:     fieldIndex,
+			typeIndex:      typeIndex,
 			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
 			mode:           mode,
@@ -94,6 +98,17 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		walker.seedParams(fn)
 		walker.walk(body)
 	}
+}
+
+// jsFullSelectionActive keeps an emptied candidate budget from becoming file-wide flow.
+func jsFullSelectionActive(ctx *basetypes.HandlerCtx, result *basetypes.ExtractionResult, candidates map[string]bool) bool {
+	if len(candidates) > 0 {
+		return true
+	}
+	if ctx != nil && (ctx.FullValueFlowMaxCandidates > 0 || ctx.FullValueFlowMaxComplexity > 0 || ctx.FullValueFlowMaxLoopDepth > 0) {
+		return true
+	}
+	return result != nil && (result.FullValueFlow.CandidateRejectedCount > 0 || result.FullValueFlow.ComplexityRejectedCount > 0)
 }
 
 func findJSClosureReceiver(result *basetypes.ExtractionResult, closureID string) string {
@@ -116,13 +131,8 @@ func findJSClosureReceiver(result *basetypes.ExtractionResult, closureID string)
 }
 
 func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
-	params := fn.ChildByFieldName("parameters")
-	if params == nil {
-		return
-	}
 	pos := 0
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		param := params.NamedChild(i)
+	for _, param := range jsCallableParameters(fn) {
 		if param == nil {
 			continue
 		}
@@ -130,10 +140,18 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := jsParamNodeID(name, pos, w.filePath, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), w.em)
+		line := int(param.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
+		paramID := jsParamNodeID(name, pos, w.filePath, line, col, w.em)
+		for _, existing := range w.em.Result.Nodes {
+			if existing.Kind == basetypes.KindParam && existing.Name == name && existing.StartLine == line && existing.StartCol == col {
+				paramID = existing.ID
+				break
+			}
+		}
 		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
-		w.scope.bindings[name] = []string{paramID}
+		w.ensureParamNode(paramID, name, line, col)
+		w.scope.bindings[strings.TrimPrefix(name, "...")] = []string{paramID}
 	}
 }
 
@@ -153,12 +171,8 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 		w.handleAugmentedAssignment(node)
 	case "call_expression":
 		w.handleCall(node)
-	case "member_expression", "subscript_expression":
-		w.handleMemberRead(node)
 	case "return_statement":
 		w.handleReturnStatement(node)
-	case "update_expression":
-		w.handleUpdateExpression(node)
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		w.walk(node.NamedChild(i))
@@ -200,17 +214,7 @@ func buildJSFieldInfoIndex(result *basetypes.ExtractionResult) jsFieldInfoIndex 
 }
 
 func findJSOwnerReceiver(result *basetypes.ExtractionResult, ownerID string) string {
-	if result != nil && result.FileFactIndex != nil {
-		return result.FileFactIndex.Receiver(ownerID)
-	}
-	for _, node := range result.Nodes {
-		if node.ID != ownerID {
-			continue
-		}
-		receiver, _ := node.Meta[basetypes.MetaReceiver].(string)
-		return receiver
-	}
-	return ""
+	return result.FileFactIndex.Receiver(ownerID)
 }
 
 const (

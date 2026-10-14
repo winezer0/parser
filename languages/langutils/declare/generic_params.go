@@ -8,6 +8,19 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// EmitGenericParamNode emits a generic parameter and its owning declaration.
+func EmitGenericParamNode(em *tsemitter.NodeEmitter, ownerID string, spec tsemitter.NodeSpec) string {
+	spec.Kind = basetypes.KindGenericParam
+	spec.Language = em.Language
+	node := em.Node(spec)
+	em.Result.AddNode(node)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+		Kind: basetypes.EdgeMemberOf, Line: spec.StartLine, SourceCol: spec.StartCol,
+	}))
+	return node.ID
+}
+
 // EmitGenericParams emits KindGenericParam nodes for each type parameter
 // found under the given type_parameters AST node, with typed_as edges.
 // typeParamsNode should be the node obtained via ChildByFieldName("type_parameters").
@@ -43,12 +56,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if bound != "" {
 			paramMeta = map[string]any{basetypes.MetaBound: bound}
 		}
-		paramNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line, Language: em.Language, Meta: paramMeta})
-		em.Result.AddNode(paramNode)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
-			Kind: basetypes.EdgeMemberOf, Line: line,
-		}))
+		EmitGenericParamNode(em, ownerID, tsemitter.NodeSpec{Name: name, StartLine: line, EndLine: line, Meta: paramMeta})
 		constraints := genericBoundNames(bound, constraint)
 		for _, constraintName := range constraints {
 			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}

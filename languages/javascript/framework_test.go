@@ -37,9 +37,53 @@ app.get('/users', listUsers);`), nil)
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Method == "get" {
 			t.Fatalf("Express route registration emitted EdgeCalls: %#v", edge)
 		}
+	}
+}
+
+// TestJSRouteRegistrationFiltersOnlyItsCallSite protects same-line business calls.
+func TestJSRouteRegistrationFiltersOnlyItsCallSite(t *testing.T) {
+	cases := []struct {
+		name, source string
+	}{
+		{name: "express", source: "const express = require('express'); const app = express();\napp.get('/users', handler); sink(1);"},
+		{name: "fastify", source: "import fastify from 'fastify'; const app = fastify();\napp.get('/users', handler); sink(1);"},
+		{name: "hono", source: "import { Hono } from 'hono'; const app = new Hono();\napp.get('/users', handler); sink(1);"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := NewJavaScriptExtractor().Extract(tc.name+".js", []byte(tc.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fileID string
+			for _, node := range result.Nodes {
+				if node.Kind == basetypes.KindFile {
+					fileID = node.ID
+				}
+			}
+			seenSink := 0
+			for _, edge := range result.Edges {
+				if edge.Kind != basetypes.EdgeCalls || edge.Line != 2 {
+					continue
+				}
+				endpoint := basetypes.ToNodeFromID(edge.To)
+				if endpoint.Method == "get" {
+					t.Errorf("route registration retained a call: %#v", edge)
+				}
+				if endpoint.Name == "sink" {
+					seenSink++
+					if edge.From != fileID || edge.SourceCol == 0 {
+						t.Errorf("business call owner/site = %#v, want file %q", edge, fileID)
+					}
+				}
+			}
+			if seenSink != 1 {
+				t.Errorf("same-line business calls = %d, want 1", seenSink)
+			}
+		})
 	}
 }
 

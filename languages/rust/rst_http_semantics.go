@@ -27,7 +27,7 @@ func classifyRustCall(fn *sitter.Node, src []byte) rustCallSemantics {
 	switch fn.Type() {
 	case "field_expression":
 		return classifyRustFieldCall(fn, src)
-	case "identifier":
+	case "identifier", "scoped_identifier":
 		return classifyRustIdentCall(fn, src)
 	}
 	return rustCallSemantics{}
@@ -43,31 +43,33 @@ func classifyRustFieldCall(fn *sitter.Node, src []byte) rustCallSemantics {
 
 	if value != nil {
 		valText := strings.TrimSpace(value.Content(src))
-		switch {
+		switch valText {
 		// Actix: HttpRequest / web::Path / web::Query
-		case strings.Contains(valText, "query") || strings.Contains(valText, "Query"):
+		case "query", "Query", "web::Query", "axum::extract::Query":
 			return rustCallSemantics{category: rustSemanticQueryGet, helper: valText + "." + method}
-		case strings.Contains(valText, "path") || strings.Contains(valText, "Path"):
+		case "path", "Path", "web::Path", "axum::extract::Path":
 			return rustCallSemantics{category: rustSemanticPathValue, helper: valText + "." + method}
-		case strings.Contains(valText, "json") || strings.Contains(valText, "Json") || strings.Contains(valText, "payload"):
+		case "json", "Json", "payload", "web::Json", "axum::extract::Json":
 			return rustCallSemantics{category: rustSemanticRequestBinding, helper: valText + "." + method}
 		// Axum: extract::Path / extract::Query / extract::Json
-		case strings.Contains(valText, "Extension") || strings.Contains(valText, "State"):
+		case "Extension", "State", "axum::extract::Extension", "axum::extract::State":
 			return rustCallSemantics{}
 		}
 	}
 
-	// Json(response) -> response encode
-	if method == "json" || method == "into_response" {
-		return rustCallSemantics{category: rustSemanticResponseEncode, helper: method}
+	// Only a scoped framework response constructor is enough evidence.
+	if (method == "json" || method == "into_response") && value != nil {
+		valText := strings.TrimSpace(value.Content(src))
+		if strings.HasPrefix(valText, "actix_web::HttpResponse::") || strings.HasPrefix(valText, "axum::Json(") || strings.HasPrefix(valText, "actix_web::web::Json(") {
+			return rustCallSemantics{category: rustSemanticResponseEncode, helper: method}
+		}
 	}
 
 	// Consumer HTTP client: reqwest::get(url), ureq::get(url)
 	if isRustHTTPMethod(method) {
 		if value != nil {
 			valText := strings.TrimSpace(value.Content(src))
-			if strings.Contains(valText, "reqwest") || strings.Contains(valText, "ureq") ||
-				strings.Contains(valText, "hyper") || strings.Contains(valText, "Client") {
+			if valText == "reqwest::Client" || valText == "ureq::Agent" || valText == "hyper::Client" {
 				return rustCallSemantics{category: rustSemanticHTTPClient, helper: valText + "." + method}
 			}
 		}
@@ -86,11 +88,10 @@ func isRustHTTPMethod(m string) bool {
 
 func classifyRustIdentCall(fn *sitter.Node, src []byte) rustCallSemantics {
 	name := fn.Content(src)
-	if name == "json" || name == "into_response" {
-		return rustCallSemantics{category: rustSemanticResponseEncode, helper: name}
-	}
-	if strings.HasPrefix(name, "reqwest::") || strings.HasPrefix(name, "ureq::") {
-		return rustCallSemantics{category: rustSemanticHTTPClient, helper: name}
+	for _, prefix := range []string{"reqwest::", "ureq::"} {
+		if strings.HasPrefix(name, prefix) && isRustHTTPMethod(strings.TrimPrefix(name, prefix)) {
+			return rustCallSemantics{category: rustSemanticHTTPClient, helper: name}
+		}
 	}
 	return rustCallSemantics{}
 }

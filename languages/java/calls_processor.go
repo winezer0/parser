@@ -3,6 +3,7 @@ package java
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // ProcessCalls emits deferred call edges
@@ -13,12 +14,14 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if !ok {
 		return
 	}
+	methodOwners := javaMethodASTOwners(em.Root, em.Result)
+	receiverCtx := javaCallReceiverContext{src: src, tenv: hc.tenv, result: em.Result, declarations: javaLocalDeclarationIndex(em.Root), owners: methodOwners}
 	for _, c := range hc.calls {
-		callerID := findEnclosingFunc(hc.funcRanges, c.line)
+		callerID := javaCallableOwner(c.callNode, methodOwners, hc.closureIDs)
 		if callerID == "" {
 			continue
 		}
-		if h.emitJavaReflectionTypeLookup(c, callerID, src, em) {
+		if h.emitJavaReflectionTypeLookup(c, callerID, src, em, receiverCtx) {
 			continue
 		}
 		if h.emitJavaReflectionCall(c, callerID, src, em) {
@@ -32,8 +35,13 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{}
 		if c.isSelector {
-			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, src, hc.tenv, em.Result); recvType != "" {
+			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, receiverCtx); recvType != "" {
 				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, evidence)
+			}
+		}
+		if meta[basetypes.MetaReceiverType] == nil {
+			for key, value := range javaReturnChainMeta(c.callNode.ChildByFieldName("object"), src, em.Result, callerID) {
+				meta[key] = value
 			}
 		}
 		if c.returnUsage != "" {
@@ -43,8 +51,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		em.Result.AddEdge(edge)
 
 		if c.tempStartWorkflow != "" {
-			startToNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: c.tempStartWorkflow, Language: basetypes.LanguageJava, IsResolved: false}
-			startToNode.NodeKind = "workflow"
+			startToNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.tempStartWorkflow, QualName: "temporal::workflow", Language: basetypes.LanguageJava, IsResolved: false}
 			startToNode.ArgCount = c.argCount
 
 			meta := map[string]any{
@@ -79,4 +86,17 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			em.Result.AddEdge(signalEdge)
 		}
 	}
+}
+
+// javaCallableOwner returns the nearest AST method or closure enclosing a call.
+func javaCallableOwner(node *sitter.Node, methods, closures map[uintptr]string) string {
+	for parent := node; parent != nil; parent = parent.Parent() {
+		if parent.Type() == "lambda_expression" {
+			return closures[parent.Id()]
+		}
+		if isJavaFunctionDeclaration(parent) {
+			return methods[parent.Id()]
+		}
+	}
+	return ""
 }

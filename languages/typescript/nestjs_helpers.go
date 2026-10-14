@@ -1,6 +1,8 @@
 package typescript
 
 import (
+	"github.com/winezer0/parser/basetypes"
+
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -19,21 +21,7 @@ func methodIsStatic(m *sitter.Node) bool {
 
 // objectFieldValue gets the value of an object field
 func objectFieldValue(objNode *sitter.Node, src []byte, name string) *sitter.Node {
-	for i := 0; i < int(objNode.NamedChildCount()); i++ {
-		p := objNode.NamedChild(i)
-		if p == nil || p.Type() != "pair" {
-			continue
-		}
-		key := p.ChildByFieldName("key")
-		if key == nil {
-			continue
-		}
-		if key.Content(src) != name {
-			continue
-		}
-		return p.ChildByFieldName("value")
-	}
-	return nil
+	return tsRouteObjectField(objNode, src, name)
 }
 
 // objectFieldIdentifier gets the identifier of an object field
@@ -55,22 +43,19 @@ func objectFieldToken(objNode *sitter.Node, src []byte, name string) string {
 	case "identifier":
 		return v.Content(src)
 	case "string":
-		s := v.Content(src)
-		if len(s) >= 2 {
-			return s[1 : len(s)-1]
-		}
+		return tsStaticStringArg(v, src)
 	}
 	return ""
 }
 
 // injectDecoratorArg gets the argument of @Inject decorator
-func injectDecoratorArg(dec *sitter.Node, src []byte) string {
+func injectDecoratorArg(dec *sitter.Node, src []byte, decoratorName string) string {
 	call := nestDecoratorCall(dec)
 	if call == nil {
 		return ""
 	}
 	fn := call.ChildByFieldName("function")
-	if fn == nil || fn.Type() != "identifier" || fn.Content(src) != "Inject" {
+	if fn == nil || fn.Type() != "identifier" || fn.Content(src) != decoratorName {
 		return ""
 	}
 	args := call.ChildByFieldName("arguments")
@@ -86,10 +71,7 @@ func injectDecoratorArg(dec *sitter.Node, src []byte) string {
 		case "identifier":
 			return arg.Content(src)
 		case "string":
-			s := arg.Content(src)
-			if len(s) >= 2 {
-				return s[1 : len(s)-1]
-			}
+			return tsStaticStringArg(arg, src)
 		}
 	}
 	return ""
@@ -123,13 +105,17 @@ func classFieldTypeAnnotation(field *sitter.Node, src []byte) string {
 }
 
 // injectInitializerType gets the inject() initializer type
-func injectInitializerType(field *sitter.Node, src []byte) string {
+func injectInitializerType(field *sitter.Node, src []byte, result *basetypes.ExtractionResult) string {
 	value := field.ChildByFieldName("value")
 	if value == nil || value.Type() != "call_expression" {
 		return ""
 	}
 	fn := value.ChildByFieldName("function")
 	if fn == nil || fn.Type() != "identifier" || fn.Content(src) != "inject" {
+		return ""
+	}
+	binding, imported := tsImportBindingFor(result, "inject")
+	if !imported || binding.ImportPath != "@angular/core" || binding.ImportedName != "inject" || !tsImportVisibleAtCall(value, "inject", src) {
 		return ""
 	}
 	args := value.ChildByFieldName("arguments")
@@ -149,6 +135,69 @@ func injectInitializerType(field *sitter.Node, src []byte) string {
 	return ""
 }
 
+// tsClassFieldReceiverType uses the enclosing class declaration for this.field calls.
+func tsClassFieldReceiverType(call *sitter.Node, fieldName string, src []byte, result *basetypes.ExtractionResult) (string, bool) {
+	if call == nil {
+		return "", false
+	}
+	for class := call.Parent(); class != nil; class = class.Parent() {
+		if class.Type() != "class_declaration" && class.Type() != "class" {
+			continue
+		}
+		staticContext, memberFound := false, false
+		for enclosing := call.Parent(); enclosing != nil && !enclosing.Equal(class); enclosing = enclosing.Parent() {
+			if enclosing.Type() == "method_definition" || enclosing.Type() == "public_field_definition" {
+				staticContext, memberFound = tsIsStaticMember(enclosing, src), true
+				break
+			}
+		}
+		if !memberFound {
+			return "", true
+		}
+		body := class.ChildByFieldName("body")
+		if body == nil {
+			return "", true
+		}
+		for i := 0; i < int(body.NamedChildCount()); i++ {
+			member := body.NamedChild(i)
+			if member == nil {
+				continue
+			}
+			if member.Type() == "public_field_definition" && classFieldName(member, src) == fieldName {
+				if tsIsStaticMember(member, src) != staticContext {
+					continue
+				}
+				if typeName := classFieldTypeAnnotation(member, src); typeName != "" {
+					return typeName, true
+				}
+				if typeName := tsConstructorTypeName(member.ChildByFieldName("value"), src); typeName != "" {
+					return typeName, true
+				}
+				return injectInitializerType(member, src, result), true
+			}
+			if staticContext || member.Type() != "method_definition" {
+				continue
+			}
+			name := member.ChildByFieldName("name")
+			if name == nil || name.Content(src) != "constructor" {
+				continue
+			}
+			params := member.ChildByFieldName("parameters")
+			if params == nil {
+				continue
+			}
+			for j := 0; j < int(params.NamedChildCount()); j++ {
+				param := params.NamedChild(j)
+				if param != nil && hasParameterPropertyModifier(param) && tsParamName(param, src) == fieldName {
+					return normalizeTypeName(tsParamTypeRaw(param, src)), true
+				}
+			}
+		}
+		return "", true
+	}
+	return "", false
+}
+
 // hasParameterPropertyModifier checks if a parameter has a property modifier
 func hasParameterPropertyModifier(p *sitter.Node) bool {
 	for i := 0; i < int(p.ChildCount()); i++ {
@@ -166,46 +215,6 @@ func hasParameterPropertyModifier(p *sitter.Node) bool {
 	return false
 }
 
-// paramIdentifier gets the parameter identifier
-func paramIdentifier(p *sitter.Node, src []byte) string {
-	pattern := p.ChildByFieldName("pattern")
-	if pattern != nil && pattern.Type() == "identifier" {
-		return pattern.Content(src)
-	}
-	for i := 0; i < int(p.NamedChildCount()); i++ {
-		c := p.NamedChild(i)
-		if c != nil && c.Type() == "identifier" {
-			return c.Content(src)
-		}
-	}
-	return ""
-}
-
-// paramTypeAnnotation gets the parameter type annotation
-func paramTypeAnnotation(p *sitter.Node, src []byte) string {
-	ta := p.ChildByFieldName("type")
-	if ta == nil {
-		for i := 0; i < int(p.NamedChildCount()); i++ {
-			c := p.NamedChild(i)
-			if c != nil && c.Type() == "type_annotation" {
-				ta = c
-				break
-			}
-		}
-	}
-	if ta == nil {
-		return ""
-	}
-	for i := 0; i < int(ta.NamedChildCount()); i++ {
-		c := ta.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		return normalizeTypeName(c.Content(src))
-	}
-	return ""
-}
-
 // walkNodes traverses AST nodes
 func walkNodes(node *sitter.Node, visit func(*sitter.Node)) {
 	if node == nil {
@@ -215,4 +224,21 @@ func walkNodes(node *sitter.Node, visit func(*sitter.Node)) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		walkNodes(node.NamedChild(i), visit)
 	}
+}
+
+// tsNestDecoratorImported requires a visible decorator import from the expected provider.
+func tsNestDecoratorImported(decorator *sitter.Node, importedName, module string, src []byte, result *basetypes.ExtractionResult) bool {
+	if decorator == nil || result == nil {
+		return false
+	}
+	fn := decorator.NamedChild(0)
+	if call := nestDecoratorCall(decorator); call != nil {
+		fn = call.ChildByFieldName("function")
+	}
+	if fn == nil || fn.Type() != "identifier" {
+		return false
+	}
+	localName := fn.Content(src)
+	binding, ok := tsImportBindingFor(result, localName)
+	return ok && binding.ImportPath == module && binding.ImportedName == importedName && tsImportVisibleAtCall(fn, localName, src)
 }

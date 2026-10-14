@@ -1,10 +1,6 @@
 package csharp
 
-import (
-	"strings"
-
-	sitter "github.com/winezer0/parser/tsitter"
-)
+import sitter "github.com/winezer0/parser/tsitter"
 
 const (
 	csSemanticQueryGet       = "query_get"
@@ -20,20 +16,20 @@ type csCallSemantics struct {
 }
 
 // classifyCSharpCall analyzes C# call nodes and returns HTTP handler body semantic classification
-func classifyCSharpCall(fn *sitter.Node, src []byte) csCallSemantics {
+func classifyCSharpCall(fn *sitter.Node, src []byte, receiverType string) csCallSemantics {
 	if fn == nil {
 		return csCallSemantics{}
 	}
 	switch fn.Type() {
 	case "member_access_expression":
-		return classifyCSharpMemberCall(fn, src)
+		return classifyCSharpMemberCall(fn, src, receiverType)
 	case "identifier":
-		return classifyCSharpIdentCall(fn, src)
+		return classifyCSharpIdentCall(fn, src, receiverType)
 	}
 	return csCallSemantics{}
 }
 
-func classifyCSharpMemberCall(fn *sitter.Node, src []byte) csCallSemantics {
+func classifyCSharpMemberCall(fn *sitter.Node, src []byte, receiverType string) csCallSemantics {
 	nameNode := fn.ChildByFieldName("name")
 	if nameNode == nil {
 		return csCallSemantics{}
@@ -41,27 +37,45 @@ func classifyCSharpMemberCall(fn *sitter.Node, src []byte) csCallSemantics {
 	method := nameNode.Content(src)
 
 	// HttpRequest.Query["key"] / Request.Form["key"] / Request.Headers["X"]
-	if strings.Contains(method, "Query") || strings.Contains(method, "Form") ||
-		strings.Contains(method, "Headers") || strings.Contains(method, "RouteValues") {
-		return csCallSemantics{category: csSemanticQueryGet, helper: method}
+	if normalizeCSharpTypeName(receiverType) == "HttpRequest" || receiverType == "Request" {
+		switch method {
+		case "Query", "Form", "Headers", "RouteValues":
+			return csCallSemantics{category: csSemanticQueryGet, helper: method}
+		}
 	}
 
-	// Response.WriteAsync / Ok() / Json()
+	receiver := normalizeCSharpTypeName(receiverType)
+	// Only known response receivers establish response semantics.
 	switch method {
-	case "WriteAsync", "Ok", "Json", "Content", "StatusCode":
-		return csCallSemantics{category: csSemanticResponseEncode, helper: method}
+	case "WriteAsync":
+		if receiver == "HttpResponse" || receiver == "Response" {
+			return csCallSemantics{category: csSemanticResponseEncode, helper: method}
+		}
+	case "Ok", "Json", "Content", "StatusCode":
+		if receiver == "ControllerBase" || receiver == "Controller" {
+			return csCallSemantics{category: csSemanticResponseEncode, helper: method}
+		}
 	case "Bind", "BindAsync", "TryParse":
-		return csCallSemantics{category: csSemanticRequestBinding, helper: method}
+		if receiver == "ModelBinder" || receiver == "IModelBinder" {
+			return csCallSemantics{category: csSemanticRequestBinding, helper: method}
+		}
 	// Consumer HTTP client: HttpClient.GetAsync(url), WebRequest.Create(url)
 	case "GetAsync", "PostAsync", "PutAsync", "DeleteAsync", "SendAsync", "GetStringAsync",
 		"Create", "GetResponse":
-		return csCallSemantics{category: csSemanticHTTPClient, helper: method}
+		switch normalizeCSharpTypeName(receiverType) {
+		case "HttpClient", "WebRequest", "HttpWebRequest":
+			return csCallSemantics{category: csSemanticHTTPClient, helper: method}
+		}
 	}
 
 	return csCallSemantics{}
 }
 
-func classifyCSharpIdentCall(fn *sitter.Node, src []byte) csCallSemantics {
+func classifyCSharpIdentCall(fn *sitter.Node, src []byte, receiverType string) csCallSemantics {
+	receiver := normalizeCSharpTypeName(receiverType)
+	if receiver != "ControllerBase" && receiver != "Controller" {
+		return csCallSemantics{}
+	}
 	name := fn.Content(src)
 	switch name {
 	case "Ok", "Json", "Content", "BadRequest", "NotFound", "StatusCode":

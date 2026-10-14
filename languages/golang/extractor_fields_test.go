@@ -430,6 +430,54 @@ func Handler(client *supabase.Client) {
 	}
 }
 
+func TestGoSQLCallsitesKeepSameLineOwners(t *testing.T) {
+	src := []byte("package main\nfunc first(client any) { client.rpc(\"first_fn\") }; func second(client any) { client.rpc(\"second_fn\") }\n")
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := map[string]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && (node.Name == "first" || node.Name == "second") {
+			owners[node.Name] = node.ID
+		}
+	}
+	got := map[string]string{}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaSQLCallsite {
+			got[edge.Meta[basetypes.MetaSQLFunction].(string)] = edge.From
+		}
+	}
+	if got["first_fn"] != owners["first"] || got["second_fn"] != owners["second"] {
+		t.Fatalf("SQL owners=%v, want first=%s second=%s", got, owners["first"], owners["second"])
+	}
+}
+
+func TestGoSQLCallsiteInsideClosureUsesClosureOwner(t *testing.T) {
+	src := []byte("package main\nfunc outer(client any) { query := func() { client.rpc(\"nested_fn\") }; _ = query }\n")
+	result, err := NewGoExtractor().Extract("main.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var functionID, closureID, sqlOwner string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && node.Name == "outer" {
+			functionID = node.ID
+		}
+		if node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaSQLCallsite {
+			sqlOwner = edge.From
+		}
+	}
+	if functionID == "" || closureID == "" || sqlOwner != closureID || sqlOwner == functionID {
+		t.Fatalf("function=%q closure=%q SQL owner=%q, want closure", functionID, closureID, sqlOwner)
+	}
+}
+
 // TestGoSQLCallsiteNoMatch tests non-RPC calls without false positives
 func TestGoSQLCallsiteNoMatch(t *testing.T) {
 	src := []byte(`package main

@@ -14,8 +14,8 @@ import (
 func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	// Skip method definitions inside impl blocks (emitted by emitImpl as KindMethod to avoid duplication)
-	if def.Node != nil && isInsideImpl(def.Node) {
+	// Methods in impl or trait bodies are emitted by their owners.
+	if def.Node != nil && rustIsOwnedMethod(def.Node) {
 		return
 	}
 	if !em.TryAdd(em.DupeKey(name)) {
@@ -101,7 +101,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	}
 	for i := 0; i < int(body.NamedChildCount()); i++ {
 		child := body.NamedChild(i)
-		if child == nil || child.Type() != "function_signature_item" {
+		if child == nil || (child.Type() != "function_signature_item" && child.Type() != "function_item") {
 			continue
 		}
 		nameNode := child.ChildByFieldName("name")
@@ -135,6 +135,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: traitID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		h.emitRustFunctionShapeSubGraph(methodID, child, src, em, int(child.StartPoint().Row)+1)
+		declare.EmitGenericParams(methodID, child.ChildByFieldName("type_parameters"), src, em, int(child.StartPoint().Row)+1, "type_parameter")
 	}
 }
 
@@ -144,7 +145,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if def == nil || def.Node == nil {
 		return
 	}
-	typeName := normalizeRustTypeName(m.Captures["impl.type"].Text)
+	typeName := resolveRustTypeForMembers(m.Captures["impl.type"].Text)
 	if typeName == "" {
 		return
 	}
@@ -162,9 +163,6 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		em.Result.AddEdge(edge)
 	}
 	implBody := def.Node.ChildByFieldName("body")
-	if implBody == nil {
-		implBody = rustFindImplBody(def.Node)
-	}
 	if implBody == nil {
 		return
 	}
@@ -210,6 +208,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
 		}
 		h.emitRustFunctionShapeSubGraph(methodID, child, src, em, int(child.StartPoint().Row)+1)
+		declare.EmitGenericParams(methodID, child.ChildByFieldName("type_parameters"), src, em, int(child.StartPoint().Row)+1, "type_parameter")
 	}
 }
 
@@ -349,12 +348,11 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *tsemitt
 	}
 }
 
-// isInsideImpl Checks if a function_item node is inside an impl_item
-// Returns true only for direct impl methods; nested functions (defined inside methods) return false
-func isInsideImpl(node *sitter.Node) bool {
+// rustIsOwnedMethod reports a direct trait or impl method, excluding nested functions.
+func rustIsOwnedMethod(node *sitter.Node) bool {
 	for p := node.Parent(); p != nil; p = p.Parent() {
 		switch p.Type() {
-		case "impl_item":
+		case "impl_item", "trait_item":
 			return true
 		case "function_item", "closure_expression":
 			return false

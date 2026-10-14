@@ -49,6 +49,47 @@ func TestBindingIdentityAndOwnershipAcrossLanguages(t *testing.T) {
 	}
 }
 
+func TestJavaScriptAndTypeScriptArgumentTargetsAreCanonical(t *testing.T) {
+	tests := []struct {
+		name, file, source string
+		extractor          basetypes.Extractor
+	}{
+		{name: "javascript", file: "call.js", source: "function sink(value) {} function driver(input) { sink(input); }", extractor: javascript.NewJavaScriptExtractor()},
+		{name: "typescript", file: "call.ts", source: "function sink(value: string) {} function driver(input: string) { sink(input); }", extractor: typescript.NewTypeScriptExtractor()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := tt.extractor.Extract(tt.file, []byte(tt.source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var inputID string
+			for _, node := range result.Nodes {
+				if node != nil && node.Kind == basetypes.KindParam && node.Name == "input" {
+					inputID = node.ID
+				}
+			}
+			if inputID == "" {
+				t.Fatal("missing input parameter")
+			}
+			for _, edge := range result.Edges {
+				if edge == nil || edge.Kind != basetypes.EdgeArgOf || edge.From != inputID {
+					continue
+				}
+				target := basetypes.ToNodeFromID(edge.To)
+				if target.Name != "sink" || target.NodeKind != basetypes.KindFunction || target.ToNodeID() != edge.To {
+					t.Fatalf("non-canonical argument target: %q, parsed=%#v", edge.To, target)
+				}
+				if edge.Meta[basetypes.MetaArgIndex] != 1 {
+					t.Fatalf("argument index = %#v, want 1", edge.Meta[basetypes.MetaArgIndex])
+				}
+				return
+			}
+			t.Fatal("missing input-to-sink argument edge")
+		})
+	}
+}
+
 func assertDistinctOwnedBindings(t *testing.T, result *basetypes.ExtractionResult, kind basetypes.NodeKind, name string) {
 	t.Helper()
 	bindings := make([]*basetypes.Node, 0, 2)

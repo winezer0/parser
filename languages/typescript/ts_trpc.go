@@ -12,7 +12,6 @@ import (
 )
 
 // tRPC router procedures: .query(), .mutation(), .subscription()
-var trpcRouterRe = regexp.MustCompile(`createTRPCRouter\s*\(\s*{`)
 var trpcConsumerRe = regexp.MustCompile(`^trpc\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\.(useQuery|useMutation|useSubscription)$`)
 
 // emitTRPCRoutes detects tRPC route contracts from indexed call expressions.
@@ -21,33 +20,24 @@ func (h *TSHandler) emitTRPCRoutes(index *basetypes.SyntaxFacts, src []byte, em 
 	if !strings.Contains(text, "createTRPCRouter") && !strings.Contains(text, "trpc.") {
 		return
 	}
-	emitTRPCProviders(index, text, src, em)
+	emitTRPCProviders(index, src, em)
 	emitTRPCConsumers(index, src, em)
 }
 
 // emitTRPCProviders emits contracts for query, mutation, and subscription procedures.
-func emitTRPCProviders(index *basetypes.SyntaxFacts, text string, src []byte, em *tsemitter.NodeEmitter) {
-	router := extractTRPCRouterName(text)
-	if router == "" {
-		router = "router"
-	}
-	seen := make(map[string]struct{})
+func emitTRPCProviders(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	for _, call := range index.Nodes("call_expression") {
-		proc, ok := trpcProcedureName(call, src)
+		router, proc, ok := trpcProcedureName(call, src)
 		if !ok {
 			continue
 		}
 		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
-		key := contractID
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
+		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: contractID, Kind: basetypes.KindEvent, Name: proc,
-			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-			StartLine: line, EndLine: line,
+			Kind: basetypes.KindEvent, Name: proc, QualName: router + "." + proc,
+			Ecosys: basetypes.FrameworkTRPC, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+			StartLine: line, EndLine: line, StartCol: col, EndCol: col,
 			Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: router + "." + proc,
 				basetypes.MetaHTTPMethod: "RPC", basetypes.MetaFramework: basetypes.FrameworkTRPC,
@@ -59,7 +49,6 @@ func emitTRPCProviders(index *basetypes.SyntaxFacts, text string, src []byte, em
 
 // emitTRPCConsumers emits contracts for client-side tRPC hooks.
 func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
-	seen := make(map[string]struct{})
 	for _, call := range index.Nodes("call_expression") {
 		function := call.ChildByFieldName("function")
 		if function == nil || function.Type() != "member_expression" {
@@ -73,15 +62,11 @@ func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.N
 		proc := m[2]
 		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
-		key := contractID
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
+		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: contractID, Kind: basetypes.KindEvent, Name: proc,
-			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-			StartLine: line, EndLine: line,
+			Kind: basetypes.KindEvent, Name: proc, QualName: router + "." + proc,
+			Ecosys: basetypes.FrameworkTRPC, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+			StartLine: line, EndLine: line, StartCol: col, EndCol: col,
 			Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: router + "." + proc,
 				basetypes.MetaHTTPMethod: "RPC", basetypes.MetaFramework: basetypes.FrameworkTRPC,
@@ -92,54 +77,75 @@ func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.N
 }
 
 // trpcProcedureName identifies a provider procedure call from its AST function member.
-func trpcProcedureName(call *sitter.Node, src []byte) (string, bool) {
+func trpcProcedureName(call *sitter.Node, src []byte) (string, string, bool) {
 	if call == nil {
-		return "", false
+		return "", "", false
 	}
 	function := call.ChildByFieldName("function")
 	if function == nil || function.Type() != "member_expression" {
-		return "", false
+		return "", "", false
 	}
 	property := function.ChildByFieldName("property")
 	if property == nil {
-		return "", false
+		return "", "", false
 	}
 	procedure := property.Content(src)
 	if procedure != "query" && procedure != "mutation" && procedure != "subscription" {
-		return "", false
+		return "", "", false
 	}
 	arguments := call.ChildByFieldName("arguments")
 	if arguments == nil || arguments.NamedChildCount() == 0 {
-		return "", false
+		return "", "", false
 	}
 	first := arguments.NamedChild(0)
 	if first == nil {
-		return "", false
+		return "", "", false
 	}
 	switch first.Type() {
 	case "object", "arrow_function", "function_expression":
-		return procedure, true
 	default:
-		return "", false
+		return "", "", false
 	}
-}
-
-func extractTRPCRouterName(text string) string {
-	m := trpcRouterRe.FindStringSubmatch(text)
-	if m == nil {
-		return ""
+	pair := call.Parent()
+	if pair == nil || pair.Type() != "pair" {
+		return "", "", false
 	}
-	idx := strings.Index(text, "createTRPCRouter")
-	if idx < 0 {
-		return ""
+	value := pair.ChildByFieldName("value")
+	key := pair.ChildByFieldName("key")
+	if value == nil || !value.Equal(call) || key == nil {
+		return "", "", false
 	}
-	before := text[:idx]
-	// look for const/let/var routerName =
-	words := strings.Fields(before)
-	for i := len(words) - 1; i >= 0; i-- {
-		if words[i] == "=" && i > 0 {
-			return strings.TrimSpace(words[i-1])
+	object := pair.Parent()
+	if object == nil || object.Type() != "object" {
+		return "", "", false
+	}
+	routerArgs := object.Parent()
+	if routerArgs == nil || routerArgs.Type() != "arguments" {
+		return "", "", false
+	}
+	routerCall := routerArgs.Parent()
+	if routerCall == nil || routerCall.Type() != "call_expression" {
+		return "", "", false
+	}
+	routerFn := routerCall.ChildByFieldName("function")
+	if routerFn == nil || routerFn.Type() != "identifier" || routerFn.Content(src) != "createTRPCRouter" {
+		return "", "", false
+	}
+	if key.Type() != "property_identifier" && key.Type() != "string" {
+		return "", "", false
+	}
+	name := key.Content(src)
+	if key.Type() == "string" {
+		name = tsStaticStringArg(key, src)
+	}
+	if name == "" {
+		return "", "", false
+	}
+	router := "router"
+	if declaration := routerCall.Parent(); declaration != nil && declaration.Type() == "variable_declarator" {
+		if binding := declaration.ChildByFieldName("name"); binding != nil && binding.Type() == "identifier" {
+			router = binding.Content(src)
 		}
 	}
-	return ""
+	return router, name, true
 }

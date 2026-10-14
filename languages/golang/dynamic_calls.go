@@ -47,7 +47,18 @@ func goMethodByNameKey(expression string) (string, basetypes.DynamicKeyKind, boo
 		return "", basetypes.DynamicKeyUnknown, false
 	}
 	value := strings.TrimSpace(expression[start+len(marker):])
-	if len(value) == 0 || value[0] != '"' {
+	if len(value) == 0 {
+		return "", basetypes.DynamicKeyUnknown, false
+	}
+	if value[0] != '"' {
+		end := strings.IndexByte(value, ')')
+		if end < 0 {
+			return "", basetypes.DynamicKeyUnknown, false
+		}
+		key := strings.TrimSpace(value[:end])
+		if isGoIdentifier(key) {
+			return key, basetypes.DynamicKeyConstant, true
+		}
 		return "", basetypes.DynamicKeyUnknown, false
 	}
 	end := strings.IndexByte(value[1:], '"')

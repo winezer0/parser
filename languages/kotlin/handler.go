@@ -1,7 +1,6 @@
 package kotlin
 
 import (
-	"strings"
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
@@ -16,7 +15,6 @@ import (
 // ktHandlerContext Fetch state shared across methods
 type ktHandlerContext struct {
 	annotationSeen map[string]bool
-	tenv           typeEnv
 	aliases        kotlinAliasMap
 	calls          []kotlinDeferredCall
 	reads          []kotlinDeferredRead
@@ -60,7 +58,6 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	annotationSeen := make(map[string]bool)
-	tenv := make(typeEnv)
 	aliases := make(kotlinAliasMap)
 
 	var calls []kotlinDeferredCall
@@ -78,38 +75,8 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			h.emitMethod(m, em, src, annotationSeen)
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src, annotationSeen)
-		case m.Captures["tprop.def"] != nil:
-			name := m.Captures["tprop.name"].Text
-			typeName := resolveKotlinTypeName(m.Captures["tprop.type"].Text, aliases)
-			if typeName != "" {
-				tenv[name] = typeName
-			}
 		case m.Captures["prop.def"] != nil:
 			h.emitProperty(m, em, src)
-			name := m.Captures["prop.name"].Text
-			if name != "" {
-				def := m.Captures["prop.def"].Node
-				for i := 0; i < int(def.NamedChildCount()); i++ {
-					vd := def.NamedChild(i)
-					if vd == nil || vd.Type() != "variable_declaration" {
-						continue
-					}
-					for j := 0; j < int(vd.NamedChildCount()); j++ {
-						c := vd.NamedChild(j)
-						if c != nil && c.Type() == "call_expression" {
-							for k := 0; k < int(c.NamedChildCount()); k++ {
-								cc := c.NamedChild(k)
-								if cc != nil && cc.Type() == "simple_identifier" {
-									ctor := strings.TrimSpace(cc.Content(src))
-									if ctor != "" {
-										tenv[name] = ctor
-									}
-								}
-							}
-						}
-					}
-				}
-			}
 		case m.Captures["import.def"] != nil:
 			h.emitImport(m, em, src, aliases)
 		case m.Captures["callm.expr"] != nil:
@@ -120,7 +87,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			calls = append(calls, kotlinDeferredCall{
 				name:              callName,
 				receiver:          receiver,
-				receiverType:      kotlinReceiverTypeForCall(expr.Node, receiver, tenv, aliases, src),
+				receiverType:      kotlinReceiverTypeForCall(expr.Node, receiver, aliases, src),
 				line:              expr.StartLine + 1,
 				isMember:          true,
 				isDynamic:         dynamicKey != "",
@@ -140,6 +107,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				name:          callName,
 				line:          expr.StartLine + 1,
 				isConstructor: isCtor,
+				node:          expr.Node,
 			})
 		case m.Captures["read.expr"] != nil:
 			if m.Captures["callm.expr"] != nil {
@@ -156,20 +124,22 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				name:     m.Captures["read.field"].Text,
 				receiver: m.Captures["read.receiver"].Text,
 				line:     expr.StartLine + 1,
+				col:      expr.StartCol,
+				node:     expr.Node,
 			})
 		case m.Captures["write.target"] != nil:
 			wt := m.Captures["write.target"]
 			_, recv, field := parseKotlinNavExpr(wt.Node, src)
 			if recv != "" && field != "" {
-				writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: wt.StartLine + 1})
+				writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: wt.StartLine + 1, col: wt.StartCol, node: wt.Node})
 			}
 		}
 	})
 	functionBodies := functions.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
+	h.emitKotlinLambdaFacts(em, src, functionBodies, false)
 
 	ctx.Set(ktCtxKey, &ktHandlerContext{
 		annotationSeen: annotationSeen,
-		tenv:           tenv,
 		aliases:        aliases,
 		calls:          calls,
 		reads:          reads,
@@ -187,25 +157,15 @@ func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	navWrites, navReadsFromWalk := findKotlinAssignmentTargets(em.Root, src, 1000)
 	hc.writes = append(hc.writes, navWrites...)
 	hc.reads = append(hc.reads, navReadsFromWalk...)
-	if len(hc.reads) > 0 && len(hc.calls) > 0 {
-		filtered := hc.reads[:0]
-		for _, read := range hc.reads {
-			isCallTarget := false
-			for _, call := range hc.calls {
-				if call.isMember && call.line == read.line && call.name == read.name {
-					isCallTarget = true
-					break
-				}
-			}
-			if !isCallTarget {
-				filtered = append(filtered, read)
-			}
-		}
-		hc.reads = filtered
+	for i := range hc.reads {
+		hc.reads[i].receiverType = kotlinReceiverTypeForCall(hc.reads[i].node, hc.reads[i].receiver, hc.aliases, src)
 	}
-
-	h.emitDeferredReads(em, hc.tenv, hc.aliases, hc.reads, hc.calls)
-	h.emitDeferredWrites(em, hc.tenv, hc.aliases, hc.writes)
+	for i := range hc.writes {
+		hc.writes[i].receiverType = kotlinReceiverTypeForCall(hc.writes[i].node, hc.writes[i].receiver, hc.aliases, src)
+	}
+	h.emitDeferredReads(em, hc.aliases, hc.reads)
+	h.emitDeferredWrites(em, hc.aliases, hc.writes)
+	h.emitKotlinBareFieldReads(em.Root, src, em)
 }
 
 // ProcessFullValueFlow emits complex Kotlin value propagation.
@@ -234,7 +194,7 @@ func (h *KtHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessClosures emit Kotlin Lambda closure nodes and capture edges
 func (h *KtHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitKotlinLambdaCaptures(em, src, h.kotlinFunctionBodies(em, ctx))
+	h.emitKotlinLambdaFacts(em, src, h.kotlinFunctionBodies(em, ctx), true)
 }
 
 // kotlinFunctionBodies returns the handler's one-pass function body index.

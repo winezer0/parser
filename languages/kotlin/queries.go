@@ -11,6 +11,11 @@ const qKotlinAll = `
 
   (object_declaration) @obj.def
 
+  (companion_object
+    (type_identifier) @obj.name) @obj.def
+
+  (companion_object) @obj.def
+
   (class_declaration
     (class_body
       (function_declaration

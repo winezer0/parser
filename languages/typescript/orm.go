@@ -18,7 +18,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	}
 	filePath := em.FilePath
 	result := em.Result
-	tableName, source, hasEntity := tsEntityDecoratorTableName(classNode, src)
+	tableName, source, hasEntity := tsEntityDecoratorTableName(classNode, src, result.ImportBindingFacts)
 	if !hasEntity {
 		return
 	}
@@ -26,7 +26,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	if tableName != "" {
 		derivation = "override"
 	} else {
-		tableName = tsDefaultGormTableName(className)
+		tableName = tsDefaultTypeORMTableName(className)
 	}
 	if tableName == "" {
 		return
@@ -58,15 +58,18 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 }
 
 // tsEntityDecoratorTableName scans class decorators to get the @Entity table name
-func tsEntityDecoratorTableName(classNode *sitter.Node, src []byte) (string, string, bool) {
+func tsEntityDecoratorTableName(classNode *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) (string, string, bool) {
 	for _, dec := range classDecorators(classNode) {
 		call := nestDecoratorCall(dec)
 		if call == nil {
 			continue
 		}
 		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Type() != "identifier" || fn.Content(src) != "Entity" {
+		if fn == nil || fn.Type() != "identifier" || !tsImportedEntity(fn.Content(src), imports) || !tsImportVisibleAtCall(call, fn.Content(src), src) {
 			continue
+		}
+		if call.Type() != "call_expression" {
+			return "", "", true
 		}
 		argsNode := call.ChildByFieldName("arguments")
 		if argsNode == nil {
@@ -79,76 +82,52 @@ func tsEntityDecoratorTableName(classNode *sitter.Node, src []byte) (string, str
 			}
 			switch arg.Type() {
 			case "string":
-				return tsEntityStringArg(arg, src), "@Entity(name)", true
+				name := tsStaticStringArg(arg, src)
+				return name, "@Entity(name)", name != ""
 			case "object":
 				if name := tsObjectStringField(arg, src, "name"); name != "" {
 					return name, "@Entity({name})", true
 				}
-				return "", "", true
+				if arg.NamedChildCount() == 0 {
+					return "", "", true
+				}
+				return "", "", false
 			}
+			return "", "", false
 		}
 		return "", "", true
 	}
 	return "", "", false
 }
 
-// tsEntityStringArg gets the string literal content
-func tsEntityStringArg(node *sitter.Node, src []byte) string {
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		c := node.NamedChild(i)
-		if c != nil && c.Type() == "string_fragment" {
-			return c.Content(src)
+// tsImportedEntity requires the decorator's local name to bind to TypeORM Entity.
+func tsImportedEntity(local string, imports []basetypes.ImportBindingFact) bool {
+	for _, fact := range imports {
+		if fact.RawImportPath == "typeorm" && fact.ImportedName == "Entity" && fact.LocalName == local {
+			return true
 		}
 	}
-	raw := node.Content(src)
-	return strings.Trim(raw, "\"'`")
+	return false
 }
 
 // tsObjectStringField gets the string field value from an object literal
 func tsObjectStringField(obj *sitter.Node, src []byte, key string) string {
-	keyRE := regexp.MustCompile(`^\s*` + regexp.QuoteMeta(key) + `\s*:\s*$`)
-	for i := 0; i < int(obj.NamedChildCount()); i++ {
-		pair := obj.NamedChild(i)
-		if pair == nil || (pair.Type() != "pair" && pair.Type() != "property_name_value_pair") {
-			continue
-		}
-		keyNode := pair.ChildByFieldName("key")
-		valueNode := pair.ChildByFieldName("value")
-		if keyNode == nil || valueNode == nil {
-			continue
-		}
-		keyText := strings.TrimSpace(keyNode.Content(src))
-		if keyText != key && !keyRE.MatchString(keyText+":") {
-			continue
-		}
-		if valueNode.Type() == "string" {
-			return tsEntityStringArg(valueNode, src)
-		}
+	value := tsRouteObjectField(obj, src, key)
+	if value != nil && value.Type() == "string" {
+		return tsStaticStringArg(value, src)
 	}
 	return ""
 }
 
-// tsDefaultGormTableName generates the default table name (snake_case + plural)
-func tsDefaultGormTableName(className string) string {
+// tsDefaultTypeORMTableName follows TypeORM's default snake_case class naming.
+func tsDefaultTypeORMTableName(className string) string {
 	if className == "" {
 		return ""
 	}
-	var result strings.Builder
-	for i, r := range className {
-		if i > 0 && r >= 'A' && r <= 'Z' {
-			result.WriteRune('_')
-		}
-		result.WriteRune(r)
-	}
-	name := strings.ToLower(result.String())
-	if strings.HasSuffix(name, "s") {
-		name += "es"
-	} else if strings.HasSuffix(name, "y") {
-		name = name[:len(name)-1] + "ies"
-	} else {
-		name += "s"
-	}
-	return name
+	acronymBoundary := regexp.MustCompile(`([A-Z]+)([A-Z][a-z])`)
+	wordBoundary := regexp.MustCompile(`([a-z0-9])([A-Z])`)
+	name := acronymBoundary.ReplaceAllString(className, `${1}_${2}`)
+	return strings.ToLower(wordBoundary.ReplaceAllString(name, `${1}_${2}`))
 }
 
 // tsOrmTableNodeID generates the table node ID

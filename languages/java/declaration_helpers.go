@@ -29,6 +29,17 @@ func inferTypeFromJavaNewExpr(node *sitter.Node, src []byte) string {
 	return ""
 }
 
+// javaConstructedReceiverType keeps only a directly constructed receiver's type.
+func javaConstructedReceiverType(node *sitter.Node, src []byte) string {
+	for node != nil && node.Type() == "parenthesized_expression" {
+		node = node.NamedChild(0)
+	}
+	if node == nil || node.Type() != "object_creation_expression" {
+		return ""
+	}
+	return inferTypeFromJavaNewExpr(node, src)
+}
+
 // javaStringLiteralText gets the text content of a string literal
 func javaStringLiteralText(node *sitter.Node, src []byte) string {
 	if node == nil {

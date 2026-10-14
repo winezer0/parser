@@ -182,3 +182,27 @@ void invoke(Callback cb, int (&values)[4], const char* name) {
 		}
 	}
 }
+
+// TestCppDefaultParameterKeepsOnlyDeclaredType excludes the default expression.
+func TestCppDefaultParameterKeepsOnlyDeclaredType(t *testing.T) {
+	const source = `void process(int value = 42, const int* next = nullptr) {}`
+	result, err := NewCppExtractor().Extract("defaults.cpp", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"value": "int", "next": "const int*"}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindParam {
+			continue
+		}
+		if expected, ok := want[node.Name]; ok {
+			if got := node.Meta[basetypes.MetaFieldType]; got != expected {
+				t.Fatalf("%s type=%v, want %s", node.Name, got, expected)
+			}
+			delete(want, node.Name)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing defaulted parameters: %v", want)
+	}
+}

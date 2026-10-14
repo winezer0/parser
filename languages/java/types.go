@@ -44,6 +44,22 @@ func (d *javaDeferredFieldAccess) isWrite() bool {
 	return false
 }
 
+// isRead reports plain reads and read-modify-write field accesses.
+func (d *javaDeferredFieldAccess) isRead() bool {
+	if !d.isWrite() {
+		return true
+	}
+	parent := d.faNode.Parent()
+	if parent.Type() == "update_expression" {
+		return true
+	}
+	operator := parent.ChildByFieldName("operator")
+	if operator == nil && parent.ChildCount() > 1 {
+		operator = parent.Child(1)
+	}
+	return operator != nil && operator.Type() != "="
+}
+
 type javaDeferredVar struct {
 	name     string
 	explicit string

@@ -89,32 +89,11 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 	if closure == nil || closureID == "" {
 		return
 	}
-	body := closure.ChildByFieldName("body")
-	if body == nil {
-		body = closure
-	}
-	params := phpClosureParamNames(closure, src)
-	locals := phpClosureLocalNames(body, src)
-	excluded := make(map[string]bool, len(params)+len(locals))
-	for _, name := range params {
-		excluded[name] = true
-	}
-	for _, name := range locals {
-		excluded[name] = true
-	}
-
 	var captured []string
-	explicitUse := false
 	if closure.Type() == "anonymous_function" {
-		// tree-sitter-php names the closure capture clause
-		// "anonymous_function_use_clause". It is distinct from a namespace
-		// "use_declaration" and must be queried explicitly.
-		if useClause := phpFindDescendant(closure, "anonymous_function_use_clause"); useClause != nil {
-			captured = phpVariableNames(useClause, src)
-			explicitUse = true
-		}
+		captured, _ = phpClosureUseNames(closure, src)
 	} else {
-		captured = phpClosureBodyVariables(body, src, excluded)
+		captured = phpArrowCaptureNames(closure, src)
 	}
 	seen := make(map[string]bool, len(captured))
 	for _, name := range captured {
@@ -122,7 +101,7 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 		// An explicit use clause is authoritative. A captured variable may also
 		// be assigned in the closure body (especially with use (&$name)), so it
 		// must not be discarded as a local assignment.
-		if name == "" || name == "this" || (!explicitUse && excluded[name]) || seen[name] {
+		if name == "" || name == "this" || seen[name] {
 			continue
 		}
 		seen[name] = true
@@ -138,16 +117,80 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 	}
 }
 
-func phpFindDescendant(root *sitter.Node, typ string) *sitter.Node {
-	if root == nil {
+// phpArrowCaptureNames finds direct and nested by-value arrow captures.
+func phpArrowCaptureNames(closure *sitter.Node, src []byte) []string {
+	if closure == nil || closure.Type() != "arrow_function" {
 		return nil
 	}
-	if root.Type() == typ {
-		return root
+	body := closure.ChildByFieldName("body")
+	if body == nil {
+		body = closure
 	}
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		if found := phpFindDescendant(root.NamedChild(i), typ); found != nil {
-			return found
+	excluded := map[string]bool{}
+	for _, name := range phpClosureParamNames(closure, src) {
+		excluded[name] = true
+	}
+	for _, name := range phpClosureLocalNames(body, src) {
+		excluded[name] = true
+	}
+	names := phpClosureBodyVariables(body, src, excluded)
+	walkPhpNodes(body, func(node *sitter.Node) bool {
+		if node == closure {
+			return true
+		}
+		var nested []string
+		switch node.Type() {
+		case "arrow_function":
+			nested = phpArrowCaptureNames(node, src)
+		case "anonymous_function":
+			nested, _ = phpClosureUseNames(node, src)
+		default:
+			return true
+		}
+		for _, name := range nested {
+			name = strings.TrimPrefix(name, "$")
+			if !excluded[name] && name != "this" {
+				names = append(names, name)
+			}
+		}
+		return false
+	})
+	return names
+}
+
+// phpClosureUseNames reads only this closure's explicit use clause.
+func phpClosureUseNames(closure *sitter.Node, src []byte) ([]string, bool) {
+	if clause := phpClosureUseClause(closure); clause != nil {
+		return phpVariableNames(clause, src), true
+	}
+	return nil, false
+}
+
+// phpClosureValueUseNames excludes by-reference captures from fixed type evidence.
+func phpClosureValueUseNames(closure *sitter.Node, src []byte) []string {
+	clause := phpClosureUseClause(closure)
+	if clause == nil {
+		return nil
+	}
+	var names []string
+	for i := 0; i < int(clause.NamedChildCount()); i++ {
+		child := clause.NamedChild(i)
+		if child != nil && child.Type() == "variable_name" {
+			names = append(names, child.Content(src))
+		}
+	}
+	return names
+}
+
+// phpClosureUseClause returns the direct use clause of an anonymous function.
+func phpClosureUseClause(closure *sitter.Node) *sitter.Node {
+	if closure == nil || closure.Type() != "anonymous_function" {
+		return nil
+	}
+	for i := 0; i < int(closure.NamedChildCount()); i++ {
+		child := closure.NamedChild(i)
+		if child != nil && child.Type() == "anonymous_function_use_clause" {
+			return child
 		}
 	}
 	return nil
@@ -180,6 +223,9 @@ func phpClosureParamNames(closure *sitter.Node, src []byte) []string {
 }
 
 func phpClosureLocalNames(body *sitter.Node, src []byte) []string {
+	if body == nil || body.Type() == "arrow_function" || body.Type() == "anonymous_function" {
+		return nil
+	}
 	var names []string
 	walkPhpNodes(body, func(node *sitter.Node) bool {
 		if node != body && (node.Type() == "anonymous_function" || node.Type() == "arrow_function") {
@@ -201,6 +247,9 @@ func phpClosureLocalNames(body *sitter.Node, src []byte) []string {
 }
 
 func phpClosureBodyVariables(body *sitter.Node, src []byte, excluded map[string]bool) []string {
+	if body == nil || body.Type() == "arrow_function" || body.Type() == "anonymous_function" {
+		return nil
+	}
 	var names []string
 	walkPhpNodes(body, func(node *sitter.Node) bool {
 		if node != body && (node.Type() == "anonymous_function" || node.Type() == "arrow_function") {

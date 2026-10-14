@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"strconv"
 	"strings"
 
 	sitter "github.com/winezer0/parser/tsitter"
@@ -53,9 +54,6 @@ func goAssignRHSExpr(assign *sitter.Node, name string, src []byte) *sitter.Node 
 	if left.NamedChildCount() == right.NamedChildCount() {
 		return right.NamedChild(idx)
 	}
-	if left.NamedChildCount() == 1 && right.NamedChildCount() == 1 {
-		return right.NamedChild(0)
-	}
 	return nil
 }
 
@@ -96,7 +94,8 @@ func goStringLiteralValue(n *sitter.Node, src []byte) (string, bool) {
 	}
 	switch n.Type() {
 	case "interpreted_string_literal", "raw_string_literal":
-		return goTemporalNameFromExpr(n, src), true
+		value, err := strconv.Unquote(n.Content(src))
+		return value, err == nil
 	}
 	return "", false
 }
@@ -226,8 +225,12 @@ func goIdentIsFileConst(fromNode *sitter.Node, ident string, src []byte) bool {
 		if n == nil || found {
 			return false
 		}
-		if n.Type() == "const_spec" {
-			if nm := n.ChildByFieldName("name"); nm != nil && nm.Content(src) == ident {
+		if n.Type() == "const_spec" && goIsTopLevelConstSpec(n, root) {
+			nm := n.ChildByFieldName("name")
+			if nm == nil && n.NamedChildCount() > 0 {
+				nm = n.NamedChild(0)
+			}
+			if nm != nil && nm.Content(src) == ident {
 				found = true
 				return false
 			}
@@ -235,6 +238,23 @@ func goIdentIsFileConst(fromNode *sitter.Node, ident string, src []byte) bool {
 		return true
 	})
 	return found
+}
+
+// goIsTopLevelConstSpec reports whether a const specification belongs to the source file scope.
+func goIsTopLevelConstSpec(spec, root *sitter.Node) bool {
+	if spec == nil || root == nil {
+		return false
+	}
+	for current := spec.Parent(); current != nil; current = current.Parent() {
+		if current.Equal(root) {
+			return true
+		}
+		switch current.Type() {
+		case "function_declaration", "method_declaration", "func_literal":
+			return false
+		}
+	}
+	return false
 }
 
 // goTemporalEnvDefaultName resolves the env-default assignment chain of bare-identifier dispatch name
@@ -327,6 +347,9 @@ func goTemporalVarTrace(callNode *sitter.Node, name string, src []byte) (litDef,
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
 		if n == nil {
+			return
+		}
+		if n.Type() == "short_var_declaration" && !goNodeContains(enclosingGoBindingScope(n), callNode) {
 			return
 		}
 		if (n.Type() == "short_var_declaration" || n.Type() == "assignment_statement") &&

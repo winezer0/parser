@@ -39,6 +39,7 @@ const (
 	MetaInterfaceFQCN         = "interface_fqcn"          // Fully qualified name of the interface.
 	MetaTableName             = "table_name"              // ORM table name.
 	MetaMemberCount           = "member_count"            // Member count.
+	MetaCanonicalCallableID   = "canonical_callable_id"   // Canonical owner when a callable also has a closure node.
 
 	// Boolean classification markers.
 	MetaIsStatic           = "is_static"            // Whether the node is a static member.

@@ -5,9 +5,153 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/annotations"
+	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+// pyScopedCallTypes resolves chain roots in their lexical scope before consulting return types.
+func pyScopedCallTypes(call pyDeferredCall, tenv typeEnv, result *basetypes.ExtractionResult) (string, string) {
+	root := call.expr
+	if root != nil {
+		root = root.ChildByFieldName("function")
+	}
+	if root != nil {
+		root = root.ChildByFieldName("object")
+	}
+	for root != nil {
+		switch root.Type() {
+		case "attribute":
+			root = root.ChildByFieldName("object")
+		case "call":
+			callee := root.ChildByFieldName("function")
+			if callee != nil && callee.Type() == "identifier" {
+				factoryType := pyVisibleFactoryReturn(root, call.src, result)
+				if factoryType == "" {
+					return "", ""
+				}
+				return "", pyUniqueChainType(call.receiver, typeEnv{callee.Content(call.src): factoryType}, result)
+			}
+			if callee == nil || callee.Type() != "attribute" {
+				root = nil
+			} else {
+				root = callee
+			}
+		case "identifier":
+			name := root.Content(call.src)
+			if localType, scoped := pyLocalReceiverTypeAt(root, call.src, name); scoped {
+				if localType == "" {
+					return "", ""
+				}
+				receiverType := ""
+				if name == call.receiver {
+					receiverType = localType
+				}
+				return receiverType, pyUniqueChainType(call.receiver, typeEnv{name: localType}, result)
+			}
+			root = nil
+		default:
+			root = nil
+		}
+	}
+	return tenv[call.receiver], pyUniqueChainType(call.receiver, tenv, result)
+}
+
+// pyUniqueChainType preserves declarations but excludes repeated methods from chain inference.
+func pyUniqueChainType(receiver string, tenv typeEnv, result *basetypes.ExtractionResult) string {
+	counts := map[[2]string]int{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod {
+			owner, _ := node.Meta[basetypes.MetaReceiver].(string)
+			counts[[2]string{owner, node.Name}]++
+		}
+	}
+	facts := &basetypes.ExtractionResult{}
+	for _, node := range result.Nodes {
+		owner, _ := node.Meta[basetypes.MetaReceiver].(string)
+		if node.Kind == basetypes.KindMethod && counts[[2]string{owner, node.Name}] > 1 {
+			continue
+		}
+		facts.Nodes = append(facts.Nodes, node)
+	}
+	return callsutils.ResolveChainType(receiver, tenv, facts)
+}
+
+// pyVisibleFactoryReturn requires a unique lexical definition before using its emitted return annotation.
+func pyVisibleFactoryReturn(call *sitter.Node, src []byte, result *basetypes.ExtractionResult) string {
+	name := call.ChildByFieldName("function").Content(src)
+	limit := call.StartByte()
+	for scope := call.Parent(); scope != nil; scope = scope.Parent() {
+		if scope.Type() != "function_definition" && scope.Type() != "lambda" && scope.Type() != "module" {
+			continue
+		}
+		if _, bound := pyParameterReceiverType(scope, src, name); bound {
+			return ""
+		}
+		body := scope
+		if scope.Type() != "module" {
+			body = scope.ChildByFieldName("body")
+		}
+		for _, local := range collectPyLocalAssigns(body, src) {
+			if local == name {
+				return ""
+			}
+		}
+		definition, imported := pyDirectFactoryDefinition(body, src, name, limit, result.ImportBindingFacts)
+		if imported {
+			return ""
+		}
+		if definition != nil {
+			return pyFactoryNodeReturn(definition, result)
+		}
+		if _, bound := pyAssignedReceiverType(scope, src, name, limit); bound {
+			return ""
+		}
+		limit = scope.StartByte()
+	}
+	return ""
+}
+
+// pyDirectFactoryDefinition rejects conditional, decorated, repeated, and imported factory bindings.
+func pyDirectFactoryDefinition(body *sitter.Node, src []byte, name string, limit uint32, bindings []basetypes.ImportBindingFact) (*sitter.Node, bool) {
+	if body == nil {
+		return nil, false
+	}
+	var definition *sitter.Node
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		child := body.NamedChild(i)
+		if _, imported := pyDirectImportBinding(child, bindings, name); imported {
+			return nil, true
+		}
+		declared := child.ChildByFieldName("name")
+		if child.Type() != "function_definition" {
+			_, bound := pyAssignedReceiverType(child, src, name, limit)
+			if bound || (declared != nil && declared.Content(src) == name) {
+				return nil, true
+			}
+		}
+		if child.Type() != "function_definition" || declared == nil || declared.Content(src) != name {
+			continue
+		}
+		if definition != nil || child.EndByte() > limit {
+			return nil, false
+		}
+		definition = child
+	}
+	return definition, false
+}
+
+// pyFactoryNodeReturn reads existing metadata only from the exact selected definition.
+func pyFactoryNodeReturn(definition *sitter.Node, result *basetypes.ExtractionResult) string {
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindFunction || node.StartLine != basetypes.SourceLineFromTreeSitterRow(definition.StartPoint().Row) || node.StartCol != basetypes.SourceColumnFromTreeSitterColumn(definition.StartPoint().Column) {
+			continue
+		}
+		returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
+		return returnType
+	}
+	return ""
+}
 
 func (h *PyHandler) emitPyExtendsEdges(
 	classNode *sitter.Node, src []byte, filePath, classID string,
@@ -188,7 +332,7 @@ func pyRaiseExceptionName(raise *sitter.Node, src []byte) string {
 		case "call":
 			fn := child.ChildByFieldName("function")
 			if fn != nil {
-				return fn.Content(src)
+				return extractSuperclassName(fn, src)
 			}
 		}
 	}

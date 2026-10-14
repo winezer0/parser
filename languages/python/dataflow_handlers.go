@@ -32,9 +32,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		for _, srcID := range w.flowSources(right) {
 			w.emitPyAssignment(srcID, localID, line)
 		}
-		if w.mode == pyFlowBase {
-			w.recordPyCallResult(right, localID, line)
-		}
+		w.recordPyCallResult(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
@@ -68,7 +66,8 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
+	calleeNode := w.pyCallEndpoint(node)
+	calleeTo := w.em.ToNodeID(calleeNode)
 	line := int(node.StartPoint().Row) + 1
 	if w.mode == pyFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, line) {
 		return
@@ -88,15 +87,37 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			}
 		}
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey}
+	positional := 0
+	unknownPosition := false
 	for i := 0; i < int(argList.NamedChildCount()); i++ {
 		arg := argList.NamedChild(i)
 		if arg == nil {
 			continue
 		}
+		position := 0
+		argumentName := ""
+		switch arg.Type() {
+		case "keyword_argument":
+			if name := arg.ChildByFieldName("name"); name != nil {
+				argumentName = name.Content(w.src)
+			}
+			arg = arg.ChildByFieldName("value")
+		case "list_splat", "splat_argument", "dictionary_splat", "dictionary_splat_argument":
+			unknownPosition = true
+			arg = arg.NamedChild(0)
+		default:
+			if !unknownPosition {
+				position = basetypes.ParameterIndexFromZeroBased(positional)
+				positional++
+			}
+		}
 		for _, srcID := range w.flowSources(arg) {
-			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaCallerCallable: w.ownerID}
+			meta := map[string]any{basetypes.MetaArgIndex: position, basetypes.MetaCallerCallable: w.ownerID}
+			if argumentName != "" {
+				meta[basetypes.MetaArgumentName] = argumentName
+			}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
@@ -105,7 +126,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 				}
 			}
 			if w.mode == pyFlowBase {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta})
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: position, Meta: meta})
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
@@ -138,10 +159,15 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	w.emitPyReturnSources(expr, line)
+}
+
+// emitPyReturnSources emits explicit or expression-bodied callable returns.
+func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node, line int) {
 	sources := w.flowSources(expr)
 	if w.mode == pyFlowBase && len(sources) == 0 && expr.Type() == "call" {
 		if callee := w.pyCallExprTarget(expr); callee != "" {
-			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+			sources = []string{w.em.ToNodeID(w.pyCallEndpoint(expr))}
 		}
 	}
 	for _, srcID := range sources {
@@ -163,21 +189,4 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 			SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID},
 		}))
 	}
-}
-
-func (w *pyFlowWalker) pyFieldPath(node *sitter.Node) string {
-	if node == nil || node.Type() != "attribute" {
-		return ""
-	}
-	obj := node.ChildByFieldName("object")
-	attr := node.ChildByFieldName("attribute")
-	if obj == nil || attr == nil {
-		return ""
-	}
-	objText := strings.TrimSpace(obj.Content(w.src))
-	attrText := strings.TrimSpace(attr.Content(w.src))
-	if objText == "" || attrText == "" {
-		return ""
-	}
-	return objText + "." + attrText
 }

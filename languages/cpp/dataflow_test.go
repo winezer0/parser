@@ -90,8 +90,8 @@ void caller() {
 		t.Fatal("expected meta on return edge")
 	}
 	target, _ := returnsEdge.Meta[basetypes.MetaCalleeTarget].(string)
-	if target != "getValue" {
-		t.Fatalf("expected callee_target getValue, got %s", target)
+	if !basetypes.IsCanonicalUnresolvedTarget(target) || basetypes.ToNodeFromID(target).Name != "getValue" {
+		t.Fatalf("expected canonical extraction evidence for getValue, got %s", target)
 	}
 }
 

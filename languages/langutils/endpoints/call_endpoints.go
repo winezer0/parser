@@ -36,7 +36,7 @@ func ResolveFileCallableEndpoints(em *tsemitter.NodeEmitter) {
 		resolveCallableEdge(edge, index)
 	}
 	lineIndex := buildCallableResultLineIndex(em.Result)
-	resolveCallableCallTargetsFromResultSources(em.Result, lineIndex)
+	resolveCallableCallTargetsFromResultSources(em.Result, lineIndex, index)
 }
 
 func buildCallableEndpointIndex(em *tsemitter.NodeEmitter) *callableEndpointIndex {
@@ -165,19 +165,19 @@ func recordCallableResultLine(edge *basetypes.Edge, index map[callableLineKey]st
 	index[key] = edge.From
 }
 
-func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionResult, index map[callableLineKey]string) {
-	if result == nil || len(index) == 0 {
+func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionResult, lineIndex map[callableLineKey]string, endpointIndex *callableEndpointIndex) {
+	if result == nil || len(lineIndex) == 0 || endpointIndex == nil {
 		return
 	}
 	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
-		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, index)
+		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, lineIndex, endpointIndex)
 	}
 }
 
-func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, index map[callableLineKey]string) string {
+func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, lineIndex map[callableLineKey]string, endpointIndex *callableEndpointIndex) string {
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
@@ -186,8 +186,12 @@ func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, index ma
 		return id
 	}
 	method := nonEmptyString(tn.Method, tn.Name)
+	target := callableTargetFromToNode(tn, edge, endpointIndex)
+	if target.receiverType != "" && endpointIndex.ambiguousMethod[methodEndpointKey{typeName: target.receiverType, method: target.method}] {
+		return id
+	}
 	key := callableLineKey{file: edge.SourceFile, line: edge.Line, method: method}
-	if next := index[key]; next != "" {
+	if next := lineIndex[key]; next != "" {
 		return next
 	}
 	return id

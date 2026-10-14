@@ -73,7 +73,8 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
 		position := 0
-		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cDeclaredTypeRef(ret, ret), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
+		base := strings.TrimSpace(declNode.ChildByFieldName("type").Content(src))
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: cDeclaredTypeRef(ret, base), SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
 	}
 }
 
@@ -105,7 +106,7 @@ func cCompositeTypeNames(raw string) []string {
 }
 
 func cDeclaredTypeRef(raw, base string) basetypes.DeclaredTypeRef {
-	raw, base = strings.TrimSpace(raw), strings.TrimSpace(base)
+	raw, base = strings.TrimSpace(raw), cNormalizeTypeName(base)
 	evidence := basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageC}
 	if strings.Contains(raw, "[") || strings.Contains(raw, "(*") {
 		return basetypes.DeclaredTypeRef{Raw: raw, Shape: basetypes.DeclaredTypeShapeAnonymousComposite, Annotation: basetypes.TypeAnnotationComposite, Evidence: evidence, Reason: basetypes.TypeDecisionCompositeType}
@@ -123,14 +124,12 @@ func cParameterTypeText(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
-	text := strings.TrimSpace(node.Content(src))
-	name := cExtractParamName(node, src)
-	if name != "" {
-		if index := strings.LastIndex(text, name); index >= 0 {
-			text = strings.TrimSpace(text[:index] + text[index+len(name):])
-		}
+	declarator := node.ChildByFieldName("declarator")
+	identifier := cDeclaratorIdentifier(declarator)
+	if identifier == nil {
+		return strings.TrimSpace(node.Content(src))
 	}
-	return strings.TrimSpace(text)
+	return strings.TrimSpace(string(src[node.StartByte():identifier.StartByte()]) + string(src[identifier.EndByte():node.EndByte()]))
 }
 
 // stampCFunctionShape extracts the C function signature structure and writes it into meta
@@ -223,28 +222,48 @@ func cDeclaratorName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-// cReturnType extracts the return type string of the function declaration
+// cReturnType preserves pointer declarators in a C function return type.
 func cReturnType(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
 	typeNode := node.ChildByFieldName("type")
 	if typeNode == nil {
 		return ""
 	}
-	return strings.TrimSpace(typeNode.Content(src))
-}
-
-// cIsVoidParam determines whether the parameter is void
-func cIsVoidParam(node *sitter.Node, src []byte) bool {
-	if node == nil {
-		return false
-	}
-	typeNode := node.ChildByFieldName("type")
-	if typeNode != nil {
-		if typeNode.Type() == "primitive_type" {
-			return strings.TrimSpace(typeNode.Content(src)) == "void"
+	base := strings.TrimSpace(typeNode.Content(src))
+	qualifiers := make([]string, 0, 2)
+	for i := 0; i < int(node.ChildCount()); i++ {
+		child := node.Child(i)
+		if child != nil && child.Type() == "type_qualifier" && child.StartByte() < typeNode.StartByte() {
+			qualifiers = append(qualifiers, strings.TrimSpace(child.Content(src)))
 		}
-		return false
 	}
-	return node.NamedChildCount() == 1 && node.NamedChild(0) != nil &&
-		node.NamedChild(0).Type() == "primitive_type" &&
-		strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
+	if len(qualifiers) > 0 {
+		base = strings.Join(qualifiers, " ") + " " + base
+	}
+	modifiers := ""
+	for declarator := node.ChildByFieldName("declarator"); declarator != nil; declarator = declarator.ChildByFieldName("declarator") {
+		if declarator.Type() == "function_declarator" {
+			break
+		}
+		if declarator.Type() == "pointer_declarator" {
+			inner := declarator.ChildByFieldName("declarator")
+			if inner == nil {
+				break
+			}
+			part := strings.TrimSpace(string(src[declarator.StartByte():inner.StartByte()]))
+			if strings.HasPrefix(part, "*") {
+				part = "*" + strings.TrimSpace(strings.TrimPrefix(part, "*"))
+			}
+			if modifiers != "" && !strings.HasSuffix(modifiers, "*") {
+				modifiers += " "
+			}
+			modifiers += part
+		}
+	}
+	if modifiers == "" {
+		return base
+	}
+	return base + " " + modifiers
 }

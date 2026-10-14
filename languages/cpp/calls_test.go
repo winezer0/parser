@@ -247,6 +247,33 @@ void run() {
 	t.Fatal("expected resolved overloaded call edge from run to User.ping(int)")
 }
 
+// TestCppSameArityOverloadsRemainUnresolved checks ambiguous local method candidates.
+func TestCppSameArityOverloadsRemainUnresolved(t *testing.T) {
+	const source = `class Box { public: int convert(double value); int convert(int value); };
+int run(Box box, int value) { return box.convert(value); }`
+	result, err := NewCppExtractor().Extract("overload.cpp", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := findCppFuncNodeID(result, "run")
+	if owner == "" {
+		t.Fatal("missing run function")
+	}
+	calls := 0
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.From != owner || edge.Line != 2 {
+			continue
+		}
+		calls++
+		if basetypes.IsResolvedTarget(edge.To) {
+			t.Errorf("ambiguous convert call resolved to %q", edge.To)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("convert calls=%d, want one", calls)
+	}
+}
+
 func TestExtractStaticMethodIsStaticMeta(t *testing.T) {
 	src := []byte(`class Foo {
 public:

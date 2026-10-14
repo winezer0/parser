@@ -26,8 +26,7 @@ type symbolEndpointIndex struct {
 	looseAmbiguous map[symbolEndpointLooseKey]bool
 }
 
-// ResolveFileSymbolEndpoints ??????????????????????? ID?
-// ?? em ??????????????????????????
+// ResolveFileSymbolEndpoints resolves same-file symbol endpoints on extracted edges.
 func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
@@ -42,8 +41,7 @@ func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 	}
 }
 
-// MarkResolverOwnedUnresolvedEdges ?? parser ??????????????
-// ?? result ???????????????????? Meta ???????????
+// MarkResolverOwnedUnresolvedEdges marks unresolved edges for downstream resolution.
 func MarkResolverOwnedUnresolvedEdges(result *basetypes.ExtractionResult) {
 	if result == nil {
 		return
@@ -103,6 +101,9 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang s
 	}
 	tn := basetypes.ToNodeFromID(id)
 	if !isResolvableSymbolKind(tn.NodeKind) || tn.Name == "" {
+		return id
+	}
+	if tn.NodeKind == basetypes.KindField && edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceNone {
 		return id
 	}
 	receiverType := symbolReceiverType(edge)

@@ -17,6 +17,7 @@ type phpHandlerContext struct {
 	propExprs      []phpDeferredPropExpr
 	functionBodies *functions.FunctionBodyIndex
 	closureBodies  map[string]*tsitter.Node
+	typeEnv        *phpTypeEnv
 }
 
 const phpCtxKey = "phpHandlerContext"
@@ -84,7 +85,7 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			calls = append(calls, phpCaptureMemberCall(expr.Node, src))
 		case m.Captures["calls.expr"] != nil:
 			expr := m.Captures["calls.expr"]
-			if isPHPRouteRegistration(expr.Node, src) {
+			if isPHPRouteRegistration(expr.Node, src, em.Result.ImportBindingFacts) {
 				return
 			}
 			calls = append(calls, phpCaptureScopedCall(expr.Node, src))
@@ -109,12 +110,12 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies})
 }
 
-func isPHPRouteRegistration(node *tsitter.Node, src []byte) bool {
+func isPHPRouteRegistration(node *tsitter.Node, src []byte, imports []basetypes.ImportBindingFact) bool {
 	scope, method := phpParseScopedCall(node, src)
 	if scope == "" || method == "" {
 		return false
 	}
-	if phpIsLaravelRouteScope(scope) {
+	if phpIsLaravelRouteScope(scope, imports) {
 		_, ok := laravelRouteVerbs[method]
 		return ok || method == "match"
 	}
@@ -132,7 +133,7 @@ func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 	if !ok {
 		return
 	}
-	tenv := phpBuildTypeEnv(em.Root, src)
+	tenv := phpTypeEnvForContext(ctx, em.Root, src)
 	h.phpEmitFieldReads(hc.propExprs, tenv, em, hc.closureBodies)
 	h.phpEmitFieldWrites(hc.propExprs, tenv, em, hc.closureBodies)
 }

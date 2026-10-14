@@ -27,6 +27,20 @@ func (h *JavaHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if ctx == nil || em == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	langframeworks.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	functionBodies := h.javaFunctionBodies(em, ctx)
+	langframeworks.EmitSQLCallsiteEdgesAt(src, func(offset int) string {
+		ownerID := ""
+		ownerWidth := int(^uint(0) >> 1)
+		for candidateID, entry := range functionBodies {
+			declaration := entry.declaration
+			if declaration == nil || uint32(offset) < declaration.StartByte() || uint32(offset) >= declaration.EndByte() {
+				continue
+			}
+			width := int(declaration.EndByte() - declaration.StartByte())
+			if width < ownerWidth {
+				ownerID, ownerWidth = candidateID, width
+			}
+		}
+		return ownerID
+	}, em)
 }

@@ -23,6 +23,9 @@ func applyGoReceiverType(spec *tsemitter.EdgeSpec, call goDeferredCall, context 
 	if stampGoKnownReceiverType(spec, call.receiverType, context) {
 		return
 	}
+	if receiverType := goMethodExpressionType(call, context); receiverType != "" && stampGoKnownReceiverType(spec, receiverType, context) {
+		return
+	}
 	if receiverType, ok := context.lookupRecvType(context.callerID, call.receiver); ok && stampGoKnownReceiverType(spec, receiverType, context) {
 		return
 	}
@@ -48,21 +51,61 @@ func applyGoReceiverType(spec *tsemitter.EdgeSpec, call goDeferredCall, context 
 		}
 		return
 	}
+	if asserted, suffix, ok := goAssertedChainPrefix(call.receiver, context.imports); ok && suffix != "" {
+		if chainType := callsutils.ResolveChainType(asserted.name+suffix, composed, context.em.Result); chainType != "" {
+			basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), context.em.Result, chainType, basetypes.ReceiverEvidenceNone)
+			return
+		}
+	}
 	if chainType := callsutils.ResolveChainType(call.receiver, composed, context.em.Result); chainType != "" {
 		basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(spec), context.em.Result, chainType, basetypes.ReceiverEvidenceNone)
 	}
+}
+
+// goMethodExpressionType returns the type used by a Go method expression,
+// preserving a visible value binding when it shadows the type name.
+func goMethodExpressionType(call goDeferredCall, context goAdvancedCallCtx) string {
+	if context.em == nil || context.em.Result == nil {
+		return ""
+	}
+	raw := strings.TrimSpace(call.receiver)
+	name := ""
+	if strings.HasPrefix(raw, "(*") && strings.HasSuffix(raw, ")") {
+		name = normalizeGoTypeName(strings.TrimSuffix(strings.TrimPrefix(raw, "(*"), ")"))
+	} else if !strings.ContainsAny(raw, ".()[]") {
+		name = normalizeGoTypeName(raw)
+	}
+	if name == "" {
+		return ""
+	}
+	if boundType, bound := context.lookupRecvType(context.callerID, name); bound {
+		return normalizeGoTypeName(boundType)
+	}
+	for _, node := range context.em.Result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == name {
+			return name
+		}
+	}
+	return ""
 }
 
 func stampGoKnownReceiverType(spec *tsemitter.EdgeSpec, receiverType string, context goAdvancedCallCtx) bool {
 	if receiverType == "" {
 		return false
 	}
+	rawType := strings.TrimSpace(receiverType)
 	normalized := normalizeGoTypeName(receiverType)
 	if normalized == "" {
 		normalized = receiverType
 	}
 	meta := ensureGoEdgeSpecMeta(spec)
 	basetypes.StampReceiverTypeEvidence(meta, context.em.Result, normalized, basetypes.ReceiverEvidenceTyped)
+	if dot := strings.IndexByte(rawType, '.'); dot > 0 {
+		if packagePath := context.imports[strings.TrimSpace(rawType[:dot])]; packagePath != "" {
+			meta[basetypes.MetaImportPath] = packagePath
+			return true
+		}
+	}
 	if packagePath := uniqueGoCatalogTypePackage(context.imports, normalized); packagePath != "" {
 		meta[basetypes.MetaImportPath] = packagePath
 	}
@@ -109,16 +152,23 @@ func resolveGoStdlibChainType(expression string, tenv typeEnv, imports map[strin
 
 // goAssertedChainType extracts the concrete type from the final Go type assertion in a receiver expression.
 func goAssertedChainType(expression string, imports map[string]string) (goChainType, bool) {
+	asserted, suffix, ok := goAssertedChainPrefix(expression, imports)
+	return asserted, ok && suffix == ""
+}
+
+// goAssertedChainPrefix separates a pointer assertion from subsequent calls.
+func goAssertedChainPrefix(expression string, imports map[string]string) (goChainType, string, bool) {
 	start := strings.LastIndex(expression, ".(*")
 	if start < 0 {
-		return goChainType{}, false
+		return goChainType{}, "", false
 	}
 	tail := expression[start+3:]
 	end := strings.IndexByte(tail, ')')
 	if end < 0 {
-		return goChainType{}, false
+		return goChainType{}, "", false
 	}
-	return parseGoDeclaredType(tail[:end], imports)
+	asserted, ok := parseGoDeclaredType(tail[:end], imports)
+	return asserted, strings.TrimSpace(tail[end+1:]), ok
 }
 
 // lookupGoCatalogFieldType returns an exact field type from either catalog.

@@ -45,7 +45,6 @@ func (h *CSharpHandler) emitCSharpEvents(em *tsemitter.NodeEmitter, events []csh
 	if len(events) == 0 {
 		return
 	}
-	funcRanges := buildFuncRanges(result)
 	for _, ev := range events {
 		if ev.name == "" {
 			continue
@@ -71,13 +70,6 @@ func (h *CSharpHandler) emitCSharpEvents(em *tsemitter.NodeEmitter, events []csh
 			result.AddNode(node)
 		} else {
 			existing.Meta[basetypes.MetaIsEvent] = true
-		}
-		callerID := findEnclosingFunc(funcRanges, ev.line)
-		if callerID != "" {
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: callerID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
-				Kind: basetypes.EdgeEmits, Line: ev.line,
-			}))
 		}
 	}
 }

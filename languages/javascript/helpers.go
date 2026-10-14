@@ -2,8 +2,6 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/prequery"
-	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -26,36 +24,6 @@ type jsDeferredVar struct {
 	endLine int
 }
 
-// findJSClassNodeInAST Finds a class_declaration node with the specified name from the AST root node.
-// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType).
-func findJSClassNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
-	if root == nil || name == "" {
-		return nil, 0, 0, ""
-	}
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		child := root.NamedChild(i)
-		if child == nil || child.Type() != "class_declaration" {
-			continue
-		}
-		nameNode := child.ChildByFieldName("name")
-		if nameNode != nil && nameNode.Content(src) == name {
-			return child, int(child.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), basetypes.KindType
-		}
-	}
-	return nil, 0, 0, ""
-}
-
-// findJSClassOwnerID joint search type node: first search from the launched node, if failed, create an unresolved target.
-// Returning ToNode, the caller selects the correct emission method based on IsResolved.
-func findJSClassOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, className string, src []byte) basetypes.ToNode {
-	// 1. Prioritize search from launched nodes (handling complex scenarios such as nested classes)
-	if typeID := em.FindNodeID(basetypes.KindType, className); typeID != "" {
-		return basetypes.ToNode{ID: typeID, IsResolved: true}
-	}
-	// 2. Fallback: Create an unresolved target and delay resolution by subsequent resolver
-	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: className, IsResolved: false}
-}
-
 func findEnclosingJSContainer(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
@@ -72,41 +40,6 @@ func findEnclosingJSContainer(node *sitter.Node, src []byte) string {
 		current = current.Parent()
 	}
 	return ""
-}
-
-func appendJSCall(calls []jsDeferredCall, m prequery.QueryResult) []jsDeferredCall {
-	if m.Captures["callx.expr"] != nil {
-		expr := m.Captures["callx.expr"]
-		return append(calls, jsDeferredCall{
-			key:       m.Captures["callx.key"].Text,
-			receiver:  m.Captures["callx.receiver"].Text,
-			line:      expr.StartLine + 1,
-			isDynamic: true,
-			expr:      expr.Node,
-			argCount:  jsCallArgCount(expr.Node),
-		})
-	}
-	if m.Captures["callm.expr"] != nil {
-		expr := m.Captures["callm.expr"]
-		return append(calls, jsDeferredCall{
-			name:     m.Captures["callm.method"].Text,
-			receiver: m.Captures["callm.receiver"].Text,
-			line:     expr.StartLine + 1,
-			isMember: true,
-			expr:     expr.Node,
-			argCount: jsCallArgCount(expr.Node),
-		})
-	}
-	if m.Captures["call.expr"] != nil {
-		expr := m.Captures["call.expr"]
-		return append(calls, jsDeferredCall{
-			name:     m.Captures["call.name"].Text,
-			line:     expr.StartLine + 1,
-			expr:     expr.Node,
-			argCount: jsCallArgCount(expr.Node),
-		})
-	}
-	return calls
 }
 
 func collectCallsInSubtree(node *sitter.Node, src []byte, calls *[]jsDeferredCall) {

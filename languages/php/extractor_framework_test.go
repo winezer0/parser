@@ -149,7 +149,7 @@ Route::get('/users', 'UserController@index');
 			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
 			hasHandler := false
 			for _, handler := range handlers {
-				if handler == "index" {
+				if handler == `App\Http\Controllers\UserController.index` {
 					hasHandler = true
 					break
 				}
@@ -220,7 +220,7 @@ Route::post('/posts', 'PostController@store');
 			handlers, _ := n.Meta[basetypes.MetaRouteHandlers].([]string)
 			hasHandler := false
 			for _, handler := range handlers {
-				if handler == "store" {
+				if handler == `App\Http\Controllers\PostController.store` {
 					hasHandler = true
 					break
 				}
@@ -248,7 +248,12 @@ Route::resource('/photos', 'PhotoController');
 	if err != nil {
 		t.Fatal(err)
 	}
-	resourceActions := []string{"index", "create", "store", "show", "edit", "update", "destroy"}
+	resourceActions := []string{
+		`App\Http\Controllers\PhotoController.index`, `App\Http\Controllers\PhotoController.create`,
+		`App\Http\Controllers\PhotoController.store`, `App\Http\Controllers\PhotoController.show`,
+		`App\Http\Controllers\PhotoController.edit`, `App\Http\Controllers\PhotoController.update`,
+		`App\Http\Controllers\PhotoController.destroy`,
+	}
 	var handlerCandidates []string
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindEvent || n.Meta[basetypes.MetaFramework] != basetypes.FrameworkLaravel {

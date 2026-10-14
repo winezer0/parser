@@ -1,10 +1,12 @@
 package golang
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -26,11 +28,12 @@ type goConfigEvent struct {
 	method string
 	key    string
 	line   int
+	node   *sitter.Node
 }
 
 // goConfigMethod returns the classification of the configuration access method
-func goConfigMethod(receiver, method string) (source, op string, ok bool) {
-	if receiver == "os" {
+func goConfigMethod(receiver, method string, imports map[string]string) (source, op string, ok bool) {
+	if receiver == "os" || imports[receiver] == "os" {
 		switch method {
 		case "Getenv", "LookupEnv":
 			return "env", "read", true
@@ -50,27 +53,22 @@ func goConfigMethod(receiver, method string) (source, op string, ok bool) {
 	return "", "", false
 }
 
-// goConfigSourceImported checks whether the file imports the configuration source package.
-func goConfigSourceImported(source string, imports map[string]string) bool {
+// goConfigSourceImported checks whether receiver resolves to the configuration source package.
+func goConfigSourceImported(source, receiver string, imports map[string]string) bool {
 	switch source {
 	case "viper":
-		for _, path := range imports {
-			if strings.Contains(path, "spf13/viper") {
-				return true
-			}
-		}
-		return false
+		return strings.Contains(imports[receiver], "spf13/viper")
 	default:
 		return true
 	}
 }
 
 // detectGoConfigKey detects the configuration key from the calling expression
-func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byte) (source, op, key string, ok bool) {
+func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, imports map[string]string, src []byte) (source, op, key string, ok bool) {
 	if callExpr == nil {
 		return "", "", "", false
 	}
-	source, op, ok = goConfigMethod(receiver, method)
+	source, op, ok = goConfigMethod(receiver, method, imports)
 	if !ok {
 		return "", "", "", false
 	}
@@ -78,31 +76,28 @@ func detectGoConfigKey(callExpr *sitter.Node, receiver, method string, src []byt
 	if args == nil {
 		return "", "", "", false
 	}
-	for i := 0; i < int(args.NamedChildCount()); i++ {
-		c := args.NamedChild(i)
-		if c == nil {
-			continue
-		}
-		if c.Type() != "interpreted_string_literal" && c.Type() != "raw_string_literal" {
-			continue
-		}
-		text := strings.Trim(c.Content(src), "\"`")
-		if text == "" {
-			return "", "", "", false
-		}
-		return source, op, text, true
+	if args.NamedChildCount() == 0 {
+		return "", "", "", false
 	}
-	return "", "", "", false
+	first := args.NamedChild(0)
+	if first == nil || first.Type() != "interpreted_string_literal" && first.Type() != "raw_string_literal" {
+		return "", "", "", false
+	}
+	key, err := strconv.Unquote(first.Content(src))
+	if err != nil || key == "" {
+		return "", "", "", false
+	}
+	return source, op, key, true
 }
 
 // emitGoConfigKeys convert deferred configuration records into KindConfigKey nodes and edges
-func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, owners *functions.FunctionBodyIndex, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := goConfigOwner(e.node, owners, em.Result)
 		if callerID == "" {
 			continue
 		}
@@ -127,10 +122,44 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, callerLookup func(l
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: edgeKind,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+			SourceFile: em.FilePath, Line: e.line, SourceNode: e.node,
+			SourceCol: basetypes.SourceColumnFromTreeSitterColumn(e.node.StartPoint().Column), Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
 		}))
 	}
+}
+
+// goConfigOwner selects the narrowest emitted function body containing a call.
+func goConfigOwner(node *sitter.Node, owners *functions.FunctionBodyIndex, result *basetypes.ExtractionResult) string {
+	if node == nil || owners == nil {
+		return ""
+	}
+	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() == "func_literal" {
+			line := int(parent.StartPoint().Row) + 1
+			col := basetypes.SourceColumnFromTreeSitterColumn(parent.StartPoint().Column)
+			for _, candidate := range result.Nodes {
+				if candidate.Kind == basetypes.KindClosure && candidate.StartLine == line && candidate.StartCol == col {
+					return candidate.ID
+				}
+			}
+			return ""
+		}
+		if parent.Type() == "function_declaration" || parent.Type() == "method_declaration" {
+			break
+		}
+	}
+	owner, width := "", uint32(^uint32(0))
+	for _, id := range owners.Order {
+		body := owners.ByID[id].Body
+		if body == nil || body.StartByte() > node.StartByte() || body.EndByte() < node.EndByte() {
+			continue
+		}
+		if span := body.EndByte() - body.StartByte(); span < width {
+			owner, width = id, span
+		}
+	}
+	return owner
 }
 
 // goConfigNodeID returns the canonical ID of the configuration key node
@@ -150,7 +179,6 @@ func (h *GoHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 	if !ok || state == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.emitGoConfigKeys(state.configEvents,
-		func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	owners, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
+	h.emitGoConfigKeys(state.configEvents, owners, em)
 }

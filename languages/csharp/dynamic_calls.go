@@ -37,6 +37,9 @@ func csharpReflectionKey(expression string) (string, basetypes.DynamicKeyKind, b
 		return "", basetypes.DynamicKeyUnknown, false
 	}
 	value := strings.TrimSpace(expression[start+len("GetMethod("):])
+	if key, ok := csharpNameofKey(value); ok {
+		return key, basetypes.DynamicKeyConstant, true
+	}
 	if isCSharpIdentifier(value) {
 		return value, basetypes.DynamicKeyConstant, true
 	}
@@ -52,6 +55,23 @@ func csharpReflectionKey(expression string) (string, basetypes.DynamicKeyKind, b
 		return key, basetypes.DynamicKeyLiteral, true
 	}
 	return "", basetypes.DynamicKeyUnknown, false
+}
+
+func csharpNameofKey(value string) (string, bool) {
+	if !strings.HasPrefix(value, "nameof(") {
+		return "", false
+	}
+	end := strings.IndexByte(value, ')')
+	if end <= len("nameof(") {
+		return "", false
+	}
+	parts := strings.Split(strings.TrimSpace(value[len("nameof("):end]), ".")
+	for _, part := range parts {
+		if !isCSharpIdentifier(part) {
+			return "", false
+		}
+	}
+	return parts[len(parts)-1], true
 }
 
 func isCSharpIdentifier(value string) bool {

@@ -17,18 +17,18 @@ import (
 type jsHandlerContext struct {
 	calls              []jsDeferredCall
 	vars               []jsDeferredVar
-	propExprs          []jsDeferredPropExpr
+	typeIndex          *jsTypeIndex
 	arrowNames         map[string]bool
 	rnVars             map[string]string
 	functionBodies     *functions.FunctionBodyIndex
 	closureFunctionIDs map[string]string
+	closureState       *jsClosureEmission
 }
 
 // jsExtractionState saves the intermediate state of the ExtractNodes stage
 type jsExtractionState struct {
 	calls      []jsDeferredCall
 	vars       []jsDeferredVar
-	propExprs  []jsDeferredPropExpr
 	arrowNames map[string]bool
 }
 
@@ -74,10 +74,13 @@ func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	})
 	h.emitJSTopLevelVars(state, em)
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, true)
-	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+	functionBodies := jsBuildFunctionBodies(em)
 	h.storeJSHandlerContext(state, src, ctx)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
 		hc.functionBodies = functionBodies
+		hc.typeIndex = jsBuildTypeEnv(em.Root, src)
+		hc.closureState = h.jsIndexCallableClosures(src, em, functionBodies, hc.typeIndex)
+		hc.closureFunctionIDs = hc.closureState.functionIDs
 	}
 }
 
@@ -129,8 +132,6 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 		state.calls = append(state.calls, jsPlainCallFromMatch(m))
 	case m.Captures["new.expr"] != nil:
 		state.calls = append(state.calls, jsNewCallFromMatch(m))
-	case m.Captures["prop.expr"] != nil:
-		appendJSPropExpr(state, m)
 	case m.Captures["var.def"] != nil:
 		state.vars = append(state.vars, jsVarFromMatch(m, "var"))
 	case m.Captures["varDecl.def"] != nil:
@@ -199,20 +200,6 @@ func jsNewCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	}
 }
 
-// appendJSPropExpr collects attribute reading and writing expressions on demand
-func appendJSPropExpr(state *jsExtractionState, m prequery.QueryResult) {
-	expr := m.Captures["prop.expr"]
-	if expr.Node.Parent() != nil && expr.Node.Parent().Type() == "call_expression" {
-		return
-	}
-	state.propExprs = append(state.propExprs, jsDeferredPropExpr{
-		name:    m.Captures["prop.name"].Text,
-		objName: m.Captures["prop.obj"].Text,
-		line:    expr.StartLine + 1,
-		isWrite: jsIsPropExprWrite(expr.Node),
-	})
-}
-
 // jsVarFromMatch constructs variable delay items
 func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
 	def := m.Captures[prefix+".def"]
@@ -249,7 +236,6 @@ func (h *JSHandler) storeJSHandlerContext(state *jsExtractionState, src []byte, 
 	ctx.Set(jsCtxKey, &jsHandlerContext{
 		calls:      state.calls,
 		vars:       state.vars,
-		propExprs:  state.propExprs,
 		arrowNames: state.arrowNames,
 		rnVars:     rnVars,
 	})
@@ -261,10 +247,7 @@ func (h *JSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	if !ok {
 		return
 	}
-	tenv := jsBuildTypeEnv(em.Root, src)
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	h.jsEmitFieldReads(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
-	h.jsEmitFieldWrites(em.FilePath, em.Result, hc.propExprs, funcRangeIndex, tenv, em)
+	h.jsEmitPropertyAccesses(em, hc.functionBodies, hc.typeIndex)
 }
 
 // ProcessFullValueFlow emits JavaScript complex value propagation.
@@ -296,17 +279,7 @@ func (h *JSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 // ProcessFramework emits JavaScript framework templates, JSX rendering, and Fabric component facts.
 func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.jsFunctionBodies(em, ctx)
-	nodes := em.Result.Nodes
-	if em.Result.FileFactIndex != nil {
-		nodes = em.Result.FileFactIndex.Functions()
-	}
-	for _, n := range nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
+	for _, n := range em.Result.FileFactIndex.Functions() {
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
 			h.emitJSXRenderEdges(n.ID, entry.Body, src, em.FilePath, em.Result, em)
 		}
@@ -317,25 +290,15 @@ func (h *JSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 // ProcessClosures traverses the function/method body and emits closures to capture nodes and edges.
 func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.jsFunctionBodies(em, ctx)
-	closureFunctionIDs := make(map[string]string)
-	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
-		hc.closureFunctionIDs = closureFunctionIDs
+	hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey)
+	if !ok || hc == nil || hc.closureState == nil {
+		return
 	}
-	nodes := em.Result.Nodes
-	if em.Result.FileFactIndex != nil {
-		nodes = em.Result.FileFactIndex.Functions()
-	}
-	for _, n := range nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitJSClosureNodes(n.ID, entry.Body, src, em, closureFunctionIDs)
-		}
+	state := hc.closureState
+	for _, id := range state.order {
+		entry := state.entries[id]
+		h.emitJSClosureCaptures(id, entry.expression, src, em)
+		state.emitPropertyAccesses(entry.ownerID, id, entry.expression, entry.expression.Type() == "arrow_function")
 	}
 }
 
@@ -358,5 +321,5 @@ func (h *JSHandler) jsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 			return hc.functionBodies
 		}
 	}
-	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
+	return jsBuildFunctionBodies(em)
 }

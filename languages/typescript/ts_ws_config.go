@@ -1,34 +1,50 @@
 package typescript
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
-var tsWSRe = regexp.MustCompile(`\.(ws|websocket|upgrade)\s*\(\s*['"\x60]([^'"\x60]+)['"\x60]`)
-var tsEnvRe = regexp.MustCompile(`process\.env\.(\w+)`)
-
 func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitNestWebSocketRoutes(ctx.GetSyntaxFacts(em.Root), src, em)
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	text := string(src)
+	index := ctx.GetSyntaxFacts(em.Root)
+	h.emitNestWebSocketRoutes(index, src, em)
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	seen := make(map[string]struct{})
-	for _, m := range tsWSRe.FindAllStringSubmatch(text, -1) {
-		path := m[2]
-		line := srcutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+	for _, call := range index.Nodes("call_expression") {
+		fn := call.ChildByFieldName("function")
+		if fn == nil || fn.Type() != "member_expression" {
+			continue
+		}
+		property := fn.ChildByFieldName("property")
+		if property == nil {
+			continue
+		}
+		switch property.Content(src) {
+		case "ws", "websocket", "upgrade":
+		default:
+			continue
+		}
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() == 0 {
+			continue
+		}
+		path := tsWSStaticPath(args.NamedChild(0), src)
+		if path == "" {
+			continue
+		}
+		line := int(call.StartPoint().Row) + 1
+		callerID := tsCallOwner(hc, em.Result, call)
 		if callerID == "" {
 			continue
 		}
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			QualName: "route::ws", Language: basetypes.LanguageTypeScript,
-			StartLine: line, EndLine: line,
+			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), EndLine: line,
 			Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindWebSocket, basetypes.MetaPath: path,
 				basetypes.MetaContractID: graphrelations.BuildContractID("ws", "", path),
@@ -41,9 +57,24 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
+			SourceNode: call, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}
+}
+
+// tsWSStaticPath accepts only complete string or interpolation-free template literals.
+func tsWSStaticPath(node *sitter.Node, src []byte) string {
+	if node == nil || (node.Type() != "string" && node.Type() != "template_string") {
+		return ""
+	}
+	if node.Type() == "string" {
+		return tsStaticStringArg(node, src)
+	}
+	raw := node.Content(src)
+	if len(raw) < 2 || (raw[0] != '\'' && raw[0] != '"' && raw[0] != '`') || raw[len(raw)-1] != raw[0] || strings.Contains(raw, "${") || strings.Contains(raw, "\\") {
+		return ""
+	}
+	return raw[1 : len(raw)-1]
 }
 
 type nestWebSocketGateway struct {
@@ -57,14 +88,12 @@ func (h *TSHandler) emitNestWebSocketRoutes(index *basetypes.SyntaxFacts, src []
 	if index == nil {
 		return
 	}
-	gateways := nestWebSocketGateways(index, src)
+	gateways := nestWebSocketGateways(index, src, em.Result)
 	if len(gateways) == 0 {
 		return
 	}
-	seen := make(map[string]struct{})
 	for _, decorator := range index.Nodes("decorator") {
-		text := decorator.Content(src)
-		if !strings.HasPrefix(text, "@SubscribeMessage") {
+		if !tsNestDecoratorImported(decorator, "SubscribeMessage", "@nestjs/websockets", src, em.Result) {
 			continue
 		}
 		line := int(decorator.StartPoint().Row) + 1
@@ -72,16 +101,12 @@ func (h *TSHandler) emitNestWebSocketRoutes(index *basetypes.SyntaxFacts, src []
 		if !ok {
 			continue
 		}
-		message := strings.Trim(decoratorArgs(text, "SubscribeMessage"), "'\"`")
+		message := tsWSStaticPath(tsNestDecoratorArgument(decorator), src)
 		if message == "" {
 			continue
 		}
 		path := joinNestWebSocketPath(gateway.namespace, message)
 		contractID := graphrelations.BuildContractID("ws", "", path)
-		if _, exists := seen[contractID]; exists {
-			continue
-		}
-		seen[contractID] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind:             basetypes.EventKindWebSocket,
 			basetypes.MetaPath:                  path,
@@ -103,28 +128,69 @@ func (h *TSHandler) emitNestWebSocketRoutes(index *basetypes.SyntaxFacts, src []
 	}
 }
 
-func nestWebSocketGateways(index *basetypes.SyntaxFacts, src []byte) []nestWebSocketGateway {
+func nestWebSocketGateways(index *basetypes.SyntaxFacts, src []byte, result *basetypes.ExtractionResult) []nestWebSocketGateway {
 	var gateways []nestWebSocketGateway
 	for _, decorator := range index.Nodes("decorator") {
-		text := decorator.Content(src)
-		if !strings.HasPrefix(text, "@WebSocketGateway") {
+		if !tsNestDecoratorImported(decorator, "WebSocketGateway", "@nestjs/websockets", src, result) {
 			continue
 		}
 		classNode := decorator.NextNamedSibling()
 		if classNode == nil || classNode.Type() != "class_declaration" {
 			continue
 		}
-		namespace := strings.Trim(decoratorArgs(text, "WebSocketGateway"), "'\"`")
-		if strings.HasPrefix(namespace, "{") {
-			if match := regexp.MustCompile("namespace\\s*:\\s*['\"`]([^'\"`]+)['\"`]").FindStringSubmatch(namespace); len(match) == 2 {
-				namespace = match[1]
-			} else {
-				namespace = ""
-			}
+		namespace, ok := tsNestGatewayNamespace(tsNestDecoratorArgument(decorator), src)
+		if !ok {
+			continue
 		}
 		gateways = append(gateways, nestWebSocketGateway{start: int(classNode.StartPoint().Row) + 1, end: int(classNode.EndPoint().Row) + 1, namespace: namespace})
 	}
 	return gateways
+}
+
+func tsNestGatewayNamespace(arg *sitter.Node, src []byte) (string, bool) {
+	if arg == nil {
+		return "", true
+	}
+	if arg.Type() != "object" {
+		path := tsWSStaticPath(arg, src)
+		return path, path != ""
+	}
+	if value := tsRouteObjectField(arg, src, "namespace"); value != nil {
+		path := tsWSStaticPath(value, src)
+		return path, path != ""
+	}
+	for i := 0; i < int(arg.NamedChildCount()); i++ {
+		field := arg.NamedChild(i)
+		if field == nil {
+			continue
+		}
+		if field.Type() == "spread_element" {
+			return "", false
+		}
+		if field.Type() == "shorthand_property_identifier" && field.Content(src) == "namespace" {
+			return "", false
+		}
+		if field.Type() != "pair" && field.Type() != "property_name_value_pair" {
+			continue
+		}
+		key := field.ChildByFieldName("key")
+		if key != nil && (key.Type() == "computed_property_name" || strings.Trim(key.Content(src), "'\"`") == "namespace") {
+			return "", false
+		}
+	}
+	return "", true
+}
+
+func tsNestDecoratorArgument(decorator *sitter.Node) *sitter.Node {
+	call := nestDecoratorCall(decorator)
+	if call == nil {
+		return nil
+	}
+	args := call.ChildByFieldName("arguments")
+	if args == nil || args.NamedChildCount() == 0 {
+		return nil
+	}
+	return args.NamedChild(0)
 }
 
 func nestWebSocketGatewayForLine(gateways []nestWebSocketGateway, line int) (nestWebSocketGateway, bool) {
@@ -148,33 +214,37 @@ func joinNestWebSocketPath(namespace, message string) string {
 }
 
 func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	text := string(src)
+	index := ctx.GetSyntaxFacts(em.Root)
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
 	seen := make(map[string]struct{})
-	for _, m := range tsEnvRe.FindAllStringSubmatch(text, -1) {
-		key := m[1]
-		line := srcutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+	for _, member := range index.Nodes("member_expression") {
+		object := member.ChildByFieldName("object")
+		property := member.ChildByFieldName("property")
+		if object == nil || property == nil || object.Content(src) != "process.env" || property.Type() != "property_identifier" || !tsImportVisibleAtCall(member, "process", src) {
+			continue
+		}
+		key := property.Content(src)
+		line := int(member.StartPoint().Row) + 1
+		callerID := tsCallOwner(hc, em.Result, member)
 		if callerID == "" {
 			continue
 		}
 		keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
-		if _, ok := seen[keyID]; ok {
-			continue
-		}
-		seen[keyID] = struct{}{}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
-			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
-			StartLine: line, EndLine: line,
-			Meta: map[string]any{
-				basetypes.MetaSource: "env", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
-			},
-		}))
+		if _, ok := seen[keyID]; !ok {
+			seen[keyID] = struct{}{}
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
+				StartLine: line, EndLine: line,
+				Meta: map[string]any{
+					basetypes.MetaSource: "env", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
+				},
+			}))
+		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: basetypes.EdgeReadsConfig,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
+			SourceNode: member, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}
 }

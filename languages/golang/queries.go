@@ -37,6 +37,9 @@ const qGoAll = `
     function: (identifier) @call.name) @call.expr
 
   (call_expression
+    function: (parenthesized_expression) @callwrap.function) @callwrap.expr
+
+  (call_expression
     function: (selector_expression
       operand: (_) @callm.receiver
       field: (field_identifier) @callm.method)) @callm.expr
@@ -86,6 +89,12 @@ const qGoAll = `
     (selector_expression
       operand: (_) @selarg.receiver
       field: (field_identifier) @selarg.field)) @selarg.list
+
+  (short_var_declaration
+    right: (expression_list
+      (selector_expression
+        operand: (_) @localread.receiver
+        field: (field_identifier) @localread.field) @localread.expr))
 
   (argument_list
     (identifier) @identarg.name) @identarg.list

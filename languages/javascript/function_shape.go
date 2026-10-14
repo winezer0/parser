@@ -1,6 +1,8 @@
 package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/declare"
@@ -23,13 +25,8 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	if callable == nil {
 		return
 	}
-	params := callable.ChildByFieldName("parameters")
-	if params == nil {
-		return
-	}
 	pos := 0
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		param := params.NamedChild(i)
+	for _, param := range jsCallableParameters(callable) {
 		if param == nil {
 			continue
 		}
@@ -38,9 +35,6 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			continue
 		}
 		startLine := int(param.StartPoint().Row) + 1
-		if startLine == 0 {
-			startLine = declLine
-		}
 		paramID := jsParamNodeID(name, pos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		for key, value := range declare.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
@@ -65,6 +59,49 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 	}
 }
 
+// stampJSDeclarationMeta records callable export, visibility and static attributes.
+func stampJSDeclarationMeta(node *sitter.Node, src []byte, shape *jsFunctionShape, member bool, name string) {
+	if shape.Meta == nil {
+		shape.Meta = make(map[string]any)
+	}
+	if member {
+		visibility := basetypes.VisibilityPublic
+		if strings.HasPrefix(name, "#") {
+			visibility = basetypes.VisibilityPrivate
+		}
+		shape.Meta[basetypes.MetaVisibility] = visibility
+		header := node.Content(src)
+		if index := strings.IndexAny(header, "({="); index >= 0 {
+			header = header[:index]
+		}
+		for _, token := range strings.Fields(header) {
+			if token == "static" {
+				shape.Meta[basetypes.MetaIsStatic] = true
+				break
+			}
+		}
+	}
+	if jsIsExported(node) {
+		shape.Meta[basetypes.MetaIsExported] = true
+		shape.Meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
+	} else if !member {
+		shape.Meta[basetypes.MetaIsExported] = false
+	}
+}
+
+// jsIsExported reports whether a callable is directly wrapped by an export statement.
+func jsIsExported(node *sitter.Node) bool {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Type() == "export_statement" {
+			return true
+		}
+		if current.Type() == "program" {
+			return false
+		}
+	}
+	return false
+}
+
 type jsFunctionShape struct {
 	Meta     map[string]any
 	ArgCount *basetypes.ArityRange
@@ -87,20 +124,12 @@ func (h *JSHandler) emitJSFunctionShape(node *sitter.Node, src []byte, target *j
 	if params := jsParamNames(callable, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
-	target.ArgCount = arity.CountFieldParameterRange(callable, "parameters", src)
-	if ret := jsReturnType(callable, src); ret != "" {
-		meta[basetypes.MetaReturnType] = ret
-	}
+	target.ArgCount = jsCallableArgCount(callable, src)
 }
 
 func jsParamNames(node *sitter.Node, src []byte) []string {
-	paramsNode := node.ChildByFieldName("parameters")
-	if paramsNode == nil {
-		return nil
-	}
 	var params []string
-	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
-		child := paramsNode.NamedChild(i)
+	for _, child := range jsCallableParameters(node) {
 		if child == nil {
 			continue
 		}
@@ -118,8 +147,6 @@ func extractJSParamName(node *sitter.Node, src []byte) string {
 	}
 	switch node.Type() {
 	case "identifier":
-		return node.Content(src)
-	case "required_parameter":
 		return node.Content(src)
 	case "assignment_pattern":
 		left := node.ChildByFieldName("left")
@@ -140,14 +167,6 @@ func extractJSParamName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func jsReturnType(node *sitter.Node, src []byte) string {
-	returnNode := node.ChildByFieldName("return_type")
-	if returnNode == nil {
-		return ""
-	}
-	return returnNode.Content(src)
-}
-
 func jsCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	callable := findJSCallableNode(node)
 	if callable == nil {
@@ -157,28 +176,37 @@ func jsCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	if params != nil {
 		return arity.CountParameterRange(params, src)
 	}
-	for index := 0; index < int(callable.NamedChildCount()); index++ {
-		child := callable.NamedChild(index)
-		if child != nil && child.Type() == "formal_parameters" {
-			return arity.CountParameterRange(child, src)
+	if callable.ChildByFieldName("parameter") != nil {
+		return basetypes.ArityPtr(basetypes.ExactArity(1))
+	}
+	return nil
+}
+
+// jsCallableParameters returns both parenthesized and single-arrow parameters.
+func jsCallableParameters(callable *sitter.Node) []*sitter.Node {
+	if callable == nil {
+		return nil
+	}
+	if params := callable.ChildByFieldName("parameters"); params != nil {
+		result := make([]*sitter.Node, 0, params.NamedChildCount())
+		for i := 0; i < int(params.NamedChildCount()); i++ {
+			result = append(result, params.NamedChild(i))
 		}
+		return result
+	}
+	if param := callable.ChildByFieldName("parameter"); param != nil {
+		return []*sitter.Node{param}
 	}
 	return nil
 }
 
 func jsCallArgCount(node *sitter.Node) *basetypes.ArityRange {
-	if node == nil {
-		return nil
-	}
 	args := node.ChildByFieldName("arguments")
 	if args != nil {
 		return arity.CountArguments(args)
 	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child != nil && child.Type() == "arguments" {
-			return arity.CountArguments(child)
-		}
+	if node.Type() == "new_expression" {
+		return basetypes.ArityPtr(basetypes.ExactArity(0))
 	}
 	return nil
 }
@@ -188,7 +216,7 @@ func findJSCallableNode(node *sitter.Node) *sitter.Node {
 		return nil
 	}
 	switch node.Type() {
-	case "function_declaration", "function_expression", "arrow_function", "method_definition":
+	case "function_declaration", "generator_function_declaration", "function_expression", "generator_function", "arrow_function", "method_definition":
 		return node
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {

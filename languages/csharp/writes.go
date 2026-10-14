@@ -22,13 +22,14 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 		return
 	}
 	funcRanges := buildFuncRanges(result)
+	owners := buildCSharpFunctionBodyIndex(root, funcRanges, result, src)
 	methodInfoIndex := buildCSharpMethodInfoIndex(result)
 	fieldInfoIndex := buildCSharpFieldInfoIndex(result)
 	for _, node := range index.Nodes("member_access_expression") {
 		if !csharpIsWritableMemberAccess(node, src) {
 			continue
 		}
-		callerID := findEnclosingFunc(funcRanges, int(node.StartPoint().Row)+1)
+		callerID := csharpOwnerIDAt(node, owners, funcRanges)
 		if callerID == "" {
 			continue
 		}
@@ -38,23 +39,14 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 			continue
 		}
 		receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methodInfoIndex, fieldInfoIndex, aliases)
-		if receiverType == "" {
-			continue
-		}
 		name := strings.TrimSpace(nameNode.Content(src))
 		if name == "" {
 			continue
 		}
 		field := fieldInfoIndex[receiverType+"::"+name]
-		if field.id == "" {
-			continue
-		}
-		toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-		meta := map[string]any{basetypes.MetaReceiverType: receiverType}
-		if field.isStatic {
-			meta[basetypes.MetaIsStaticAccess] = true
-		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, Line: int(node.StartPoint().Row) + 1, Meta: meta})
+		toNode, meta := csharpFieldAccessEvidence(field, receiverType, strings.TrimSpace(receiverNode.Content(src)), name)
+		csharpStampImportAliasEvidence(meta, receiverNode, strings.TrimSpace(receiverNode.Content(src)), receiverType, src)
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: meta})
 		result.AddEdge(edge)
 	}
 }

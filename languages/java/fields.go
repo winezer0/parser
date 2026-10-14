@@ -3,9 +3,83 @@ package java
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
+	"strings"
 )
 
-// buildJavaFieldIndex builds an index of className::fieldName → fieldNodeID
+// javaReturnChainEvidence links a receiver to the exact earlier invocation.
+func javaReturnChainEvidence(object *sitter.Node, src []byte, result *basetypes.ExtractionResult, ownerID string) (string, string) {
+	if object == nil || result == nil || ownerID == "" {
+		return "", ""
+	}
+	switch object.Type() {
+	case "field_access":
+		site, path := javaReturnChainEvidence(object.ChildByFieldName("object"), src, result, ownerID)
+		field := object.ChildByFieldName("field")
+		if site == "" || field == nil {
+			return "", ""
+		}
+		if path == "" {
+			return site, field.Content(src)
+		}
+		return site, path + "." + field.Content(src)
+	case "method_invocation":
+		name := object.ChildByFieldName("name")
+		if name == nil {
+			return "", ""
+		}
+		line := int(object.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(object.StartPoint().Column)
+		for _, edge := range result.Edges {
+			if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != ownerID || edge.Line != line || edge.SourceCol != col {
+				continue
+			}
+			if basetypes.ToNodeFromID(edge.To).Name == name.Content(src) {
+				site, _ := edge.Meta[basetypes.MetaCallSiteID].(string)
+				return site, ""
+			}
+		}
+		probe := &basetypes.Edge{Kind: basetypes.EdgeCalls, SourceFile: basetypes.ToNodeFromID(ownerID).FilePath, Line: line, SourceCol: col}
+		basetypes.EnsureCallSiteIdentity(probe)
+		site, _ := probe.Meta[basetypes.MetaCallSiteID].(string)
+		return site, ""
+	}
+	return "", ""
+}
+
+// javaReturnChainMeta preserves the call site and intervening field path.
+func javaReturnChainMeta(object *sitter.Node, src []byte, result *basetypes.ExtractionResult, ownerID string) map[string]any {
+	site, path := javaReturnChainEvidence(object, src, result, ownerID)
+	if site == "" || strings.Contains(path, "(") {
+		return nil
+	}
+	return map[string]any{basetypes.MetaReceiverCallSite: site, basetypes.MetaReceiverFieldPath: path}
+}
+
+// javaFieldAccessStream adds nested selector nodes omitted by query match grouping.
+func javaFieldAccessStream(root *sitter.Node, src []byte, accesses []javaDeferredFieldAccess) []javaDeferredFieldAccess {
+	seen := make(map[uintptr]bool, len(accesses))
+	for _, access := range accesses {
+		if access.faNode != nil {
+			seen[access.faNode.Id()] = true
+		}
+	}
+	walkJavaNodes(root, func(node *sitter.Node) bool {
+		if node.Type() != "field_access" || seen[node.Id()] {
+			return true
+		}
+		object, field := node.ChildByFieldName("object"), node.ChildByFieldName("field")
+		if object == nil || field == nil {
+			return true
+		}
+		seen[node.Id()] = true
+		accesses = append(accesses, javaDeferredFieldAccess{receiver: object.Content(src), field: field.Content(src), line: int(node.StartPoint().Row) + 1, faNode: node})
+		return true
+	})
+	return accesses
+}
+
+// buildJavaFieldIndex maps each declared receiver and field name to its node ID.
 func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) map[string]string {
 	index := make(map[string]string)
 	if result != nil && result.FileFactIndex != nil {
@@ -35,54 +109,280 @@ func (h *JavaHandler) buildJavaFieldIndex(result *basetypes.ExtractionResult) ma
 	return index
 }
 
-// resolveJavaFieldReceiver resolves the receiver type for field access
-func (h *JavaHandler) resolveJavaFieldReceiver(receiver string, tenv typeEnv, result *basetypes.ExtractionResult, callerID string) string {
-	if receiver == "this" {
-		if result != nil && result.FileFactIndex != nil {
-			return result.FileFactIndex.Receiver(callerID)
+type javaFieldResolver struct {
+	src          []byte
+	em           *tsemitter.NodeEmitter
+	fieldIndex   map[string]string
+	fieldInfo    javaFieldInfoIndex
+	methodOwner  map[uintptr]string
+	closureIDs   map[uintptr]string
+	declarations map[uintptr][]*sitter.Node
+}
+
+// newJavaFieldResolver indexes every AST callable, including same-line nested methods.
+func (h *JavaHandler) newJavaFieldResolver(src []byte, em *tsemitter.NodeEmitter, closureIDs map[uintptr]string) *javaFieldResolver {
+	r := &javaFieldResolver{src: src, em: em, fieldIndex: h.buildJavaFieldIndex(em.Result), fieldInfo: h.buildJavaFieldInfoIndex(em.Result), methodOwner: make(map[uintptr]string), closureIDs: closureIDs, declarations: javaLocalDeclarationIndex(em.Root)}
+	r.methodOwner = javaMethodASTOwners(em.Root, em.Result)
+	return r
+}
+
+// owner returns the nearest callable and whether the access belongs to a lambda.
+func (r *javaFieldResolver) owner(access *sitter.Node) (string, bool) {
+	for parent := access.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() == "lambda_expression" {
+			return r.closureIDs[parent.Id()], true
 		}
-		for _, n := range result.Nodes {
-			if n.ID == callerID {
-				if r, ok := n.Meta[basetypes.MetaReceiver].(string); ok && r != "" {
-					return r
-				}
-				break
-			}
+		if isJavaFunctionDeclaration(parent) {
+			return r.methodOwner[parent.Id()], false
 		}
-		return ""
 	}
-	if t, ok := tenv[receiver]; ok {
-		return normalizeJavaTypeName(t)
+	return "", false
+}
+
+// methodID returns the nearest declaring method for parameters and this.
+func (r *javaFieldResolver) methodID(access *sitter.Node) string {
+	for parent := access.Parent(); parent != nil; parent = parent.Parent() {
+		if isJavaFunctionDeclaration(parent) {
+			return r.methodOwner[parent.Id()]
+		}
 	}
 	return ""
 }
 
-// emitJavaFieldEdges processes all field access events and emits reads/writes edges
-func (h *JavaHandler) emitJavaFieldEdges(accesses []javaDeferredFieldAccess, funcRanges *funcRange, result *basetypes.ExtractionResult, tenv typeEnv, filePath string, em *tsemitter.NodeEmitter) {
-	if len(accesses) == 0 {
-		return
+// receiverType resolves a receiver from lexical bindings before class fields.
+func (r *javaFieldResolver) receiverType(access *sitter.Node, receiver, field string) string {
+	result := r.em.Result
+	if object := access.ChildByFieldName("object"); object != nil && (object.Type() == "field_access" || object.Type() == "method_invocation") {
+		return javaChainedReceiverType(object, r.src, r.fieldInfo, func(base string) string {
+			if base == "this" && result.FileFactIndex != nil {
+				return result.FileFactIndex.Receiver(r.methodID(access))
+			}
+			if t, ok := javaScopedLocalType(access, base, r.src, r.declarations); ok {
+				return t
+			}
+			if t, ok := javaScopedParameterType(access, base, r.src, r.methodOwner, result); ok {
+				return t
+			}
+			return javaEnclosingFieldType(access, base, r.src)
+		})
 	}
-	fieldIndex := h.buildJavaFieldIndex(result)
-	for _, fa := range accesses {
-		callerID := findEnclosingFunc(funcRanges, fa.line)
-		if callerID == "" {
+	if typeName := javaConstructedReceiverType(access.ChildByFieldName("object"), r.src); typeName != "" {
+		return typeName
+	}
+	if receiver == "this" {
+		if result.FileFactIndex != nil {
+			return result.FileFactIndex.Receiver(r.methodID(access))
+		}
+		return ""
+	}
+	if typeName, found := javaScopedLocalType(access, receiver, r.src, r.declarations); found {
+		return typeName
+	}
+	if typeName, found := javaScopedParameterType(access, receiver, r.src, r.methodOwner, result); found {
+		return typeName
+	}
+	if typeName := javaEnclosingFieldType(access, receiver, r.src); typeName != "" {
+		return typeName
+	}
+	if r.fieldIndex[receiver+"::"+field] != "" {
+		return receiver
+	}
+	return ""
+}
+
+// javaChainedReceiverType follows declared field types from a lexical receiver.
+func javaChainedReceiverType(object *sitter.Node, src []byte, fields javaFieldInfoIndex, baseType func(string) string) string {
+	if object == nil {
+		return ""
+	}
+	switch object.Type() {
+	case "identifier", "this":
+		return baseType(object.Content(src))
+	case "field_access":
+		owner := javaChainedReceiverType(object.ChildByFieldName("object"), src, fields, baseType)
+		name := object.ChildByFieldName("field")
+		if owner == "" || name == nil {
+			return ""
+		}
+		return normalizeJavaTypeName(fields[owner+"::"+name.Content(src)].fieldType)
+	case "object_creation_expression":
+		return javaConstructedReceiverType(object, src)
+	case "method_invocation":
+		return javaLocalCallReturnType(object, src, fields, baseType)
+	}
+	return ""
+}
+
+// javaLocalCallReturnType accepts one exact method declaration on a proven receiver.
+func javaLocalCallReturnType(call *sitter.Node, src []byte, fields javaFieldInfoIndex, baseType func(string) string) string {
+	if call == nil || call.Type() != "method_invocation" {
+		return ""
+	}
+	name := call.ChildByFieldName("name")
+	args := call.ChildByFieldName("arguments")
+	if name == nil || args == nil {
+		return ""
+	}
+	class := javaCallReceiverClass(call, src, fields, baseType)
+	if class == nil {
+		return ""
+	}
+	body := class.ChildByFieldName("body")
+	if body == nil {
+		return ""
+	}
+	var matches []*sitter.Node
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		method := body.NamedChild(i)
+		if method == nil || method.Type() != "method_declaration" {
 			continue
 		}
-		recvType := h.resolveJavaFieldReceiver(fa.receiver, tenv, result, callerID)
-		if recvType == "" {
+		methodName := method.ChildByFieldName("name")
+		params := javaFormalParameters(method)
+		if methodName == nil || params == nil || methodName.Content(src) != name.Content(src) || params.NamedChildCount() != args.NamedChildCount() {
 			continue
 		}
-		fieldKey := recvType + "::" + fa.field
-		fieldID, ok := fieldIndex[fieldKey]
-		if !ok {
+		matches = append(matches, method)
+	}
+	if len(matches) == 1 {
+		return normalizeJavaTypeName(javaReturnTypeRaw(matches[0], src))
+	}
+	var exact *sitter.Node
+	for _, method := range matches {
+		if !javaExactCallArguments(args, javaFormalParameters(method), src, baseType) {
 			continue
 		}
-		toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
-		kind := basetypes.EdgeReads
-		if fa.isWrite() {
-			kind = basetypes.EdgeWrites
+		if exact != nil {
+			return ""
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: fa.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
-		result.AddEdge(edge)
+		exact = method
+	}
+	if exact != nil {
+		return normalizeJavaTypeName(javaReturnTypeRaw(exact, src))
+	}
+	return ""
+}
+
+// javaExactCallArguments requires a known exact type at every argument position.
+func javaExactCallArguments(args, params *sitter.Node, src []byte, baseType func(string) string) bool {
+	if args == nil || params == nil || args.NamedChildCount() != params.NamedChildCount() {
+		return false
+	}
+	for i := 0; i < int(args.NamedChildCount()); i++ {
+		argType := javaExactArgumentType(args.NamedChild(i), src, baseType)
+		paramType := canonicalizeJavaTypeRef(javaParameterDeclaredType(params.NamedChild(i), src))
+		if argType == "" || paramType == "" || argType != paramType {
+			return false
+		}
+	}
+	return true
+}
+
+// javaExactArgumentType returns only types determined directly by the expression.
+func javaExactArgumentType(arg *sitter.Node, src []byte, baseType func(string) string) string {
+	if arg == nil {
+		return ""
+	}
+	switch arg.Type() {
+	case "string_literal":
+		return "String"
+	case "decimal_integer_literal":
+		raw := arg.Content(src)
+		if len(raw) > 0 && (raw[len(raw)-1] == 'L' || raw[len(raw)-1] == 'l') {
+			return "long"
+		}
+		return "int"
+	case "true", "false":
+		return "boolean"
+	case "object_creation_expression":
+		return javaConstructedReceiverType(arg, src)
+	case "identifier":
+		return baseType(arg.Content(src))
+	case "parenthesized_expression":
+		return javaExactArgumentType(arg.NamedChild(0), src, baseType)
+	}
+	return ""
+}
+
+// javaCallReceiverClass locates a unique local declaration for the callable receiver.
+func javaCallReceiverClass(call *sitter.Node, src []byte, fields javaFieldInfoIndex, baseType func(string) string) *sitter.Node {
+	object := call.ChildByFieldName("object")
+	if object == nil || object.Content(src) == "this" {
+		for class := call.Parent(); class != nil; class = class.Parent() {
+			if class.Type() == "class_declaration" {
+				return class
+			}
+		}
+		return nil
+	}
+	typeName := javaChainedReceiverType(object, src, fields, baseType)
+	if typeName == "" {
+		return nil
+	}
+	root := call
+	for root.Parent() != nil {
+		root = root.Parent()
+	}
+	return javaUniqueRootClass(root, typeName, src)
+}
+
+// emit emits field facts only for the selected callable category.
+func (r *javaFieldResolver) emit(accesses []javaDeferredFieldAccess, lambdasOnly bool) {
+	for _, access := range accesses {
+		if access.faNode == nil {
+			continue
+		}
+		ownerID, inLambda := r.owner(access.faNode)
+		if ownerID == "" || inLambda != lambdasOnly {
+			continue
+		}
+		receiverType := r.receiverType(access.faNode, access.receiver, access.field)
+		fieldID := r.fieldIndex[receiverType+"::"+access.field]
+		if access.receiver == "this" {
+			if directID, found := javaDirectClassFieldID(access.faNode, access.field, r.src, r.em.Result); found {
+				fieldID = directID
+			} else if inheritedID, found := javaInheritedClassFieldID(access.faNode, access.field, r.src, r.em.Result); found {
+				fieldID = inheritedID
+			}
+		}
+		if receiverType != "" && fieldID == "" && access.receiver == "this" {
+			if parent := javaEnclosingSuperclass(access.faNode, r.src); parent != "" {
+				r.emitUnresolvedInheritedField(access, ownerID, receiverType, parent)
+			}
+		}
+		if receiverType == "" || fieldID == "" {
+			if object := access.faNode.ChildByFieldName("object"); object != nil {
+				if meta := javaReturnChainMeta(object, r.src, r.em.Result, ownerID); meta != nil {
+					to := basetypes.ToNode{NodeKind: basetypes.KindField, Name: access.field, Language: basetypes.LanguageJava, IsResolved: false}
+					if access.isRead() {
+						r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeReads, SourceNode: access.faNode, Meta: meta, Classification: basetypes.UnresolvedTargetClassification(), Origin: basetypes.OriginASTInferred}))
+					}
+					if access.isWrite() {
+						r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeWrites, SourceNode: access.faNode, Meta: meta, Classification: basetypes.UnresolvedTargetClassification(), Origin: basetypes.OriginASTInferred}))
+					}
+				}
+			}
+			continue
+		}
+		to := basetypes.ToNode{ID: fieldID, IsResolved: true}
+		meta := map[string]any{basetypes.MetaReceiverType: receiverType}
+		if access.isRead() {
+			r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeReads, SourceNode: access.faNode, Meta: meta}))
+		}
+		if access.isWrite() {
+			r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeWrites, SourceNode: access.faNode, Meta: meta}))
+		}
+	}
+}
+
+// emitUnresolvedInheritedField keeps a cross-file field access available for exact graph resolution.
+func (r *javaFieldResolver) emitUnresolvedInheritedField(access javaDeferredFieldAccess, ownerID, receiverType, parent string) {
+	to := basetypes.ToNode{NodeKind: basetypes.KindField, Name: access.field, Language: basetypes.LanguageJava, IsResolved: false}
+	meta := map[string]any{basetypes.MetaReceiverType: receiverType, basetypes.MetaScopeParent: parent}
+	if access.isRead() {
+		r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeReads, SourceNode: access.faNode, Meta: meta, Classification: basetypes.UnresolvedTargetClassification(), Origin: basetypes.OriginASTInferred}))
+	}
+	if access.isWrite() {
+		r.em.Result.AddEdge(r.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeWrites, SourceNode: access.faNode, Meta: meta, Classification: basetypes.UnresolvedTargetClassification(), Origin: basetypes.OriginASTInferred}))
 	}
 }

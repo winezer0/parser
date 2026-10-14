@@ -106,7 +106,7 @@ func CountArguments(node *sitter.Node) *basetypes.ArityRange {
 			continue
 		}
 		kind := strings.ToLower(child.Type())
-		if strings.Contains(kind, "spread") || strings.Contains(kind, "splat") || strings.Contains(kind, "variadic") || strings.Contains(kind, "unpack") {
+		if kind == "parameter_pack_expansion" || strings.Contains(kind, "spread") || strings.Contains(kind, "splat") || strings.Contains(kind, "variadic") || strings.Contains(kind, "unpack") {
 			return nil
 		}
 	}

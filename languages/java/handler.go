@@ -18,6 +18,8 @@ type javaHandlerContext struct {
 	fieldAccesses  []javaDeferredFieldAccess
 	funcRanges     *funcRange
 	functionBodies javaFunctionBodyIndex
+	closureBodies  []javaClosureBody
+	closureIDs     map[uintptr]string
 	tenv           typeEnv
 	valueFields    map[string]string
 }
@@ -84,20 +86,32 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	applyJavaInterfaceMethods(em, st.ifaceMethods)
 	tenv := buildJavaTypeEnv(st.varBuf, src)
 	funcRanges := buildFuncRanges(em.Result)
-	functionBodies := buildJavaFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
+	functionBodies := buildJavaFunctionBodyIndex(em.Root, em.Result)
+	registry := newJavaClosureRegistry()
+	for _, node := range em.Result.Nodes {
+		if node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindFunction {
+			if body := functionBodies[node.ID].body; body != nil {
+				h.emitJavaClosureNodes(node.ID, body, src, em, registry)
+			}
+		}
+	}
 	h.emitJavaFabricManagers(em, src, st.rnModules)
 
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
-	langreferences.CaptureValueRefCandidates(em, src)
-	langreferences.CaptureFnValueCandidates(em, src)
+	methodOwners := javaMethodASTOwners(em.Root, em.Result)
+	ownerAt := func(node *tsitter.Node) string { return javaCallableOwner(node, methodOwners, registry.ids) }
+	langreferences.CaptureValueRefCandidates(em, src, ownerAt)
+	langreferences.CaptureFnValueCandidates(em, src, ownerAt)
 
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:          st.calls,
 		fieldAccesses:  st.fieldAccesses,
 		funcRanges:     funcRanges,
 		functionBodies: functionBodies,
+		closureBodies:  registry.orderedBodies(),
+		closureIDs:     registry.ids,
 		tenv:           tenv,
 		valueFields:    h.javaValueFields(st.varBuf, src),
 	})
@@ -295,18 +309,22 @@ func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitt
 	if !ok {
 		return
 	}
-	h.emitJavaFieldEdges(hc.fieldAccesses, hc.funcRanges, em.Result, hc.tenv, em.FilePath, em)
+	h.newJavaFieldResolver(src, em, nil).emit(javaFieldAccessStream(em.Root, src, hc.fieldAccesses), false)
 }
 
 // ProcessFullValueFlow emits complex Java value propagation.
 func (h *JavaHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	var facts *basetypes.FlowFactBuilder
 	var candidates map[string]bool
+	var closures []javaClosureBody
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 		candidates = ctx.FullValueFlowCandidates
+		if hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey); ok && hc != nil {
+			closures = hc.closureBodies
+		}
 	}
-	h.emitJavaDataflow(em.FilePath, src, em, javaFlowFull, facts, candidates, h.javaFunctionBodies(em, ctx))
+	h.emitJavaDataflow(src, em, javaFlowRun{mode: javaFlowFull, facts: facts, candidates: candidates, methods: h.javaFunctionBodies(em, ctx), closures: closures})
 }
 
 // ProcessBaseValueFlow emits bounded Java assignments, arguments, and returns.
@@ -315,10 +333,14 @@ func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter
 		ctx.GetFlowFactBuilder().BeginCollection()
 	}
 	var facts *basetypes.FlowFactBuilder
+	var closures []javaClosureBody
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
+		if hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey); ok && hc != nil {
+			closures = hc.closureBodies
+		}
 	}
-	h.emitJavaDataflow(em.FilePath, src, em, javaFlowBase, facts, nil, h.javaFunctionBodies(em, ctx))
+	h.emitJavaDataflow(src, em, javaFlowRun{mode: javaFlowBase, facts: facts, methods: h.javaFunctionBodies(em, ctx), closures: closures})
 	materializeJavaBaseFacts(facts, em)
 }
 
@@ -327,20 +349,11 @@ func (h *JavaHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ct
 	h.mineSpringConfigReads(src, em)
 }
 
-// ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
+// ProcessClosures emits captures and field facts for P0-created Java closures.
 func (h *JavaHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.javaFunctionBodies(em, ctx)
-	for _, n := range em.Result.Nodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		entry, ok := functionBodies[n.ID]
-		if ok && entry.body != nil {
-			h.emitJavaClosureNodes(n.ID, n.StartLine, entry.body, src, em)
-		}
+	if hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey); ok {
+		h.emitJavaClosureCaptures(hc, src, em)
+		h.newJavaFieldResolver(src, em, hc.closureIDs).emit(javaFieldAccessStream(em.Root, src, hc.fieldAccesses), true)
 	}
 }
 
@@ -351,5 +364,5 @@ func (h *JavaHandler) javaFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetyp
 			return hc.functionBodies
 		}
 	}
-	return buildJavaFunctionBodyIndexFromResult(em.Root, em.Result)
+	return buildJavaFunctionBodyIndex(em.Root, em.Result)
 }

@@ -15,7 +15,7 @@ import (
 // - KindParam node + EdgeParamOf + EdgeTypedAs (formal parameter)
 // - EdgeReturns (return value type)
 //
-// Runs independently from emitKotlinFunctionShape (metadata population)
+// Runs alongside function metadata emission.
 func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -188,57 +188,75 @@ func kotlinParamType(declNode *sitter.Node, paramName string, src []byte) string
 			}
 		}
 	}
-	text := strings.TrimSpace(declNode.Content(src))
-	start := strings.Index(text, "(")
-	end := strings.Index(text, ")")
-	if start < 0 || end <= start {
-		return ""
-	}
-	body := strings.TrimSpace(text[start+1 : end])
-	if body == "" {
-		return ""
-	}
-	parts := strings.Split(body, ",")
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		fields := strings.SplitN(part, ":", 2)
-		if len(fields) != 2 {
-			continue
-		}
-		name := strings.TrimSpace(fields[0])
-		if name == paramName {
-			typeName := strings.TrimSpace(fields[1])
-			if idx := strings.Index(typeName, "="); idx >= 0 {
-				typeName = strings.TrimSpace(typeName[:idx])
-			}
-			return typeName
-		}
-	}
+	// The grammar supplies function_value_parameters for valid declarations.
+	// A textual fallback can turn an incomplete signature into a false type.
 	return ""
 }
 
-// emitKotlinFunctionShape extracts Kotlin function parameter and return type metadata.
-func (h *KtHandler) emitKotlinFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
-	if node == nil || target == nil {
+// emitKotlinGenericParams records declared type parameters and their inline bounds.
+func (h *KtHandler) emitKotlinGenericParams(ownerID string, declaration *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+	params := kotlinFindChild(declaration, "type_parameters")
+	if params == nil {
 		return
 	}
-	meta := target.Meta
-	if meta == nil {
-		meta = map[string]any{}
-		target.Meta = meta
-	}
-	if params := kotlinParamNames(node, src); len(params) > 0 {
-		meta[basetypes.MetaParams] = params
-	}
-	if receiver := kotlinFindChild(node, "receiver_type"); receiver != nil {
-		if receiverName := strings.TrimSpace(receiver.Content(src)); receiverName != "" {
-			meta[basetypes.MetaReceiver] = receiverName
+	whereBounds := kotlinWhereBounds(declaration, src)
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		param := params.NamedChild(i)
+		if param == nil || param.Type() != "type_parameter" {
+			continue
+		}
+		name, bound := "", ""
+		for j := 0; j < int(param.NamedChildCount()); j++ {
+			child := param.NamedChild(j)
+			if child == nil {
+				continue
+			}
+			if name == "" && child.Type() == "type_identifier" {
+				name = child.Content(src)
+			} else if name != "" && child.Type() != "type_parameter_modifiers" {
+				bound = strings.TrimSpace(child.Content(src))
+			}
+		}
+		if name == "" {
+			continue
+		}
+		bounds := append([]string(nil), whereBounds[name]...)
+		if bound != "" {
+			bounds = append([]string{bound}, bounds...)
+		}
+		line := int(param.StartPoint().Row) + 1
+		meta := map[string]any{}
+		if len(bounds) != 0 {
+			meta[basetypes.MetaBound] = strings.Join(bounds, " & ")
+		}
+		paramNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindGenericParam, Name: name, StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndLine: int(param.EndPoint().Row) + 1, Language: basetypes.LanguageKotlin, Meta: meta})
+		em.Result.AddNode(paramNode)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
+		for _, typeName := range bounds {
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: kotlinDeclaredTypeRef(typeName), SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
 		}
 	}
-	target.ArgCount = kotlinArgCount(node, src)
-	if ret := kotlinReturnType(node, src); ret != "" {
-		meta[basetypes.MetaReturnType] = ret
+}
+
+// kotlinWhereBounds collects explicit Kotlin where-clause constraints by parameter name.
+func kotlinWhereBounds(declaration *sitter.Node, src []byte) map[string][]string {
+	result := map[string][]string{}
+	constraints := kotlinFindChild(declaration, "type_constraints")
+	if constraints == nil {
+		return result
 	}
+	for i := 0; i < int(constraints.NamedChildCount()); i++ {
+		constraint := constraints.NamedChild(i)
+		if constraint == nil || constraint.Type() != "type_constraint" || constraint.NamedChildCount() < 2 {
+			continue
+		}
+		name := strings.TrimSpace(constraint.NamedChild(0).Content(src))
+		bound := strings.TrimSpace(constraint.NamedChild(1).Content(src))
+		if name != "" && bound != "" {
+			result[name] = append(result[name], bound)
+		}
+	}
+	return result
 }
 
 func kotlinArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
@@ -246,32 +264,36 @@ func kotlinArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 		return nil
 	}
 	if paramsNode := kotlinFindChild(node, "function_value_parameters"); paramsNode != nil {
-		defaultCount := 0
-		for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
-			param := paramsNode.NamedChild(i)
-			if param != nil && param.Type() != "parameter" {
-				defaultCount++
-			}
-		}
-		parameterOrdinal := 0
-		parameterCount := int(paramsNode.NamedChildCount()) - defaultCount
+		index := 0
+		variadicNext := false
 		return arity.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) arity.ParameterKind {
+			current := index
+			index++
+			if param != nil && param.Type() == "parameter_modifiers" {
+				variadicNext = strings.Contains(param.Content(source), "vararg")
+				return arity.ParameterIgnored
+			}
 			if param == nil || param.Type() != "parameter" {
 				return arity.ParameterIgnored
 			}
-			isDefault := parameterOrdinal >= parameterCount-defaultCount
-			parameterOrdinal++
-			text := param.Content(source)
-			if strings.Contains(text, "vararg") {
+			if variadicNext || strings.Contains(param.Content(source), "vararg") {
+				variadicNext = false
 				return arity.ParameterVariadic
 			}
-			if isDefault || strings.Contains(text, "=") || kotlinParameterHasDefault(param, source) {
+			variadicNext = false
+			if kotlinParameterHasDefault(param, source) {
 				return arity.ParameterOptional
+			}
+			if current+1 < int(paramsNode.NamedChildCount()) {
+				next := paramsNode.NamedChild(current + 1)
+				if next != nil && next.Type() != "parameter" && next.Type() != "parameter_modifiers" {
+					return arity.ParameterOptional
+				}
 			}
 			return arity.ParameterRequired
 		})
 	}
-	return kotlinArgCountFromText(node, src)
+	return nil
 }
 
 func kotlinParameterHasDefault(node *sitter.Node, src []byte) bool {
@@ -291,40 +313,18 @@ func kotlinParameterHasDefault(node *sitter.Node, src []byte) bool {
 	return false
 }
 
-func kotlinArgCountFromText(node *sitter.Node, src []byte) *basetypes.ArityRange {
-	params := kotlinParamNames(node, src)
-	if len(params) == 0 {
-		zero := 0
-		text := strings.TrimSpace(node.Content(src))
-		if strings.Contains(text, "()") {
-			return basetypes.ArityPtr(basetypes.ExactArity(zero))
-		}
-		return nil
-	}
-	count := len(params)
-	return basetypes.ArityPtr(basetypes.ExactArity(count))
-}
-
 func kotlinParamNames(node *sitter.Node, src []byte) []string {
-	text := strings.TrimSpace(node.Content(src))
-	start := strings.Index(text, "(")
-	end := strings.Index(text, ")")
-	if start < 0 || end <= start {
+	paramsNode := kotlinFindChild(node, "function_value_parameters")
+	if paramsNode == nil {
 		return nil
 	}
-	body := strings.TrimSpace(text[start+1 : end])
-	if body == "" {
-		return nil
-	}
-	parts := strings.Split(body, ",")
-	params := make([]string, 0, len(parts))
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part == "" {
+	params := make([]string, 0, paramsNode.NamedChildCount())
+	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
+		param := paramsNode.NamedChild(i)
+		if param == nil || param.Type() != "parameter" {
 			continue
 		}
-		fields := strings.Split(part, ":")
-		name := strings.TrimSpace(fields[0])
+		name := kotlinParameterName(param, src)
 		if name != "" {
 			params = append(params, name)
 		}
@@ -333,20 +333,25 @@ func kotlinParamNames(node *sitter.Node, src []byte) []string {
 }
 
 func kotlinReturnType(node *sitter.Node, src []byte) string {
-	text := strings.TrimSpace(node.Content(src))
-	closeIdx := strings.Index(text, ")")
-	if closeIdx < 0 {
+	if node == nil {
 		return ""
 	}
-	rest := strings.TrimSpace(text[closeIdx+1:])
-	if !strings.HasPrefix(rest, ":") {
-		return ""
-	}
-	rest = strings.TrimSpace(strings.TrimPrefix(rest, ":"))
-	for _, sep := range []string{"{", "="} {
-		if idx := strings.Index(rest, sep); idx >= 0 {
-			rest = rest[:idx]
+	seenParams := false
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if child.Type() == "function_value_parameters" {
+			seenParams = true
+			continue
+		}
+		if seenParams {
+			switch child.Type() {
+			case "user_type", "nullable_type", "function_type", "parenthesized_type", "dynamic_type":
+				return strings.TrimSpace(child.Content(src))
+			}
 		}
 	}
-	return strings.TrimSpace(rest)
+	return ""
 }

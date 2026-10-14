@@ -4,10 +4,151 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+type csharpMethodIndex map[string]string
+
+type csharpMethodInfo struct {
+	id         string
+	returnType string
+}
+
+type csharpMethodInfoIndex map[string]csharpMethodInfo
+
+// csharpParameterNodes includes the terminal params entry stored directly on parameter_list.
+func csharpParameterNodes(declaration *sitter.Node) []*sitter.Node {
+	list := declaration.ChildByFieldName("parameters")
+	if list == nil {
+		return nil
+	}
+	var parameters []*sitter.Node
+	for i := 0; i < int(list.NamedChildCount()); i++ {
+		if child := list.NamedChild(i); child.Type() == "parameter" {
+			parameters = append(parameters, child)
+		}
+	}
+	if list.ChildByFieldName("name") != nil {
+		parameters = append(parameters, list)
+	}
+	return parameters
+}
+
+// csharpParameterSource locates a terminal params entry at its own identifier.
+func csharpParameterSource(parameter *sitter.Node) *sitter.Node {
+	if parameter.Type() == "parameter_list" {
+		return parameter.ChildByFieldName("name")
+	}
+	return parameter
+}
+
+// csharpParameterArity classifies ordinary parameters and the grammar's direct params name.
+func csharpParameterArity(declaration *sitter.Node, src []byte) *basetypes.ArityRange {
+	return arity.CountFieldParameters(declaration, "parameters", src, func(node *sitter.Node, source []byte) arity.ParameterKind {
+		if node.Type() == "identifier" {
+			return arity.ParameterVariadic
+		}
+		if node.Type() != "parameter" {
+			return arity.ParameterIgnored
+		}
+		if strings.Contains(node.Content(source), "=") {
+			return arity.ParameterOptional
+		}
+		return arity.ParameterRequired
+	})
+}
+
+func buildCSharpMethodIndex(result *basetypes.ExtractionResult) csharpMethodIndex {
+	index := make(csharpMethodIndex)
+	if result == nil {
+		return index
+	}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindMethod {
+			continue
+		}
+		receiver := csharpMethodReceiver(node)
+		if receiver == "" || node.Name == "" {
+			continue
+		}
+		addCSharpMethodID(index, receiver, node.Name, node.ID)
+	}
+	return index
+}
+
+func addCSharpMethodID(index csharpMethodIndex, receiver, name, id string) {
+	key := receiver + "::" + name
+	existing, ok := index[key]
+	if !ok {
+		index[key] = id
+		return
+	}
+	if existing != id {
+		index[key] = ""
+	}
+}
+
+func buildCSharpMethodInfoIndex(result *basetypes.ExtractionResult) csharpMethodInfoIndex {
+	index := make(csharpMethodInfoIndex)
+	if result == nil {
+		return index
+	}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindMethod {
+			continue
+		}
+		receiver := csharpMethodReceiver(node)
+		if receiver == "" || node.Name == "" {
+			continue
+		}
+		returnType, _ := node.Meta[basetypes.MetaReturnType].(string)
+		addCSharpMethodInfo(index, receiver, node.Name, csharpMethodInfo{id: node.ID, returnType: normalizeCSharpTypeName(returnType)})
+	}
+	return index
+}
+
+func csharpMethodReceiver(node *basetypes.Node) string {
+	if node == nil {
+		return ""
+	}
+	if receiver, _ := node.Meta[basetypes.MetaReceiver].(string); receiver != "" {
+		return receiver
+	}
+	return node.TypeName
+}
+
+func addCSharpMethodInfo(index csharpMethodInfoIndex, receiver, name string, info csharpMethodInfo) {
+	key := receiver + "::" + name
+	existing, ok := index[key]
+	if !ok {
+		index[key] = info
+		return
+	}
+	if existing.id != info.id {
+		index[key] = csharpMethodInfo{}
+	}
+}
+
+// findCSharpMethodNodeIDForArity resolves a method only when one declaration accepts the call arity.
+func findCSharpMethodNodeIDForArity(result *basetypes.ExtractionResult, receiver, name string, callArity *basetypes.ArityRange) string {
+	if result == nil || receiver == "" || name == "" || callArity == nil {
+		return ""
+	}
+	resolved := ""
+	for _, node := range result.Nodes {
+		if node == nil || node.Kind != basetypes.KindMethod || node.Name != name || csharpMethodReceiver(node) != receiver || node.ArgCount == nil || !node.ArgCount.Intersects(*callArity) {
+			continue
+		}
+		if resolved != "" && resolved != node.ID {
+			return ""
+		}
+		resolved = node.ID
+	}
+	return resolved
+}
 
 func stampCSharpFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
@@ -25,11 +166,7 @@ func csharpParameterNames(node *sitter.Node, src []byte) []string {
 		return nil
 	}
 	params := make([]string, 0, int(paramsNode.NamedChildCount()))
-	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
-		param := paramsNode.NamedChild(index)
-		if param == nil {
-			continue
-		}
+	for _, param := range csharpParameterNodes(node) {
 		nameNode := param.ChildByFieldName("name")
 		if nameNode == nil {
 			continue
@@ -60,24 +197,8 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 	if declNode == nil {
 		return
 	}
-	paramsNode := declNode.ChildByFieldName("parameters")
-	if paramsNode == nil {
-		// Parameterless methods that can still emit return type edges
-		if ret := csharpReturnType(declNode, src); ret != "" {
-			position := 0
-			ref := csharpDeclaredTypeRef(ret)
-			typeNode := declNode.ChildByFieldName("returns")
-			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: ownerID, Kind: basetypes.EdgeReturns, Ref: ref, SourceFile: filePath, Line: declLine, ReturnPosition: &position, Origin: basetypes.OriginASTInferred})
-			emitCSharpCompositeTypeReferences(ownerID, ref, typeNode, src, em, declLine)
-		}
-		return
-	}
 	pos := 0
-	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
-		param := paramsNode.NamedChild(i)
-		if param == nil {
-			continue
-		}
+	for _, param := range csharpParameterNodes(declNode) {
 		nameNode := param.ChildByFieldName("name")
 		if nameNode == nil {
 			continue
@@ -86,11 +207,12 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		if name == "" {
 			continue
 		}
-		startLine := int(param.StartPoint().Row) + 1
+		location := csharpParameterSource(param)
+		startLine := int(location.StartPoint().Row) + 1
 		if startLine == 0 {
 			startLine = declLine
 		}
-		startCol := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column)
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
 		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: publicPos, FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false})
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
@@ -141,7 +263,7 @@ func csharpCompositeTypeNames(node *sitter.Node, src []byte) []string {
 		return csharpCompositeTypeNames(node.NamedChild(0), src)
 	}
 	switch node.Type() {
-	case "identifier", "qualified_name":
+	case "identifier", "qualified_name", "predefined_type":
 		return []string{normalizeCSharpTypeName(node.Content(src))}
 	}
 	names := make([]string, 0, node.NamedChildCount())
@@ -167,4 +289,65 @@ func csharpDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 		shape = basetypes.DeclaredTypeShapeNamedGeneric
 	}
 	return basetypes.DeclaredTypeRef{Raw: raw, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: name, Language: basetypes.LanguageCSharp}, Classification: basetypes.UnresolvedTargetClassification(), Shape: shape, Modifiers: modifiers, Annotation: basetypes.TypeAnnotationExplicit, Evidence: evidence, EmitEdge: name != "", Reason: basetypes.TypeDecisionUnresolvedTarget}
+}
+
+// emitCSharpGenericParams binds external where clauses to their declared parameters.
+func emitCSharpGenericParams(owner string, declaration *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+	var params *sitter.Node
+	clauses := map[string]*sitter.Node{}
+	for i := 0; i < int(declaration.NamedChildCount()); i++ {
+		child := declaration.NamedChild(i)
+		switch child.Type() {
+		case "type_parameter_list":
+			params = child
+		case "type_parameter_constraints_clause":
+			clauses[child.NamedChild(0).Content(src)] = child
+		}
+	}
+	if params == nil {
+		return
+	}
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		param := params.NamedChild(i)
+		name := param.ChildByFieldName("name")
+		if name == nil {
+			continue
+		}
+		clause := clauses[name.Content(src)]
+		meta := map[string]any{}
+		if clause != nil {
+			_, bound, _ := strings.Cut(clause.Content(src), ":")
+			meta[basetypes.MetaBound] = strings.TrimSpace(bound)
+		}
+		id := declare.EmitGenericParamNode(em, owner, tsemitter.NodeSpec{
+			Name: name.Content(src), Meta: meta,
+			StartLine: basetypes.SourceLineFromTreeSitterRow(name.StartPoint().Row),
+			EndLine:   basetypes.SourceLineFromTreeSitterRow(name.EndPoint().Row),
+			StartCol:  basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column),
+			EndCol:    basetypes.SourceColumnFromTreeSitterColumn(name.EndPoint().Column),
+		})
+		emitCSharpGenericBounds(id, clause, src, em)
+	}
+}
+
+// emitCSharpGenericBounds projects only actual type constraints, not language keywords.
+func emitCSharpGenericBounds(id string, clause *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+	if clause == nil {
+		return
+	}
+	for i := 1; i < int(clause.NamedChildCount()); i++ {
+		typeNode := clause.NamedChild(i).ChildByFieldName("type")
+		if typeNode == nil {
+			continue
+		}
+		raw := typeNode.Content(src)
+		if raw == "notnull" || raw == "unmanaged" {
+			continue
+		}
+		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
+			From: id, Kind: basetypes.EdgeTypedAs, Ref: csharpDeclaredTypeRef(raw),
+			SourceFile: em.FilePath, SourceNode: typeNode,
+			Line: basetypes.SourceLineFromTreeSitterRow(typeNode.StartPoint().Row), Origin: basetypes.OriginASTInferred,
+		})
+	}
 }

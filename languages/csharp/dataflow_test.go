@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
 )
 
 func TestCSDataflow_LocalVarWithInitValueFlow(t *testing.T) {
@@ -204,5 +205,65 @@ func TestCSDataflow_ExistingFieldReadWriteStillWorks(t *testing.T) {
 	}
 	if !write {
 		t.Fatal("expected EdgeWrites to name field (existing pass still works)")
+	}
+}
+
+func TestCSharpChainedCallUsesDeclaredReturnType(t *testing.T) {
+	const source = `class Child {
+    void Send(int value) {}
+}
+class Factory {
+    Child Create() { return new Child(); }
+}
+class Use {
+    void Run(Factory factory, int value) {
+        factory.Create().Send(value);
+    }
+}`
+	fullOnly := pipeline.FullValueFlowOptions()
+	fullOnly.DisabledStages = map[pipeline.StageID]bool{pipeline.StageBaseValueFlow: true}
+	for _, tc := range []struct {
+		name    string
+		options pipeline.ExtractOptions
+	}{
+		{"default", pipeline.DefaultExtractOptions()},
+		{"full_only", fullOnly},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := NewCSharpExtractorWithOptions(tc.options).Extract("chain.cs", []byte(source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, target := "", ""
+			for _, node := range result.Nodes {
+				if node.Kind != basetypes.KindMethod {
+					continue
+				}
+				if node.Name == "Run" {
+					owner = node.ID
+				}
+				if node.Name == "Send" && node.TypeName == "Child" {
+					target = node.ID
+				}
+			}
+			if owner == "" || target == "" {
+				t.Fatalf("owner=%q target=%q", owner, target)
+			}
+			seenCall, seenArg := false, false
+			for _, edge := range result.Edges {
+				if edge.Line != 9 {
+					continue
+				}
+				if edge.Kind == basetypes.EdgeCalls && edge.From == owner && edge.To == target {
+					seenCall = true
+				}
+				if edge.Kind == basetypes.EdgeArgOf && edge.To == target && edge.Meta[basetypes.MetaArgIndex] == 1 {
+					seenArg = true
+				}
+			}
+			if !seenCall || !seenArg {
+				t.Fatalf("calls=%v arg_of=%v, want Child.Send", seenCall, seenArg)
+			}
+		})
 	}
 }

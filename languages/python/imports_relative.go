@@ -1,6 +1,7 @@
 package python
 
 import (
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -80,21 +81,7 @@ func pyParseRelativeImport(relNode *sitter.Node, src []byte) (int, string) {
 			modPath = child.Content(src)
 		}
 	}
-	if dots == 0 {
-		dots = pyCountRelativeDots(relNode)
-	}
 	return dots, modPath
-}
-
-func pyCountRelativeDots(relNode *sitter.Node) int {
-	dots := 0
-	for i := 0; i < int(relNode.ChildCount()); i++ {
-		child := relNode.Child(i)
-		if child != nil && child.Type() == "." {
-			dots++
-		}
-	}
-	return dots
 }
 
 func (e *pyRelativeImportEmitter) collectImportBindings(stmt *sitter.Node, src []byte) {
@@ -182,7 +169,7 @@ func (e *pyRelativeImportEmitter) addBinding(importPath, localName, importedName
 }
 
 func pyResolveRelativeStem(filePath string, dots int, modPath string) string {
-	dir := filepath.Dir(filepath.ToSlash(filePath))
+	dir := path.Dir(filepath.ToSlash(filePath))
 	if dir == "." {
 		dir = ""
 	}

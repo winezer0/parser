@@ -70,6 +70,16 @@ func cppTemplateParamName(param *sitter.Node, src []byte) string {
 	if param == nil {
 		return ""
 	}
+	for _, field := range []string{"name", "declarator"} {
+		if named := param.ChildByFieldName(field); named != nil {
+			if named.Type() == "identifier" || named.Type() == "type_identifier" {
+				return named.Content(src)
+			}
+			if field == "declarator" {
+				return cppExtractDeclaratorName(named, src)
+			}
+		}
+	}
 	text := strings.TrimSpace(param.Content(src))
 	if index := strings.Index(text, "="); index >= 0 {
 		text = strings.TrimSpace(text[:index])

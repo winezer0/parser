@@ -71,15 +71,62 @@ func normalizeJavaTypeName(t string) string {
 	return t
 }
 
-func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, src []byte, tenv typeEnv, result *basetypes.ExtractionResult) (string, string) {
-	if recvType, ok := tenv[receiver]; ok {
+type javaCallReceiverContext struct {
+	src          []byte
+	tenv         typeEnv
+	result       *basetypes.ExtractionResult
+	declarations map[uintptr][]*sitter.Node
+	owners       map[uintptr]string
+}
+
+func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, context javaCallReceiverContext) (string, string) {
+	if callNode != nil {
+		if object := callNode.ChildByFieldName("object"); object != nil && (object.Type() == "field_access" || object.Type() == "method_invocation") {
+			chainType := javaChainedReceiverType(object, context.src, h.buildJavaFieldInfoIndex(context.result), func(base string) string {
+				if base == "this" && context.result.FileFactIndex != nil {
+					for parent := callNode.Parent(); parent != nil; parent = parent.Parent() {
+						if isJavaFunctionDeclaration(parent) {
+							return context.result.FileFactIndex.Receiver(context.owners[parent.Id()])
+						}
+					}
+				}
+				if t, found := javaScopedLocalType(callNode, base, context.src, context.declarations); found {
+					return t
+				}
+				if t, found := javaScopedParameterType(callNode, base, context.src, context.owners, context.result); found {
+					return t
+				}
+				return javaEnclosingFieldType(callNode, base, context.src)
+			})
+			if chainType != "" {
+				return chainType, basetypes.ReceiverEvidenceTyped
+			}
+			if object.Type() == "method_invocation" {
+				if chainType := callsutils.ResolveChainType(receiver, context.tenv, context.result); chainType != "" {
+					return chainType, basetypes.ReceiverEvidenceNone
+				}
+				return javaReceiverRootType(receiver), basetypes.ReceiverEvidenceExplicit
+			}
+			return "", basetypes.ReceiverEvidenceNone
+		}
+	}
+	if recvType, found := javaScopedLocalType(callNode, receiver, context.src, context.declarations); found {
 		return recvType, basetypes.ReceiverEvidenceTyped
 	}
-	if recvType := javaCallParameterType(receiver, callNode, src); recvType != "" {
+	if recvType, found := javaScopedParameterType(callNode, receiver, context.src, context.owners, context.result); found {
+		return recvType, basetypes.ReceiverEvidenceTyped
+	}
+	if recvType := javaEnclosingFieldType(callNode, receiver, context.src); recvType != "" {
+		return recvType, basetypes.ReceiverEvidenceTyped
+	}
+	if recvType, ok := context.tenv[receiver]; ok {
+		return recvType, basetypes.ReceiverEvidenceTyped
+	}
+	if recvType := javaCallParameterType(receiver, callNode, context.src); recvType != "" {
 		return recvType, basetypes.ReceiverEvidenceTyped
 	}
 	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
-		if chainType := callsutils.ResolveChainType(receiver, tenv, result); chainType != "" {
+		if chainType := callsutils.ResolveChainType(receiver, context.tenv, context.result); chainType != "" {
 			return chainType, basetypes.ReceiverEvidenceNone
 		}
 	}
@@ -132,20 +179,6 @@ func javaNewReceiverType(receiver string) string {
 	return normalizeJavaTypeName(receiver)
 }
 
-// javaParamsSource gets the source text of method or constructor parameters
-func javaParamsSource(methodNode *sitter.Node, src []byte) string {
-	if methodNode == nil {
-		return ""
-	}
-	for i := 0; i < int(methodNode.NamedChildCount()); i++ {
-		c := methodNode.NamedChild(i)
-		if c != nil && c.Type() == "formal_parameters" {
-			return c.Content(src)
-		}
-	}
-	return ""
-}
-
 // extractJavaVisibility extracts Java access modifiers
 func extractJavaVisibility(node *sitter.Node, src []byte) string {
 	if node == nil {
@@ -179,21 +212,24 @@ func extractJavaDoc(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
-	// Check if the previous sibling node is a comment
+	// Tree-sitter may attach comments as extras rather than sibling nodes.
 	prev := node.PrevSibling()
-	if prev != nil && prev.Type() == "comment" {
+	if prev != nil && prev.Type() == "comment" && strings.HasPrefix(prev.Content(src), "/**") {
 		return prev.Content(src)
 	}
-	return ""
-}
-
-// isJavaPrimitive checks if a type is a Java primitive type
-func isJavaPrimitive(t string) bool {
-	switch t {
-	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void":
-		return true
+	start := int(node.StartByte())
+	if start <= 0 || start > len(src) {
+		return ""
 	}
-	return false
+	prefix := strings.TrimSpace(string(src[:start]))
+	if !strings.HasSuffix(prefix, "*/") {
+		return ""
+	}
+	open := strings.LastIndex(prefix, "/**")
+	if open >= 0 && !strings.Contains(prefix[open+3:len(prefix)-2], "*/") {
+		return prefix[open:]
+	}
+	return ""
 }
 
 // canonicalizeJavaTypeRef normalizes a Java type reference

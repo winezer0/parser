@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -19,7 +20,7 @@ var gorillaMethodRe = regexp.MustCompile(`["']([A-Za-z]+)["']`)
 // emitGoGorillaRoutes extracts Gorilla mux registrations and method chains.
 // The parser-level implementation is intentionally file-local; project-level
 // cross-file resolution is delegated to the indexer enrichment stage.
-func (h *GoHandler) emitGoGorillaRoutes(src []byte, imports map[string]string, funcRanges *basetypes.FuncRangeIndex, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoGorillaRoutes(src []byte, imports map[string]string, bodies *functions.FunctionBodyIndex, em *tsemitter.NodeEmitter) {
 	if !hasGorillaMuxImport(imports) {
 		return
 	}
@@ -52,10 +53,10 @@ func (h *GoHandler) emitGoGorillaRoutes(src []byte, imports map[string]string, f
 		path = joinGoRouterPrefix(prefixes[receiverMatch[1]], path)
 		line := srcutils.LineAt(src, callStart)
 		for _, method := range methods {
-			events = append(events, goGinEvent{method: method, path: path, line: line, handlers: handlers, framework: basetypes.FrameworkGorillaMux, router: receiverMatch[1]})
+			events = append(events, goGinEvent{method: method, path: path, line: line, offset: uint32(callStart), handlers: handlers, framework: basetypes.FrameworkGorillaMux, router: receiverMatch[1]})
 		}
 	}
-	h.emitGoGinRoutes(events, func(line int) string { return funcRanges.FindEnclosingFunc(line) }, em)
+	h.emitGoGinRoutes(events, func(offset uint32) string { return bodies.FindEnclosingFuncAtByte(offset) }, em)
 }
 
 func hasGorillaMuxImport(imports map[string]string) bool {

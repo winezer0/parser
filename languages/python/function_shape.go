@@ -35,12 +35,13 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			continue
 		}
 		name := extractPyParamName(param, src)
-		if name == "" || name == "self" || name == "cls" || name == "_" {
+		if name == "" || pyImplicitReceiver(paramList.Parent(), param, src) {
 			continue
 		}
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
+		meta[basetypes.MetaParameterKind] = pyParameterKind(paramList, i, src)
 		// Variadic marker: *args / **kwargs.
-		if name == "*args" || name == "**kwargs" {
+		if strings.HasPrefix(name, "*") {
 			meta[basetypes.MetaVariadic] = true
 		}
 		typeRef := pyDeclaredTypeRef(extractPyParamTypeText(param, src))
@@ -61,6 +62,30 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 	}
 }
 
+// pyParameterKind identifies separator and splat boundaries without inferring call arguments.
+func pyParameterKind(params *sitter.Node, index int, src []byte) string {
+	name := extractPyParamName(params.NamedChild(index), src)
+	if strings.HasPrefix(name, "**") {
+		return basetypes.ParameterVarKeyword
+	}
+	if strings.HasPrefix(name, "*") {
+		return basetypes.ParameterVarPositional
+	}
+	for i := 0; i < int(params.NamedChildCount()); i++ {
+		child := params.NamedChild(i)
+		if child == nil {
+			continue
+		}
+		if i > index && child.Type() == "positional_separator" {
+			return basetypes.ParameterPositionalOnly
+		}
+		if i < index && (child.Type() == "keyword_separator" || strings.HasPrefix(extractPyParamName(child, src), "*")) {
+			return basetypes.ParameterKeywordOnly
+		}
+	}
+	return basetypes.ParameterPositionalOrKeyword
+}
+
 // extractPyParamTypeText extracts the parameter type annotation text.
 func extractPyParamTypeText(param *sitter.Node, src []byte) string {
 	if param == nil {
@@ -71,13 +96,6 @@ func extractPyParamTypeText(param *sitter.Node, src []byte) string {
 		// Try NamedChild first to find the type child node.
 		for i := 0; i < int(param.NamedChildCount()); i++ {
 			child := param.NamedChild(i)
-			if child != nil && child.Type() == "type" {
-				return child.Content(src)
-			}
-		}
-		// Fallback: scan all child nodes.
-		for i := 0; i < int(param.ChildCount()); i++ {
-			child := param.Child(i)
 			if child != nil && child.Type() == "type" {
 				return child.Content(src)
 			}
@@ -97,14 +115,21 @@ func extractPyParamName(param *sitter.Node, src []byte) string {
 	case "typed_parameter", "default_parameter", "typed_default_parameter":
 		for i := 0; i < int(param.NamedChildCount()); i++ {
 			child := param.NamedChild(i)
+			if child != nil && (child.Type() == "list_splat_pattern" || child.Type() == "dictionary_splat_pattern") {
+				return extractPyParamName(child, src)
+			}
 			if child != nil && child.Type() == "identifier" {
 				return child.Content(src)
 			}
 		}
 	case "list_splat_pattern":
-		return "*args"
+		if child := param.NamedChild(0); child != nil {
+			return "*" + child.Content(src)
+		}
 	case "dictionary_splat_pattern":
-		return "**kwargs"
+		if child := param.NamedChild(0); child != nil {
+			return "**" + child.Content(src)
+		}
 	}
 	return ""
 }
@@ -243,7 +268,7 @@ func pyDeclaredTypeRef(raw string) basetypes.DeclaredTypeRef {
 	if index := strings.LastIndexByte(name, '.'); index > 0 {
 		pkgName, name = name[:index], name[index+1:]
 	}
-	if name == "" {
+	if name == "" || strings.Trim(name, ".") == "" {
 		return basetypes.DeclaredTypeRef{
 			Raw: raw, Shape: basetypes.DeclaredTypeShapeUnknown,
 			Annotation: basetypes.TypeAnnotationUnresolved,
@@ -289,14 +314,15 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 	}
 	for i := 0; i < int(typeParams.NamedChildCount()); i++ {
 		param := typeParams.NamedChild(i)
-		if param == nil || param.Type() != "type_parameter" {
+		if param == nil || param.Type() != "type" {
 			continue
 		}
-		nameNode := param.ChildByFieldName("name")
-		if nameNode == nil {
-			continue
+		name := strings.TrimSpace(param.Content(src))
+		bound := ""
+		if before, after, ok := strings.Cut(name, ":"); ok {
+			name = strings.TrimSpace(before)
+			bound = strings.TrimSpace(after)
 		}
-		name := nameNode.Content(src)
 		if name == "" {
 			continue
 		}
@@ -304,7 +330,13 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		tn.StartLine = line
 		gpID := em.ToNodeID(tn)
 		ref := pyUnboundedGenericRef()
+		if bound != "" {
+			ref = pyDeclaredTypeRef(bound)
+		}
 		meta := declare.DeclaredTypeMetadata(ref)
+		if bound != "" {
+			meta[basetypes.MetaBound] = bound
+		}
 		genericNode := em.Node(tsemitter.NodeSpec{
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,

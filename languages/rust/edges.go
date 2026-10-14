@@ -4,18 +4,147 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 const rustStdPackage = "std"
 
-func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv typeEnv, aliases rustAliasMap, calls []rustDeferredCall, src []byte) {
+type rustLocalType struct {
+	name, typeName            string
+	line, col                 int
+	scopeEndLine, scopeEndCol int
+}
+
+// rustBindingScopeEnd finds the lexical block that owns a local declaration.
+func rustBindingScopeEnd(declaration *sitter.Node) (int, int) {
+	if declaration == nil {
+		return 0, 0
+	}
+	for node := declaration.Parent(); node != nil; node = node.Parent() {
+		if node.Type() == "block" {
+			return int(node.EndPoint().Row) + 1, int(node.EndPoint().Column)
+		}
+	}
+	return int(declaration.EndPoint().Row) + 1, int(declaration.EndPoint().Column)
+}
+
+type rustReceiverSite struct {
+	ownerID, receiver string
+	line, col         int
+}
+
+// rustCollectParameterTypes records declared callable parameters with body scope.
+func rustCollectParameterTypes(hc *rustHandlerContext, src []byte) {
+	if hc == nil || hc.functionBodies == nil {
+		return
+	}
+	var parameters []rustLocalType
+	for _, owner := range hc.functionBodies.Order {
+		entry := hc.functionBodies.ByID[owner]
+		if entry.Declaration == nil || entry.Body == nil {
+			continue
+		}
+		params := entry.Declaration.ChildByFieldName("parameters")
+		if params == nil {
+			continue
+		}
+		for i := 0; i < int(params.NamedChildCount()); i++ {
+			param := params.NamedChild(i)
+			if param == nil || param.Type() != "parameter" {
+				continue
+			}
+			name := rustParamName(param, src)
+			typeNode := param.ChildByFieldName("type")
+			if name == "" || typeNode == nil {
+				continue
+			}
+			typeName := resolveRustTypeForMembers(resolveRustTypeAlias(typeNode.Content(src), hc.aliases))
+			if typeName == "" {
+				continue
+			}
+			parameters = append(parameters, rustLocalType{
+				name: name, typeName: typeName,
+				line: int(param.StartPoint().Row) + 1, col: int(param.StartPoint().Column),
+				scopeEndLine: int(entry.Body.EndPoint().Row) + 1, scopeEndCol: int(entry.Body.EndPoint().Column),
+			})
+		}
+	}
+	hc.localTypes = append(parameters, hc.localTypes...)
+}
+
+// rustOwnerAt resolves a source occurrence to its exact syntax body.
+func rustOwnerAt(index *functions.FunctionBodyIndex, ranges *basetypes.FuncRangeIndex, line, col int) string {
+	if index != nil {
+		owner, width := "", uint32(^uint32(0))
+		for _, id := range index.Order {
+			body := index.ByID[id].Body
+			if body == nil || line < int(body.StartPoint().Row)+1 || line > int(body.EndPoint().Row)+1 {
+				continue
+			}
+			if line == int(body.StartPoint().Row)+1 && col < int(body.StartPoint().Column) {
+				continue
+			}
+			if line == int(body.EndPoint().Row)+1 && col >= int(body.EndPoint().Column) {
+				continue
+			}
+			if span := body.EndByte() - body.StartByte(); span < width {
+				owner, width = id, span
+			}
+		}
+		if owner != "" {
+			return owner
+		}
+		for _, id := range index.Order {
+			decl := index.ByID[id].Declaration
+			if decl == nil || line < int(decl.StartPoint().Row)+1 || line > int(decl.EndPoint().Row)+1 {
+				continue
+			}
+			if line == int(decl.StartPoint().Row)+1 && col < int(decl.StartPoint().Column) {
+				continue
+			}
+			if line == int(decl.EndPoint().Row)+1 && col >= int(decl.EndPoint().Column) {
+				continue
+			}
+			return id
+		}
+		return ""
+	}
+	return findEnclosingRustFunc(ranges, line)
+}
+
+// rustReceiverTypeAt selects a declaration visible at this occurrence.
+func rustReceiverTypeAt(h *RustHandler, hc *rustHandlerContext, result *basetypes.ExtractionResult, ranges *basetypes.FuncRangeIndex, site rustReceiverSite) string {
+	for i := len(hc.localTypes) - 1; i >= 0; i-- {
+		binding := hc.localTypes[i]
+		if binding.name != site.receiver || binding.line > site.line || (binding.line == site.line && binding.col > site.col) {
+			continue
+		}
+		if binding.scopeEndLine < site.line || (binding.scopeEndLine == site.line && binding.scopeEndCol <= site.col) {
+			continue
+		}
+		if rustOwnerAt(hc.functionBodies, ranges, binding.line, binding.col) == site.ownerID {
+			return binding.typeName
+		}
+	}
+	if site.receiver == "self" {
+		return h.resolveRustRecvType(nil, result, site.ownerID, site.receiver)
+	}
+	return ""
+}
+
+func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, hc *rustHandlerContext, src []byte) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
 	methodIndex := h.buildRustMethodIndex(result)
-	for _, c := range calls {
-		callerID := findEnclosingRustFunc(funcRanges, c.line)
+	for _, c := range hc.calls {
+		col := 0
+		if c.node != nil {
+			col = int(c.node.StartPoint().Column)
+		}
+		callerID := rustOwnerAt(hc.functionBodies, funcRanges, c.line, col)
 		if callerID == "" {
 			continue
 		}
@@ -34,9 +163,9 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 			continue
 		}
 		if c.isSelector {
-			recvType := tenv[c.receiver]
+			recvType := rustReceiverTypeAt(h, hc, result, funcRanges, rustReceiverSite{callerID, c.receiver, c.line, col})
 			if recvType == "" {
-				recvType = resolveRustTypeAlias(c.receiver, aliases)
+				recvType = hc.aliases[c.receiver]
 			}
 			if recvType != "" {
 				methodID := findRustMethodNodeID(methodIndex, recvType, c.name)
@@ -59,7 +188,7 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, tenv type
 			result.AddEdge(edge)
 			continue
 		}
-		target, meta := h.buildRustPathCallTarget(result, methodIndex, aliases, c)
+		target, meta := h.buildRustPathCallTarget(result, methodIndex, hc.aliases, c)
 		meta = returns.MergeReturnUsageMeta(meta, c.node, src, returns.RustReturnUsageSpec)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, Meta: meta})
 		result.AddEdge(edge)
@@ -83,18 +212,18 @@ func (h *RustHandler) buildRustPathCallTarget(result *basetypes.ExtractionResult
 	return toNode, nil
 }
 
-func (h *RustHandler) emitRustDeferredReads(em *tsemitter.NodeEmitter, tenv typeEnv, reads []rustDeferredRead) {
+func (h *RustHandler) emitRustDeferredReads(em *tsemitter.NodeEmitter, hc *rustHandlerContext) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
-	for _, r := range reads {
-		callerID := findEnclosingRustFunc(funcRanges, r.line)
+	for _, r := range hc.reads {
+		callerID := rustOwnerAt(hc.functionBodies, funcRanges, r.line, r.col)
 		if callerID == "" {
 			continue
 		}
-		recvType := h.resolveRustRecvType(tenv, result, callerID, r.receiver)
+		recvType := rustReceiverTypeAt(h, hc, result, funcRanges, rustReceiverSite{callerID, r.receiver, r.line, r.col})
 		fieldID := h.findRustFieldNodeID(result, recvType, r.field)
 		if fieldID != "" {
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeReads, Line: r.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeReads, Line: r.line, SourceCol: r.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
@@ -106,23 +235,23 @@ func (h *RustHandler) emitRustDeferredReads(em *tsemitter.NodeEmitter, tenv type
 		if recvType != "" {
 			meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: rustUnresolvedFieldToNode(r.field, receiver), Kind: basetypes.EdgeReads, Line: r.line, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: rustUnresolvedFieldToNode(r.field, receiver), Kind: basetypes.EdgeReads, Line: r.line, SourceCol: r.col, Meta: meta})
 		result.AddEdge(edge)
 	}
 }
 
-func (h *RustHandler) emitRustDeferredWrites(em *tsemitter.NodeEmitter, tenv typeEnv, writes []rustDeferredWrite) {
+func (h *RustHandler) emitRustDeferredWrites(em *tsemitter.NodeEmitter, hc *rustHandlerContext) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
-	for _, w := range writes {
-		callerID := findEnclosingRustFunc(funcRanges, w.line)
+	for _, w := range hc.writes {
+		callerID := rustOwnerAt(hc.functionBodies, funcRanges, w.line, w.col)
 		if callerID == "" {
 			continue
 		}
-		recvType := h.resolveRustRecvType(tenv, result, callerID, w.receiver)
+		recvType := rustReceiverTypeAt(h, hc, result, funcRanges, rustReceiverSite{callerID, w.receiver, w.line, w.col})
 		fieldID := h.findRustFieldNodeID(result, recvType, w.field)
 		if fieldID != "" {
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: w.line, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: w.line, SourceCol: w.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
 			result.AddEdge(edge)
 			continue
 		}
@@ -134,57 +263,43 @@ func (h *RustHandler) emitRustDeferredWrites(em *tsemitter.NodeEmitter, tenv typ
 		if recvType != "" {
 			meta = map[string]any{basetypes.MetaReceiverType: recvType}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: rustUnresolvedFieldToNode(w.field, receiver), Kind: basetypes.EdgeWrites, Line: w.line, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: rustUnresolvedFieldToNode(w.field, receiver), Kind: basetypes.EdgeWrites, Line: w.line, SourceCol: w.col, Meta: meta})
 		result.AddEdge(edge)
 	}
 }
 
-func (h *RustHandler) emitRustDeferredIndexReads(em *tsemitter.NodeEmitter, tenv typeEnv, indexReads []rustDeferredRead) {
+func (h *RustHandler) emitRustDeferredIndexReads(em *tsemitter.NodeEmitter, indexReads []rustDeferredRead) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_item", "function_signature_item")
 	for _, r := range indexReads {
-		callerID := findEnclosingRustFunc(funcRanges, r.line)
+		callerID := rustOwnerAt(functionBodies, funcRanges, r.line, r.col)
 		if callerID == "" {
 			continue
 		}
-		if recvType, ok := tenv[r.receiver]; ok && recvType != "" {
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: callerID,
-				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
-				Kind: basetypes.EdgeReads, Line: r.line,
-			}))
-			continue
-		}
-		// unresolved fallback: emit reads edge even when tenv cannot resolve the type
+		// Index access remains unresolved until an element field can be identified.
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
-			Kind: basetypes.EdgeReads, Line: r.line,
+			Kind: basetypes.EdgeReads, Line: r.line, SourceCol: r.col,
 		}))
 	}
 }
 
-func (h *RustHandler) emitRustDeferredIndexWrites(em *tsemitter.NodeEmitter, tenv typeEnv, indexWrites []rustDeferredWrite) {
+func (h *RustHandler) emitRustDeferredIndexWrites(em *tsemitter.NodeEmitter, indexWrites []rustDeferredWrite) {
 	result := em.Result
 	funcRanges := h.buildRustFuncRanges(result)
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_item", "function_signature_item")
 	for _, w := range indexWrites {
-		callerID := findEnclosingRustFunc(funcRanges, w.line)
+		callerID := rustOwnerAt(functionBodies, funcRanges, w.line, w.col)
 		if callerID == "" {
 			continue
 		}
-		if recvType, ok := tenv[w.receiver]; ok && recvType != "" {
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: callerID,
-				To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
-				Kind: basetypes.EdgeWrites, Line: w.line,
-			}))
-			continue
-		}
-		// unresolved fallback: emit writes edge even when tenv cannot resolve the type
+		// Index access remains unresolved until an element field can be identified.
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: callerID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
-			Kind: basetypes.EdgeWrites, Line: w.line,
+			Kind: basetypes.EdgeWrites, Line: w.line, SourceCol: w.col,
 		}))
 	}
 }

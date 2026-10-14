@@ -17,6 +17,42 @@ type csharpFunctionBodyIndex map[string]csharpFunctionBody
 
 type csharpParameterTypeIndex map[string]map[string]string
 
+// csharpOwnerIDAtByte resolves the innermost indexed declaration containing a source offset.
+func csharpOwnerIDAtByte(offset uint32, index csharpFunctionBodyIndex) string {
+	ownerID := ""
+	ownerWidth := ^uint32(0)
+	for candidateID, entry := range index {
+		declaration := entry.declaration
+		if declaration == nil || offset < declaration.StartByte() || offset >= declaration.EndByte() {
+			continue
+		}
+		width := declaration.EndByte() - declaration.StartByte()
+		if width < ownerWidth {
+			ownerID, ownerWidth = candidateID, width
+		}
+	}
+	return ownerID
+}
+
+// csharpOwnerIDAt resolves one AST occurrence to its exact method or constructor.
+func csharpOwnerIDAt(node *sitter.Node, index csharpFunctionBodyIndex, ranges *funcRange) string {
+	for current := node; current != nil; current = current.Parent() {
+		if !isCSharpFunctionDeclaration(current) {
+			continue
+		}
+		for ownerID, entry := range index {
+			if entry.declaration != nil && entry.declaration.Equal(current) {
+				return ownerID
+			}
+		}
+		return ""
+	}
+	if node != nil {
+		return findEnclosingFunc(ranges, int(node.StartPoint().Row)+1)
+	}
+	return ""
+}
+
 // buildCSharpFunctionBodyIndex maps C# function IDs to declarations and bodies with one AST traversal.
 func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *basetypes.ExtractionResult, src []byte) csharpFunctionBodyIndex {
 	index := make(csharpFunctionBodyIndex)
@@ -26,6 +62,9 @@ func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *
 	byName := csharpMethodNodes(result)
 	used := make(map[string]int)
 	walkCSharpNodes(root, func(node *sitter.Node) bool {
+		if isCSharpNestedCallable(node) {
+			return false
+		}
 		if !isCSharpFunctionDeclaration(node) {
 			return true
 		}
@@ -84,7 +123,15 @@ func isCSharpFunctionDeclaration(node *sitter.Node) bool {
 	if node == nil {
 		return false
 	}
-	return node.Type() == "method_declaration" || node.Type() == "constructor_declaration"
+	return node.Type() == "method_declaration" || node.Type() == "constructor_declaration" || isCSharpNestedCallable(node)
+}
+
+// isCSharpNestedCallable reports a callable body without a method node identity.
+func isCSharpNestedCallable(node *sitter.Node) bool {
+	if node == nil {
+		return false
+	}
+	return node.Type() == "local_function_statement" || node.Type() == "lambda_expression"
 }
 
 // buildCSharpParameterTypeIndex maps each callable's parameter names to declared types.
@@ -95,15 +142,8 @@ func buildCSharpParameterTypeIndex(functions csharpFunctionBodyIndex, src []byte
 		if params == nil {
 			continue
 		}
-		for childIndex := 0; childIndex < int(params.NamedChildCount()); childIndex++ {
-			param := params.NamedChild(childIndex)
-			if param == nil {
-				continue
-			}
+		for _, param := range csharpParameterNodes(entry.declaration) {
 			nameNode := param.ChildByFieldName("name")
-			if nameNode == nil {
-				nameNode = firstCSharpIdentifier(param)
-			}
 			if nameNode == nil {
 				continue
 			}

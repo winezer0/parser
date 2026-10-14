@@ -19,16 +19,16 @@ import (
 
 // tsHandlerContext extraction state shared across methods
 type tsHandlerContext struct {
-	calls              []deferredCall
-	classCarries       []classCarry
-	vars               []deferredVar
-	tenv               typeEnv
-	imports            map[string]string
-	arrowNames         map[string]bool
-	annotationSeen     map[string]bool
-	functionBodies     *functions.FunctionBodyIndex
-	closureFunctionIDs map[string]string
-	receiverTypes      *tsCallTypeIndex
+	calls            []deferredCall
+	classCarries     []classCarry
+	vars             []deferredVar
+	tenv             typeEnv
+	imports          map[string]string
+	arrowNames       map[string]bool
+	annotationSeen   map[string]bool
+	functionBodies   *functions.FunctionBodyIndex
+	closureSyntaxIDs map[uint32]string
+	receiverTypes    *tsCallTypeIndex
 }
 
 const tsCtxKey = "tsHandlerContext"
@@ -101,6 +101,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, false)
 	h.walkTSClassCarries(src, em, st)
 	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
+	repairTSFunctionBodies(em.Root, em.Result, functionBodies)
 
 	ctx.Set(tsCtxKey, &tsHandlerContext{
 		calls:          st.calls,
@@ -112,6 +113,7 @@ func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		annotationSeen: st.annotationSeen,
 		functionBodies: functionBodies,
 	})
+	h.indexTSClosureNodes(em, ctx, functionBodies)
 }
 
 func newTSExtractState() *tsExtractState {
@@ -190,7 +192,7 @@ func (h *TSHandler) handleTSImportMatch(m prequery.QueryResult, em *tsemitter.No
 	case m.Captures["reexport.def"] != nil:
 		h.emitReExport(m, em, src)
 	case m.Captures["dynamic_import.def"] != nil:
-		h.emitDynamicImport(m, em)
+		h.emitDynamicImport(m, em, src)
 	default:
 		return false
 	}
@@ -288,6 +290,7 @@ func handleTSTypeEnvMatch(m prequery.QueryResult, st *tsExtractState) bool {
 func (h *TSHandler) walkTSClassCarries(src []byte, em *tsemitter.NodeEmitter, st *tsExtractState) {
 	for _, cc := range st.classCarries {
 		h.walkClassMembers(cc.node, src, cc.id, em, st.tenv)
+		h.detectTypeScriptORMModel(cc.node, src, cc.id, cc.name, em)
 	}
 }
 
@@ -303,6 +306,7 @@ func (h *TSHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	for k, v := range hc.imports {
 		ctx.Imports[k] = v
 	}
+	h.emitTSStructuralFieldFacts(src, em, ctx, false)
 }
 
 // ProcessFullValueFlow emits TypeScript complex value propagation.
@@ -333,6 +337,7 @@ func (h *TSHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 
 // ProcessFramework emits TypeScript framework templates and Fabric component facts.
 func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	h.emitTSFrameworkJSX(src, em, ctx)
 	langframeworks.ApplyFrameworkTemplatePasses(src, em.FileID, basetypes.LanguageTypeScript, em)
 	langreactnative.EmitFabricComponentNodes(src, em)
 }
@@ -340,9 +345,9 @@ func (h *TSHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges
 func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.tsFunctionBodies(em, ctx)
-	closureFunctionIDs := make(map[string]string)
-	if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil {
-		hc.closureFunctionIDs = closureFunctionIDs
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
+	if hc == nil {
+		return
 	}
 	nodes := em.Result.Nodes
 	if em.Result.FileFactIndex != nil {
@@ -356,21 +361,18 @@ func (h *TSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitTSClosureNodes(n.ID, entry.Body, src, em, closureFunctionIDs)
+			ownerID := n.ID
+			if entry.Declaration.Type() == "arrow_function" {
+				if closureID := hc.closureSyntaxIDs[entry.Declaration.StartByte()]; closureID != "" {
+					ownerID = closureID
+				}
+			}
+			h.emitTSClosureFacts(ownerID, entry.Body, src, em, hc.closureSyntaxIDs)
 		}
 	}
-}
-
-func tsClosureOwnerID(ctx *basetypes.HandlerCtx, ownerID string) string {
-	if ctx == nil {
-		return ownerID
-	}
-	if hc, ok := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey); ok && hc != nil {
-		if closureID := hc.closureFunctionIDs[ownerID]; closureID != "" {
-			return closureID
-		}
-	}
-	return ownerID
+	// Arrow fields need the closure IDs materialized by this stage.
+	h.emitTSClassFieldClosureFacts(src, em, hc.closureSyntaxIDs)
+	h.emitTSStructuralFieldFacts(src, em, ctx, true)
 }
 
 // tsFunctionBodies returns the handler's one-pass function body index.

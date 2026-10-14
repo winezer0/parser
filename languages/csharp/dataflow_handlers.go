@@ -56,15 +56,16 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line)
 		}
-		if w.mode == csFlowBase {
-			w.recordCSCallResult(valueNode, localID, line)
-		}
+		w.recordCSCallResult(valueNode, localID, line)
 		w.scope.bindings[name] = []string{localID}
+		declared := ""
 		if typeNode := decl.ChildByFieldName("type"); typeNode != nil {
-			w.scope.types[name] = normalizeCSharpTypeName(typeNode.Content(w.src))
-		} else if receiverType := w.resolveExprType(valueNode); receiverType != "" {
-			w.scope.types[name] = receiverType
+			declared = normalizeCSharpTypeName(typeNode.Content(w.src))
 		}
+		if declared == "" || declared == "var" {
+			declared = w.resolveExprType(valueNode)
+		}
+		w.scope.types[name] = declared
 	}
 }
 
@@ -90,9 +91,7 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line)
 		}
-		if w.mode == csFlowBase {
-			w.recordCSCallResult(right, localID, line)
-		}
+		w.recordCSCallResult(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -118,43 +117,40 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if functionNode == nil {
 		return
 	}
-	callee := csCallTarget(node, w.src)
-	if callee.Name == "" && callee.ID == "" {
+	calleeToNode := w.csFlowCallTarget(node)
+	if calleeToNode.Name == "" && calleeToNode.ID == "" && calleeToNode.Method == "" {
 		return
 	}
 	// semantic classification
-	cs := classifyCSharpCall(functionNode, w.src)
-	var calleeToNode basetypes.ToNode
-	if callee.ID != "" {
-		calleeToNode = basetypes.ToNode{ID: callee.ID, IsResolved: true}
-	} else {
-		calleeToNode = basetypes.ToNode{ID: w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}), IsResolved: true}
+	receiverType := ""
+	if receiverNode, _ := csharpCallMemberParts(functionNode); receiverNode != nil {
+		receiverType = w.resolveExprType(receiverNode)
+	} else if functionNode.Type() == "identifier" {
+		receiverType = w.ownerReceiver
 	}
+	cs := classifyCSharpCall(functionNode, w.src, receiverType)
 	args := node.ChildByFieldName("arguments")
-	if args == nil {
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			child := node.NamedChild(i)
-			if child != nil && child.Type() == "argument_list" {
-				args = child
-				break
-			}
-		}
-	}
 	if args == nil {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	calleeID := calleeToNode.ID
 	if calleeID == "" {
 		calleeID = w.em.ToNodeID(calleeToNode)
 	}
-	if w.mode == csFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+	if w.mode == csFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, col) {
 		return
 	}
 	if w.mode == csFlowBase && w.facts != nil {
-		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeToNode, CallLine: line, BaseComplete: true, Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}}
+		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeToNode, CallLine: line, CallCol: col, BaseComplete: true, Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}}
 		for i := 0; i < int(args.NamedChildCount()); i++ {
-			for _, srcID := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
+			arg := csArgumentExpression(args.NamedChild(i))
+			simple := w.flowSources(arg)
+			if len(simple) == 0 && len(w.exprSources(arg)) > 0 {
+				fact.BaseComplete = false
+			}
+			for _, srcID := range simple {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaSemanticCategory: cs.category, basetypes.MetaHelper: cs.helper}})
 			}
 		}
@@ -173,7 +169,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line, Meta: meta})
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: meta})
 			w.em.Result.AddEdge(edge)
 		}
 	}
@@ -181,8 +177,12 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 
 // csArgumentExpression unwraps the C# argument wrapper used by argument_list.
 func csArgumentExpression(node *sitter.Node) *sitter.Node {
-	if node != nil && node.Type() == "argument" && node.NamedChildCount() > 0 {
-		return node.NamedChild(0)
+	if node != nil && node.Type() == "argument" {
+		count := node.NamedChildCount()
+		if count > 0 {
+			// Named arguments put the label before the value in the named-child list.
+			return node.NamedChild(int(count - 1))
+		}
 	}
 	return node
 }
@@ -206,11 +206,9 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	sources := w.flowSources(expr)
 	if w.mode == csFlowBase && len(sources) == 0 && expr.Type() == "invocation_expression" {
-		callee := csCallTarget(expr, w.src)
-		if callee.ID != "" {
-			sources = []string{callee.ID}
-		} else if callee.Name != "" {
-			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+		callee := w.csFlowCallTarget(expr)
+		if callee.ID != "" || callee.Name != "" || callee.Method != "" {
+			sources = []string{w.em.ToNodeID(callee)}
 		}
 	}
 	for _, srcID := range sources {
@@ -230,20 +228,19 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleMemberRead(node *sitter.Node) {
-	if !csIsReadableContext(node, w.src) {
+	if !csharpIsReadableMemberAccess(node) {
 		return
 	}
 	fieldID, receiverType := w.resolveFieldAccess(node)
 	if fieldID == "" {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: fieldID, IsResolved: true}
 	meta := map[string]any{basetypes.MetaReceiverType: receiverType}
 	if f, ok := w.fieldIndex[receiverType+"::"+extractMemberName(node, w.src)]; ok && f.isStatic {
 		meta[basetypes.MetaIsStaticAccess] = true
 	}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: meta})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }
 
@@ -256,31 +253,4 @@ func extractMemberName(node *sitter.Node, src []byte) string {
 		return ""
 	}
 	return strings.TrimSpace(nameNode.Content(src))
-}
-
-func csIsReadableContext(node *sitter.Node, src []byte) bool {
-	if node == nil || node.Type() != "member_access_expression" {
-		return false
-	}
-	parent := node.Parent()
-	if parent == nil {
-		return true
-	}
-	if parent.Type() == "invocation_expression" {
-		if fn := parent.ChildByFieldName("function"); fn != nil && fn.Equal(node) {
-			return false
-		}
-	}
-	if parent.Type() == "assignment_expression" {
-		if left := parent.ChildByFieldName("left"); left != nil && left.Equal(node) {
-			return false
-		}
-	}
-	if parent.Type() == "postfix_unary_expression" || parent.Type() == "prefix_unary_expression" {
-		text := strings.TrimSpace(parent.Content(src))
-		if strings.HasPrefix(text, "++") || strings.HasPrefix(text, "--") || strings.HasSuffix(text, "++") || strings.HasSuffix(text, "--") {
-			return false
-		}
-	}
-	return true
 }

@@ -27,40 +27,48 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 		if param == nil || param.Type() != "type_parameter_declaration" {
 			continue
 		}
-		nameNode := param.ChildByFieldName("name")
-		if nameNode == nil {
-			continue
-		}
-		name := nameNode.Content(src)
-		if name == "" {
-			continue
-		}
-		// TypeName not set; owner tracked via EdgeMemberOf below.
-		// TypeName not set — owner tracked via EdgeMemberOf below.
-		// StartLine (function's declaration line) ensures uniqueness.
-
 		constraints := collectGoTypeConstraints(param, src)
 		bound := extractGoTypeParamBound(param, src)
-
-		meta := map[string]any{}
-		if bound != "" {
-			meta[basetypes.MetaBound] = bound
-		}
-		node := em.Node(tsemitter.NodeSpec{
-			Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line,
-			Language: basetypes.LanguageGo, Meta: meta,
-		})
-		paramID := node.ID
-		em.Result.AddNode(node)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
-			Kind: basetypes.EdgeMemberOf, Line: line,
-		}))
-		for _, c := range constraints {
-			ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
-			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
+		for _, name := range goTypeParameterDeclarationNames(param, src) {
+			meta := map[string]any{}
+			if bound != "" {
+				meta[basetypes.MetaBound] = bound
+			}
+			node := em.Node(tsemitter.NodeSpec{
+				Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line,
+				Language: basetypes.LanguageGo, Meta: meta,
+			})
+			paramID := node.ID
+			em.Result.AddNode(node)
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: paramID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
+				Kind: basetypes.EdgeMemberOf, Line: line,
+			}))
+			for _, c := range constraints {
+				ref := basetypes.DeclaredTypeRef{Raw: c, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: c, Language: basetypes.LanguageGo}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: basetypes.LanguageGo}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
+				declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: em.FilePath, SourceNode: param, Line: line, Origin: basetypes.OriginASTInferred})
+			}
 		}
 	}
+}
+
+// goTypeParameterDeclarationNames returns every name in one grouped generic declaration.
+func goTypeParameterDeclarationNames(param *sitter.Node, src []byte) []string {
+	if param == nil {
+		return nil
+	}
+	typeNode := param.ChildByFieldName("type")
+	names := make([]string, 0, param.NamedChildCount())
+	for i := 0; i < int(param.NamedChildCount()); i++ {
+		child := param.NamedChild(i)
+		if child == nil || child == typeNode || child.Type() != "identifier" {
+			continue
+		}
+		if name := child.Content(src); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // collectGoTypeConstraints collects all identifiable type names from a generic
@@ -75,6 +83,10 @@ func collectGoTypeConstraints(param *sitter.Node, src []byte) []string {
 	if param == nil {
 		return nil
 	}
+	parameterNames := map[string]struct{}{}
+	for _, name := range goTypeParameterDeclarationNames(param, src) {
+		parameterNames[name] = struct{}{}
+	}
 	var names []string
 	seen := map[string]bool{}
 	var walk func(n *sitter.Node)
@@ -85,7 +97,7 @@ func collectGoTypeConstraints(param *sitter.Node, src []byte) []string {
 		switch n.Type() {
 		case "type_identifier":
 			name := n.Content(src)
-			if name != "" && !seen[name] {
+			if _, parameterName := parameterNames[name]; name != "" && !parameterName && !seen[name] {
 				seen[name] = true
 				names = append(names, name)
 			}
@@ -121,14 +133,7 @@ func goTypeParamNames(declNode *sitter.Node, src []byte) []string {
 		if param == nil || param.Type() != "type_parameter_declaration" {
 			continue
 		}
-		nameNode := param.ChildByFieldName("name")
-		if nameNode == nil {
-			continue
-		}
-		name := nameNode.Content(src)
-		if name != "" {
-			names = append(names, name)
-		}
+		names = append(names, goTypeParameterDeclarationNames(param, src)...)
 	}
 	return names
 }

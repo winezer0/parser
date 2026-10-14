@@ -30,9 +30,7 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
 		}
-		if w.mode == cppFlowBase {
-			w.recordCppCallResult(valueNode, localID, line)
-		}
+		w.recordCppCallResult(valueNode, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		if valueNode != nil {
 			if receiverType := w.resolveExprType(valueNode); receiverType != "" {
@@ -59,9 +57,7 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
 		}
-		if w.mode == cppFlowBase {
-			w.recordCppCallResult(right, localID, line)
-		}
+		w.recordCppCallResult(right, localID, line)
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -80,8 +76,8 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 	if functionNode == nil {
 		return
 	}
-	callee := cppCallTarget(functionNode, w.src)
-	if callee.Name == "" && callee.ID == "" {
+	callee := w.cppFlowCallTarget(node)
+	if callee.Name == "" && callee.Method == "" && callee.ID == "" {
 		return
 	}
 	args := node.ChildByFieldName("arguments")
@@ -89,14 +85,20 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	calleeID := w.em.ToNodeID(callee)
-	if w.mode == cppFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeID, line) {
+	if w.mode == cppFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, col) {
 		return
 	}
 	if w.mode == cppFlowBase && w.facts != nil {
-		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, BaseComplete: true}
+		fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true}
 		for i := 0; i < int(args.NamedChildCount()); i++ {
-			for _, srcID := range w.flowSources(args.NamedChild(i)) {
+			arg := args.NamedChild(i)
+			simple := w.flowSources(arg)
+			if len(simple) == 0 && len(w.exprSources(arg)) > 0 {
+				fact.BaseComplete = false
+			}
+			for _, srcID := range simple {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			}
 		}
@@ -110,7 +112,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, Line: line, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, SourceNode: node, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			w.em.Result.AddEdge(edge)
 		}
 	}
@@ -123,13 +125,6 @@ func (w *cppFlowWalker) handleMemberRead(node *sitter.Node) {
 	w.emitMemberRead(node)
 }
 
-func (w *cppFlowWalker) handleMemberWrite(node *sitter.Node) {
-	if !cppIsWritableMemberAccess(node) {
-		return
-	}
-	w.emitMemberWrite(node)
-}
-
 func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		value := node.NamedChild(i)
@@ -140,8 +135,8 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 		sources := w.flowSources(value)
 		if w.mode == cppFlowBase && len(sources) == 0 && value.Type() == "call_expression" {
 			if functionNode := value.ChildByFieldName("function"); functionNode != nil {
-				callee := cppCallTarget(functionNode, w.src)
-				if callee.Name != "" || callee.ID != "" {
+				callee := w.cppFlowCallTarget(value)
+				if callee.Name != "" || callee.Method != "" || callee.ID != "" {
 					sources = []string{w.em.ToNodeID(callee)}
 				}
 			}
@@ -195,9 +190,8 @@ func (w *cppFlowWalker) emitMemberRead(node *sitter.Node) {
 	if field.id == "" || receiverType == "" {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
 	w.em.Result.AddEdge(edge)
 }
 
@@ -206,8 +200,7 @@ func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
 	if field.id == "" || receiverType == "" {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, Line: line, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
 	w.em.Result.AddEdge(edge)
 }

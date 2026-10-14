@@ -3,6 +3,7 @@ package php
 import (
 	"github.com/winezer0/parser/basetypes"
 	langframeworks "github.com/winezer0/parser/languages/langutils/frameworks"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -20,8 +21,9 @@ func (h *PhpHandler) Capabilities() basetypes.LanguageCapabilities {
 // ProcessRoutes emits PHP framework route edges.
 func (h *PhpHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
-	h.emitLaravelRoutes(src, em, index)
-	h.emitThinkPHPRoutes(src, em, index)
+	bodies := h.phpFunctionBodies(em, ctx)
+	h.emitLaravelRoutes(src, em, index, bodies)
+	h.emitThinkPHPRoutes(src, em, index, bodies)
 	h.emitSymfonyRoutesWithIndex(src, em.FilePath, em, index)
 }
 
@@ -30,8 +32,20 @@ func (h *PhpHandler) ProcessSQL(src []byte, em *tsemitter.NodeEmitter, ctx *base
 	if ctx == nil || em == nil {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	langframeworks.EmitSQLCallsiteEdges(src, func(line int) string { return funcRangeIndex.FindEnclosingFunc(line) }, em)
+	bodies := h.phpFunctionBodies(em, ctx)
+	if hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey); ok && hc != nil {
+		for closureID, closure := range hc.closureBodies {
+			if closure == nil || bodies.ByID[closureID].Declaration != nil {
+				continue
+			}
+			bodies.ByID[closureID] = functions.FunctionBody{
+				Declaration: closure, Body: closure.ChildByFieldName("body"),
+				StartLine: int(closure.StartPoint().Row) + 1,
+			}
+			bodies.Order = append(bodies.Order, closureID)
+		}
+	}
+	langframeworks.EmitSQLCallsiteEdgesAt(src, func(offset int) string { return bodies.FindEnclosingFuncAtByte(uint32(offset)) }, em)
 }
 
 // ProcessCalls emits call edges collected for deferred processing.
@@ -40,7 +54,7 @@ func (h *PhpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	if !ok {
 		return
 	}
-	h.emitPhpCallEdges(em, hc.calls, phpBuildTypeEnv(em.Root, src), src)
+	h.emitPhpCallEdges(em, hc.calls, phpTypeEnvForContext(ctx, em.Root, src), src, hc.closureBodies)
 }
 
 // findChildByType finds the child node with the specified type.

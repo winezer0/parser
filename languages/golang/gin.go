@@ -6,7 +6,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -23,6 +22,7 @@ type goGinEvent struct {
 	method      string
 	path        string
 	line        int
+	offset      uint32
 	handlers    []string
 	middlewares []string
 	framework   string
@@ -35,42 +35,16 @@ var ginDispatchRe = regexp.MustCompile(`\bhandlers\s*\[[^\]]+\]\s*\(`)
 // ginRegisterRe matches Gin routing/middleware registration verbs
 var ginRegisterRe = regexp.MustCompile(`\.(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|Any|Match|Handle|Use)\s*\(`)
 
-// detectGoGinRoute detects Gin route registration
-func detectGoGinRoute(callExpr *sitter.Node, receiver, method string, src []byte) (string, bool) {
-	if callExpr == nil {
-		return "", false
-	}
-	if !goGinRouteMethods[method] {
-		return "", false
-	}
-	args := callExpr.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() == 0 {
-		return "", false
-	}
-	firstArg := args.NamedChild(0)
-	if firstArg == nil {
-		return "", false
-	}
-	if firstArg.Type() != "interpreted_string_literal" && firstArg.Type() != "raw_string_literal" {
-		return "", false
-	}
-	path := strings.Trim(firstArg.Content(src), "\"`")
-	if path == "" || !strings.HasPrefix(path, "/") {
-		return "", false
-	}
-	return path, true
-}
-
 // emitGoGinRoutes emits Gin routing event nodes
 // Each HTTP method + path combination generates an independent node, and the node ID uses the standard ToNode encoding format.
 // The path is automatically normalized into the form {p1}, {p2}... and is accompanied by contract_id
-func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(line int) string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offset uint32) string, em *tsemitter.NodeEmitter) {
 	if len(events) == 0 {
 		return
 	}
 	seen := make(map[string]struct{}, len(events))
 	for _, e := range events {
-		callerID := callerLookup(e.line)
+		callerID := callerLookup(e.offset)
 		if callerID == "" {
 			continue
 		}
@@ -164,7 +138,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx
 	if !hasDispatch && !hasRegister {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	functionBodies := goCallableBodies(em, ctx)
 	nodeByID := map[string]*basetypes.Node{}
 	for _, n := range em.Result.Nodes {
 		if n.Kind == basetypes.KindMethod || n.Kind == basetypes.KindFunction {
@@ -173,7 +147,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx
 	}
 	if hasDispatch {
 		for _, m := range ginDispatchRe.FindAllIndex(src, -1) {
-			n := nodeByID[funcRangeIndex.FindEnclosingFunc(srcutils.LineAt(src, m[0]))]
+			n := nodeByID[functionBodies.FindEnclosingFuncAtByte(uint32(m[0]))]
 			if n == nil {
 				continue
 			}
@@ -190,7 +164,7 @@ func (h *GoHandler) mineGinMiddleware(src []byte, em *tsemitter.NodeEmitter, ctx
 			if len(names) == 0 {
 				continue
 			}
-			n := nodeByID[funcRangeIndex.FindEnclosingFunc(srcutils.LineAt(src, m[0]))]
+			n := nodeByID[functionBodies.FindEnclosingFuncAtByte(uint32(m[0]))]
 			if n == nil {
 				continue
 			}

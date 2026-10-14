@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -176,5 +177,64 @@ func TestGoObservability_EventNodeID(t *testing.T) {
 	expected := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "user.signup", Language: "log", IsResolved: true}.ToNodeID()
 	if result != expected {
 		t.Errorf("goEventNodeID('user.signup') = %q, want %q", result, expected)
+	}
+}
+
+func TestGoObservabilitySameLineCallsKeepOwners(t *testing.T) {
+	const src = `package foo
+import "log/slog"
+func first() { slog.Info("first.event") }; func second() { slog.Warn("second.event") }
+`
+	result, err := NewGoExtractor().Extract("events.go", []byte(src), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := map[string]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && (node.Name == "first" || node.Name == "second") {
+			owners[node.Name] = node.ID
+		}
+	}
+	got := map[string]string{}
+	eventNames := make(map[string]string)
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent {
+			eventNames[node.ID] = node.Name
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeEmits {
+			got[eventNames[edge.To]] = edge.From
+		}
+	}
+	if got["first.event"] != owners["first"] || got["second.event"] != owners["second"] {
+		t.Fatalf("event owners=%v, want first=%s second=%s", got, owners["first"], owners["second"])
+	}
+}
+
+func TestGoCallsInsideFunctionLiteralUseClosureOwner(t *testing.T) {
+	const src = `package foo
+func outer() { callback := func() { dependency.Call() }; _ = callback }
+`
+	result, err := NewGoExtractor().Extract("calls.go", []byte(src), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var functionID, closureID, callOwner string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && node.Name == "outer" {
+			functionID = node.ID
+		}
+		if node.Kind == basetypes.KindClosure {
+			closureID = node.ID
+		}
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && strings.Contains(edge.To, "[Call]") {
+			callOwner = edge.From
+		}
+	}
+	if functionID == "" || closureID == "" || callOwner != closureID || callOwner == functionID {
+		t.Fatalf("function=%q closure=%q call owner=%q, want closure", functionID, closureID, callOwner)
 	}
 }

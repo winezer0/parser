@@ -33,13 +33,15 @@ type goFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	emittedLocals  map[string]struct{}
 	imports        map[string]string
+	tenv           typeEnv
+	paramsByFunc   map[string]typeEnv
 	topLevelFuncs  map[string]struct{}
 	mode           goFlowMode
 	facts          *basetypes.FlowFactBuilder
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, tenv typeEnv, paramsByFunc map[string]typeEnv, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder) {
 	if body == nil {
 		return
 	}
@@ -62,6 +64,8 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		em:             em,
 		emittedLocals:  map[string]struct{}{},
 		imports:        imports,
+		tenv:           tenv,
+		paramsByFunc:   paramsByFunc,
 		topLevelFuncs:  topLevelFuncs,
 		mode:           mode,
 		facts:          facts,
@@ -108,4 +112,21 @@ func buildGoParamIDsByFunc(result *basetypes.ExtractionResult, filePath string) 
 		out[edge.To][node.Name] = append(out[edge.To][node.Name], node.ID)
 	}
 	return out
+}
+
+// isGenericFunctionCall identifies Tree-sitter's ambiguous generic call representation.
+func (w *goFlowWalker) isGenericFunctionCall(n *sitter.Node) bool {
+	if n == nil || n.Type() != "type_conversion_expression" {
+		return false
+	}
+	genericType := n.ChildByFieldName("type")
+	if genericType == nil || genericType.Type() != "generic_type" {
+		return false
+	}
+	base := genericType.ChildByFieldName("type")
+	if base == nil || (base.Type() != "identifier" && base.Type() != "type_identifier") {
+		return false
+	}
+	_, ok := w.topLevelFuncs[base.Content(w.src)]
+	return ok
 }

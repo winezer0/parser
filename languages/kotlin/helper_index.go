@@ -40,6 +40,26 @@ func findEnclosingFunc(ranges *funcRange, line int) string {
 	return ranges.FindEnclosingFunc(line)
 }
 
+// kotlinFieldOwnerAt selects the innermost emitted lambda or the named callable.
+func kotlinFieldOwnerAt(site *tsitter.Node, result *basetypes.ExtractionResult, fallback string) string {
+	if site == nil || result == nil {
+		return fallback
+	}
+	for parent := site; parent != nil; parent = parent.Parent() {
+		if parent.Type() != "lambda_literal" && parent.Type() != "anonymous_function" && parent.Type() != "function_declaration" {
+			continue
+		}
+		line := int(parent.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(parent.StartPoint().Column)
+		for _, node := range result.Nodes {
+			if node != nil && (node.Kind == basetypes.KindClosure || node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) && node.StartLine == line && node.StartCol == col {
+				return node.ID
+			}
+		}
+	}
+	return fallback
+}
+
 // funcRange is the shared read-only function range index.
 type funcRange = basetypes.FuncRangeIndex
 
@@ -75,6 +95,58 @@ func kotlinContainerName(node *tsitter.Node, src []byte) string {
 		}
 	}
 	return ""
+}
+
+// kotlinThisReceiverType resolves this only in a directly enclosed class method.
+func kotlinThisReceiverType(site *tsitter.Node, src []byte) string {
+	for parent := site; parent != nil; parent = parent.Parent() {
+		if parent.Type() == "lambda_literal" {
+			return ""
+		}
+		if parent.Type() == "class_declaration" || parent.Type() == "object_declaration" || parent.Type() == "companion_object" {
+			return kotlinContainerName(parent, src)
+		}
+	}
+	return ""
+}
+
+// kotlinLocalShadowsField checks declarations visible at an unqualified write.
+func kotlinLocalShadowsField(site *tsitter.Node, name string, src []byte) bool {
+	for fn := site; fn != nil; fn = fn.Parent() {
+		if fn.Type() != "function_declaration" {
+			continue
+		}
+		if params := kotlinFindChild(fn, "function_value_parameters"); params != nil {
+			for i := 0; i < int(params.NamedChildCount()); i++ {
+				if kotlinParameterName(params.NamedChild(i), src) == name {
+					return true
+				}
+			}
+		}
+		var found bool
+		var walk func(*tsitter.Node)
+		walk = func(node *tsitter.Node) {
+			if node == nil || node.StartByte() > site.StartByte() || found {
+				return
+			}
+			if node != fn && node.Type() == "function_declaration" {
+				return
+			}
+			if node.Type() == "property_declaration" && node.EndByte() <= site.StartByte() && kotlinDeclarationVisible(node, site) {
+				declared, _ := kotlinLocalDeclaration(node, nil, src)
+				if declared == name {
+					found = true
+					return
+				}
+			}
+			for i := 0; i < int(node.NamedChildCount()); i++ {
+				walk(node.NamedChild(i))
+			}
+		}
+		walk(fn)
+		return found
+	}
+	return false
 }
 
 func findEnclosingKotlinTypeOwner(node *tsitter.Node) *tsitter.Node {

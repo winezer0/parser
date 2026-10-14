@@ -41,6 +41,8 @@ type DataflowFact struct {
 	ReturnsToCall      bool
 	ReceiverType       string
 	ReceiverEvidence   string
+	ReceiverCallSite   string
+	ReceiverFieldPath  string
 }
 
 // DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
@@ -81,6 +83,8 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
 	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
+	fact.ReceiverCallSite, _ = edge.Meta[MetaReceiverCallSite].(string)
+	fact.ReceiverFieldPath, _ = edge.Meta[MetaReceiverFieldPath].(string)
 	if fact.ReceiverEvidence == "" {
 		fact.ReceiverEvidence = ReceiverEvidenceNone
 	}
@@ -185,6 +189,10 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	if fact.ReceiverType != "" {
 		meta[MetaReceiverType] = fact.ReceiverType
 		meta[MetaReceiverEvidence] = canonicalReceiverEvidence(fact.ReceiverEvidence)
+	}
+	if fact.ReceiverCallSite != "" {
+		meta[MetaReceiverCallSite] = fact.ReceiverCallSite
+		meta[MetaReceiverFieldPath] = fact.ReceiverFieldPath
 	}
 	if len(meta) == 0 {
 		meta = nil

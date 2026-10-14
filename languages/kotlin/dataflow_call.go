@@ -64,7 +64,8 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 			return basetypes.ToNode{}
 		}
 		if receiver := kotlinNavigationReceiver(fnExpr); receiver != nil {
-			if recvType := w.resolveKotlinExprType(receiver); recvType != "" {
+			recvType := w.kotlinCallReceiverType(node, receiver)
+			if recvType != "" {
 				if w.em.Result != nil && w.em.Result.FileFactIndex != nil {
 					for _, candidate := range w.em.Result.FileFactIndex.FunctionsNamed(name) {
 						if candidate == nil || candidate.FilePath != w.filePath || candidate.Kind != basetypes.KindFunction {
@@ -85,7 +86,50 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 	if name == "" {
 		return basetypes.ToNode{}
 	}
+	if target, constructor := kotlinConstructorTarget(w.em.Result, name); constructor {
+		return target
+	}
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageKotlin, IsResolved: false}
+}
+
+// kotlinCallReceiverType uses the same site-aware receiver evidence as structural calls.
+func (w *ktFlowWalker) kotlinCallReceiverType(call, receiver *sitter.Node) string {
+	if receiver == nil {
+		return ""
+	}
+	name := kotlinSimpleReceiverName(receiver, w.src)
+	if name == "" {
+		return w.resolveKotlinExprType(receiver)
+	}
+	if typeName := kotlinReceiverTypeForCall(call, name, nil, w.src); typeName != "" {
+		return typeName
+	}
+	if kotlinLooksLikeTypeName(name) {
+		return name
+	}
+	return ""
+}
+
+// kotlinCallReceiverNode finds the AST receiver for a member call or access.
+func kotlinCallReceiverNode(node *sitter.Node) *sitter.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Type() == "call_expression" {
+		node = node.NamedChild(0)
+	}
+	return kotlinNavigationReceiver(node)
+}
+
+// kotlinSimpleReceiverName unwraps parentheses around one identifier only.
+func kotlinSimpleReceiverName(node *sitter.Node, src []byte) string {
+	for node != nil && node.Type() == "parenthesized_expression" && node.NamedChildCount() == 1 {
+		node = node.NamedChild(0)
+	}
+	if node != nil && node.Type() == "simple_identifier" {
+		return node.Content(src)
+	}
+	return ""
 }
 
 // kotlinFunctionReferenceSources preserves callable references such as ::inc

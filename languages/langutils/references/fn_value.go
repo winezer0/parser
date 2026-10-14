@@ -12,10 +12,11 @@ type FnValueCandidate struct {
 	Name     string
 	FilePath string
 	Line     int
+	Node     *sitter.Node
 }
 
 // CaptureFnValueCandidates records functions as candidates for value references
-func CaptureFnValueCandidates(em *tsemitter.NodeEmitter, src []byte) {
+func CaptureFnValueCandidates(em *tsemitter.NodeEmitter, src []byte, ownerResolvers ...func(*sitter.Node) string) {
 	if em == nil || em.Root == nil || em.Result == nil {
 		return
 	}
@@ -51,6 +52,9 @@ func CaptureFnValueCandidates(em *tsemitter.NodeEmitter, src []byte) {
 		}
 		line := int(n.StartPoint().Row) + 1
 		fromID := funcRangeIndex.FindEnclosingFunc(line)
+		if len(ownerResolvers) > 0 && ownerResolvers[0] != nil {
+			fromID = ownerResolvers[0](n)
+		}
 		if fromID == "" {
 			return
 		}
@@ -59,7 +63,7 @@ func CaptureFnValueCandidates(em *tsemitter.NodeEmitter, src []byte) {
 			return
 		}
 		seen[key] = true
-		cands = append(cands, FnValueCandidate{FromID: fromID, Name: name, FilePath: filePath, Line: line})
+		cands = append(cands, FnValueCandidate{FromID: fromID, Name: name, FilePath: filePath, Line: line, Node: n})
 	})
 	EmitFnValueCandidates(em, cands)
 }
@@ -90,7 +94,7 @@ func EmitFnValueCandidates(em *tsemitter.NodeEmitter, cands []FnValueCandidate) 
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: c.FromID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.Name, IsResolved: false},
-			Kind: basetypes.EdgeReferences, SourceFile: c.FilePath, Line: c.Line,
+			Kind: basetypes.EdgeReferences, SourceFile: c.FilePath, Line: c.Line, SourceNode: c.Node,
 			Origin: basetypes.OriginASTInferred, Vias: []string{basetypes.ViaCallbackCandidate},
 			Meta: map[string]any{
 				basetypes.MetaFnValueName: c.Name,

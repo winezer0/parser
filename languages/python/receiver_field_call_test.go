@@ -57,3 +57,21 @@ func TestPythonReceiverFieldCallRequiresMatchingAssignment(t *testing.T) {
 	}
 	t.Fatal("field receiver call not found")
 }
+
+// TestPythonAnnotatedLocalCallUsesDeclaredReceiver checks local type evidence.
+func TestPythonAnnotatedLocalCallUsesDeclaredReceiver(t *testing.T) {
+	const source = "def run(factory):\n    service: Service = factory()\n    service.execute()\n"
+	result, err := NewPythonExtractor().Extract("typed_local.py", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.Line == 3 && basetypes.ToNodeFromID(edge.To).Name == "execute" {
+			if edge.Meta[basetypes.MetaReceiverType] != "Service" {
+				t.Errorf("receiver evidence=%v", edge.Meta)
+			}
+			return
+		}
+	}
+	t.Fatal("missing typed local call")
+}

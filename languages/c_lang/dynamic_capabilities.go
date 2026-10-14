@@ -32,7 +32,7 @@ func (h *CHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *base
 		return
 	}
 	for _, cl := range hc.calls {
-		callerID := findEnclosingFunc(hc.funcRanges, cl.line)
+		callerID := cOwnerAtNode(hc.functionBodies, cl.node)
 		if callerID == "" {
 			continue
 		}

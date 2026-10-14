@@ -25,16 +25,7 @@ func (h *JavaHandler) emitJavaFunctionShape(ownerID string, methodNode *sitter.N
 
 // javaFormalParameters gets the formal parameters node of a method
 func javaFormalParameters(methodNode *sitter.Node) *sitter.Node {
-	if p := methodNode.ChildByFieldName("parameters"); p != nil {
-		return p
-	}
-	for i := 0; i < int(methodNode.NamedChildCount()); i++ {
-		c := methodNode.NamedChild(i)
-		if c != nil && c.Type() == "formal_parameters" {
-			return c
-		}
-	}
-	return nil
+	return methodNode.ChildByFieldName("parameters")
 }
 
 // emitJavaParamNodes emits parameter nodes and related edges
@@ -52,13 +43,11 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 			continue
 		}
 		isVariadic := t == "spread_parameter"
-		var name, typeRaw string
+		var name string
 		if n := decl.ChildByFieldName("name"); n != nil {
 			name = n.Content(src)
 		}
-		if ty := decl.ChildByFieldName("type"); ty != nil {
-			typeRaw = strings.TrimSpace(ty.Content(src))
-		}
+		typeRaw := javaParameterDeclaredType(decl, src)
 		// Some syntax structures (spread_parameter) wrap names in variable_declarator
 		if name == "" {
 			for j := 0; j < int(decl.NamedChildCount()); j++ {
@@ -104,11 +93,37 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 
 		result.AddEdge(edge1)
 
-		ref := javaDeclaredTypeRef(typeRaw)
-		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: decl, Line: startLine, Origin: basetypes.OriginASTInferred})
-		emitJavaCompositeTypeReferences(node.ID, ref, decl.ChildByFieldName("type"), src, em, startLine)
+		if typeRaw != "" {
+			ref := javaDeclaredTypeRef(typeRaw)
+			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: decl, Line: startLine, Origin: basetypes.OriginASTInferred})
+			emitJavaCompositeTypeReferences(node.ID, ref, decl.ChildByFieldName("type"), src, em, startLine)
+		}
 		pos++
 	}
+}
+
+// javaParameterDeclaredType preserves dimensions written after a Java parameter name.
+func javaParameterDeclaredType(decl *sitter.Node, src []byte) string {
+	if decl == nil {
+		return ""
+	}
+	typeRaw := ""
+	if ty := decl.ChildByFieldName("type"); ty != nil {
+		typeRaw = strings.TrimSpace(ty.Content(src))
+	}
+	if decl.Type() == "spread_parameter" && typeRaw == "" {
+		for i := 0; i < int(decl.NamedChildCount()); i++ {
+			child := decl.NamedChild(i)
+			if child != nil && (child.Type() == "type_identifier" || child.Type() == "generic_type" || child.Type() == "array_type") {
+				typeRaw = strings.TrimSpace(child.Content(src))
+				break
+			}
+		}
+	}
+	if dimensions := decl.ChildByFieldName("dimensions"); dimensions != nil {
+		typeRaw += strings.Join(strings.Fields(dimensions.Content(src)), "")
+	}
+	return typeRaw
 }
 
 func emitJavaCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
@@ -141,7 +156,11 @@ func javaCompositeTypeNames(node *sitter.Node, src []byte) []string {
 // javaReturnTypeRaw gets the raw return type text of a method
 func javaReturnTypeRaw(methodNode *sitter.Node, src []byte) string {
 	if rt := methodNode.ChildByFieldName("type"); rt != nil {
-		return strings.TrimSpace(rt.Content(src))
+		raw := strings.TrimSpace(rt.Content(src))
+		if dimensions := methodNode.ChildByFieldName("dimensions"); dimensions != nil {
+			raw += strings.Join(strings.Fields(dimensions.Content(src)), "")
+		}
+		return raw
 	}
 	return ""
 }
@@ -178,16 +197,6 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 	filePath := em.FilePath
 	result := em.Result
 	tparams := methodNode.ChildByFieldName("type_parameters")
-	if tparams == nil {
-		// Look for unnamed type_parameters child node
-		for i := 0; i < int(methodNode.NamedChildCount()); i++ {
-			c := methodNode.NamedChild(i)
-			if c != nil && c.Type() == "type_parameters" {
-				tparams = c
-				break
-			}
-		}
-	}
 	if tparams == nil {
 		return
 	}

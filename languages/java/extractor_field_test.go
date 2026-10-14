@@ -54,6 +54,7 @@ func TestExtractFieldWrites(t *testing.T) {
         this.name = n;
     }
 }
+
 `)
 	extractor := NewJavaExtractor()
 	result, err := extractor.Extract("test.java", src, nil)
@@ -81,6 +82,45 @@ func TestExtractFieldWrites(t *testing.T) {
 	}
 	if !foundWrite {
 		t.Fatal("expected EdgeWrites to field 'name' with receiver_type=User")
+	}
+}
+
+// TestJavaFieldParameterReceiverIsOwnerScoped prevents same-name parameters from crossing methods.
+func TestJavaFieldParameterReceiverIsOwnerScoped(t *testing.T) {
+	source := []byte(`class A { int x; }
+class B { int x; }
+class Use {
+  int first(A p) { return p.x; }
+  int second(B p) { return p.x; }
+}`)
+	result, err := NewJavaExtractor().Extract("owners.java", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindField && node.Name == "x" {
+			fields[node.TypeName] = node.ID
+		}
+	}
+	if fields["A"] == "" || fields["B"] == "" {
+		t.Fatalf("missing same-name fields: %#v", fields)
+	}
+	want := map[int]string{4: fields["A"], 5: fields["B"]}
+	seen := map[int]int{}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeReads {
+			continue
+		}
+		if target, ok := want[edge.Line]; ok {
+			seen[edge.Line]++
+			if edge.To != target || edge.SourceCol == 0 {
+				t.Errorf("line %d field read = %#v, want %q", edge.Line, edge, target)
+			}
+		}
+	}
+	if seen[4] != 1 || seen[5] != 1 {
+		t.Errorf("scoped field reads = %#v, want one each", seen)
 	}
 }
 

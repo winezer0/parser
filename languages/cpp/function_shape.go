@@ -27,7 +27,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	pos := 0
 	for i := 0; i < int(paramList.NamedChildCount()); i++ {
 		p := paramList.NamedChild(i)
-		if p == nil || p.Type() != "parameter_declaration" {
+		if !cppIsValueParameter(p) {
 			continue
 		}
 		if cppParameterIsVoid(p, src) {
@@ -35,6 +35,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		name := cppParameterName(p, src)
 		if name == "" {
+			pos++
 			continue
 		}
 		startLine := int(p.StartPoint().Row) + 1
@@ -134,6 +135,9 @@ func cppParameterTypeText(node *sitter.Node, src []byte) string {
 		return ""
 	}
 	text := strings.TrimSpace(node.Content(src))
+	if defaultValue := node.ChildByFieldName("default_value"); defaultValue != nil {
+		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(string(src[node.StartByte():defaultValue.StartByte()])), "="))
+	}
 	name := cppParameterName(node, src)
 	if name != "" {
 		if index := strings.LastIndex(text, name); index >= 0 {
@@ -147,6 +151,19 @@ func cppParameterTypeText(node *sitter.Node, src []byte) string {
 func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
+	}
+	if declarator := node.ChildByFieldName("declarator"); declarator != nil {
+		if parameters := cppFindParametersNode(declarator); parameters != nil {
+			types := make([]string, 0, parameters.NamedChildCount())
+			for index := 0; index < int(parameters.NamedChildCount()); index++ {
+				parameter := parameters.NamedChild(index)
+				if !cppIsValueParameter(parameter) || cppParameterIsVoid(parameter, src) {
+					continue
+				}
+				types = append(types, cppParameterTypeText(parameter, src))
+			}
+			meta[basetypes.MetaSignature] = "(" + strings.Join(types, ",") + ")"
+		}
 	}
 	if params := cppParameterNames(node, src); len(params) > 0 {
 		meta[basetypes.MetaParams] = params
@@ -176,7 +193,7 @@ func cppCallableArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 			variadic = true
 			continue
 		}
-		if param.Type() != "parameter_declaration" {
+		if !cppIsValueParameter(param) {
 			continue
 		}
 		if cppParameterIsVoid(param, src) {
@@ -223,7 +240,7 @@ func cppParameterNames(node *sitter.Node, src []byte) []string {
 	params := make([]string, 0, int(paramsNode.NamedChildCount()))
 	for index := 0; index < int(paramsNode.NamedChildCount()); index++ {
 		param := paramsNode.NamedChild(index)
-		if param == nil || param.Type() != "parameter_declaration" {
+		if !cppIsValueParameter(param) {
 			continue
 		}
 		if cppParameterIsVoid(param, src) {
@@ -237,23 +254,6 @@ func cppParameterNames(node *sitter.Node, src []byte) []string {
 		params = append(params, "")
 	}
 	return params
-}
-
-// cppParameterIsVoid checks if the parameter declaration is void (C-style empty parameter)
-func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
-	if node == nil {
-		return false
-	}
-	typeNode := node.ChildByFieldName("type")
-	if typeNode != nil {
-		if typeNode.Type() == "primitive_type" {
-			return strings.TrimSpace(typeNode.Content(src)) == "void"
-		}
-		return false
-	}
-	return node.NamedChildCount() == 1 && node.NamedChild(0) != nil &&
-		node.NamedChild(0).Type() == "primitive_type" &&
-		strings.TrimSpace(node.NamedChild(0).Content(src)) == "void"
 }
 
 // cppFindParametersNode recursively finds the parameter_list node
@@ -284,29 +284,7 @@ func cppParameterName(node *sitter.Node, src []byte) string {
 			return name
 		}
 	}
-	text := strings.TrimSpace(node.Content(src))
-	if text == "" {
-		return ""
-	}
-	if idx := strings.Index(text, "="); idx >= 0 {
-		text = text[:idx]
-	}
-	text = strings.TrimSpace(text)
-	parts := strings.Fields(text)
-	if len(parts) == 0 {
-		return ""
-	}
-	// Take the last field as the parameter name
-	name := parts[len(parts)-1]
-	name = strings.TrimLeft(name, "*&")
-	if name == "" {
-		return ""
-	}
-	// Exclude C++ keywords and type names
-	if name == "const" || name == "volatile" || name == "auto" {
-		return ""
-	}
-	return strings.TrimSpace(name)
+	return ""
 }
 
 // cppExtractDeclaratorName extracts the parameter name from the declarator subtree
@@ -362,20 +340,7 @@ func cppQualifiedReceiverName(node *sitter.Node, src []byte) string {
 	if qualified == nil {
 		return ""
 	}
-	scope := qualified.ChildByFieldName("scope")
-	if scope != nil {
-		return strings.TrimSpace(scope.Content(src))
-	}
-	text := strings.TrimSpace(qualified.Content(src))
-	name := qualified.ChildByFieldName("name")
-	if name == nil {
-		return ""
-	}
-	suffix := "::" + strings.TrimSpace(name.Content(src))
-	if strings.HasSuffix(text, suffix) {
-		return strings.TrimSpace(strings.TrimSuffix(text, suffix))
-	}
-	return ""
+	return cppQualifiedIdentifierScope(qualified, src)
 }
 
 // cppFindQualifiedIdentifier recursively finds the qualified_identifier node.

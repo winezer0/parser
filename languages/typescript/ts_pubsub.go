@@ -1,16 +1,15 @@
 package typescript
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// pubsubMethods TS message queue method/function names
+// tsPubSubMethods maps known message operations to graph roles.
 var tsPubSubMethods = map[string]string{
 	"publish": basetypes.PubSubRolePublish, "subscribe": basetypes.PubSubRoleSubscribe,
 	"emit": basetypes.PubSubRolePublish, "on": basetypes.PubSubRoleSubscribe,
@@ -19,102 +18,81 @@ var tsPubSubMethods = map[string]string{
 	"sub": basetypes.PubSubRoleSubscribe, "push": basetypes.PubSubRolePublish,
 }
 
-// message queue library/object prefixes
-var tsPubSubPrefixes = []string{"redis", "kafka", "nats", "amqp", "rabbit", "mqtt", "pubsub", "eventEmitter", "ee.", "emitter."}
-
-// tsPubSubEvent TS pub/sub event
-type tsPubSubEvent struct {
-	topic  string
-	method string
-	role   string
-	line   int
-}
-
-var tsTopicStrRe = regexp.MustCompile(`['"\x60]([^'"\x60]+)['"\x60]`)
-
-// ProcessPubSub message queue event detection
+// ProcessPubSub emits only calls with a known receiver and static topic.
 func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	var events []tsPubSubEvent
-	text := string(src)
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		hasPrefix := false
-		for _, p := range tsPubSubPrefixes {
-			if strings.Contains(trimmed, p+".") {
-				hasPrefix = true
-				break
-			}
-		}
-		if !hasPrefix {
+	index := ctx.GetSyntaxFacts(em.Root)
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
+	seen := make(map[string]bool)
+	for _, call := range index.Nodes("call_expression") {
+		method, receiver := tsPubSubCallParts(call, src)
+		role := tsPubSubMethods[method]
+		transport, known := tsPubSubTransport(receiver)
+		if role == "" || !known {
 			continue
 		}
-		// check if a pub/sub method is called
-		for method, role := range tsPubSubMethods {
-			if strings.Contains(trimmed, "."+method+"(") {
-				if m := tsTopicStrRe.FindStringSubmatch(trimmed); m != nil {
-					topic := m[1]
-					lineNum := srcutils.LineAt(src, strings.Index(text, trimmed))
-					events = append(events, tsPubSubEvent{topic: topic, method: method, role: role, line: lineNum})
-					break
-				}
-			}
-		}
-	}
-	if len(events) == 0 {
-		return
-	}
-	seen := make(map[string]struct{}, len(events))
-	for _, e := range events {
-		callerID := funcRangeIndex.FindEnclosingFunc(e.line)
-		if callerID == "" {
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() == 0 {
 			continue
 		}
-		transport := graphrelations.NormalizeTopicTransport(detectTSTransport(text, e.line))
-		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: e.topic, Ecosys: "pubsub", IsResolved: true})
-		if _, ok := seen[topicID]; !ok {
-			seen[topicID] = struct{}{}
-			contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
+		topic := tsWSStaticPath(args.NamedChild(0), src)
+		ownerID := tsCallOwner(hc, em.Result, call)
+		if topic == "" || ownerID == "" {
+			continue
+		}
+		line := int(call.StartPoint().Row) + 1
+		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: transport + ":" + topic, Ecosys: "pubsub", IsResolved: true})
+		if !seen[topicID] {
+			seen[topicID] = true
+			contractID := graphrelations.BuildTopicContractID(transport, "", topic)
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-				ID: topicID, Kind: basetypes.KindEvent, Name: e.topic,
+				ID: topicID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
-				StartLine: e.line, EndLine: e.line,
+				StartLine: line, EndLine: line,
 				Meta: map[string]any{
-					basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: e.topic,
+					basetypes.MetaEventKind: basetypes.EventKindPubSub, basetypes.MetaTopic: topic,
 					basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
 			}))
 		}
 		edgeKind := basetypes.EdgeEmits
-		if e.role == basetypes.PubSubRoleSubscribe {
+		if role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(topicID), Kind: edgeKind,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
-			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
+			From: ownerID, To: basetypes.ToNodeFromID(topicID), Kind: edgeKind,
+			SourceNode: call, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
+			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: role, basetypes.MetaMethod: method},
 		}))
 	}
 }
 
-func detectTSTransport(text string, line int) string {
-	lower := strings.ToLower(text)
-	for _, p := range tsPubSubPrefixes {
-		if strings.Contains(lower, p) {
-			switch p {
-			case "redis":
-				return "redis"
-			case "kafka":
-				return "kafka"
-			case "nats":
-				return "nats"
-			case "rabbit", "amqp":
-				return "rabbitmq"
-			case "mqtt":
-				return "mqtt"
-			}
+// tsPubSubCallParts returns the called member and receiver text.
+func tsPubSubCallParts(call *sitter.Node, src []byte) (string, string) {
+	fn := call.ChildByFieldName("function")
+	if fn == nil || fn.Type() != "member_expression" {
+		return "", ""
+	}
+	property := fn.ChildByFieldName("property")
+	object := fn.ChildByFieldName("object")
+	if property == nil || object == nil {
+		return "", ""
+	}
+	return property.Content(src), object.Content(src)
+}
+
+// tsPubSubTransport accepts a known queue or event emitter receiver.
+func tsPubSubTransport(receiver string) (string, bool) {
+	receiver = strings.ToLower(strings.TrimSpace(receiver))
+	for _, segment := range strings.Split(receiver, ".") {
+		switch segment {
+		case "redis", "kafka", "nats", "mqtt":
+			return segment, true
+		case "amqp", "rabbit":
+			return "rabbitmq", true
+		case "pubsub", "eventemitter", "ee", "emitter":
+			return "unknown", true
 		}
 	}
-	return "unknown"
+	return "", false
 }

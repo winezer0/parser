@@ -51,7 +51,7 @@ func (h *CppHandler) addFieldFromNode(node *sitter.Node, src []byte, filePath, c
 			continue
 		}
 		seen[id] = true
-		meta := map[string]any{basetypes.MetaReceiver: className}
+		meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: cppMemberVisibility(node, src)}
 		if typeName != "" {
 			meta[basetypes.MetaFieldType] = typeName
 		}

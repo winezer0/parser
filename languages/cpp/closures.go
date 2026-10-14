@@ -1,36 +1,13 @@
 package cpp
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	langnaming "github.com/winezer0/parser/languages/langutils/closure"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
-
-// cppFuncBody finds function/method body from the AST root node
-func cppFuncBody(n *basetypes.Node, root *sitter.Node, src []byte) *sitter.Node {
-	var findDecl func(*sitter.Node) *sitter.Node
-	findDecl = func(node *sitter.Node) *sitter.Node {
-		if node == nil {
-			return nil
-		}
-		startLine := int(node.StartPoint().Row) + 1
-		endLine := int(node.EndPoint().Row) + 1
-		if startLine == n.StartLine && endLine == n.EndLine {
-			if body := node.ChildByFieldName("body"); body != nil {
-				return body
-			}
-			return nil
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if found := findDecl(node.NamedChild(i)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return findDecl(root)
-}
 
 // emitCppClosureNodes traverses lambda_expression in function body, emits for each closure:
 //   - KindClosure node
@@ -45,6 +22,8 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
+			StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			EndCol:   basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
 		result.AddNode(node)
@@ -52,8 +31,28 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
 			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
+		if body := n.ChildByFieldName("body"); body != nil {
+			h.emitCppClosureNodes(node.ID, body, src, em)
+		}
 		return false
 	})
+}
+
+// cppLambdaCapturesName checks whether a lambda captures a value from its parent scope.
+func cppLambdaCapturesName(lambda *sitter.Node, src []byte, name string) bool {
+	captures := lambda.ChildByFieldName("captures")
+	if captures == nil {
+		return false
+	}
+	text := strings.TrimSpace(captures.Content(src))
+	text = strings.TrimSuffix(strings.TrimPrefix(text, "["), "]")
+	for _, item := range strings.Split(text, ",") {
+		item = strings.TrimSpace(item)
+		if item == "&" || item == "=" || strings.TrimSpace(strings.TrimPrefix(item, "&")) == name {
+			return true
+		}
+	}
+	return false
 }
 
 // walkCppNodes traverses AST nodes, calls visit callback for each node

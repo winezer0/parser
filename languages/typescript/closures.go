@@ -3,25 +3,87 @@ package typescript
 import (
 	"github.com/winezer0/parser/basetypes"
 	langnaming "github.com/winezer0/parser/languages/langutils/closure"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitTSClosureNodes traverses arrow_function closures in the function body, emitting:
-//   - KindClosure node (with is_closure meta)
-//   - EdgeMemberOf pointing to the outer function
-//   - EdgeCaptures for captured outer variables
-func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, closureFunctionIDs map[string]string) {
+// repairTSFunctionBodies replaces line-only matches with exact emitted callable positions.
+func repairTSFunctionBodies(root *sitter.Node, result *basetypes.ExtractionResult, bodies *functions.FunctionBodyIndex) {
+	if root == nil || result == nil || bodies == nil {
+		return
+	}
+	walkTSNodes(root, func(decl *sitter.Node) bool {
+		switch decl.Type() {
+		case "function_declaration", "generator_function_declaration", "method_definition":
+		default:
+			return true
+		}
+		body := decl.ChildByFieldName("body")
+		if body == nil {
+			return true
+		}
+		line := int(decl.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column)
+		endLine := int(decl.EndPoint().Row) + 1
+		for _, node := range result.Nodes {
+			if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
+				continue
+			}
+			if node.StartLine != line || node.StartCol != col || node.EndLine != endLine {
+				continue
+			}
+			if _, exists := bodies.ByID[node.ID]; !exists {
+				bodies.Order = append(bodies.Order, node.ID)
+			}
+			bodies.ByID[node.ID] = functions.FunctionBody{Declaration: decl, Body: body, StartLine: line}
+			break
+		}
+		return true
+	})
+}
+
+// indexTSClosureNodes creates stable closure identities before call extraction.
+func (h *TSHandler) indexTSClosureNodes(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx, bodies *functions.FunctionBodyIndex) {
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
+	if hc == nil || bodies == nil {
+		return
+	}
+	hc.closureSyntaxIDs = make(map[uint32]string)
+	for _, owner := range em.Result.Nodes {
+		if owner == nil || (owner.Kind != basetypes.KindFunction && owner.Kind != basetypes.KindMethod) || owner.FilePath != em.FilePath {
+			continue
+		}
+		if entry, ok := bodies.ByID[owner.ID]; ok {
+			h.emitTSClosureNodes(entry.Body, em, hc.closureSyntaxIDs, bodies)
+		}
+	}
+	walkTSNodes(em.Root, func(field *sitter.Node) bool {
+		if field.Type() != "public_field_definition" {
+			return true
+		}
+		if value := field.ChildByFieldName("value"); value != nil {
+			h.emitTSClosureNodes(value, em, hc.closureSyntaxIDs, bodies)
+		}
+		return false
+	})
+}
+
+// emitTSClosureNodes records arrow and function expression identities.
+func (h *TSHandler) emitTSClosureNodes(body *sitter.Node, em *tsemitter.NodeEmitter, syntaxIDs map[uint32]string, bodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	result := em.Result
 	if body == nil {
 		return
 	}
 	walkTSNodes(body, func(n *sitter.Node) bool {
-		if n.Type() != "arrow_function" {
+		if n.Type() != "arrow_function" && n.Type() != "function_expression" {
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
+		if syntaxIDs[n.StartByte()] != "" {
+			return false
+		}
 		closureName := langnaming.MakeClosureName(startLine)
 		node := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindClosure, Name: closureName, FilePath: filePath,
@@ -31,27 +93,46 @@ func (h *TSHandler) emitTSClosureNodes(ownerID string, body *sitter.Node, src []
 		})
 		closureID := node.ID
 		result.AddNode(node)
-		if closureFunctionIDs != nil {
-			bestCol := -1
-			bestID := ""
-			for _, candidate := range result.Nodes {
-				if candidate == nil || (candidate.Kind != basetypes.KindFunction && candidate.Kind != basetypes.KindMethod) {
-					continue
-				}
-				if candidate.FilePath == filePath && candidate.StartLine == startLine && candidate.EndLine == int(n.EndPoint().Row)+1 && candidate.StartCol <= basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column) && candidate.StartCol >= bestCol {
-					bestCol = candidate.StartCol
-					bestID = candidate.ID
-				}
-			}
-			if bestID != "" {
-				closureFunctionIDs[bestID] = closureID
-			}
+		syntaxIDs[n.StartByte()] = closureID
+		if parameters := n.ChildByFieldName("parameters"); parameters != nil {
+			h.emitTSClosureNodes(parameters, em, syntaxIDs, bodies)
 		}
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+		if parameter := n.ChildByFieldName("parameter"); parameter != nil {
+			h.emitTSClosureNodes(parameter, em, syntaxIDs, bodies)
+		}
+		if arrowBody := n.ChildByFieldName("body"); arrowBody != nil {
+			bodies.ByID[closureID] = functions.FunctionBody{Declaration: n, Body: arrowBody, StartLine: startLine}
+			bodies.Order = append(bodies.Order, closureID)
+			h.emitTSClosureNodes(arrowBody, em, syntaxIDs, bodies)
+		}
+		return false
+	})
+}
+
+// emitTSClosureFacts emits ownership and captures for indexed closures.
+func (h *TSHandler) emitTSClosureFacts(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, syntaxIDs map[uint32]string) {
+	walkTSNodes(body, func(n *sitter.Node) bool {
+		if n.Type() != "arrow_function" && n.Type() != "function_expression" {
+			return true
+		}
+		closureID := syntaxIDs[n.StartByte()]
+		if closureID == "" {
+			return false
+		}
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
-			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
+			SourceFile: em.FilePath, Line: int(n.StartPoint().Row) + 1, Origin: basetypes.OriginASTResolved,
 		}))
-		h.emitTSClosureCaptures(closureID, n, src, filePath, result, em)
+		h.emitTSClosureCaptures(closureID, n, src, em.FilePath, em.Result, em)
+		if parameters := n.ChildByFieldName("parameters"); parameters != nil {
+			h.emitTSClosureFacts(closureID, parameters, src, em, syntaxIDs)
+		}
+		if parameter := n.ChildByFieldName("parameter"); parameter != nil {
+			h.emitTSClosureFacts(closureID, parameter, src, em, syntaxIDs)
+		}
+		if nestedBody := n.ChildByFieldName("body"); nestedBody != nil {
+			h.emitTSClosureFacts(closureID, nestedBody, src, em, syntaxIDs)
+		}
 		return false
 	})
 }
@@ -69,8 +150,8 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 	collectTSClosureLocals(arrowFn, src, locals)
 
 	seen := map[string]bool{}
-	walkTSNodes(body, func(n *sitter.Node) bool {
-		if n.Type() == "arrow_function" || n.Type() == "function_declaration" {
+	visitCapture := func(n *sitter.Node) bool {
+		if tsFunctionLike(n) {
 			return false
 		}
 		if n.Type() != "identifier" {
@@ -83,11 +164,10 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 		if name == "" || name == "_" || isTSBuiltinOrKeyword(name) {
 			return true
 		}
-		// skip function/method definition names
-		if isTSFuncDeclName(n) {
+		if tsCatchBindsIdentifier(n, name, src) {
 			return true
 		}
-		if locals[name] {
+		if locals[name] || tsClosureLocalVisible(n, arrowFn, name, src) {
 			return true
 		}
 		if seen[name] {
@@ -101,7 +181,58 @@ func (h *TSHandler) emitTSClosureCaptures(closureID string, arrowFn *sitter.Node
 			Origin: basetypes.OriginASTInferred, Meta: map[string]any{basetypes.MetaName: name},
 		}))
 		return true
+	}
+	walkTSNodes(body, visitCapture)
+	// Default parameter expressions execute in the closure and can read outer bindings.
+	walkTSNodes(arrowFn, func(node *sitter.Node) bool {
+		if node.Equal(body) {
+			return false
+		}
+		if node.Type() != "assignment_pattern" && node.Type() != "object_assignment_pattern" {
+			return true
+		}
+		walkTSNodes(node.ChildByFieldName("right"), visitCapture)
+		return false
 	})
+}
+
+// tsClosureLocalVisible checks lexical bindings at the identifier's own scope.
+func tsClosureLocalVisible(identifier, closure *sitter.Node, name string, src []byte) bool {
+	for scope := identifier.Parent(); scope != nil && !scope.Equal(closure); scope = scope.Parent() {
+		switch scope.Type() {
+		case "statement_block", "switch_body":
+			if tsDirectLexicalScopeBinds(scope, name, src) {
+				return true
+			}
+		case "for_statement", "for_in_statement", "for_of_statement":
+			if tsForScopeBinds(scope, name, src) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// tsCatchBindsIdentifier checks only the enclosing catch scope for its parameter.
+func tsCatchBindsIdentifier(identifier *sitter.Node, name string, src []byte) bool {
+	for ancestor := identifier.Parent(); ancestor != nil; ancestor = ancestor.Parent() {
+		if ancestor.Type() != "catch_clause" {
+			continue
+		}
+		parameter := ancestor.ChildByFieldName("parameter")
+		if parameter == nil {
+			return false
+		}
+		bound := false
+		walkTSNodes(parameter, func(node *sitter.Node) bool {
+			if (node.Type() == "identifier" || node.Type() == "shorthand_property_identifier_pattern") && node.Content(src) == name {
+				bound = true
+			}
+			return true
+		})
+		return bound
+	}
+	return false
 }
 
 // collectTSClosureLocals collects all variable names declared inside the closure
@@ -114,10 +245,10 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 			return
 		}
 		walkTSNodes(root, func(n *sitter.Node) bool {
-			if n.Type() == "arrow_function" || n.Type() == "function_declaration" {
+			if tsFunctionLike(n) {
 				return false
 			}
-			if n.Type() == "identifier" {
+			if n.Type() == "identifier" || n.Type() == "shorthand_property_identifier_pattern" {
 				locals[n.Content(src)] = true
 			}
 			return true
@@ -136,11 +267,11 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 		return
 	}
 	walkTSNodes(body, func(n *sitter.Node) bool {
-		if n.Type() == "arrow_function" || n.Type() == "function_declaration" {
+		if tsFunctionLike(n) {
 			return false
 		}
 		switch n.Type() {
-		case "lexical_declaration", "variable_declaration":
+		case "variable_declaration":
 			for i := 0; i < int(n.NamedChildCount()); i++ {
 				decl := n.NamedChild(i)
 				if decl == nil || decl.Type() != "variable_declarator" {
@@ -148,13 +279,6 @@ func collectTSClosureLocals(arrowFn *sitter.Node, src []byte, locals map[string]
 				}
 				if name := decl.ChildByFieldName("name"); name != nil {
 					addIdentNames(name)
-				}
-			}
-		case "function_declaration":
-			for i := 0; i < int(n.NamedChildCount()); i++ {
-				child := n.NamedChild(i)
-				if child != nil && child.Type() == "identifier" {
-					locals[child.Content(src)] = true
 				}
 			}
 		}
@@ -182,12 +306,20 @@ func collectTSClosureBindingPattern(pattern *sitter.Node, src []byte, locals map
 	if pattern == nil {
 		return
 	}
-	walkTSNodes(pattern, func(n *sitter.Node) bool {
-		if n.Type() == "identifier" {
-			locals[n.Content(src)] = true
+	switch pattern.Type() {
+	case "identifier", "shorthand_property_identifier_pattern":
+		locals[pattern.Content(src)] = true
+	case "required_parameter", "optional_parameter":
+		collectTSClosureBindingPattern(pattern.ChildByFieldName("pattern"), src, locals)
+	case "pair_pattern":
+		collectTSClosureBindingPattern(pattern.ChildByFieldName("value"), src, locals)
+	case "assignment_pattern", "object_assignment_pattern":
+		collectTSClosureBindingPattern(pattern.ChildByFieldName("left"), src, locals)
+	case "rest_pattern", "array_pattern", "object_pattern":
+		for i := 0; i < int(pattern.NamedChildCount()); i++ {
+			collectTSClosureBindingPattern(pattern.NamedChild(i), src, locals)
 		}
-		return true
-	})
+	}
 }
 
 // isTSClosureCapture determines whether an identifier should be captured
@@ -218,24 +350,6 @@ func isTSClosureCapture(n *sitter.Node) bool {
 		}
 	}
 	return true
-}
-
-// isTSFuncDeclName checks if this is a name in a function/method declaration
-func isTSFuncDeclName(n *sitter.Node) bool {
-	if n == nil {
-		return false
-	}
-	p := n.Parent()
-	if p == nil {
-		return false
-	}
-	if p.Type() == "function_declaration" && n.Type() == "identifier" {
-		return true
-	}
-	if p.Type() == "method_definition" && n.Type() == "property_identifier" {
-		return true
-	}
-	return false
 }
 
 // isTSBuiltinOrKeyword checks if the name is a TypeScript/JS built-in identifier or keyword

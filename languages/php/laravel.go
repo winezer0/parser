@@ -8,9 +8,11 @@ import (
 
 // laravelMiddleware stores middleware call information.
 type laravelMiddleware struct {
-	class  string
-	only   map[string]struct{}
-	except map[string]struct{}
+	class         string
+	only          map[string]struct{}
+	except        map[string]struct{}
+	onlySet       bool
+	filterUnknown bool
 }
 
 // emitLaravelMiddleware scans the $this->middleware(X) call chain in a class constructor body.
@@ -52,9 +54,9 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 					for _, c := range chainCalls {
 						processed[c.Id()] = struct{}{}
 					}
-					if mw.class != "" {
+					if mw.class != "" && !mw.filterUnknown {
 						for _, action := range actions {
-							if len(mw.only) > 0 {
+							if mw.onlySet {
 								if _, ok := mw.only[action]; !ok {
 									continue
 								}
@@ -109,14 +111,20 @@ func parseLaravelMiddlewareCall(outer *sitter.Node, src []byte) (laravelMiddlewa
 			return out, chain
 		}
 		if name == "only" || name == "except" {
+			if name == "only" {
+				out.onlySet = true
+			}
 			args := phpCallArgs(cur)
 			if args != nil && args.NamedChildCount() > 0 {
-				set := phpExtractStringArray(args.NamedChild(0), src)
+				set, complete := phpExtractStringArray(args.NamedChild(0), src)
+				out.filterUnknown = out.filterUnknown || !complete
 				if name == "only" {
 					out.only = set
 				} else {
 					out.except = set
 				}
+			} else {
+				out.filterUnknown = true
 			}
 		}
 		inner := cur.ChildByFieldName("object")
@@ -217,6 +225,8 @@ func phpExtractClassRef(arg *sitter.Node, src []byte) string {
 		}
 	case "name", "qualified_name":
 		return arg.Content(src)
+	case "object_creation_expression":
+		return extractPHPNewClassName(arg, src)
 	case "string":
 		for i := 0; i < int(arg.NamedChildCount()); i++ {
 			c := arg.NamedChild(i)
@@ -229,19 +239,19 @@ func phpExtractClassRef(arg *sitter.Node, src []byte) string {
 }
 
 // phpExtractStringArray extracts the set of string values from an array expression.
-func phpExtractStringArray(arg *sitter.Node, src []byte) map[string]struct{} {
+func phpExtractStringArray(arg *sitter.Node, src []byte) (map[string]struct{}, bool) {
 	out := make(map[string]struct{})
 	if arg == nil {
-		return out
+		return out, false
 	}
 	if arg.Type() == "argument" {
 		if arg.NamedChildCount() > 0 {
 			return phpExtractStringArray(arg.NamedChild(0), src)
 		}
-		return out
+		return out, false
 	}
 	if arg.Type() != "array_creation_expression" {
-		return out
+		return out, false
 	}
 	for i := 0; i < int(arg.NamedChildCount()); i++ {
 		el := arg.NamedChild(i)
@@ -254,23 +264,24 @@ func phpExtractStringArray(arg *sitter.Node, src []byte) map[string]struct{} {
 			}
 		}
 		if el == nil {
-			continue
+			return out, false
 		}
 		switch el.Type() {
 		case "string":
+			found := false
 			for j := 0; j < int(el.NamedChildCount()); j++ {
 				c := el.NamedChild(j)
 				if c != nil && c.Type() == "string_content" {
 					out[c.Content(src)] = struct{}{}
+					found = true
 				}
 			}
-		case "class_constant_access_expression", "scoped_call_expression":
-			if el.NamedChildCount() > 0 {
-				out[el.NamedChild(0).Content(src)] = struct{}{}
+			if !found {
+				return out, false
 			}
-		case "name", "qualified_name":
-			out[el.Content(src)] = struct{}{}
+		default:
+			return out, false
 		}
 	}
-	return out
+	return out, true
 }

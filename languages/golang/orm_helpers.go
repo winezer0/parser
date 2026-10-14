@@ -150,11 +150,12 @@ func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, e
 	if len(overrides) == 0 {
 		return
 	}
+	modelNamesByTableID := goORMModelNamesByTableID(result)
 	for _, n := range result.Nodes {
 		if n.Kind != basetypes.KindTable {
 			continue
 		}
-		if override, ok := overrides[n.Name]; ok {
+		if override, ok := overrides[modelNamesByTableID[n.ID]]; ok {
 			oldID := n.ID
 			newID := ormTableNodeID(override, em)
 			n.ID = newID
@@ -162,14 +163,45 @@ func (h *GoHandler) rewireORMTableNameOverrides(root *sitter.Node, src []byte, e
 			if n.Meta == nil {
 				n.Meta = map[string]any{}
 			}
+			n.Meta[basetypes.MetaTableName] = override
 			n.Meta[basetypes.MetaDerivation] = "override"
 			for _, e := range result.Edges {
 				if e.To == oldID {
 					e.To = newID
+					if e.Kind == basetypes.EdgeModelsTable {
+						if e.Meta == nil {
+							e.Meta = map[string]any{}
+						}
+						e.Meta[basetypes.MetaTableName] = override
+						e.Meta[basetypes.MetaDerivation] = "override"
+					}
 				}
 			}
 		}
 	}
+}
+
+// goORMModelNamesByTableID maps emitted ORM table IDs to their model type names.
+func goORMModelNamesByTableID(result *basetypes.ExtractionResult) map[string]string {
+	if result == nil {
+		return nil
+	}
+	namesByNodeID := make(map[string]string, len(result.Nodes))
+	for _, node := range result.Nodes {
+		if node != nil {
+			namesByNodeID[node.ID] = node.Name
+		}
+	}
+	modelNamesByTableID := make(map[string]string)
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeModelsTable {
+			continue
+		}
+		if modelName := namesByNodeID[edge.From]; modelName != "" {
+			modelNamesByTableID[edge.To] = modelName
+		}
+	}
+	return modelNamesByTableID
 }
 
 func collectGoTableNameOverrides(root *sitter.Node, src []byte) map[string]string {
@@ -211,51 +243,78 @@ func receiverTypeFromMethodNode(n *sitter.Node, src []byte) string {
 	if recv == nil {
 		return ""
 	}
-	var walk func(*sitter.Node) string
-	walk = func(node *sitter.Node) string {
+	var findType func(*sitter.Node) string
+	findType = func(node *sitter.Node) string {
 		if node == nil {
 			return ""
 		}
 		t := node.Type()
-		if t == "type_identifier" || t == "qualified_type" || t == "identifier" {
+		if t == "type_identifier" || t == "qualified_type" {
 			return node.Content(src)
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
-			if r := walk(node.NamedChild(i)); r != "" {
+			if r := findType(node.NamedChild(i)); r != "" {
 				return r
 			}
 		}
 		return ""
 	}
-	return walk(recv)
+	if receiverType := findType(recv); receiverType != "" {
+		return receiverType
+	}
+	for i := 0; i < int(recv.NamedChildCount()); i++ {
+		child := recv.NamedChild(i)
+		if child != nil && child.Type() == "identifier" {
+			return child.Content(src)
+		}
+	}
+	return ""
 }
 
 func firstStringReturnLiteral(body *sitter.Node, src []byte) string {
-	var found string
+	value := ""
+	returns := 0
+	valid := true
 	walkAST(body, func(n *sitter.Node) bool {
-		if found != "" {
+		if n != body && n.Type() == "func_literal" {
 			return false
 		}
-		if n.Type() == "return_statement" {
-			for i := 0; i < int(n.NamedChildCount()); i++ {
-				child := n.NamedChild(i)
-				if child == nil {
-					continue
-				}
-				if child.Type() == "expression_list" {
-					if child.NamedChildCount() > 0 {
-						child = child.NamedChild(0)
-					}
-				}
-				if child != nil && (child.Type() == "interpreted_string_literal" || child.Type() == "raw_string_literal") {
-					found = stripGoStringQuotes(child.Content(src))
+		if !valid {
+			return false
+		}
+		if n.Type() != "return_statement" {
+			return true
+		}
+		returns++
+		var literal string
+		for i := 0; i < int(n.NamedChildCount()); i++ {
+			child := n.NamedChild(i)
+			if child == nil {
+				continue
+			}
+			if child.Type() == "expression_list" {
+				if child.NamedChildCount() != 1 {
+					valid = false
 					return false
 				}
+				child = child.NamedChild(0)
 			}
+			if child != nil && (child.Type() == "interpreted_string_literal" || child.Type() == "raw_string_literal") {
+				literal = stripGoStringQuotes(child.Content(src))
+			}
+			break
 		}
+		if literal == "" || (value != "" && value != literal) {
+			valid = false
+			return false
+		}
+		value = literal
 		return true
 	})
-	return found
+	if !valid || returns == 0 {
+		return ""
+	}
+	return value
 }
 
 func stripGoStringQuotes(s string) string {
@@ -268,14 +327,6 @@ func stripGoStringQuotes(s string) string {
 		}
 	}
 	return s
-}
-
-func goOwnerNameFromTypeID(id string) string {
-	parts := strings.Split(id, "::")
-	if len(parts) >= 2 {
-		return parts[1]
-	}
-	return ""
 }
 
 func firstFilePath(result *basetypes.ExtractionResult) string {

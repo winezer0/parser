@@ -2,7 +2,6 @@ package rust
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -55,14 +54,4 @@ func (h *RustHandler) emitRustDynamicCall(em *tsemitter.NodeEmitter, call rustDe
 	})
 	em.Result.AddEdge(edge)
 	return true
-}
-
-func rustUnquoteSymbol(value string) string {
-	value = strings.TrimSpace(value)
-	value = strings.TrimPrefix(value, "b")
-	key, err := strconv.Unquote(value)
-	if err != nil {
-		return ""
-	}
-	return key
 }

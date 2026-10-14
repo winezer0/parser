@@ -11,6 +11,7 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 	src := []byte(`class DynamicConfig {
   [key: string]: any;
 }
+
 `)
 	extractor := NewTypeScriptExtractor()
 	result, err := extractor.Extract("test.ts", src, nil)
@@ -45,16 +46,128 @@ func TestTSFieldEdge_IndexSignature(t *testing.T) {
 
 	// verify member_of edge
 	var foundEdge bool
+	var ownerID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == "DynamicConfig" {
+			ownerID = node.ID
+		}
+	}
+	if ownerID == "" {
+		t.Fatal("missing DynamicConfig type node")
+	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeMemberOf {
 			to := basetypes.ToNodeFromID(e.To)
 			if to.NodeKind == basetypes.KindType && to.Name == "DynamicConfig" {
+				if e.To != ownerID {
+					t.Fatalf("index signature owner = %q, want emitted type ID %q", e.To, ownerID)
+				}
 				foundEdge = true
 			}
 		}
 	}
 	if !foundEdge {
 		t.Error("expected member_of edge from index signature to DynamicConfig")
+	}
+}
+
+// TestTSIndexSignaturesBindExactSameLineContainers checks class and interface owner IDs.
+func TestTSIndexSignaturesBindExactSameLineContainers(t *testing.T) {
+	src := []byte(`class Left { [key: string]: number; } class Right { [key: string]: boolean; }
+interface Named { [key: string]: string; }`)
+	result, err := NewTypeScriptExtractor().Extract("same-line-index.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := map[string]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType || node.Kind == basetypes.KindInterface {
+			owners[node.Name] = node.ID
+		}
+	}
+	seen := map[string]bool{}
+	for _, field := range result.Nodes {
+		if field.Kind != basetypes.KindField || field.Meta[basetypes.MetaIsIndexSig] != true {
+			continue
+		}
+		owner, _ := field.Meta[basetypes.MetaReceiver].(string)
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeMemberOf && edge.From == field.ID && edge.To == owners[owner] {
+				seen[owner] = true
+			}
+		}
+	}
+	for _, owner := range []string{"Left", "Right", "Named"} {
+		if !seen[owner] {
+			t.Errorf("missing exact index signature member_of owner %s", owner)
+		}
+	}
+}
+
+// TestTSParameterPropertiesBindNearestSameNameClass checks scoped member ownership.
+func TestTSParameterPropertiesBindNearestSameNameClass(t *testing.T) {
+	src := []byte(`function first() { class Box { constructor(public value: string) {} } }
+function second() { class Box { constructor(public value: number) {} } }`)
+	result, err := NewTypeScriptExtractor().Extract("duplicate-box.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := map[int]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == "Box" {
+			owners[node.StartLine] = node.ID
+		}
+	}
+	if len(owners) != 2 {
+		t.Fatalf("Box owners=%v, want two", owners)
+	}
+	for _, field := range result.Nodes {
+		if field.Kind != basetypes.KindField || field.Meta[basetypes.MetaIsConstructorParam] != true || field.Name != "value" {
+			continue
+		}
+		want := owners[field.StartLine]
+		if want == "" {
+			t.Fatalf("missing owner on line %d", field.StartLine)
+		}
+		var found bool
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeMemberOf && edge.From == field.ID && edge.To == want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("parameter property on line %d does not belong to its Box", field.StartLine)
+		}
+	}
+}
+
+// TestTSMethodsAndPropertiesBindNearestSameNameClass checks scoped declaration identity.
+func TestTSMethodsAndPropertiesBindNearestSameNameClass(t *testing.T) {
+	src := []byte(`function first() { class Box { value: string; run() {} } }
+function second() { class Box { value: number; run() {} } }`)
+	result, err := NewTypeScriptExtractor().Extract("duplicate-class-members.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := map[int]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindType && node.Name == "Box" {
+			owners[node.StartLine] = node.ID
+		}
+	}
+	seen := map[string]bool{}
+	for _, node := range result.Nodes {
+		if (node.Kind != basetypes.KindField || node.Name != "value") && (node.Kind != basetypes.KindMethod || node.Name != "run") {
+			continue
+		}
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeMemberOf && edge.From == node.ID && edge.To == owners[node.StartLine] {
+				seen[string(node.Kind)+":"+node.ID] = true
+			}
+		}
+	}
+	if len(owners) != 2 || len(seen) != 4 {
+		t.Fatalf("same-name class owners=%v exact member edges=%v, want two owners and four members", owners, seen)
 	}
 }
 
@@ -151,6 +264,15 @@ func TestTSFieldEdge_InterfaceProperty(t *testing.T) {
 		"port":     "number",
 		"password": "string",
 	}
+	var ownerID string
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindInterface && node.Name == "DatabaseConfig" {
+			ownerID = node.ID
+		}
+	}
+	if ownerID == "" {
+		t.Fatal("missing DatabaseConfig interface")
+	}
 
 	var found int
 	for _, n := range result.Nodes {
@@ -162,6 +284,15 @@ func TestTSFieldEdge_InterfaceProperty(t *testing.T) {
 			continue
 		}
 		found++
+		var member bool
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeMemberOf && edge.From == n.ID && edge.To == ownerID {
+				member = true
+			}
+		}
+		if !member {
+			t.Errorf("%s property missing exact interface member_of target", n.Name)
+		}
 		if n.Meta[basetypes.MetaIsInterface] != true {
 			t.Errorf("%s: expected is_interface=true, got %v", n.Name, n.Meta[basetypes.MetaIsInterface])
 		}

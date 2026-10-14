@@ -4,12 +4,51 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // --- JSX render edge logic ---
+
+// emitTSFrameworkJSX visits each indexed callable exactly once for render facts.
+func (h *TSHandler) emitTSFrameworkJSX(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	functionBodies := h.tsFunctionBodies(em, ctx)
+	named := make(map[uint32]bool)
+	for _, node := range em.Result.FileFactIndex.Functions() {
+		if entry, ok := functionBodies.ByID[node.ID]; ok && entry.Body != nil {
+			h.emitJSXRenderEdges(node.ID, entry.Body, src, em)
+			if entry.Declaration != nil {
+				named[entry.Declaration.StartByte()] = true
+			}
+		}
+	}
+	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
+	if hc == nil {
+		return
+	}
+	for _, ownerID := range functionBodies.Order {
+		entry := functionBodies.ByID[ownerID]
+		if entry.Declaration == nil || entry.Body == nil || named[entry.Declaration.StartByte()] || hc.closureSyntaxIDs[entry.Declaration.StartByte()] != ownerID {
+			continue
+		}
+		if tsInsideClassField(entry.Declaration) {
+			h.emitJSXRenderEdges(ownerID, entry.Body, src, em)
+		}
+	}
+}
+
+// tsInsideClassField checks whether a closure belongs to a field initializer.
+func tsInsideClassField(node *sitter.Node) bool {
+	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "public_field_definition":
+			return true
+		case "method_definition", "function_declaration":
+			return false
+		}
+	}
+	return false
+}
 
 // emitJSXRenderEdges emits JSX render edges
 func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
@@ -18,9 +57,12 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 		return
 	}
 	seen := make(map[string]int)
-	langreferences.WalkNodes(body, func(n *sitter.Node) {
+	walkTSNodes(body, func(n *sitter.Node) bool {
 		if n == nil {
-			return
+			return false
+		}
+		if n != body && tsIsNestedJSXCallable(n) {
+			return false
 		}
 		switch n.Type() {
 		case "jsx_element":
@@ -39,6 +81,7 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 				}
 			}
 		}
+		return true
 	})
 	for name, line := range seen {
 		if !isJSXComponentName(name) {
@@ -51,21 +94,21 @@ func (h *TSHandler) emitJSXRenderEdges(parentID string, body *sitter.Node, src [
 	}
 }
 
+// tsIsNestedJSXCallable prevents a parent from claiming a nested callable's JSX.
+func tsIsNestedJSXCallable(node *sitter.Node) bool {
+	switch node.Type() {
+	case "function_declaration", "function_expression", "generator_function", "generator_function_declaration", "arrow_function", "method_definition":
+		return true
+	}
+	return false
+}
+
 // jsxElementName gets the JSX element name
 func jsxElementName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
 	}
 	nameNode := node.ChildByFieldName("name")
-	if nameNode == nil {
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			c := node.NamedChild(i)
-			if c != nil && (c.Type() == "identifier" || c.Type() == "member_expression" || c.Type() == "nested_identifier") {
-				nameNode = c
-				break
-			}
-		}
-	}
 	if nameNode == nil {
 		return ""
 	}

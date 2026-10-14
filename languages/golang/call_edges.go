@@ -9,34 +9,6 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-// emitGoCallEdge emits a function call edge (using ToNode)
-// tenv is used to look up the receiver type and set receiver_type metadata
-func (h *GoHandler) emitGoCallEdge(c goDeferredCall, callerID string, imports map[string]string, tenv typeEnv, em *tsemitter.NodeEmitter) {
-	toNode := buildCallTarget(c, imports, em.ScopeID(), em.FilePath)
-	spec := tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)}
-	stampGoImportCallCandidate(&spec, c, imports)
-	applyGoReceiverName(&spec, c, imports)
-
-	// Set receiver_type metadata (type environment inference)
-	if c.isSelector && tenv != nil {
-		if recvType, ok := tenv[c.receiver]; ok {
-			basetypes.StampReceiverTypeEvidence(ensureGoEdgeSpecMeta(&spec), em.Result, recvType, basetypes.ReceiverEvidenceTyped)
-		}
-	}
-	edge := em.Edge(spec)
-	em.Result.AddEdge(edge)
-
-	if c.spawn {
-		spawnToNode := h.resolveSpawnTarget(c, em.Result, tenv)
-		var resolutionState basetypes.ResolutionState
-		if !spawnToNode.IsResolved {
-			resolutionState = basetypes.ResolutionUnresolved
-		}
-		spawnEdge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, Classification: basetypes.TargetClassification{State: resolutionState}})
-		em.Result.AddEdge(spawnEdge)
-	}
-}
-
 // resolveSpawnTarget finds the real node ID registered in the graph for the goroutine spawn target function
 // Prefers resolved function/method node IDs (unified format), avoids call-edge-style ToNode encoding
 // tenv is used to resolve receiver variable name to type name
@@ -118,16 +90,6 @@ func buildCallTarget(c goDeferredCall, imports map[string]string, scopeID, fileP
 	return toNode
 }
 
-// parserContextScopeID returns the compact graph scope supplied by the caller.
-// A caller node ID is never a valid ToNode scope; when parsing without a
-// workspace context the resolver will inherit the caller's scope later.
-func parserContextScopeID(ctx *basetypes.ParserContext) string {
-	if ctx == nil || ctx.Workspace == nil {
-		return ""
-	}
-	return ctx.Workspace.ScopeID
-}
-
 // emitGoCallEdgeWithTempAdvanced emits a call edge, applying recv_self/recv_field, chain-type, return_usage, and Temporal metadata
 func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	c goDeferredCall, callerID string,
@@ -172,13 +134,24 @@ type goAdvancedCallCtx struct {
 
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
-	toNode := buildCallTarget(c, ctx.imports, ctx.em.ScopeID(), ctx.em.FilePath)
-	spec := tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, ctx.imports)}
-	stampGoImportCallCandidate(&spec, c, ctx.imports)
-	applyGoReceiverName(&spec, c, ctx.imports)
+	imports := ctx.imports
+	if c.isSelector && goImportAliasShadowedAt(c.callNode, ctx.src, c.receiver) {
+		imports = nil
+	}
+	toNode := buildCallTarget(c, imports, ctx.em.ScopeID(), ctx.em.FilePath)
+	spec := tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)}
+	stampGoImportCallCandidate(&spec, c, imports)
+	applyGoReceiverName(&spec, c, imports)
 	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src)
 	applyGoReceiverOwnership(&spec, c, ctx)
 	applyGoReceiverType(&spec, c, ctx)
+	if c.grpcRegService != "" {
+		meta := ensureGoEdgeSpecMeta(&spec)
+		meta[basetypes.MetaGRPCRegisterService] = c.grpcRegService
+		if implementation := grpcRegisterImplName(c.grpcRegArgNode, ctx.src); implementation != "" {
+			meta[basetypes.MetaGRPCRegisterImpl] = implementation
+		}
+	}
 	// Return value usage classification
 	h.stampGoReturnUsage(&spec, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, &spec, c, ctx)

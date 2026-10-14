@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"go/ast"
+	goparser "go/parser"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -51,7 +53,7 @@ func lookupGoTypeBinding(bindings []goTypeBinding, use *sitter.Node, name string
 func enclosingGoBindingScope(node *sitter.Node) *sitter.Node {
 	for current := node; current != nil; current = current.Parent() {
 		switch current.Type() {
-		case "block", "function_declaration", "method_declaration", "func_literal":
+		case "block", "function_declaration", "method_declaration", "func_literal", "if_statement", "for_statement", "expression_switch_statement", "type_switch_statement":
 			return current
 		}
 	}
@@ -78,15 +80,19 @@ func goRangeResultType(container string, position int) string {
 		return ""
 	}
 	if strings.HasPrefix(container, "map[") {
-		end := strings.IndexByte(container, ']')
-		if end < 0 {
+		expression, err := goparser.ParseExpr(container)
+		if err != nil {
+			return ""
+		}
+		mapType, ok := expression.(*ast.MapType)
+		if !ok {
 			return ""
 		}
 		if position == 0 {
-			return strings.TrimSpace(container[4:end])
+			return strings.TrimSpace(container[mapType.Key.Pos()-1 : mapType.Key.End()-1])
 		}
 		if position == 1 {
-			return strings.TrimSpace(container[end+1:])
+			return strings.TrimSpace(container[mapType.Value.Pos()-1 : mapType.Value.End()-1])
 		}
 	}
 	return ""
@@ -232,11 +238,6 @@ func inferTypeFromGoExprAtPosition(node *sitter.Node, src []byte, tenv typeEnv, 
 	return ""
 }
 
-// catalogCallReturnType returns a type only for an exact imported API signature.
-func catalogCallReturnType(call *sitter.Node, src []byte, tenv typeEnv, imports map[string]string) string {
-	return catalogCallReturnTypeAtPosition(call, src, tenv, imports, 0)
-}
-
 // catalogCallReturnTypeAtPosition returns an exact catalog result for one call slot.
 func catalogCallReturnTypeAtPosition(call *sitter.Node, src []byte, tenv typeEnv, imports map[string]string, position int) string {
 	if call == nil || call.Type() != "call_expression" {
@@ -303,20 +304,6 @@ func enclosingGoParameterType(node *sitter.Node, src []byte, name string) string
 	return ""
 }
 
-func catalogFactoryReturnType(packagePath, name string) string {
-	if factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageGo, packagePath, name); ok {
-		return normalizeGoTypeName(factory.ReturnType)
-	}
-	if factory, ok := externalapi.LookupFactoryReturn(basetypes.LanguageGo, packagePath, name); ok {
-		return normalizeGoTypeName(factory.ReturnType)
-	}
-	return ""
-}
-
-func uniqueCatalogMethodReturnType(imports map[string]string, receiverType, name string) string {
-	return uniqueCatalogMethodReturnTypeAtPosition(imports, receiverType, name, 0)
-}
-
 // uniqueCatalogMethodReturnTypeAtPosition requires one imported package to own the method result.
 func uniqueCatalogMethodReturnTypeAtPosition(imports map[string]string, receiverType, name string, position int) string {
 	if receiverType == "" || name == "" {
@@ -334,10 +321,6 @@ func uniqueCatalogMethodReturnTypeAtPosition(imports map[string]string, receiver
 		matched = returnType
 	}
 	return matched
-}
-
-func catalogMethodReturnType(packagePath, receiverType, name string) string {
-	return catalogMethodReturnTypeAtPosition(packagePath, receiverType, name, 0)
 }
 
 // catalogMethodReturnTypeAtPosition returns one exact method result slot.
@@ -385,13 +368,14 @@ func compositeLiteralType(lit *sitter.Node, src []byte) string {
 		if nameNode != nil {
 			return nameNode.Content(src)
 		}
-	case "pointer_type":
-		for i := 0; i < int(t.NamedChildCount()); i++ {
-			c := t.NamedChild(i)
-			if c != nil && c.Type() == "type_identifier" {
-				return c.Content(src)
+	case "generic_type":
+		raw := strings.TrimSpace(t.Content(src))
+		if dot := strings.IndexByte(raw, '.'); dot > 0 {
+			if bracket := strings.IndexByte(raw, '['); bracket > dot {
+				return raw[:bracket]
 			}
 		}
+		return canonicalizeGoTypeRef(raw)
 	}
 	return ""
 }

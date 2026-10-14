@@ -57,6 +57,11 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 	case "call_expression":
 		w.handleCall(n, nil, true)
 		return
+	case "type_conversion_expression":
+		if w.isGenericFunctionCall(n) {
+			w.handleCall(n, nil, true)
+			return
+		}
 	case "send_statement":
 		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 		return
@@ -147,7 +152,7 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 	leftItems := w.expressionList(left)
 	rightItems := w.expressionList(right)
 
-	if len(rightItems) == 1 && rightItems[0].Type() == "call_expression" {
+	if len(rightItems) == 1 && (rightItems[0].Type() == "call_expression" || w.isGenericFunctionCall(rightItems[0])) {
 		callExpr := rightItems[0]
 		lhsLocals := make([]string, 0, len(leftItems))
 		for _, lhs := range leftItems {

@@ -8,6 +8,46 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// goValueSelOwner resolves a selector to its containing AST function body.
+func goValueSelOwner(value goDeferredValueSel, context goValueSelContext) string {
+	if context.functionBodies != nil {
+		for _, id := range context.functionBodies.Order {
+			body := context.functionBodies.ByID[id].Body
+			if body == nil || value.line < int(body.StartPoint().Row)+1 || value.line > int(body.EndPoint().Row)+1 {
+				continue
+			}
+			startCol := basetypes.SourceColumnFromTreeSitterColumn(body.StartPoint().Column)
+			endCol := basetypes.SourceColumnFromTreeSitterColumn(body.EndPoint().Column)
+			if value.line == int(body.StartPoint().Row)+1 && value.col < startCol {
+				continue
+			}
+			if value.line == int(body.EndPoint().Row)+1 && value.col >= endCol {
+				continue
+			}
+			return id
+		}
+	}
+	return context.funcRangeIndex.FindEnclosingFunc(value.line)
+}
+
+// resolveGoValueReceiverChain resolves a selector path after seeding its base from the enclosing callable parameters.
+func resolveGoValueReceiverChain(expression, callerID string, context goValueSelContext) (goChainType, bool) {
+	if chain, ok := resolveGoStdlibChainType(expression, context.tenv, context.imports); ok {
+		return chain, true
+	}
+	base := strings.SplitN(expression, ".", 2)[0]
+	declared := resolveReceiverTypeWithParams(base, context.tenv, context.paramsByFunc, callerID)
+	if declared == "" {
+		return goChainType{}, false
+	}
+	env := make(typeEnv, len(context.tenv)+1)
+	for name, typeName := range context.tenv {
+		env[name] = typeName
+	}
+	env[base] = declared
+	return resolveGoStdlibChainType(expression, env, context.imports)
+}
+
 // isGoroutineSpawn checks whether the calling expression is a goroutine startup
 func isGoroutineSpawn(callNode *sitter.Node) bool {
 	if callNode == nil {
@@ -41,24 +81,6 @@ func stripNewlines(s string) string {
 		s = strings.ReplaceAll(s, "  ", " ")
 	}
 	return strings.TrimSpace(s)
-}
-
-// importPathValues ​​extracts all path values ​​from alias → path map
-func importPathValues(imports map[string]string) []string {
-	var paths []string
-	for _, p := range imports {
-		paths = append(paths, p)
-	}
-	return paths
-}
-
-// disambiguateIDSimple Simple ID deduplication version
-func disambiguateIDSimple(seen map[string]bool, baseID string, _ int) (string, bool) {
-	if !seen[baseID] {
-		seen[baseID] = true
-		return baseID, true
-	}
-	return "", false
 }
 
 // indexGoFunctionBodies indexes Go function and method bodies by their start line.

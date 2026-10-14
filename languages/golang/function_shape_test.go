@@ -48,6 +48,25 @@ func Add(a, b int) int { return a + b }
 	}
 }
 
+// TestGoParamNodesPreserveBlankIdentifierSlot verifies blank parameters retain subsequent positions.
+func TestGoParamNodesPreserveBlankIdentifierSlot(t *testing.T) {
+	src := []byte(`package main
+
+func Sink(_ string, value int) {}
+`)
+	result, err := NewGoExtractor().Extract("blank_param.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := findGoParamNode(result.Nodes, "value")
+	if value == nil {
+		t.Fatal("missing value parameter")
+	}
+	if position, ok := value.Meta[basetypes.MetaPosition].(int); !ok || position != 2 {
+		t.Fatalf("value parameter position = %v, want 2", value.Meta[basetypes.MetaPosition])
+	}
+}
+
 func TestGoDataflowArgOfUsesResolvedParamNode(t *testing.T) {
 	src := []byte(`package foo
 

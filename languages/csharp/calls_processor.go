@@ -17,7 +17,7 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	funcRanges := buildFuncRanges(em.Result)
 	for _, c := range hc.calls {
-		callerID := findEnclosingFunc(funcRanges, c.line)
+		callerID := csharpOwnerIDAt(c.node, hc.functionBodies, funcRanges)
 		if callerID == "" {
 			continue
 		}
@@ -27,23 +27,18 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if c.isMember {
 			var receiverNode *sitter.Node
 			if c.node != nil {
-				function := c.node.ChildByFieldName("function")
-				if function != nil && function.Type() == "member_access_expression" {
-					receiverNode = function.ChildByFieldName("expression")
-				}
+				receiverNode, _ = csharpCallMemberParts(c.node.ChildByFieldName("function"))
 			}
-			recvType := hc.tenv[c.receiver]
-			if recvType == "" {
+			recvType := resolveCSharpReceiverTypeFromText(c.receiver, receiverNode, src, callerID, em.Result, hc.tenv, hc.aliases)
+			if recvType == "" && receiverNode == nil {
 				recvType = hc.parameterTypes[callerID][c.receiver]
-			}
-			if recvType == "" {
-				recvType = resolveCSharpReceiverTypeFromText(c.receiver, receiverNode, src, callerID, em.Result, hc.tenv, hc.aliases)
 			}
 			if recvType != "" {
 				meta := map[string]any{}
 				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, basetypes.ReceiverEvidenceTyped)
+				csharpStampImportAliasEvidence(meta, receiverNode, c.receiver, recvType, src)
 				meta = returns.MergeReturnUsageMeta(meta, c.node, src, returns.CSharpReturnUsageSpec)
-				methodID := findCSharpMethodNodeID(hc.methodIndex, recvType, c.name)
+				methodID := findCSharpMethodNodeIDForArity(em.Result, recvType, c.name, c.argCount)
 				if methodID != "" {
 					toNode := basetypes.ToNode{ID: methodID, IsResolved: true, ArgCount: c.argCount}
 					edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, Meta: meta})
@@ -60,6 +55,11 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 		toNode := basetypes.ToNode{TypeName: "*", Method: c.name, Language: basetypes.LanguageCSharp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = c.argCount
 		meta := returns.MergeReturnUsageMeta(nil, c.node, src, returns.CSharpReturnUsageSpec)
+		if c.isMember && c.node != nil {
+			if receiverNode, _ := csharpCallMemberParts(c.node.ChildByFieldName("function")); receiverNode != nil {
+				csharpStampImportAliasEvidence(meta, receiverNode, c.receiver, "", src)
+			}
+		}
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node, Meta: meta})
 		em.Result.AddEdge(edge)
 	}

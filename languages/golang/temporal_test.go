@@ -176,13 +176,13 @@ func TestGoTemporal_StartKind(t *testing.T) {
 func parseGo(t *testing.T, src string) *tsitter.Node {
 	t.Helper()
 	parser := tsitter.NewParser()
-	defer parser.Close()
+	t.Cleanup(parser.Close)
 	parser.SetLanguage(golang.GetLanguage())
 	tree, err := parser.ParseCtx(t.Context(), nil, []byte(src))
 	if err != nil {
 		t.Fatal("parse:", err)
 	}
-	defer tree.Close()
+	t.Cleanup(tree.Close)
 	return tree.RootNode()
 }
 
@@ -255,8 +255,13 @@ func TestGoTemporal_RegisterStructType(t *testing.T) {
 		name, stmt, want string
 	}{
 		{"unary_composite_literal", `RegisterActivities(&MyWorker{})`, "MyWorker"},
+		{"parenthesized_unary_composite_literal", `RegisterActivities((&MyWorker{}))`, "MyWorker"},
 		{"composite_literal_no_ptr", `RegisterActivities(MyWorker{})`, "MyWorker"},
 		{"qualified_type", `RegisterActivities(&pkg.MyWorker{})`, "MyWorker"},
+		{"generic_composite_literal", `RegisterActivities(&MyWorker[string]{})`, "MyWorker"},
+		{"qualified_generic_composite_literal", `RegisterActivities(&pkg.MyWorker[string]{})`, "MyWorker"},
+		{"missing_argument", `RegisterActivities()`, ""},
+		{"literal_argument", `RegisterActivities("worker")`, ""},
 		{"non_composite_literal", `RegisterActivities(ctx)`, ""},
 	}
 	for _, tt := range tests {
@@ -275,7 +280,12 @@ func TestGoTemporal_RegisterNameOverride(t *testing.T) {
 		name, stmt, want string
 	}{
 		{"with_name", `RegisterActivityWithOptions(&a, RegisterActivityOptions{Name: "customAct"})`, "customAct"},
+		{"pointer_raw_name", "RegisterActivityWithOptions(&a, &RegisterActivityOptions{Name: `customAct`})", "customAct"},
 		{"no_name", `RegisterActivityWithOptions(&a, RegisterActivityOptions{})`, ""},
+		{"missing_options", `RegisterActivityWithOptions(&a)`, ""},
+		{"non_composite_options", `RegisterActivityWithOptions(&a, options)`, ""},
+		{"other_key", `RegisterActivityWithOptions(&a, RegisterActivityOptions{TaskQueue: "queue"})`, ""},
+		{"dynamic_name", `RegisterActivityWithOptions(&a, RegisterActivityOptions{Name: activityName})`, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -286,6 +296,44 @@ func TestGoTemporal_RegisterNameOverride(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestGoTemporalFuncReturnNameIgnoresNestedClosureReturns verifies nested literals do not make an outer helper ambiguous.
+func TestGoTemporalFuncReturnNameIgnoresNestedClosureReturns(t *testing.T) {
+	const source = `package sample
+func activityName() string {
+	nested := func() string { return "wrong" }
+	_ = nested
+	return "right"
+}
+func register() { RegisterActivity(activityName()) }`
+	root := parseGo(t, source)
+	bytes := []byte(source)
+	call := goFindCallByName(root, bytes, "activityName")
+	if call == nil {
+		t.Fatal("missing activityName call")
+	}
+	literal, constant, ok := goTemporalFuncReturnName(call, call, bytes)
+	if !ok || literal != "right" || constant != "" {
+		t.Fatalf("Temporal helper return = (%q, %q, %t), want (right, empty, true)", literal, constant, ok)
+	}
+}
+
+// goFindCallByName finds the first direct identifier call with a specified name.
+func goFindCallByName(root *tsitter.Node, src []byte, name string) *tsitter.Node {
+	var found *tsitter.Node
+	walkAST(root, func(node *tsitter.Node) bool {
+		if node == nil || node.Type() != "call_expression" {
+			return true
+		}
+		function := node.ChildByFieldName("function")
+		if function != nil && function.Type() == "identifier" && function.Content(src) == name {
+			found = node
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func TestGoTemporal_HandlerName(t *testing.T) {

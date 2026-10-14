@@ -36,12 +36,18 @@ func EdgeKeyOf(e *Edge) EdgeKey {
 	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line, SourceCol: e.SourceCol, ArgCount: argCount, Alias: CanonicalEdgeAlias(e), RelationIdentity: EdgeRelationIdentity(e)}
 }
 
-// EdgeRelationIdentity returns the identity-bearing slot fields for structured type relations.
+// EdgeRelationIdentity returns the identity-bearing slots of type and argument relations.
 func EdgeRelationIdentity(edge *Edge) string {
 	if edge == nil {
 		return ""
 	}
 	switch edge.Kind {
+	case EdgeArgOf:
+		identity := "argument:" + dataflowMetaValue(edge.Meta, MetaArgIndex)
+		if name := dataflowMetaValue(edge.Meta, MetaArgumentName); name != "" {
+			identity += ":name:" + name
+		}
+		return identity
 	case EdgeReturns:
 		return "return:" + edgeMetaPosition(edge.Meta)
 	case EdgeTypeCandidate:
@@ -76,6 +82,9 @@ func DataflowEdgeIdentity(edge *Edge) string {
 		dataflowMetaValue(meta, MetaSemanticCategory), dataflowMetaValue(meta, MetaMemoryLocation),
 		dataflowMetaValue(meta, MetaFieldPath), dataflowMetaValue(meta, MetaContainerKey),
 	}
+	if name := dataflowMetaValue(meta, MetaArgumentName); name != "" {
+		parts = append(parts, "keyword:"+name)
+	}
 	if strings.Trim(strings.Join(parts, "\x00"), "\x00") == "" {
 		return ""
 	}
@@ -90,6 +99,10 @@ func EdgeStructuralIdentity(edge *Edge) string {
 		return ""
 	}
 	key := EdgeKeyOf(edge)
+	// Query overlays compare topology first, then their explicit binding identity.
+	if edge.Kind == EdgeArgOf {
+		key.RelationIdentity = ""
+	}
 	parts := []string{key.From, key.To, string(key.Kind), key.FilePath,
 		fmt.Sprint(key.Line), fmt.Sprint(key.SourceCol), key.ArgCount,
 		key.Alias, key.RelationIdentity}

@@ -1,10 +1,125 @@
 package typescript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+// handleReturnStatement processes return statements as intra-function value flow.
+// Direction: From=return value source -> To=function(owner).
+func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
+	expr := node.ChildByFieldName("expression")
+	if expr == nil && node.NamedChildCount() > 0 {
+		expr = node.NamedChild(0)
+	}
+	if expr != nil {
+		w.handleReturnExpression(expr, int(node.StartPoint().Row)+1)
+	}
+}
+
+// handleReturnExpression emits flow for each reachable operand of a return.
+func (w *tsFlowWalker) handleReturnExpression(expr *sitter.Node, line int) {
+	for _, branch := range tsReturnValueBranches(expr, w.src) {
+		if call := tsUnderlyingCallExpression(branch); call != nil {
+			for _, srcID := range w.returnSources(call) {
+				w.emitReturnSource(srcID, basetypes.EdgeReturnsTo, line)
+			}
+			continue
+		}
+		for _, srcID := range w.returnSources(branch) {
+			w.emitReturnSource(srcID, basetypes.EdgeValueFlow, line)
+		}
+	}
+}
+
+// tsReturnCallExpressions returns calls that can supply a selected value.
+func tsReturnCallExpressions(node *sitter.Node, src []byte) []*sitter.Node {
+	var calls []*sitter.Node
+	for _, branch := range tsReturnValueBranches(node, src) {
+		if call := tsUnderlyingCallExpression(branch); call != nil {
+			calls = append(calls, call)
+		}
+	}
+	return calls
+}
+
+// tsReturnValueBranches unwraps value wrappers and splits selecting expressions.
+func tsReturnValueBranches(node *sitter.Node, src []byte) []*sitter.Node {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case "parenthesized_expression", "await_expression", "non_null_expression", "yield_expression", "instantiation_expression":
+		if node.NamedChildCount() > 0 {
+			return tsReturnValueBranches(node.NamedChild(0), src)
+		}
+	case "as_expression", "satisfies_expression", "type_assertion":
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			child := node.NamedChild(i)
+			if child != nil && child.Type() != "type" && child.Type() != "type_arguments" {
+				return tsReturnValueBranches(child, src)
+			}
+		}
+	case "ternary_expression", "conditional_expression":
+		branches := tsReturnValueBranches(node.ChildByFieldName("consequence"), src)
+		return append(branches, tsReturnValueBranches(node.ChildByFieldName("alternative"), src)...)
+	case "sequence_expression":
+		if count := node.NamedChildCount(); count > 0 {
+			return tsReturnValueBranches(node.NamedChild(int(count)-1), src)
+		}
+	case "binary_expression":
+		operator := node.ChildByFieldName("operator")
+		if operator != nil && tsLogicalReturnOperator(strings.TrimSpace(operator.Content(src))) {
+			branches := tsReturnValueBranches(node.ChildByFieldName("left"), src)
+			return append(branches, tsReturnValueBranches(node.ChildByFieldName("right"), src)...)
+		}
+	}
+	return []*sitter.Node{node}
+}
+
+// tsLogicalReturnOperator reports operators that select an operand as their result.
+func tsLogicalReturnOperator(operator string) bool {
+	return operator == "??" || operator == "&&" || operator == "||"
+}
+
+// emitReturnSource collects or emits one return source edge.
+func (w *tsFlowWalker) emitReturnSource(srcID string, kind basetypes.EdgeKind, line int) {
+	if srcID == "" {
+		return
+	}
+	if w.mode == tsFlowBase {
+		if w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+		}
+		return
+	}
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind, SourceFile: w.filePath, Line: line}))
+}
+
+// returnSources preserves the callable target for return call().field and similar expressions.
+func (w *tsFlowWalker) returnSources(node *sitter.Node) []string {
+	call := tsUnderlyingCallExpression(node)
+	if call == nil {
+		return w.flowSources(node)
+	}
+	functionNode := call.ChildByFieldName("function")
+	if functionNode == nil {
+		return w.flowSources(node)
+	}
+	callee := tsCallTarget(functionNode, w.src)
+	if callee.Name == "" && callee.ID == "" {
+		return w.flowSources(node)
+	}
+	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+}
+
+// needsCallResultEdge lets standalone FullValueFlow emit returns omitted by BaseValueFlow.
+func (w *tsFlowWalker) needsCallResultEdge() bool {
+	return w.mode == tsFlowBase || w.mode == tsFlowFull && (w.facts == nil || !w.facts.Collected)
+}
 
 // isTSBaseSource reports whether an expression is handled by BaseValueFlow.
 func isTSBaseSource(node *sitter.Node) bool {
@@ -52,7 +167,7 @@ func (w *tsFlowWalker) recordTSCallResult(node *sitter.Node, target string, line
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, BaseComplete: true}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true}
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0}}
 	w.facts.AddCall(fact)
 }
@@ -89,7 +204,7 @@ func materializeTSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
 			edge := em.Edge(tsemitter.EdgeSpec{
-				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
 				Meta: cloneTSFactMeta(argument.Meta),
 			})
 			em.Result.AddEdge(edge)

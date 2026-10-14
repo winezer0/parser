@@ -9,9 +9,18 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter) bool {
-	if c.callNode == nil || !c.isSelector || c.name != "forName" {
+func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter, receiverCtx javaCallReceiverContext) bool {
+	if c.callNode == nil || !c.isSelector || c.name != "forName" || (c.receiver != "Class" && c.receiver != "java.lang.Class") {
 		return false
+	}
+	if c.receiver == "Class" {
+		recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, receiverCtx)
+		if evidence == basetypes.ReceiverEvidenceTyped && recvType != "Class" {
+			return false
+		}
+		if javaReflectionClassShadowed(em.Result) {
+			return false
+		}
 	}
 	expression := c.callNode.Content(src)
 	key, keyKind, ok := javaReflectionLookupKey(expression)
@@ -31,6 +40,24 @@ func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID 
 	})
 	em.Result.AddEdge(edge)
 	return true
+}
+
+// javaReflectionClassShadowed reports whether a file defines another Class symbol.
+func javaReflectionClassShadowed(result *basetypes.ExtractionResult) bool {
+	if result == nil {
+		return false
+	}
+	for _, binding := range result.ImportBindingFacts {
+		if binding.LocalName == "Class" && binding.ImportPath != "java/lang/Class" {
+			return true
+		}
+	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Name == "Class" && (node.Kind == basetypes.KindType || node.Kind == basetypes.KindInterface) {
+			return true
+		}
+	}
+	return false
 }
 
 // emitJavaReflectionCall emits getMethod(...).invoke(...) as one dynamic fact.

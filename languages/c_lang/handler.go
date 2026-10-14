@@ -26,6 +26,8 @@ type cDeferredFieldExpr struct {
 	argName string
 	line    int
 	isWrite bool
+	argNode *tsitter.Node
+	node    *tsitter.Node
 }
 
 // cHandlerContext stores shared extraction state across handler stages.
@@ -33,7 +35,7 @@ type cHandlerContext struct {
 	calls          []cDeferredCall
 	funcRanges     *funcRange
 	fieldExprs     []cDeferredFieldExpr
-	tenv           map[string]map[string]string
+	tenv           *cTypeEnv
 	functionBodies *functions.FunctionBodyIndex
 }
 
@@ -117,19 +119,21 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 				argName: m.Captures["field.arg"].Text,
 				line:    expr.StartLine + 1,
 				isWrite: cIsFieldExprWrite(expr.Node),
+				argNode: m.Captures["field.arg"].Node,
+				node:    expr.Node,
 			})
 		}
 	})
 
 	// Build a type environment and store it in the handler context for later stages.
 	funcRanges := buildFuncRanges(em.Result)
-	tenv := cBuildTypeEnv(em.Root, src, funcRanges)
 	functionBodies := functions.BuildFunctionBodyIndexWithResolver(
 		em.Root,
 		funcRanges,
 		cFindFunctionBody,
 		"function_definition",
 	)
+	tenv := cBuildTypeEnv(functionBodies, src)
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
 		calls:          calls,
 		funcRanges:     funcRanges,
@@ -146,22 +150,27 @@ func (h *CHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter,
 	if !ok {
 		return
 	}
-	h.cEmitFieldReads(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em)
-	h.cEmitFieldWrites(em.FilePath, em.Result, hc.fieldExprs, hc.funcRanges, hc.tenv, em)
+	h.cEmitFieldAccess(hc.fieldExprs, hc.functionBodies, hc.tenv, em)
+}
+
+// cOwnerAtNode resolves a use to its enclosing function by AST byte range.
+func cOwnerAtNode(bodies *functions.FunctionBodyIndex, use *tsitter.Node) string {
+	if bodies == nil || use == nil {
+		return ""
+	}
+	position := use.StartByte()
+	for _, ownerID := range bodies.Order {
+		body := bodies.ByID[ownerID].Body
+		if body != nil && body.StartByte() <= position && position < body.EndByte() {
+			return ownerID
+		}
+	}
+	return ""
 }
 
 // ProcessFullValueFlow emits complex C value propagation.
 func (h *CHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	var facts *basetypes.FlowFactBuilder
-	var candidates map[string]bool
-	if ctx != nil {
-		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
-	}
-	var fileIndex *basetypes.FileFactIndex
-	if ctx != nil {
-		fileIndex = ctx.GetFileFactIndex()
-	}
-	h.emitCDataflow(em, src, cFlowFull, facts, candidates, fileIndex, h.cFunctionBodies(em, ctx))
+	h.emitCDataflow(em, src, cFlowFull, ctx)
 }
 
 // ProcessBaseValueFlow emits bounded C assignments, arguments, and returns.
@@ -173,11 +182,7 @@ func (h *CHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, c
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 	}
-	var fileIndex *basetypes.FileFactIndex
-	if ctx != nil {
-		fileIndex = ctx.GetFileFactIndex()
-	}
-	h.emitCDataflow(em, src, cFlowBase, facts, nil, fileIndex, h.cFunctionBodies(em, ctx))
+	h.emitCDataflow(em, src, cFlowBase, ctx)
 	materializeCBaseFacts(facts, em)
 }
 
@@ -198,7 +203,10 @@ func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.Han
 
 // emitFunction emit function node
 func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
-	name := m.Captures["func.name"].Text
+	name := cDeclaratorName(m.Captures["func.declarator"].Node, src)
+	if name == "" {
+		return
+	}
 	def := m.Captures["func.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
@@ -214,7 +222,14 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitte
 
 // emitPrototype emit function prototype node
 func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
-	name := m.Captures["proto.name"].Text
+	declarator := m.Captures["proto.declarator"].Node
+	if cFindParameterList(declarator) == nil {
+		return
+	}
+	name := cDeclaratorName(declarator, src)
+	if name == "" {
+		return
+	}
 	def := m.Captures["proto.def"]
 	if !em.TryAdd(em.DupeKey(name)) {
 		return

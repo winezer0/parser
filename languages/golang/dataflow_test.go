@@ -603,3 +603,38 @@ func Driver() {
 		t.Error("missing returns_to with position 1")
 	}
 }
+
+// TestGoFullFlowExpressionSourcesPreserveParameterEndpoints verifies index, slice, and assertion sources.
+func TestGoFullFlowExpressionSourcesPreserveParameterEndpoints(t *testing.T) {
+	const source = `package sample
+func sink(string) {}
+func run(values []string, value any) {
+	sink(values[0])
+	sink(values[1:])
+	sink(value.(string))
+}`
+	result, err := NewGoExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("expressions.go", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := map[string]string{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindParam && (node.Name == "values" || node.Name == "value") {
+			params[node.Name] = node.ID
+		}
+	}
+	seen := map[string]int{}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "sink" || edge.Meta[basetypes.MetaArgIndex] != 1 {
+			continue
+		}
+		for name, id := range params {
+			if edge.From == id {
+				seen[name]++
+			}
+		}
+	}
+	if seen["values"] != 2 || seen["value"] != 1 {
+		t.Fatalf("argument sources = %#v, want values=2 value=1", seen)
+	}
+}

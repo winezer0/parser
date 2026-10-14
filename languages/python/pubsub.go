@@ -26,7 +26,7 @@ type pubsubEvent struct {
 // pyPubsubKeywordKeys lists keyword argument names that may carry the topic name, ordered by priority.
 var pyPubsubKeywordKeys = []string{
 	"routing_key", "queue", "subject", "topic", "event",
-	"channel", "exchange",
+	"channel",
 }
 
 // pyPubsubMethods maps method names to publish or subscribe classifications.
@@ -174,7 +174,7 @@ func firstPyPubsubTopicArg(callNode *sitter.Node, src []byte) string {
 		}
 	}
 	for _, key := range pyPubsubKeywordKeys {
-		if val, ok := kwArgs[key]; ok && val != "" {
+		if val, ok := kwArgs[key]; ok {
 			return val
 		}
 	}
@@ -201,23 +201,14 @@ func pyStringLiteralContent(node *sitter.Node, src []byte) string {
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
+		if child != nil && child.Type() == "interpolation" {
+			return ""
+		}
+	}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
 		if child != nil && child.Type() == "string_content" {
 			return child.Content(src)
-		}
-	}
-	text := node.Content(src)
-	text = strings.TrimSpace(text)
-	for len(text) > 0 && (text[0] == 'r' || text[0] == 'b' || text[0] == 'f' || text[0] == 'u') {
-		if len(text) > 1 && (text[1] == '"' || text[1] == '\'') {
-			text = text[1:]
-		} else {
-			break
-		}
-	}
-	if len(text) >= 2 {
-		if (text[0] == '"' && text[len(text)-1] == '"') ||
-			(text[0] == '\'' && text[len(text)-1] == '\'') {
-			return text[1 : len(text)-1]
 		}
 	}
 	return ""

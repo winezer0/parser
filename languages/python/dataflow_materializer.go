@@ -35,17 +35,38 @@ func (w *pyFlowWalker) emitPyAssignment(source, target string, line int) {
 	w.emitValueFlow(source, target, line)
 }
 
+// pyCallEndpoint reuses structural call identity before falling back for unmodeled calls.
+func (w *pyFlowWalker) pyCallEndpoint(node *sitter.Node) basetypes.ToNode {
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	for _, edge := range w.em.Result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.From == w.ownerID && edge.Line == line && edge.SourceCol == col {
+			return basetypes.ToNodeFromID(edge.To)
+		}
+	}
+	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: w.pyCallExprTarget(node), Language: basetypes.LanguagePython, IsResolved: false}
+}
+
 // recordPyCallResult records Python's callee-to-local call-result relationship.
 func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line int) {
-	if w.mode != pyFlowBase || w.facts == nil || node == nil || node.Type() != "call" {
+	if node == nil || node.Type() != "call" {
 		return
 	}
 	callee := w.pyCallExprTarget(node)
 	if callee == "" {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, Language: basetypes.LanguagePython, IsResolved: false}
+	calleeNode := w.pyCallEndpoint(node)
 	calleeID := w.em.ToNodeID(calleeNode)
+	if w.mode == pyFlowFull {
+		if w.facts == nil || !w.facts.Collected {
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnPosition: 0}}))
+		}
+		return
+	}
+	if w.facts == nil {
+		return
+	}
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	if functionNode := node.ChildByFieldName("function"); functionNode != nil {
 		semantic := classifyPythonCall(functionNode, w.src)

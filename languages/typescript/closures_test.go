@@ -187,6 +187,7 @@ func TestTSClosureReadsWritesAreOwnedByClosure(t *testing.T) {
     return next();
   }
 }
+
 `)
 	result, err := NewTypeScriptExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("closure-access.ts", src, nil)
 	if err != nil {
@@ -212,5 +213,149 @@ func TestTSClosureReadsWritesAreOwnedByClosure(t *testing.T) {
 	}
 	if !reads || !writes {
 		t.Fatalf("closure access edges reads=%v writes=%v; edges=%#v", reads, writes, result.Edges)
+	}
+}
+
+// TestTSClosureDestructuredAndRestParametersStayLocal checks capture boundaries.
+func TestTSClosureDestructuredAndRestParametersStayLocal(t *testing.T) {
+	src := []byte(`function make(outer: string) {
+  const fn = ({input}: {input: string}, ...rest: string[]) => {
+    const local = input;
+    const {picked} = {picked: input};
+    function helper() { return 'ok'; }
+    return local + picked + helper() + rest[0] + outer;
+  };
+  return fn;
+}`)
+	result, err := NewTypeScriptExtractor().Extract("capture-patterns.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	captures := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCaptures {
+			continue
+		}
+		name, _ := edge.Meta[basetypes.MetaName].(string)
+		captures[name] = true
+	}
+	if len(captures) != 1 || !captures["outer"] {
+		t.Fatalf("capture names=%v, want only outer", captures)
+	}
+}
+
+// TestTSClosureCatchBindingDoesNotCaptureOuterName checks lexical catch scope.
+func TestTSClosureCatchBindingDoesNotCaptureOuterName(t *testing.T) {
+	src := []byte(`function outer(error: string) {
+  return () => { try { throw new Error('x'); } catch (error) { return error.message; } };
+}`)
+	result, err := NewTypeScriptExtractor().Extract("catch-capture.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaName] == "error" {
+			t.Fatalf("catch binding falsely captured outer parameter: %#v", edge)
+		}
+	}
+}
+
+// TestTSClosureCatchBindingDoesNotHideOuterUse checks scope after the catch block.
+func TestTSClosureCatchBindingDoesNotHideOuterUse(t *testing.T) {
+	src := []byte(`function outer(error: string) {
+  return () => { try { throw new Error('x'); } catch (error) { error.message; } return error; };
+}`)
+	result, err := NewTypeScriptExtractor().Extract("catch-outer.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var captured bool
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaName] == "error" {
+			captured = true
+		}
+	}
+	if !captured {
+		t.Fatal("outer error use after catch must remain a closure capture")
+	}
+}
+
+// TestTSClosureNestedBlockBindingDoesNotHideOuterCapture checks block visibility.
+func TestTSClosureNestedBlockBindingDoesNotHideOuterCapture(t *testing.T) {
+	src := []byte(`function outer(input: string) {
+  return () => {
+    const value = input;
+    { const input = 'inner'; }
+    return value;
+  };
+}`)
+	result, err := NewTypeScriptExtractor().Extract("capture-block.ts", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaName] == "input" && edge.Line == 3 {
+			return
+		}
+	}
+	t.Fatal("outer input use was hidden by a nested block declaration")
+}
+
+// TestTSClosureBindingScopes checks captures across block, var, and loop scopes.
+func TestTSClosureBindingScopes(t *testing.T) {
+	cases := []struct {
+		name    string
+		body    string
+		capture bool
+	}{
+		{"outer_after_block", "{ const input = 'inner'; } return input;", true},
+		{"inner_block_only", "{ const input = 'inner'; return input; }", false},
+		{"nested_var", "{ var input = 'inner'; } return input;", false},
+		{"loop_binding", "for (let input of ['inner']) { input.toString(); }", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("function outer(input: string) { return () => { " + tc.body + " }; }")
+			result, err := NewTypeScriptExtractor().Extract("capture-scope.ts", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			captured := false
+			for _, edge := range result.Edges {
+				if edge.Kind == basetypes.EdgeCaptures && edge.Meta[basetypes.MetaName] == "input" {
+					captured = true
+				}
+			}
+			if captured != tc.capture {
+				t.Fatalf("input captured = %v, want %v", captured, tc.capture)
+			}
+		})
+	}
+}
+
+// TestTSClosureDestructuredParameterKeyDoesNotHideCapture checks binding names.
+func TestTSClosureDestructuredParameterKeyDoesNotHideCapture(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"aliased", "({target: alias}: {target: string}) => target + alias"},
+		{"default", "({target: alias = target}: {target?: string}) => target + alias"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("function outer(target: string) { return " + tc.body + "; }")
+			result, err := NewTypeScriptExtractor().Extract("capture-param-key.ts", src, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			captures := map[string]int{}
+			for _, edge := range result.Edges {
+				if edge.Kind == basetypes.EdgeCaptures {
+					if name, ok := edge.Meta[basetypes.MetaName].(string); ok {
+						captures[name]++
+					}
+				}
+			}
+			if captures["target"] != 1 || captures["alias"] != 0 {
+				t.Fatalf("captures=%v, want only outer target", captures)
+			}
+		})
 	}
 }

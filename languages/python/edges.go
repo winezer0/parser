@@ -6,7 +6,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
-	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
@@ -39,6 +38,9 @@ func (h *PyHandler) resolveCallEdges(
 	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, c := range calls {
 		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		if closureID := pyLambdaBodyOwner(c.expr, result); closureID != "" {
+			callerID = closureID
+		}
 		if callerID == "" {
 			continue
 		}
@@ -86,6 +88,13 @@ func normalizeDynamicKey(raw string) (string, basetypes.DynamicKeyKind) {
 	if value, err := strconv.Unquote(trimmed); err == nil && value != "" {
 		return value, basetypes.DynamicKeyLiteral
 	}
+	if len(trimmed) >= 2 && trimmed[0] == '\'' && trimmed[len(trimmed)-1] == '\'' {
+		inner := strings.ReplaceAll(trimmed[1:len(trimmed)-1], `\'`, `'`)
+		inner = strings.ReplaceAll(inner, `"`, `\"`)
+		if value, err := strconv.Unquote(`"` + inner + `"`); err == nil && value != "" {
+			return value, basetypes.DynamicKeyLiteral
+		}
+	}
 	if isDynamicIdentifier(trimmed) {
 		return trimmed, basetypes.DynamicKeyConstant
 	}
@@ -121,22 +130,25 @@ func (h *PyHandler) resolveAttrCall(
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
 ) {
-	if importPath, ok := lookupPyImport(c.receiver, imports); ok {
+	if importPath, _, ok := lookupPyImport(c.receiver, c.expr, imports, result.ImportBindingFacts); ok && !pyCallShadowsImport(c.expr, c.receiver, c.src, result.ImportBindingFacts) {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		classification, meta := pyImportCallSpec(c.receiver, importPath)
 		meta = pyReturnUsageMeta(meta, c.expr, c.src)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 		result.AddEdge(edge)
+		if c.name == "Depends" && pyFastAPIModule(importPath) {
+			h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
+		}
 		return
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindMethod, c.name, "")
 	meta := map[string]any{}
-	if recvType, ok := tenv[c.receiver]; ok {
+	recvType, chainType := pyScopedCallTypes(c, tenv, result)
+	if recvType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	} else if recvType := pyReceiverFieldCallType(c, callerID, result); recvType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)
 	}
-	chainType := callsutils.ResolveChainType(c.receiver, tenv, result)
 	if chainType != "" {
 		meta[basetypes.MetaChainType] = chainType
 	}
@@ -218,14 +230,13 @@ func (h *PyHandler) resolvePlainCall(
 	imports map[string]string,
 	result *basetypes.ExtractionResult,
 ) {
-	if importPath, ok := lookupPyImport(c.name, imports); ok {
-		importedName := pyImportedName(result, c.name, importPath)
+	if importPath, importedName, ok := lookupPyImport(c.name, c.expr, imports, result.ImportBindingFacts); ok && !pyCallShadowsImport(c.expr, c.name, c.src, result.ImportBindingFacts) {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		classification, meta := pyImportCallSpec(c.name, importPath)
 		meta = pyReturnUsageMeta(meta, c.expr, c.src)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 		result.AddEdge(edge)
-		if c.name == "Depends" {
+		if importedName == "Depends" && pyFastAPIModule(importPath) {
 			h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
 		}
 		return
@@ -234,20 +245,37 @@ func (h *PyHandler) resolvePlainCall(
 	meta := pyReturnUsageMeta(nil, c.expr, c.src)
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Origin: basetypes.OriginASTInferred, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 	result.AddEdge(edge)
-	if c.name == "Depends" {
-		h.emitFastAPIDependsEdge(em, callerID, c, filePath, result)
-	}
 }
 
-func pyImportedName(result *basetypes.ExtractionResult, localName, importPath string) string {
-	if result != nil {
-		for _, binding := range result.ImportBindingFacts {
-			if binding.LocalName == localName && binding.ImportPath == importPath && binding.ImportedName != "" {
-				return binding.ImportedName
+// pyFastAPIModule reports a module that can define FastAPI dependencies.
+func pyFastAPIModule(importPath string) bool {
+	return importPath == "fastapi" || strings.HasPrefix(importPath, "fastapi.")
+}
+
+// pyCallShadowsImport checks callable bindings and preceding module rebindings.
+func pyCallShadowsImport(call *sitter.Node, name string, src []byte, bindings []basetypes.ImportBindingFact) bool {
+	for scope := call; scope != nil; scope = scope.Parent() {
+		if scope.Type() == "module" {
+			return pyModuleShadowsImport(scope, call, name, src, bindings)
+		}
+		if scope.Type() != "function_definition" && scope.Type() != "lambda" {
+			continue
+		}
+		if _, bound := pyAssignedReceiverType(scope, src, name, call.StartByte()); bound {
+			return true
+		}
+		for _, param := range collectPyParamNames(scope, src) {
+			if param == name {
+				return true
+			}
+		}
+		for _, local := range collectPyLocalAssigns(scope.ChildByFieldName("body"), src) {
+			if local == name {
+				return true
 			}
 		}
 	}
-	return localName
+	return false
 }
 
 // pyCallCandidate constructs a location-scoped unresolved Python call target.
@@ -261,13 +289,6 @@ func pyCallCandidate(scopeID, filePath string, call pyDeferredCall, kind basetyp
 		FilePath: filePath, StartLine: call.line, StartCol: startCol, ScopeID: scopeID,
 		Language: basetypes.LanguagePython, ArgCount: call.argCount, IsResolved: false,
 	}
-}
-
-func parserContextScopeID(ctx *basetypes.ParserContext) string {
-	if ctx == nil || ctx.Workspace == nil {
-		return ""
-	}
-	return ctx.Workspace.ScopeID
 }
 
 // stampPyImportCallCandidate records the import binding evidence carried by a Python call.
@@ -310,8 +331,18 @@ func pyFirstIdentifierArg(callNode *sitter.Node, src []byte) string {
 	}
 	for i := 0; i < int(argList.NamedChildCount()); i++ {
 		arg := argList.NamedChild(i)
-		if arg == nil || arg.Type() == "keyword_argument" {
+		if arg == nil {
 			continue
+		}
+		if arg.Type() == "keyword_argument" {
+			name := arg.ChildByFieldName("name")
+			if name == nil || name.Content(src) != "dependency" {
+				continue
+			}
+			arg = arg.ChildByFieldName("value")
+			if arg == nil {
+				return ""
+			}
 		}
 		if arg.Type() == "identifier" {
 			return arg.Content(src)

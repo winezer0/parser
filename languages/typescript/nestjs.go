@@ -36,6 +36,14 @@ func (h *TSHandler) walkClassMembers(classNode *sitter.Node, src []byte, classID
 		className = nameNode.Content(src)
 	}
 	walkNodes(classNode, func(n *sitter.Node) {
+		for owner := n; owner != nil; owner = owner.Parent() {
+			if owner.Type() == "class_declaration" || owner.Type() == "class" {
+				if !owner.Equal(classNode) {
+					return
+				}
+				break
+			}
+		}
 		switch n.Type() {
 		case "decorator":
 			methodNode := n.NextNamedSibling()
@@ -123,11 +131,11 @@ func (h *TSHandler) dispatchConstructorMembers(method *sitter.Node, src []byte, 
 		if !hasParameterPropertyModifier(p) {
 			continue
 		}
-		paramName := paramIdentifier(p, src)
+		paramName := tsParamName(p, src)
 		if paramName == "" {
 			continue
 		}
-		typeName := paramTypeAnnotation(p, src)
+		typeName := normalizeTypeName(tsParamTypeRaw(p, src))
 		if typeName == "" {
 			continue
 		}
@@ -151,14 +159,27 @@ func (h *TSHandler) dispatchClassField(field *sitter.Node, src []byte, classID s
 		tenv["this."+name] = t
 		return
 	}
-	if t := injectInitializerType(field, src); t != "" {
+	if t := injectInitializerType(field, src, em.Result); t != "" {
 		tenv["this."+name] = t
 	}
 }
 
 // emitInjectFromDecorator emits @Inject consumer edges
 func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter, seenInject map[string]struct{}) {
-	tok := injectDecoratorArg(dec, src)
+	call := nestDecoratorCall(dec)
+	if call == nil {
+		return
+	}
+	fn := call.ChildByFieldName("function")
+	if fn == nil || fn.Type() != "identifier" {
+		return
+	}
+	decoratorName := fn.Content(src)
+	binding, imported := tsImportBindingFor(em.Result, decoratorName)
+	if !imported || binding.ImportPath != "@nestjs/common" || binding.ImportedName != "Inject" || !tsImportVisibleAtCall(call, decoratorName, src) {
+		return
+	}
+	tok := injectDecoratorArg(dec, src, decoratorName)
 	if tok == "" {
 		return
 	}
@@ -237,6 +258,11 @@ func (h *TSHandler) emitDispatchFromDecorator(dec *sitter.Node, src []byte, meth
 		return
 	}
 	decoratorName := fn.Content(src)
+	binding, imported := tsImportBindingFor(em.Result, decoratorName)
+	if !imported || binding.ImportPath != "@nestjs/common" || !tsImportVisibleAtCall(callNode, decoratorName, src) {
+		return
+	}
+	decoratorName = binding.ImportedName
 	entryMethod, ok := nestDispatchDecorators[decoratorName]
 	if !ok {
 		return

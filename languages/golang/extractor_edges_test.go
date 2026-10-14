@@ -397,6 +397,15 @@ func main() { b := &B{}; go b.Run() }
 			wantType: "B",
 		},
 		{
+			name: "generic_composite_receiver",
+			src: `package main
+type Box[T any] struct{}
+func (b Box[T]) Run() {}
+func main() { go Box[string]{}.Run() }
+`,
+			wantType: "Box[T]",
+		},
+		{
 			name: "cross_pkg_collision",
 			src: `package main
 import "pkg"

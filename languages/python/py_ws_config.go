@@ -6,8 +6,10 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/srcutils"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 var pyWSRe = regexp.MustCompile(`(?:websocket|WebSocket|ws_connect|websocket_connect)\s*\(\s*['"]([^'"]+)['"]`)
@@ -16,11 +18,16 @@ var pyFastAPIWebSocketDecoratorRe = regexp.MustCompile(`@[A-Za-z_]\w*\.websocket
 var pyDjangoChannelsListRe = regexp.MustCompile(`(?ms)^\s*websocket_urlpatterns\s*=\s*\[(.*?)\]`)
 var pyDjangoChannelsRouteRe = regexp.MustCompile(`(?m)(?:path|re_path)\s*\(\s*[rR]?["']([^"']+)["']\s*,\s*([^,\n]+)`)
 var pyQualifiedCallableRe = regexp.MustCompile(`^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*`)
-var pyEnvRe = regexp.MustCompile(`os\.(?:getenv|environ(?:\.get|\[))\s*\(\s*['"]([^'"]+)['"]`)
 
 func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitPyDjangoChannelsWebSockets(src, em, ctx)
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	functionBodies := h.pyFunctionBodies(em, ctx)
+	callNodes := make(map[uint32]*sitter.Node)
+	walkPyTree(em.Root, func(node *sitter.Node) {
+		if node.Type() == "call" {
+			callNodes[node.StartByte()] = node
+		}
+	})
+	h.emitPyDjangoChannelsWebSockets(src, em, functionBodies, callNodes)
 	text := string(src)
 	seen := make(map[string]struct{})
 	for _, match := range pyFastAPIWebSocketRe.FindAllStringSubmatchIndex(text, -1) {
@@ -30,13 +37,15 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		path := text[match[4]:match[5]]
 		handler := text[match[6]:match[7]]
 		line := srcutils.LineAt(src, match[0])
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+		decoratorCall := callNodes[uint32(match[0]+1)]
+		callerID := pythonCallableBodyOwnerAt(functionBodies, decoratorCall, em.Result)
 		if callerID == "" {
 			callerID = em.FileID
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(uint32(srcutils.ColumnAt(src, match[0])))
 		wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
-			Language: basetypes.LanguagePython, StartLine: line, EndLine: line, Meta: map[string]any{
+			Language: basetypes.LanguagePython, StartLine: line, StartCol: startCol, EndLine: line, Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindWebSocket, basetypes.MetaPath: path,
 				basetypes.MetaContractID: contractID, basetypes.MetaFramework: basetypes.FrameworkFastAPI,
 				basetypes.MetaRouteHandlers: []string{handler}, basetypes.MetaRouterSymbol: matchString(text, match, 1),
@@ -53,7 +62,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			edgeKind = basetypes.EdgeDefines
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: edgeKind,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
+			SourceFile: em.FilePath, Line: line, SourceCol: startCol, SourceNode: decoratorCall, Origin: basetypes.OriginASTResolved}))
 	}
 	for _, match := range pyWSRe.FindAllStringSubmatchIndex(text, -1) {
 		if len(match) != 4 {
@@ -64,14 +73,18 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 		path := text[match[2]:match[3]]
 		line := srcutils.LineAt(src, match[0])
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+		callNode := callNodes[uint32(match[0])]
+		if callNode == nil {
+			continue
+		}
+		callerID := pythonCallableBodyOwnerAt(functionBodies, callNode, em.Result)
 		if callerID == "" {
 			continue
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
 		wsNode := em.Node(tsemitter.NodeSpec{
 			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
-			Language: basetypes.LanguagePython, StartLine: line, EndLine: line,
+			Language: basetypes.LanguagePython, StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(callNode.StartPoint().Column), EndLine: line,
 			QualName: "route::ws", Meta: map[string]any{
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       path,
@@ -84,17 +97,16 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		seen[wsNode.ID] = struct{}{}
 		em.Result.AddNode(wsNode)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeEmits,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
+			SourceFile: em.FilePath, Line: line, SourceNode: callNode, Origin: basetypes.OriginASTInferred}))
 	}
 }
 
 // emitPyDjangoChannelsWebSockets extracts Django Channels websocket_urlpatterns entries.
-func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.NodeEmitter, functionBodies *functions.FunctionBodyIndex, callNodes map[uint32]*sitter.Node) {
 	text := string(src)
 	if !strings.Contains(text, "websocket_urlpatterns") || (!strings.Contains(text, "channels") && !strings.Contains(text, "URLRouter")) {
 		return
 	}
-	funcRangeIndex := ctx.GetFuncRangeIndex()
 	seen := make(map[string]struct{})
 	for _, listMatch := range pyDjangoChannelsListRe.FindAllStringSubmatchIndex(text, -1) {
 		bodyStart, bodyEnd := listMatch[2], listMatch[3]
@@ -107,6 +119,7 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 			}
 			offset := bodyStart + routeMatch[0]
 			line := srcutils.LineAt(src, offset)
+			callNode := callNodes[uint32(offset)]
 			contractID := graphrelations.BuildContractID("ws", "", path)
 			if _, exists := seen[contractID]; exists {
 				continue
@@ -122,17 +135,54 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 				basetypes.MetaRouterFrameworkProof:  "django_channels_websocket_urlpatterns",
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 			}
+			startCol := basetypes.SourceColumnFromTreeSitterColumn(uint32(srcutils.ColumnAt(src, offset)))
 			wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
-				Language: basetypes.LanguagePython, StartLine: line, EndLine: line, Meta: meta})
+				Language: basetypes.LanguagePython, StartLine: line, StartCol: startCol, EndLine: line, Meta: meta})
 			em.Result.AddNode(wsNode)
-			callerID := funcRangeIndex.FindEnclosingFunc(line)
+			callerID := pythonCallableBodyOwnerAt(functionBodies, callNode, em.Result)
 			if callerID == "" {
 				callerID = em.FileID
 			}
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeDefines,
-				SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
+				SourceFile: em.FilePath, Line: line, SourceCol: startCol, SourceNode: callNode, Origin: basetypes.OriginASTInferred}))
 		}
 	}
+}
+
+func findPythonCallAtByte(root *sitter.Node, offset uint32) *sitter.Node {
+	var match *sitter.Node
+	walkPyTree(root, func(node *sitter.Node) {
+		if node.Type() == "call" && node.StartByte() == offset {
+			match = node
+		}
+	})
+	return match
+}
+
+func pythonCallableBodyOwnerAt(functionBodies *functions.FunctionBodyIndex, node *sitter.Node, result *basetypes.ExtractionResult) string {
+	if node == nil {
+		return ""
+	}
+	if closureID := pyLambdaBodyOwner(node, result); closureID != "" {
+		return closureID
+	}
+	offset := node.StartByte()
+	ownerID := ""
+	ownerWidth := ^uint32(0)
+	if functionBodies == nil {
+		return ownerID
+	}
+	for _, candidateID := range functionBodies.Order {
+		body := functionBodies.ByID[candidateID].Body
+		if body == nil || offset < body.StartByte() || offset >= body.EndByte() {
+			continue
+		}
+		width := body.EndByte() - body.StartByte()
+		if width < ownerWidth {
+			ownerID, ownerWidth = candidateID, width
+		}
+	}
+	return ownerID
 }
 
 func pyChannelsHandlerName(expression string) string {
@@ -159,15 +209,28 @@ func matchString(source string, indexes []int, group int) string {
 }
 
 func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	funcRangeIndex := ctx.GetFuncRangeIndex()
-	text := string(src)
+	functionBodies := h.pyFunctionBodies(em, ctx)
+	var imports map[string]string
+	if hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey); ok {
+		imports = hc.imports
+	}
 	seen := make(map[string]struct{})
-	for _, m := range pyEnvRe.FindAllStringSubmatch(text, -1) {
-		key := m[1]
-		line := srcutils.LineAt(src, strings.Index(text, m[0]))
-		callerID := funcRangeIndex.FindEnclosingFunc(line)
+	walkPyTree(em.Root, func(node *sitter.Node) {
+		key := pyConfigKeyLiteral(node, src, imports)
+		if key == "" {
+			return
+		}
+		access := node.ChildByFieldName("function")
+		if node.Type() == "subscript" {
+			access = node.ChildByFieldName("value")
+		}
+		if access != nil && pyCallShadowsImport(node, strings.SplitN(access.Content(src), ".", 2)[0], src, em.Result.ImportBindingFacts) {
+			return
+		}
+		line := int(node.StartPoint().Row) + 1
+		callerID := pythonCallableBodyOwnerAt(functionBodies, node, em.Result)
 		if callerID == "" {
-			continue
+			return
 		}
 		contractID := graphrelations.BuildContractID("env", "read", key)
 		configNode := em.Node(tsemitter.NodeSpec{
@@ -180,11 +243,47 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 			},
 		})
 		if _, ok := seen[configNode.ID]; ok {
-			continue
+			return
 		}
 		seen[configNode.ID] = struct{}{}
 		em.Result.AddNode(configNode)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(configNode.ID), Kind: basetypes.EdgeReadsConfig,
-			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred}))
+			SourceFile: em.FilePath, Line: line, SourceNode: node, Origin: basetypes.OriginASTInferred}))
+	})
+}
+
+// pyConfigKeyLiteral returns a statically known key from an os environment read.
+func pyConfigKeyLiteral(node *sitter.Node, src []byte, imports map[string]string) string {
+	if node == nil {
+		return ""
 	}
+	if node.Type() == "call" {
+		fn := node.ChildByFieldName("function")
+		if fn == nil || strings.HasSuffix(fn.Content(src), ".environ") || !pyIsOSConfigAccess(fn.Content(src), imports) {
+			return ""
+		}
+		args := node.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() == 0 {
+			return ""
+		}
+		return pyStringLiteralContent(args.NamedChild(0), src)
+	}
+	if node.Type() != "subscript" {
+		return ""
+	}
+	value := node.ChildByFieldName("value")
+	if value == nil || !strings.HasSuffix(value.Content(src), ".environ") || !pyIsOSConfigAccess(value.Content(src), imports) {
+		return ""
+	}
+	index := node.ChildByFieldName("subscript")
+	return pyStringLiteralContent(index, src)
+}
+
+// pyIsOSConfigAccess recognizes direct and module-aliased os environment reads.
+func pyIsOSConfigAccess(name string, imports map[string]string) bool {
+	parts := strings.SplitN(name, ".", 2)
+	if len(parts) != 2 || (parts[1] != "getenv" && parts[1] != "environ.get" && parts[1] != "environ") {
+		return false
+	}
+	return parts[0] == "os" || imports[parts[0]] == "os"
 }

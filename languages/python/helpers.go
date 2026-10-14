@@ -74,8 +74,11 @@ func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em 
 	if !pyClassLooksLikeORM(bases) {
 		return
 	}
-	tableName, derivation := pyClassExplicitTableName(classNode, src)
+	tableName, derivation, declared := pyClassExplicitTableName(classNode, src)
 	if tableName == "" {
+		if declared {
+			return
+		}
 		tableName = pyDefaultTableName(className)
 		derivation = "convention"
 	}
@@ -156,10 +159,10 @@ func pyORMFlavor(bases []string) string {
 }
 
 // pyClassExplicitTableName extracts an explicit table name from the class body.
-func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, derivation string) {
+func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, derivation string, declared bool) {
 	body := classNode.ChildByFieldName("body")
 	if body == nil {
-		return "", ""
+		return "", "", false
 	}
 	for i := 0; i < int(body.NamedChildCount()); i++ {
 		stmt := body.NamedChild(i)
@@ -168,7 +171,10 @@ func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, de
 		}
 		// Check __tablename__ = "...".
 		if name, val := pyCheckAssignment(stmt, "__tablename__", src); name != "" {
-			return val, "__tablename__"
+			return val, "__tablename__", true
+		}
+		if pyAssignmentTargets(stmt, "__tablename__", src) {
+			return "", "", true
 		}
 		// Check class Meta: db_table = "...".
 		if stmt.Type() == "class_definition" {
@@ -182,14 +188,32 @@ func pyClassExplicitTableName(classNode *sitter.Node, src []byte) (tableName, de
 							continue
 						}
 						if name, val := pyCheckAssignment(metaStmt, "db_table", src); name != "" {
-							return val, "Meta.db_table"
+							return val, "Meta.db_table", true
+						}
+						if pyAssignmentTargets(metaStmt, "db_table", src) {
+							return "", "", true
 						}
 					}
 				}
 			}
 		}
 	}
-	return "", ""
+	return "", "", false
+}
+
+// pyAssignmentTargets reports whether an assignment explicitly targets a table name.
+func pyAssignmentTargets(stmt *sitter.Node, target string, src []byte) bool {
+	if stmt == nil {
+		return false
+	}
+	if stmt.Type() == "expression_statement" && stmt.NamedChildCount() > 0 {
+		stmt = stmt.NamedChild(0)
+	}
+	if stmt.Type() != "assignment" {
+		return false
+	}
+	left := stmt.ChildByFieldName("left")
+	return left != nil && left.Type() == "identifier" && left.Content(src) == target
 }
 
 // pyCheckAssignment checks whether a statement assigns to the specified name.
@@ -289,4 +313,69 @@ func pyTableNodeAlreadyEmitted(result *basetypes.ExtractionResult, tableID strin
 		}
 	}
 	return false
+}
+
+// pyAssignedReceiverType scans one lexical scope without entering nested callables.
+func pyAssignedReceiverType(scope *sitter.Node, src []byte, name string, limit uint32) (string, bool) {
+	typeName, bound := "", false
+	var walk func(*sitter.Node)
+	walk = func(current *sitter.Node) {
+		if current == nil {
+			return
+		}
+		if current != scope && (current.Type() == "function_definition" || current.Type() == "lambda" || current.Type() == "class_definition") {
+			// Definitions bind their name in this scope without exposing their body bindings.
+			declared := current.ChildByFieldName("name")
+			if declared != nil && declared.Content(src) == name && (scope.Type() != "module" || current.EndByte() <= limit) {
+				bound = true
+				if current.EndByte() <= limit {
+					typeName = ""
+				}
+			}
+			return
+		}
+		if current.Type() == "assignment" {
+			left := current.ChildByFieldName("left")
+			if left != nil && left.Type() == "identifier" && strings.TrimSpace(left.Content(src)) == name {
+				bound = true
+				if current.EndByte() <= limit {
+					typeName = pyAssignmentReceiverType(current, src)
+				}
+			}
+		}
+		for i := 0; i < int(current.NamedChildCount()); i++ {
+			walk(current.NamedChild(i))
+		}
+	}
+	walk(scope)
+	return typeName, bound
+}
+
+// pyParameterReceiverType identifies direct parameters before considering outer bindings.
+func pyParameterReceiverType(callable *sitter.Node, src []byte, name string) (string, bool) {
+	parameters := callable.ChildByFieldName("parameters")
+	if parameters == nil {
+		return "", false
+	}
+	for i := 0; i < int(parameters.NamedChildCount()); i++ {
+		parameter := parameters.NamedChild(i)
+		if parameter == nil {
+			continue
+		}
+		nameNode := parameter
+		if parameter.Type() != "identifier" {
+			nameNode = parameter.ChildByFieldName("name")
+			if nameNode == nil {
+				nameNode = parameter.NamedChild(0)
+			}
+		}
+		if nameNode == nil || nameNode.Type() != "identifier" || strings.TrimSpace(nameNode.Content(src)) != name {
+			continue
+		}
+		if annotation := parameter.ChildByFieldName("type"); annotation != nil {
+			return normalizePyTypeName(annotation.Content(src)), true
+		}
+		return "", true
+	}
+	return "", false
 }

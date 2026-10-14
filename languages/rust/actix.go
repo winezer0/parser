@@ -1,6 +1,7 @@
 package rust
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -11,8 +12,7 @@ import (
 
 // emitActixEdges Scans Rust source code for Actix-web framework semantics
 func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	result := em.Result
-	funcRanges := h.buildRustFuncRanges(result)
+	functionBodies := h.rustFunctionBodies(em, ctx)
 	hasActixImport := false
 	index := ctx.GetSyntaxFacts(em.Root)
 	for _, nodeType := range []string{"use_declaration", "use_as_clause"} {
@@ -26,11 +26,11 @@ func (h *RustHandler) emitActixEdges(src []byte, em *tsemitter.NodeEmitter, ctx 
 		return
 	}
 	for _, n := range index.Nodes("attribute_item") {
-		h.emitActixRouteAttr(n, src, em, funcRanges)
+		h.emitActixRouteAttr(n, src, em)
 	}
-	h.emitActixBuilderRoutes(src, em, funcRanges)
+	h.emitActixBuilderRoutes(src, em, functionBodies)
 	for _, n := range index.Nodes("call_expression") {
-		h.emitActixServerRun(n, src, em, funcRanges)
+		h.emitActixServerRun(n, src, em, ctx)
 	}
 }
 
@@ -42,7 +42,7 @@ var actixRouteAttrs = map[string]string{
 	"patch":  "PATCH",
 }
 
-func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
+func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	result := em.Result
 	text := node.Content(src)
 	text = strings.TrimPrefix(text, "#[")
@@ -60,35 +60,63 @@ func (h *RustHandler) emitActixRouteAttr(node *sitter.Node, src []byte, em *tsem
 	if end := strings.LastIndex(inner, ")"); end >= 0 {
 		inner = inner[:end]
 	}
-	routePath := strings.TrimSpace(strings.Split(inner, ",")[0])
-	routePath = strings.Trim(routePath, "\"")
+	pathLiteral := strings.TrimSpace(strings.Split(inner, ",")[0])
+	routePath, err := strconv.Unquote(pathLiteral)
+	if err != nil || routePath == "" {
+		return
+	}
 	line := int(node.StartPoint().Row) + 1
-	callerID := findEnclosingRustFunc(funcRanges, line)
+	callerID, handlerName := rustActixAttributeHandler(node, result)
 	if callerID == "" {
 		return
 	}
 	canonical, _ := graphrelations.NormalizeRoutePath(routePath)
 	contractID := graphrelations.BuildContractID("http", httpMethod, canonical)
 	// Emit route event node; handler metadata drives the route Provides edge.
-	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkActix, rustRouteHandlerName(result, callerID), em)
+	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkActix, handlerName, em)
 }
 
-func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *basetypes.FuncRangeIndex) {
+// rustActixAttributeHandler binds an attribute to its next function sibling.
+func rustActixAttributeHandler(attribute *sitter.Node, result *basetypes.ExtractionResult) (string, string) {
+	declaration := attribute.NextNamedSibling()
+	for declaration != nil && declaration.Type() == "attribute_item" {
+		declaration = declaration.NextNamedSibling()
+	}
+	if declaration == nil || declaration.Type() != "function_item" {
+		return "", ""
+	}
+	line := int(declaration.StartPoint().Row) + 1
+	col := basetypes.SourceColumnFromTreeSitterColumn(declaration.StartPoint().Column)
+	for _, candidate := range result.Nodes {
+		if candidate.Kind == basetypes.KindFunction && candidate.StartLine == line && candidate.StartCol == col {
+			return candidate.ID, candidate.Name
+		}
+	}
+	return "", ""
+}
+
+func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	result := em.Result
 	function := node.ChildByFieldName("function")
-	if function == nil {
+	if function == nil || function.Type() != "field_expression" {
 		return
 	}
-	name := function.Content(src)
-	if name != "run" {
+	field := function.ChildByFieldName("field")
+	value := function.ChildByFieldName("value")
+	if field == nil || field.Content(src) != "run" || value == nil || value.Type() != "call_expression" {
+		return
+	}
+	factory := value.ChildByFieldName("function")
+	if factory == nil || factory.Content(src) != "HttpServer::new" {
 		return
 	}
 	line := int(node.StartPoint().Row) + 1
-	callerID := findEnclosingRustFunc(funcRanges, line)
+	callerID := rustConfigOwner(node, h.rustFunctionBodies(em, ctx), result)
 	if callerID == "" {
 		return
 	}
 	toNode := basetypes.ToNode{Name: "HttpServer::run", Language: basetypes.LanguageRust, NodeKind: basetypes.KindFunction, IsResolved: false} //TODO uses hardcoded string
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, Vias: []string{basetypes.ViaActixServer}})
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, SourceCol: col, SourceNode: node, Vias: []string{basetypes.ViaActixServer}})
 	result.AddEdge(edge)
 }

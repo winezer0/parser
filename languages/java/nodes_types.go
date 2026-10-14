@@ -31,9 +31,6 @@ func extractJavaParentClass(classNode *sitter.Node, src []byte) string {
 			if idx := strings.IndexAny(text, "<"); idx > 0 {
 				text = text[:idx]
 			}
-			if idx := strings.LastIndex(text, "."); idx > 0 {
-				text = text[idx+1:]
-			}
 			return text
 		}
 	}
@@ -43,7 +40,7 @@ func extractJavaParentClass(classNode *sitter.Node, src []byte) string {
 func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, importsByName map[string]string) {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: extractJavaVisibility(def.Node, src)}
@@ -61,7 +58,9 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		meta[basetypes.MetaScopeParent] = parent
 		var toNode basetypes.ToNode
 		classification := basetypes.UnresolvedTargetClassification()
-		if imp, ok := importsByName[parent]; ok && imp != "" {
+		if dot := strings.LastIndex(parent, "."); dot > 0 {
+			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, PkgName: parent, Name: parent[dot+1:], Language: basetypes.LanguageJava, IsResolved: false}
+		} else if imp, ok := importsByName[parent]; ok && imp != "" {
 			// Preserve the type meaning of the inheritance target; the package
 			// remains available for cross-file resolution.
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindType, PkgName: imp, Name: parent, Language: basetypes.LanguageJava, IsResolved: false}
@@ -82,7 +81,7 @@ func (h *JavaHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitte
 func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["iface.name"].Text
 	def := m.Captures["iface.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: extractJavaVisibility(def.Node, src)}
@@ -103,7 +102,7 @@ func (h *JavaHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEm
 func (h *JavaHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
 	meta := map[string]any{

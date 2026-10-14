@@ -104,28 +104,80 @@ func (u User) TableName() string {
 	for _, n := range tables {
 		tableNames = append(tableNames, n.Name)
 	}
-	// TableName override is handled by ResolveORMTableNameOverrides during the indexing phase,
-	// In the extraction phase, the agreed table name is used directly.
 	found := false
 	for _, n := range tables {
-		if n.Name == "users" {
+		if n.Name == "custom_users" {
+			if derivation, ok := n.Meta[basetypes.MetaDerivation].(string); !ok || derivation != "override" {
+				t.Errorf("table derivation = %v, want override", n.Meta[basetypes.MetaDerivation])
+			}
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Errorf("expected table name 'users' (convention), got: %v", tableNames)
+		t.Errorf("expected table name 'custom_users', got: %v", tableNames)
 	}
 
-	// Verify that derivation is convention (conventional table names are used in the extraction phase, and override is handled in the indexing phase)
 	modelEdges := edgesOfKind(result.Edges, basetypes.EdgeModelsTable)
-	if len(modelEdges) > 0 && modelEdges[0].Meta != nil {
-		if deriv, ok := modelEdges[0].Meta[basetypes.MetaDerivation].(string); !ok {
-			t.Errorf("missing derivation meta")
-		} else if deriv != "convention" && deriv != "override" {
-			t.Errorf("expected derivation 'convention' or 'override', got %v", modelEdges[0].Meta[basetypes.MetaDerivation])
+	if len(modelEdges) != 1 {
+		t.Fatalf("models_table edges = %d, want 1", len(modelEdges))
+	}
+	if modelEdges[0].To == "" || modelEdges[0].To != tables[0].ID {
+		t.Errorf("models_table target = %q, want overridden table node", modelEdges[0].To)
+	}
+	if tableName, ok := modelEdges[0].Meta[basetypes.MetaTableName].(string); !ok || tableName != "custom_users" {
+		t.Errorf("models_table table_name = %v, want custom_users", modelEdges[0].Meta[basetypes.MetaTableName])
+	}
+	if derivation, ok := modelEdges[0].Meta[basetypes.MetaDerivation].(string); !ok || derivation != "override" {
+		t.Errorf("models_table derivation = %v, want override", modelEdges[0].Meta[basetypes.MetaDerivation])
+	}
+}
+
+// TestGoORMPointerTableNameOverride verifies pointer receiver overrides with raw string returns.
+func TestGoORMPointerTableNameOverride(t *testing.T) {
+	src := []byte("package foo\n\n" +
+		"type User struct { Name string `gorm:\"column:name\"` }\n\n" +
+		"func (*User) TableName() string { return `pointer_users` }\n")
+	result, err := NewGoExtractor().Extract("pointer-table.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindTable && node.Name == "pointer_users" {
+			if derivation, ok := node.Meta[basetypes.MetaDerivation].(string); !ok || derivation != "override" {
+				t.Errorf("table derivation = %v, want override", node.Meta[basetypes.MetaDerivation])
+			}
+			return
 		}
 	}
+	t.Fatal("missing pointer receiver table override")
+}
+
+// TestGoORMConditionalTableNameDoesNotOverride verifies divergent TableName returns remain conservative.
+func TestGoORMConditionalTableNameDoesNotOverride(t *testing.T) {
+	src := []byte(`package foo
+
+type User struct { Name string ` + "`" + `gorm:"column:name"` + "`" + ` }
+
+func (User) TableName() string {
+	if enabled { return "active_users" }
+	return "users"
+}
+`)
+	result, err := NewGoExtractor().Extract("conditional-table.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindTable || node.Name != "users" {
+			continue
+		}
+		if derivation, ok := node.Meta[basetypes.MetaDerivation].(string); !ok || derivation != "tag" {
+			t.Fatalf("table derivation = %v, want tag", node.Meta[basetypes.MetaDerivation])
+		}
+		return
+	}
+	t.Fatal("missing conventional users table")
 }
 
 func TestGoORM_NoORM(t *testing.T) {
@@ -211,6 +263,8 @@ func TestGoORM_Pluralize(t *testing.T) {
 		{"city", "cities"},
 		{"boy", "boys"},
 		{"person", "persons"},
+		{"leaf", "leaves"},
+		{"knife", "knives"},
 	}
 	for _, tt := range tests {
 		result := pluralize(tt.input)

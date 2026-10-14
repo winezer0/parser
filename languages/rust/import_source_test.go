@@ -67,3 +67,27 @@ fn main() {}
 		}
 	}
 }
+
+// TestRustNestedUseGroupsPreserveAliasesAndNamespaces checks parser-owned import details.
+func TestRustNestedUseGroupsPreserveAliasesAndNamespaces(t *testing.T) {
+	infos := parseRustUses("use crate::{api::{Client as ApiClient, self}, model::*};")
+	seen := map[string]rustUseInfo{}
+	for _, info := range infos {
+		seen[info.path] = info
+	}
+	client, ok := seen["crate::api::Client"]
+	if !ok || client.alias != "ApiClient" || client.displayName != "ApiClient" || client.bindingKind != basetypes.ImportBindingKindNamed || client.source != basetypes.ModuleLocalProject {
+		t.Fatalf("client=%+v infos=%v", client, infos)
+	}
+	namespace, ok := seen["crate::api"]
+	if !ok || namespace.importedName != "api" || namespace.bindingKind != basetypes.ImportBindingKindNamespace {
+		t.Fatalf("namespace=%+v infos=%v", namespace, infos)
+	}
+	wildcard, ok := seen["crate::model::*"]
+	if !ok || wildcard.importedName != "*" || wildcard.bindingKind != basetypes.ImportBindingKindWildcard {
+		t.Fatalf("wildcard=%+v infos=%v", wildcard, infos)
+	}
+	if got := parseRustUses("use ;"); got != nil {
+		t.Fatalf("empty import=%v", got)
+	}
+}

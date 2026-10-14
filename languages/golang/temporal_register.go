@@ -45,6 +45,9 @@ func goTemporalFuncReturnName(call, fromNode *sitter.Node, src []byte) (litDef, 
 		if n == nil {
 			return false
 		}
+		if n != body && n.Type() == "func_literal" {
+			return false
+		}
 		if n.Type() == "return_statement" {
 			count++
 			if n.NamedChildCount() == 1 {
@@ -85,7 +88,7 @@ func goTemporalFuncReturnName(call, fromNode *sitter.Node, src []byte) (litDef, 
 }
 
 // goTemporalRegisterStructType extracts the structure type name from RegisterActivities(&MyStruct{})
-// Processing &T{}(unary_expression + composite_literal), T{}(composite_literal), *T(pointer_type)
+// Addressed literals use unary_expression; their composite type remains named or generic.
 func goTemporalRegisterStructType(callNode *sitter.Node, src []byte) string {
 	if callNode == nil || callNode.Type() != "call_expression" {
 		return ""
@@ -97,6 +100,9 @@ func goTemporalRegisterStructType(callNode *sitter.Node, src []byte) string {
 	arg := args.NamedChild(0)
 	if arg == nil {
 		return ""
+	}
+	for arg.Type() == "parenthesized_expression" && arg.NamedChildCount() == 1 {
+		arg = arg.NamedChild(0)
 	}
 	if arg.Type() == "unary_expression" {
 		if op := arg.ChildByFieldName("operand"); op != nil {
@@ -113,21 +119,8 @@ func goTemporalRegisterStructType(callNode *sitter.Node, src []byte) string {
 	switch typ.Type() {
 	case "type_identifier":
 		return typ.Content(src)
-	case "qualified_type":
-		if name := typ.ChildByFieldName("name"); name != nil {
-			return name.Content(src)
-		}
-	case "pointer_type":
-		if inner := typ.ChildByFieldName("type"); inner != nil {
-			switch inner.Type() {
-			case "type_identifier":
-				return inner.Content(src)
-			case "qualified_type":
-				if name := inner.ChildByFieldName("name"); name != nil {
-					return name.Content(src)
-				}
-			}
-		}
+	case "qualified_type", "generic_type":
+		return canonicalizeGoTypeRef(typ.Content(src))
 	}
 	return ""
 }

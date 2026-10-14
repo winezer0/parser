@@ -31,7 +31,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 
 	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
-	cs := classifyCall(fn, w.src)
+	cs := classifyCall(fn, w.src, w.imports, w.receiverType)
 	// Query parameter accessor: extract key names in advance (cs is a value type and requires independent variables)
 	queryKey := ""
 	if cs.category == semanticFormValue || cs.category == semanticPathValue ||
@@ -40,7 +40,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 	}
 
 	if calleeText != "" {
-		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeText, line) {
+		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeText, line, col) {
 			return
 		}
 		baseComplete := true
@@ -58,7 +58,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, calleeToNode, line, i, w.calleeRefClassification(n), cs, queryKey, statementCall)
+					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall})
 				}
 			}
 		}
@@ -93,6 +93,11 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 	}
 }
 
+// receiverType resolves a direct receiver identifier in the current callable scope.
+func (w *goFlowWalker) receiverType(receiver string) string {
+	return resolveReceiverTypeWithParams(receiver, w.tenv, w.paramsByFunc, w.ownerID)
+}
+
 // validCalleeTarget reports whether a call has enough structure for call and
 // argument edges. Unnamed function literals and unsupported call expressions
 // must not produce an empty-kind ToNode endpoint.
@@ -111,7 +116,7 @@ func (w *goFlowWalker) flowSources(n *sitter.Node) []string {
 	if w.mode == goFlowBase {
 		return w.simpleExprSources(n)
 	}
-	if w.mode == goFlowFull && len(w.simpleExprSources(n)) > 0 {
+	if w.mode == goFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(n)) > 0 {
 		return nil
 	}
 	return w.exprSources(n)
@@ -146,6 +151,12 @@ func (w *goFlowWalker) callArguments(call *sitter.Node) []*sitter.Node {
 	if call == nil {
 		return nil
 	}
+	if w.isGenericFunctionCall(call) {
+		if operand := call.ChildByFieldName("operand"); operand != nil {
+			return []*sitter.Node{operand}
+		}
+		return nil
+	}
 	args := call.ChildByFieldName("arguments")
 	if args == nil {
 		return nil
@@ -165,20 +176,33 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 	if call == nil {
 		return basetypes.ToNode{}
 	}
-	fn := call.ChildByFieldName("function")
+	if w.isGenericFunctionCall(call) {
+		// The predicate already validates both type nodes before accepting this form.
+		genericType := call.ChildByFieldName("type")
+		base := genericType.ChildByFieldName("type")
+		name := base.Content(w.src)
+		if name == "" {
+			return basetypes.ToNode{}
+		}
+		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}
+	}
+	fn := goCallableBase(call.ChildByFieldName("function"))
 	if fn == nil {
 		return basetypes.ToNode{}
 	}
 	switch fn.Type() {
-	case "identifier":
+	case "identifier", "type_identifier":
 		name := fn.Content(w.src)
 		if name == "" {
 			return basetypes.ToNode{}
 		}
 		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}
-	case "selector_expression":
+	case "selector_expression", "qualified_type":
 		recv := fn.ChildByFieldName("operand")
 		field := fn.ChildByFieldName("field")
+		if fn.Type() == "qualified_type" {
+			recv, field = fn.ChildByFieldName("package"), fn.ChildByFieldName("name")
+		}
 		if field == nil {
 			return basetypes.ToNode{}
 		}
@@ -186,7 +210,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		if method == "" {
 			return basetypes.ToNode{}
 		}
-		if recv != nil && recv.Type() == "identifier" {
+		if recv != nil && (recv.Type() == "identifier" || recv.Type() == "package_identifier") {
 			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
 				toNode := basetypes.ToNode{
 					NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath,
@@ -203,29 +227,6 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			Language: basetypes.LanguageGo, IsResolved: false,
 		}
 		return toNode
-	case "generic_function":
-		for i := 0; i < int(fn.NamedChildCount()); i++ {
-			c := fn.NamedChild(i)
-			if c == nil {
-				continue
-			}
-			if c.Type() == "identifier" {
-				name := c.Content(w.src)
-				if name != "" {
-					return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageGo, IsResolved: false}
-				}
-			}
-			if c.Type() == "selector_expression" {
-				field := c.ChildByFieldName("field")
-				if field != nil {
-					if name := field.Content(w.src); name != "" {
-						toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: name, Language: basetypes.LanguageGo, IsResolved: false}
-						toNode.Name = name
-						return toNode
-					}
-				}
-			}
-		}
 	}
 	return basetypes.ToNode{}
 }
@@ -251,12 +252,19 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	case "type_assertion_expression":
 		return w.exprSourcesField(n, "operand")
 	case "type_conversion_expression":
+		if w.isGenericFunctionCall(n) {
+			return w.exprSourcesCall(n)
+		}
 		return w.exprSourcesField(n, "operand")
 	case "index_expression", "slice_expression":
 		return w.exprSourcesField(n, "operand")
 	case "composite_literal":
 		return w.exprSourcesAllChildren(n)
-	case "keyed_element", "literal_element":
+	case "literal_value":
+		return w.exprSourcesAllChildren(n)
+	case "keyed_element":
+		return w.exprSourcesField(n, "value")
+	case "literal_element":
 		return w.exprSourcesFirstNonEmptyChild(n)
 	case "func_literal":
 		return nil

@@ -3,7 +3,6 @@ package typescript
 
 import (
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -15,54 +14,31 @@ import (
 // Fastify: server.route({ method: 'GET', url: '/path', handler: fn })
 // or: fastify.get("/path", fn), fastify.post("/path", fn) - already covered by Express regex
 
-var fastifyMethodValueRe = regexp.MustCompile(`method\s*:\s*(\[[^\]]+\]|['"][^'"]+['"])`)
-var fastifyMethodTokenRe = regexp.MustCompile(`['"]([A-Za-z]+)['"]`)
-var fastifyURLRe = regexp.MustCompile(`url\s*:\s*['"]([^'"]+)['"]`)
-var fastifyHandlerRe = regexp.MustCompile(`handler\s*:\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)`)
-var fastifyCallRe = regexp.MustCompile(`([A-Za-z_$][\w$]*)\.(get|post|put|delete|patch|options|head|all)\s*\(\s*['"\x60](/[^'"\x60]*)['"\x60](?:\s*,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*))?`)
-var fastifyRegisterPrefixRe = regexp.MustCompile(`(?ms)\b([A-Za-z_$][\w$]*)\.register\s*\([^)]*?\bprefix\s*:\s*['"]([^'"]+)['"]`)
-var fastifyPluginMountRe = regexp.MustCompile(`(?ms)\b([A-Za-z_$][\w$]*)\.register\s*\(\s*([^,\s]+)[^)]*?\bprefix\s*:\s*['"]([^'"]+)['"]`)
-var fastifyExportFunctionRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s+)?function(?:\s+([A-Za-z_$][\w$]*)?)\s*\(\s*([A-Za-z_$][\w$]*)`)
-var fastifyESExportFunctionRe = regexp.MustCompile(`(?ms)export\s+default\s+(?:async\s+)?function(?:\s+([A-Za-z_$][\w$]*)?)\s*\(\s*([A-Za-z_$][\w$]*)`)
-var fastifyExportArrowRe = regexp.MustCompile(`(?ms)(?:module\.exports|exports\.default)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>`)
-
 // emitFastifyRoutes scans indexed call expressions for Fastify object route patterns.
 func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
-	text := string(src)
-	if !strings.Contains(text, "fastify") {
-		return
-	}
-	seen := make(map[string]struct{})
-	receivers := tsFastifyReceivers(text)
-	prefixes := tsFastifyRegisterPrefixes(text)
+	receivers, proven := tsFastifyReceivers(index, src)
 	for _, call := range index.Nodes("call_expression") {
 		receiver := tsCallReceiver(call, src)
-		if !receivers[receiver] {
+		if !receivers[receiver] || tsFastifyReceiverShadowed(call, receiver, src, proven) {
 			continue
 		}
 		object := routeObjectArgument(call, src)
 		if object == nil {
 			continue
 		}
-		objectText := object.Content(src)
-		urlM := fastifyURLRe.FindStringSubmatch(objectText)
-		if urlM == nil {
+		pathNode := tsRouteObjectField(object, src, "url")
+		if pathNode == nil || (pathNode.Type() != "string" && pathNode.Type() != "template_string") {
 			continue
 		}
-		rawPath := urlM[1]
-		path := fastifyPathWithPrefix(prefixes[receiver], rawPath)
+		rawPath := tsWSStaticPath(pathNode, src)
+		if rawPath == "" {
+			continue
+		}
+		path := rawPath
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 
-		for _, method := range fastifyObjectMethods(objectText) {
-			if method == "ALL" {
-				method = "ANY"
-			}
+		for _, method := range tsRouteObjectMethods(tsRouteObjectField(object, src, "method"), src) {
 			contractID := graphrelations.BuildContractID("http", method, canonical)
-			routeKey := contractID
-			if _, ok := seen[routeKey]; ok {
-				continue
-			}
-			seen[routeKey] = struct{}{}
 			meta := map[string]any{
 				basetypes.MetaEventKind:             basetypes.EventKindRoute,
 				basetypes.MetaPath:                  canonical,
@@ -76,35 +52,49 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 				basetypes.MetaRouterFrameworkProof:  "fastify_import_constructor",
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 			}
-			if handler := routeHandlerFromLine(objectText, fastifyHandlerRe); handler != "" {
-				meta[basetypes.MetaRouteHandlers] = []string{handler}
+			if handler := tsRouteObjectField(object, src, "handler"); handler != nil && (handler.Type() == "identifier" || handler.Type() == "member_expression") {
+				meta[basetypes.MetaRouteHandlers] = []string{handler.Content(src)}
 			}
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
-			routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true})
 			line := int(call.StartPoint().Row) + 1
+			col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
-				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
-				StartLine: line, EndLine: line, Meta: meta,
+				Kind: basetypes.KindEvent, Name: canonical, QualName: method + ":" + canonical,
+				Ecosys: basetypes.FrameworkFastify, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
+				StartLine: line, EndLine: line, StartCol: col, EndCol: col, Meta: meta,
 			}))
 		}
 	}
-	searchFrom := 0
-	for _, match := range fastifyCallRe.FindAllStringSubmatch(text, -1) {
-		line := tsRouteMatchLine(text, match[0], &searchFrom)
-		router, method, rawPath := match[1], strings.ToUpper(match[2]), match[3]
-		if !receivers[router] {
+	for _, call := range index.Nodes("call_expression") {
+		function := call.ChildByFieldName("function")
+		if function == nil || function.Type() != "member_expression" {
 			continue
 		}
-		path := fastifyPathWithPrefix(prefixes[router], rawPath)
+		property := function.ChildByFieldName("property")
+		if property == nil || !tsFastifyRouteMethod(property.Content(src)) {
+			continue
+		}
+		router := tsCallReceiver(call, src)
+		if !receivers[router] || tsFastifyReceiverShadowed(call, router, src, proven) {
+			continue
+		}
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() == 0 {
+			continue
+		}
+		rawPath := tsWSStaticPath(args.NamedChild(0), src)
+		if !strings.HasPrefix(rawPath, "/") {
+			continue
+		}
+		method := strings.ToUpper(property.Content(src))
+		if method == "ALL" {
+			method = "ANY"
+		}
+		path := rawPath
 		canonical, paramNames := graphrelations.NormalizeRoutePath(path)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
-		if _, ok := seen[contractID]; ok {
-			continue
-		}
-		seen[contractID] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: canonical,
 			basetypes.MetaHTTPMethod: method, basetypes.MetaFramework: basetypes.FrameworkFastify,
@@ -113,78 +103,34 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			basetypes.MetaRouterRawPath: rawPath, basetypes.MetaRouterFrameworkProof: "fastify_import_constructor",
 			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
-		if len(match) > 4 && match[4] != "" {
-			meta[basetypes.MetaRouteHandlers] = []string{match[4]}
+		if args.NamedChildCount() > 1 {
+			handler := args.NamedChild(1)
+			if handler != nil && (handler.Type() == "identifier" || handler.Type() == "member_expression") {
+				meta[basetypes.MetaRouteHandlers] = []string{handler.Content(src)}
+			}
 		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastify, Name: method + ":" + canonical, IsResolved: true})
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, Meta: meta}))
+		line := int(call.StartPoint().Row) + 1
+		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: canonical, QualName: method + ":" + canonical, Ecosys: basetypes.FrameworkFastify, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line, StartCol: col, EndCol: col, Meta: meta}))
 	}
-	emitTSFastifyRouterFacts(text, em)
+	emitTSFastifyRouterFacts(index, src, em, receivers, proven)
 }
 
-// tsFastifyRegisterPrefixes extracts unambiguous same-file register prefixes.
-func tsFastifyRegisterPrefixes(source string) map[string]string {
-	prefixes := make(map[string]string)
-	for _, match := range fastifyRegisterPrefixRe.FindAllStringSubmatch(source, -1) {
-		if previous, exists := prefixes[match[1]]; exists && previous != match[2] {
-			prefixes[match[1]] = ""
-			continue
-		}
-		prefixes[match[1]] = match[2]
+// tsFastifyRouteMethod recognizes direct Fastify HTTP verb methods.
+func tsFastifyRouteMethod(method string) bool {
+	switch method {
+	case "get", "post", "put", "delete", "patch", "options", "head", "all":
+		return true
 	}
-	return prefixes
-}
-
-// fastifyPathWithPrefix joins a known same-file Fastify registration prefix.
-func fastifyPathWithPrefix(prefix, path string) string {
-	if prefix == "" {
-		return path
-	}
-	return strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
-}
-
-// tsFastifyReceivers resolves variables constructed from a Fastify import.
-func tsFastifyReceivers(source string) map[string]bool {
-	return jsLikeFastifyReceivers(source)
-}
-
-// jsLikeFastifyReceivers extracts Fastify factory assignments from TypeScript source.
-func jsLikeFastifyReceivers(source string) map[string]bool {
-	receivers := map[string]bool{}
-	importRe := regexp.MustCompile(`(?m)import\s+([A-Za-z_$][\w$]*)\s+from\s+['"]fastify['"]`)
-	for _, imported := range importRe.FindAllStringSubmatch(source, -1) {
-		constructor := regexp.MustCompile(`(?m)(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*` + regexp.QuoteMeta(imported[1]) + `\s*\(`)
-		for _, match := range constructor.FindAllStringSubmatch(source, -1) {
-			receivers[match[1]] = true
-		}
-	}
-	for _, parameter := range tsFastifyExportParameters(source) {
-		receivers[parameter] = true
-	}
-	return receivers
-}
-
-// tsFastifyExportParameters returns plugin parameters that represent Fastify receivers.
-func tsFastifyExportParameters(source string) []string {
-	var parameters []string
-	for _, match := range fastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
-		parameters = append(parameters, match[2])
-	}
-	for _, match := range fastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
-		parameters = append(parameters, match[2])
-	}
-	for _, match := range fastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
-		parameters = append(parameters, match[1])
-	}
-	return parameters
+	return false
 }
 
 // emitTSFastifyRouterFacts emits export and register facts for resolver propagation.
-func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
-	facts := append(tsFastifyExportFacts(source, em.FilePath), tsFastifyMountFacts(source)...) //nolint: gocritic
+func emitTSFastifyRouterFacts(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter, receivers map[string]bool, proven map[uint32]bool) {
+	facts := append(tsFastifyExportFacts(index, src, em.FilePath), tsFastifyMountFacts(index, src, receivers, proven)...) //nolint: gocritic
 	seen := map[string]bool{}
 	for _, fact := range facts {
 		fact.ScopeID = em.FileID
@@ -200,30 +146,50 @@ func emitTSFastifyRouterFacts(source string, em *tsemitter.NodeEmitter) {
 }
 
 // tsFastifyExportFacts extracts exported plugin receiver aliases from one file.
-func tsFastifyExportFacts(source, filePath string) []basetypes.RouterFact {
-	name := tsFastifyModuleName(filePath)
+func tsFastifyExportFacts(index *basetypes.SyntaxFacts, src []byte, filePath string) []basetypes.RouterFact {
+	moduleName := tsFastifyModuleName(filePath)
 	var facts []basetypes.RouterFact
-	searchFrom := 0
-	for _, match := range fastifyExportFunctionRe.FindAllStringSubmatch(source, -1) {
-		alias := name
-		if match[1] != "" {
-			alias = match[1]
+	for _, function := range index.All() {
+		if function.Type() != "function_declaration" && function.Type() != "function_expression" && function.Type() != "arrow_function" {
+			continue
 		}
-		facts = append(facts, tsFastifyExportFact(alias, match[2], tsRouteMatchLine(source, match[0], &searchFrom)))
-	}
-	searchFrom = 0
-	for _, match := range fastifyESExportFunctionRe.FindAllStringSubmatch(source, -1) {
-		alias := name
-		if match[1] != "" {
-			alias = match[1]
+		if !tsFastifyDirectExport(function, src) {
+			continue
 		}
-		facts = append(facts, tsFastifyExportFact(alias, match[2], tsRouteMatchLine(source, match[0], &searchFrom)))
-	}
-	searchFrom = 0
-	for _, match := range fastifyExportArrowRe.FindAllStringSubmatch(source, -1) {
-		facts = append(facts, tsFastifyExportFact(name, match[1], tsRouteMatchLine(source, match[0], &searchFrom)))
+		parameters := function.ChildByFieldName("parameters")
+		var parameter *sitter.Node
+		if parameters != nil && parameters.NamedChildCount() > 0 {
+			parameter = parameters.NamedChild(0)
+		} else {
+			parameter = function.ChildByFieldName("parameter")
+		}
+		receiver := tsParamName(parameter, src)
+		if receiver == "" {
+			continue
+		}
+		alias := moduleName
+		if name := function.ChildByFieldName("name"); name != nil && name.Type() == "identifier" {
+			alias = name.Content(src)
+		}
+		facts = append(facts, tsFastifyExportFact(alias, receiver, int(function.StartPoint().Row)+1))
 	}
 	return facts
+}
+
+// tsFastifyDirectExport accepts only callable values in a real export statement.
+func tsFastifyDirectExport(function *sitter.Node, src []byte) bool {
+	parent := function.Parent()
+	if parent == nil {
+		return false
+	}
+	if parent.Type() == "export_statement" {
+		return strings.HasPrefix(strings.TrimSpace(parent.Content(src)), "export default")
+	}
+	if parent.Type() != "assignment_expression" {
+		return false
+	}
+	left := parent.ChildByFieldName("left")
+	return left != nil && (left.Content(src) == "module.exports" || left.Content(src) == "exports.default")
 }
 
 // tsFastifyExportFact builds an exported plugin RouterFact.
@@ -231,29 +197,58 @@ func tsFastifyExportFact(name, receiver string, line int) basetypes.RouterFact {
 	return basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "export_function", RouterSymbol: name, ParentRouter: receiver, Operation: basetypes.RouterOperationExport, Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 }
 
-// tsFastifyMountFacts extracts register prefix facts from one file.
-func tsFastifyMountFacts(source string) []basetypes.RouterFact {
+// tsFastifyMountFacts extracts static plugin mounts from actual register calls.
+func tsFastifyMountFacts(index *basetypes.SyntaxFacts, src []byte, receivers map[string]bool, proven map[uint32]bool) []basetypes.RouterFact {
 	var facts []basetypes.RouterFact
-	searchFrom := 0
-	for _, match := range fastifyPluginMountRe.FindAllStringSubmatch(source, -1) {
-		plugin := tsFastifyPluginSymbol(match[2])
-		if plugin == "" {
+	for _, call := range index.Nodes("call_expression") {
+		fn := call.ChildByFieldName("function")
+		if fn == nil || fn.Type() != "member_expression" {
 			continue
 		}
-		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], Line: tsRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
+		property := fn.ChildByFieldName("property")
+		parent := fn.ChildByFieldName("object")
+		if property == nil || property.Content(src) != "register" || parent == nil || parent.Type() != "identifier" || !receivers[parent.Content(src)] || tsFastifyReceiverShadowed(call, parent.Content(src), src, proven) {
+			continue
+		}
+		args := call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() < 2 {
+			continue
+		}
+		plugin := tsFastifyPluginNode(args.NamedChild(0), src)
+		options := args.NamedChild(1)
+		if plugin == "" || options == nil || options.Type() != "object" {
+			continue
+		}
+		prefixNode := tsRouteObjectField(options, src, "prefix")
+		prefix := tsWSStaticPath(prefixNode, src)
+		if prefix == "" {
+			continue
+		}
+		facts = append(facts, basetypes.RouterFact{Framework: basetypes.FrameworkFastify, FrameworkProof: "register_plugin_prefix", RouterSymbol: plugin, ParentRouter: parent.Content(src), Operation: basetypes.RouterOperationMount, RawPath: prefix, NormalizedPath: prefix, Line: int(call.StartPoint().Row) + 1, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved})
 	}
 	return facts
 }
 
-// tsFastifyPluginSymbol normalizes an identifier or require path to an export alias.
-func tsFastifyPluginSymbol(value string) string {
-	value = strings.TrimSpace(value)
-	if regexp.MustCompile(`^[A-Za-z_$][\w$]*$`).MatchString(value) {
-		return value
+// tsFastifyPluginNode accepts an identifier or a literal CommonJS require path.
+func tsFastifyPluginNode(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
 	}
-	pathMatch := regexp.MustCompile(`['"]([^'"]+)['"]`).FindStringSubmatch(value)
-	if len(pathMatch) == 2 {
-		return tsFastifyModuleName(pathMatch[1])
+	if node.Type() == "identifier" {
+		return node.Content(src)
+	}
+	if node.Type() != "call_expression" {
+		return ""
+	}
+	fn := node.ChildByFieldName("function")
+	args := node.ChildByFieldName("arguments")
+	if fn == nil || fn.Type() != "identifier" || fn.Content(src) != "require" ||
+		!tsImportVisibleAtCall(node, "require", src) || args == nil || args.NamedChildCount() != 1 {
+		return ""
+	}
+	path := tsWSStaticPath(args.NamedChild(0), src)
+	if path != "" {
+		return tsFastifyModuleName(path)
 	}
 	return ""
 }
@@ -268,21 +263,68 @@ func tsFastifyModuleName(filePath string) string {
 	return base
 }
 
-// fastifyObjectMethods returns every method declared by a Fastify object route.
-func fastifyObjectMethods(objectText string) []string {
-	value := fastifyMethodValueRe.FindStringSubmatch(objectText)
-	if len(value) != 2 {
+// tsRouteObjectField reads a property after later writes in a route object.
+func tsRouteObjectField(object *sitter.Node, src []byte, name string) *sitter.Node {
+	var value *sitter.Node
+	for i := 0; i < int(object.NamedChildCount()); i++ {
+		pair := object.NamedChild(i)
+		if pair == nil {
+			continue
+		}
+		if pair.Type() == "spread_element" || pair.Type() == "shorthand_property_identifier" && pair.Content(src) == name {
+			value = nil
+			continue
+		}
+		if pair.Type() != "pair" && pair.Type() != "property_name_value_pair" {
+			continue
+		}
+		key := pair.ChildByFieldName("key")
+		if key == nil {
+			continue
+		}
+		if key.Type() == "computed_property_name" {
+			value = nil
+			continue
+		}
+		keyText := strings.Trim(key.Content(src), "'\"")
+		if key.Type() == "string" {
+			keyText = tsStaticStringArg(key, src)
+		}
+		if keyText != name {
+			continue
+		}
+		value = pair.ChildByFieldName("value")
+	}
+	return value
+}
+
+// tsRouteObjectMethods accepts complete static string values and arrays only.
+func tsRouteObjectMethods(value *sitter.Node, src []byte) []string {
+	if value == nil {
 		return nil
 	}
-	var methods []string
-	for _, token := range fastifyMethodTokenRe.FindAllStringSubmatch(value[1], -1) {
-		method := strings.ToUpper(token[1])
-		if method == "ALL" {
-			method = "ANY"
+	if value.Type() == "array" {
+		var methods []string
+		for i := 0; i < int(value.NamedChildCount()); i++ {
+			method := tsRouteObjectMethods(value.NamedChild(i), src)
+			if len(method) != 1 {
+				return nil
+			}
+			methods = append(methods, method[0])
 		}
-		methods = append(methods, method)
+		return methods
 	}
-	return methods
+	if value.Type() != "string" && value.Type() != "template_string" {
+		return nil
+	}
+	method := strings.ToUpper(tsWSStaticPath(value, src))
+	if method == "ALL" {
+		method = "ANY"
+	}
+	if method == "" || strings.IndexFunc(method, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 {
+		return nil
+	}
+	return []string{method}
 }
 
 // tsCallReceiver returns the receiver expression of a member call.
@@ -315,11 +357,12 @@ func routeObjectArgument(call *sitter.Node, src []byte) *sitter.Node {
 	if arguments == nil {
 		return nil
 	}
-	for index := 0; index < int(arguments.NamedChildCount()); index++ {
-		argument := arguments.NamedChild(index)
-		if argument != nil && argument.Type() == "object" {
-			return argument
-		}
+	if arguments.NamedChildCount() == 0 {
+		return nil
+	}
+	argument := arguments.NamedChild(0)
+	if argument != nil && argument.Type() == "object" {
+		return argument
 	}
 	return nil
 }

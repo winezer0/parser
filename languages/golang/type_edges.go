@@ -109,7 +109,7 @@ func goCompositeTypeNames(node *sitter.Node, src []byte) []string {
 	if node == nil {
 		return nil
 	}
-	if node.Type() == "type_identifier" || node.Type() == "qualified_type" {
+	if node.Type() == "type_identifier" || node.Type() == "qualified_type" || node.Type() == "generic_type" {
 		return []string{canonicalizeGoTypeRef(node.Content(src))}
 	}
 	names := make([]string, 0, node.NamedChildCount())
@@ -141,13 +141,13 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemit
 }
 
 // emitTypeRefEdge emit type reference edge (using ToNode)
-func (h *GoHandler) emitTypeRefEdge(callerID, typeName, pkg, filePath string, line int, kind basetypes.EdgeKind, em *tsemitter.NodeEmitter) {
-	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
+func (h *GoHandler) emitTypeRefEdge(callerID string, ref goDeferredTypeRef, filePath string, em *tsemitter.NodeEmitter) {
+	toNode := h.resolveTypeToNode(ref.typeName, ref.pkg, filePath, em)
 	meta := map[string]any(nil)
-	if kind == basetypes.EdgeReferences {
+	if ref.kind == basetypes.EdgeReferences {
 		meta = map[string]any{basetypes.MetaRefContext: basetypes.RefContextType}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta, Classification: goTypeEdgeClassification(pkg, toNode), Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: ref.kind, Line: ref.line, SourceNode: ref.node, Meta: meta, Classification: goTypeEdgeClassification(ref.pkg, toNode), Origin: basetypes.OriginASTInferred})
 
 	em.Result.AddEdge(edge)
 }
@@ -184,7 +184,7 @@ func isGoDirectNamedType(node *sitter.Node) bool {
 	if node == nil {
 		return false
 	}
-	if node.Type() == "type_identifier" || node.Type() == "qualified_type" {
+	if node.Type() == "type_identifier" || node.Type() == "qualified_type" || node.Type() == "generic_type" {
 		return true
 	}
 	if node.Type() != "pointer_type" {
@@ -192,7 +192,7 @@ func isGoDirectNamedType(node *sitter.Node) bool {
 	}
 	for index := 0; index < int(node.NamedChildCount()); index++ {
 		child := node.NamedChild(index)
-		if child != nil && (child.Type() == "type_identifier" || child.Type() == "qualified_type") {
+		if child != nil && (child.Type() == "type_identifier" || child.Type() == "qualified_type" || child.Type() == "generic_type") {
 			return true
 		}
 	}
@@ -200,24 +200,24 @@ func isGoDirectNamedType(node *sitter.Node) bool {
 }
 
 // emitInstantiatesEdge emits instantiated edges (using ToNode)
-func (h *GoHandler) emitInstantiatesEdge(callerID, typeName, pkg, filePath string, line int, em *tsemitter.NodeEmitter) {
-	toNode := h.resolveTypeToNode(typeName, pkg, filePath, em)
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: line, Classification: goTypeEdgeClassification(pkg, toNode)})
+func (h *GoHandler) emitInstantiatesEdge(callerID string, ref goDeferredTypeRef, filePath string, em *tsemitter.NodeEmitter) {
+	toNode := h.resolveTypeToNode(ref.typeName, ref.pkg, filePath, em)
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: ref.line, SourceNode: ref.node, Classification: goTypeEdgeClassification(ref.pkg, toNode)})
 
 	em.Result.AddEdge(edge)
 }
 
 // emitValueRefEdge emit value reference edge (using ToNode)
 // Automatically fill in receiver_type based on tenv when meta is empty
-func (h *GoHandler) emitValueRefEdge(callerID, fieldName, filePath string, line int, kind basetypes.EdgeKind, meta map[string]any, tenv typeEnv, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitValueRefEdge(callerID string, value goDeferredValueSel, meta map[string]any, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNode{
-		Name:     fieldName,
+		Name:     value.field,
 		NodeKind: basetypes.KindField,
 	}
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: line, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 	em.Result.AddEdge(edge)
 }

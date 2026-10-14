@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -109,15 +110,15 @@ func phpCaptureNewExpression(node *sitter.Node, src []byte) phpDeferredCall {
 		name:     className,
 		line:     int(node.StartPoint().Row) + 1,
 		isNew:    true,
+		node:     node,
 		argCount: argCount,
 	}
 }
 
 // emitPhpCallEdges emits PHP call edges.
-func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv *phpTypeEnv, src []byte) {
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(em.Result)
+func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDeferredCall, tenv *phpTypeEnv, src []byte, closures map[string]*sitter.Node) {
 	for _, c := range calls {
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		callerID := phpAccessOwnerAt(c.node, em.Result, closures)
 		if callerID == "" {
 			callerID = em.FileID
 		}
@@ -129,7 +130,7 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 		case c.isNew:
 			toNode = basetypes.ToNode{Name: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 		case c.isStatic:
-			toNode = basetypes.ToNode{TypeName: c.receiver, Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
+			toNode = basetypes.ToNode{TypeName: phpScopedReceiverType(c.node, c.receiver, src, em.Result.ImportBindingFacts), Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
 		case c.isMember:
 			receiverType := phpResolveCallReceiverType(c, tenv, src)
 			toNode = basetypes.ToNode{TypeName: phpCallReceiverTarget(receiverType), Method: c.name, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindMethod, IsResolved: false}
@@ -152,7 +153,42 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 		}
 		toNode.ArgCount = c.argCount
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.node})
+		if c.isStatic && strings.EqualFold(c.receiver, "static") {
+			dynamicdispatch.StampFact(edge, basetypes.DynamicCallFact{
+				Mechanism: basetypes.DynamicMechanismTypeLookup,
+				Key:       c.name, KeyKind: basetypes.DynamicKeyUnknown, Receiver: c.receiver,
+				FilePath: em.FilePath, Line: c.line,
+			})
+		}
 		em.Result.AddEdge(edge)
+	}
+}
+
+// phpScopedReceiverType resolves only statically bound PHP scoped call receivers.
+func phpScopedReceiverType(site *sitter.Node, receiver string, src []byte, imports []basetypes.ImportBindingFact) string {
+	switch strings.ToLower(strings.TrimSpace(receiver)) {
+	case "static":
+		return "*"
+	case "self", "parent":
+		for scope := site.Parent(); scope != nil; scope = scope.Parent() {
+			if scope.Type() != "class_declaration" {
+				continue
+			}
+			if strings.EqualFold(receiver, "self") {
+				if name := scope.ChildByFieldName("name"); name != nil {
+					return name.Content(src)
+				}
+				return "*"
+			}
+			base := phpFindNamedChild(scope, "base_clause")
+			if base != nil && base.NamedChildCount() > 0 {
+				return phpImportedAttributeName(base.NamedChild(0).Content(src), imports)
+			}
+			return "*"
+		}
+		return "*"
+	default:
+		return receiver
 	}
 }
 
@@ -180,13 +216,14 @@ func phpResolveCallReceiverType(c phpDeferredCall, tenv *phpTypeEnv, src []byte)
 	if objNode == nil {
 		return ""
 	}
-	if receiverType := phpReceiverTypeFromNode(objNode, tenv, c.line, src); receiverType != "" {
+	if receiverType := phpReceiverTypeFromNode(objNode, tenv, src); receiverType != "" {
 		return receiverType
 	}
-	return tenv.lookup(strings.TrimSpace(c.receiver), c.line)
+	return tenv.lookupAt(strings.TrimSpace(c.receiver), c.node)
 }
 
-func phpReceiverTypeFromNode(node *sitter.Node, tenv *phpTypeEnv, line int, src []byte) string {
+// phpReceiverTypeFromNode resolves a member-call receiver at its AST occurrence.
+func phpReceiverTypeFromNode(node *sitter.Node, tenv *phpTypeEnv, src []byte) string {
 	if node == nil {
 		return ""
 	}
@@ -194,12 +231,12 @@ func phpReceiverTypeFromNode(node *sitter.Node, tenv *phpTypeEnv, line int, src 
 	case "object_creation_expression":
 		return extractPHPNewClassName(node, src)
 	case "variable", "variable_name":
-		return tenv.lookup(strings.TrimSpace(node.Content(src)), line)
+		return tenv.lookupAt(strings.TrimSpace(node.Content(src)), node)
 	case "member_access_expression", "nullsafe_member_access_expression":
-		return tenv.lookupProperty(phpThisPropertyName(node, src), line)
+		return tenv.lookupProperty(phpThisPropertyName(node, src), int(node.StartPoint().Row)+1)
 	case "parenthesized_expression":
 		if node.NamedChildCount() == 1 {
-			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, line, src)
+			return phpReceiverTypeFromNode(node.NamedChild(0), tenv, src)
 		}
 	}
 	return ""

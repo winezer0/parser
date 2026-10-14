@@ -122,19 +122,6 @@ func compactRustArgs(args []string) []string {
 	return result
 }
 
-func rustFindImplBody(node *sitter.Node) *sitter.Node {
-	if node == nil {
-		return nil
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child != nil && child.Type() == "declaration_list" {
-			return child
-		}
-	}
-	return nil
-}
-
 func (h *RustHandler) buildRustFuncRanges(result *basetypes.ExtractionResult) *basetypes.FuncRangeIndex {
 	return basetypes.BuildFuncRangeIndex(result)
 }

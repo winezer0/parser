@@ -7,12 +7,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// rustVisibility normalizes public, crate, and private Rust visibility.
-func rustVisibility(node *sitter.Node, src []byte) string {
-	visibility, _, _ := rustVisibilityFacts(node, src)
-	return visibility
-}
-
 // rustCallableVisibilityMeta returns normalized visibility and restricted module facts.
 func rustCallableVisibilityMeta(node *sitter.Node, src []byte) (map[string]any, []basetypes.AccessScopeFact) {
 	visibility, scope, root := rustVisibilityFacts(node, src)

@@ -126,6 +126,12 @@ func goTemporalRegisterName(callNode *sitter.Node, src []byte) string {
 		if c == nil {
 			continue
 		}
+		if c.Type() == "unary_expression" {
+			if name := goTemporalNameFromExpr(c, src); name != "" {
+				return name
+			}
+			continue
+		}
 		if c.Type() == "pointer_type" || c.Type() == "type_identifier" || c.Type() == "qualified_type" || c.Type() == "identifier" {
 			return c.Content(src)
 		}
@@ -142,11 +148,8 @@ func goTemporalNameFromExpr(node *sitter.Node, src []byte) string {
 	}
 	switch node.Type() {
 	case "interpreted_string_literal", "raw_string_literal":
-		text := node.Content(src)
-		if len(text) >= 2 && (text[0] == '"' || text[0] == '`') {
-			return text[1 : len(text)-1]
-		}
-		return text
+		value, _ := goStringLiteralValue(node, src)
+		return value
 	case "identifier":
 		return node.Content(src)
 	case "selector_expression":
@@ -201,6 +204,18 @@ func (h *GoHandler) applyGoTemporalDispatchMeta(spec *tsemitter.EdgeSpec, c goDe
 	}
 	if c.returnUsage != "" {
 		meta[basetypes.MetaTemporalReturn] = c.returnUsage
+	}
+	if c.tempEnvDefault {
+		meta[basetypes.MetaTemporalNameOrigin] = "env_default"
+		meta[basetypes.MetaTemporalEnvSource] = c.tempEnvSource
+		if c.tempDefaultConst != "" {
+			meta[basetypes.MetaTemporalName] = c.tempDefaultConst
+		} else {
+			meta[basetypes.MetaTemporalName] = c.tempName
+		}
+	} else if c.tempVarTrace {
+		meta[basetypes.MetaTemporalName] = c.tempName
+		meta[basetypes.MetaTemporalNameOrigin] = "var_trace"
 	}
 }
 

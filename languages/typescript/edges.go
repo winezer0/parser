@@ -35,10 +35,6 @@ func (h *TSHandler) emitTSInterfaceHeritage(interfaceNode *sitter.Node, src []by
 	}
 	if clause, line, ok := tsInterfaceExtendsClauseFromAST(interfaceNode, src); ok {
 		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result, em)
-		return
-	}
-	if clause, line, ok := tsInterfaceExtendsClauseFromText(interfaceNode, src); ok {
-		h.emitTSClauseTargets(clause, basetypes.EdgeExtends, filePath, interfaceID, line, result, em)
 	}
 }
 
@@ -60,22 +56,6 @@ func isTSInterfaceExtendsClause(child *sitter.Node) bool {
 		return false
 	}
 	return child.Type() == "extends_clause" || child.Type() == "extends_type_clause"
-}
-
-func tsInterfaceExtendsClauseFromText(interfaceNode *sitter.Node, src []byte) (string, int, bool) {
-	raw := strings.TrimSpace(interfaceNode.Content(src))
-	if idx := strings.Index(raw, "extends "); idx >= 0 {
-		clause := raw[idx:]
-		if bodyIdx := strings.Index(clause, "{"); bodyIdx >= 0 {
-			clause = clause[:bodyIdx]
-		}
-		clause = strings.TrimSpace(clause)
-		if clause != "" {
-			line := int(interfaceNode.StartPoint().Row) + 1
-			return clause, line, true
-		}
-	}
-	return "", 0, false
 }
 
 // emitTSHeritageClause emits heritage clause edges
@@ -107,7 +87,7 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 	clause = strings.TrimSpace(clause)
 	clause = strings.TrimPrefix(clause, "extends ")
 	clause = strings.TrimPrefix(clause, "implements ")
-	for _, part := range strings.Split(clause, ",") {
+	for _, part := range tsSplitHeritageTargets(clause) {
 		name := tsHeritageTargetNameFromText(part)
 		if name == "" {
 			continue
@@ -126,6 +106,28 @@ func (h *TSHandler) emitTSClauseTargets(clause string, kind basetypes.EdgeKind, 
 		edge := em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: kind, Line: line, Meta: tsHeritageRelationMeta(kind)})
 		result.AddEdge(edge)
 	}
+}
+
+// tsSplitHeritageTargets separates only top-level heritage entries.
+func tsSplitHeritageTargets(clause string) []string {
+	var parts []string
+	start, depth := 0, 0
+	for i, ch := range clause {
+		switch ch {
+		case '<':
+			depth++
+		case '>':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				parts = append(parts, clause[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(parts, clause[start:])
 }
 
 func tsHeritageRelationMeta(kind basetypes.EdgeKind) map[string]any {
@@ -167,9 +169,6 @@ func tsHeritageTargetNameFromText(raw string) string {
 	}
 	if idx := strings.Index(raw, "<"); idx >= 0 {
 		raw = raw[:idx]
-	}
-	if idx := strings.LastIndex(raw, "."); idx >= 0 {
-		raw = raw[idx+1:]
 	}
 	return strings.TrimSpace(raw)
 }
@@ -226,6 +225,12 @@ func (h *TSHandler) emitTSAnnotationEdges(decorators []*sitter.Node, ownerID str
 		if call == nil {
 			continue
 		}
+		if call.Type() == "decorator" {
+			if name := call.NamedChild(0); name != nil && name.Type() == "identifier" {
+				emitTSAnnotationEdge(ownerID, name.Content(src), "", int(dec.StartPoint().Row)+1, em, seen)
+			}
+			continue
+		}
 		fn := call.ChildByFieldName("function")
 		if fn == nil {
 			continue
@@ -249,6 +254,10 @@ func emitTSAnnotationEdge(ownerID, name, args string, line int, em *tsemitter.No
 func classDecorators(classNode *sitter.Node) []*sitter.Node {
 	if classNode == nil {
 		return nil
+	}
+	// Exported class decorators can be siblings under export_statement.
+	if parent := classNode.Parent(); parent != nil && parent.Type() == "export_statement" {
+		classNode = parent
 	}
 	var decorators []*sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {

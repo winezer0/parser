@@ -19,7 +19,10 @@ import (
 type pythonDeferredPropExpr struct {
 	name    string
 	objName string
+	objNode *tsitter.Node
+	src     []byte
 	line    int
+	col     int
 }
 
 // pyDeferredClass is a deferred class definition used for P2 ORM detection.
@@ -181,6 +184,12 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	ctx.Set(pyCtxKey, hc)
 	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
+	for _, ownerID := range hc.functionBodies.Order {
+		entry := hc.functionBodies.ByID[ownerID]
+		if entry.Body != nil {
+			h.emitPyClosureNodes(ownerID, entry.Body, src, em, hc.tenv, false)
+		}
+	}
 }
 
 // hasPythonMainGuard recognizes the AST-level script launcher idiom without
@@ -221,8 +230,11 @@ func (h *PyHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	}
 	h.emitPythonReads(em, src, hc.tenv)
 	h.emitPythonWrites(em, src, hc.tenv)
-	langreferences.CaptureFnValueCandidates(em, src)
-	langreferences.CaptureValueRefCandidates(em, src)
+	ownerAt := func(node *tsitter.Node) string {
+		return pythonCallableBodyOwnerAt(h.pyFunctionBodies(em, ctx), node, em.Result)
+	}
+	langreferences.CaptureFnValueCandidates(em, src, ownerAt)
+	langreferences.CaptureValueRefCandidates(em, src, ownerAt)
 	langframeworks.MaybeEnrichDatabricks(src, em)
 }
 
@@ -255,6 +267,12 @@ func (h *PyHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 // ProcessClosures walks function and method bodies and emits closure capture nodes and edges.
 func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	functionBodies := h.pyFunctionBodies(em, ctx)
+	var tenv typeEnv
+	if ctx != nil {
+		if hc, ok := basetypes.GetTyped[pyHandlerContext](ctx, pyCtxKey); ok && hc != nil {
+			tenv = hc.tenv
+		}
+	}
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
 			continue
@@ -263,7 +281,7 @@ func (h *PyHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 			continue
 		}
 		if entry, ok := functionBodies.ByID[n.ID]; ok && entry.Body != nil {
-			h.emitPyClosureNodes(n.ID, entry.Body, src, em)
+			h.emitPyClosureNodes(n.ID, entry.Body, src, em, tenv, true)
 		}
 	}
 }
@@ -296,13 +314,13 @@ func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 	}
 
 	// Detect PubSub usage by walking call expressions collected in phase P0.
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	bodies := h.pyCallableBodies(em, ctx)
 	importPaths := importPaths(hc.imports)
 	for _, c := range hc.calls {
 		if !c.isAttr {
 			continue
 		}
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		callerID := bodies.FindEnclosingFuncAtByte(c.expr.StartByte())
 		if callerID == "" {
 			continue
 		}

@@ -8,14 +8,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitEFCoreEdges(root *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	var index *basetypes.SyntaxFacts
-	if em != nil && em.Result != nil && em.Result.FileFactIndex != nil && em.Result.FileFactIndex.SyntaxFacts() != nil {
-		index = em.Result.FileFactIndex.SyntaxFacts()
-	}
-	h.emitEFCoreEdgesWithIndex(index, src, em)
-}
-
 // emitEFCoreEdgesWithIndex emits EF Core facts from a shared syntax index.
 func (h *CSharpHandler) emitEFCoreEdgesWithIndex(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil || index == nil {
@@ -59,19 +51,6 @@ func findDbContextClassesFromIndex(index *basetypes.SyntaxFacts, src []byte) map
 			names[name] = true
 		}
 	}
-	return names
-}
-
-func findDbContextClasses(root *sitter.Node, src []byte) map[string]bool {
-	names := make(map[string]bool)
-	inspectCSharpNode(root, src, func(n *sitter.Node, _ []byte) {
-		if n.Type() == "class_declaration" && isDbContextClass(n, src) {
-			name := extractCSharpClassName(n, src)
-			if name != "" {
-				names[name] = true
-			}
-		}
-	})
 	return names
 }
 
@@ -152,9 +131,6 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 			continue
 		}
 		typeText := typeNode.Content(src)
-		if !strings.HasPrefix(typeText, "DbSet<") && !strings.Contains(typeText, "DbSet") {
-			continue
-		}
 		entityType := extractDbSetEntityType(typeText)
 		if entityType == "" {
 			continue
@@ -173,9 +149,14 @@ func (h *CSharpHandler) emitDbSetProperties(classNode *sitter.Node, src []byte, 
 	}
 }
 
+// extractDbSetEntityType requires the outer generic type to be DbSet rather than a substring match.
 func extractDbSetEntityType(typeText string) string {
 	start := strings.Index(typeText, "<")
 	if start < 0 {
+		return ""
+	}
+	name := strings.TrimSpace(typeText[:start])
+	if name != "DbSet" && name != "Microsoft.EntityFrameworkCore.DbSet" && name != "global::Microsoft.EntityFrameworkCore.DbSet" {
 		return ""
 	}
 	end := strings.LastIndex(typeText, ">")

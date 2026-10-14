@@ -41,6 +41,35 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 	}
 }
 
+// TestResolveFileFieldEndpointsRejectsMismatchedReceiver keeps unique names from overriding receiver evidence.
+func TestResolveFileFieldEndpointsRejectsMismatchedReceiver(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	fieldID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", FilePath: "model.js", StartLine: 1, TypeName: "A", Language: basetypes.LanguageJavaScript, IsResolved: true}.ToNodeID()
+	result.AddNode(&basetypes.Node{ID: fieldID, Kind: basetypes.KindField, Name: "x", FilePath: "model.js", StartLine: 1, TypeName: "A", Language: basetypes.LanguageJavaScript})
+	unknown := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", TypeName: "p", IsResolved: false}.ToNodeID()
+	edge := &basetypes.Edge{From: "caller", To: unknown, Kind: basetypes.EdgeWrites, SourceFile: "model.js", Line: 2}
+	result.AddEdge(edge)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "model.js", FileID: "model.js", Language: basetypes.LanguageJavaScript, Result: result})
+	ResolveFileFieldEndpoints(em)
+	if edge.To != unknown {
+		t.Fatalf("mismatched receiver resolved to %q, want %q", edge.To, unknown)
+	}
+}
+
+// TestResolveFileFieldEndpointsKeepsDynamicKeyUnresolved rejects parser-owned placeholder fields.
+func TestResolveFileFieldEndpointsKeepsDynamicKeyUnresolved(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	methodID := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", FilePath: "box.js", StartLine: 2, TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: true}.ToNodeID()
+	dynamic := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "[key]", TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: false}.ToNodeID()
+	edge := &basetypes.Edge{From: methodID, To: dynamic, Kind: basetypes.EdgeWrites, SourceFile: "box.js", Line: 3, Meta: map[string]any{basetypes.MetaDynKey: "key", basetypes.MetaDynamicKeyKind: string(basetypes.DynamicKeyUnknown)}}
+	result.AddEdge(edge)
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "box.js", FileID: "box.js", Language: basetypes.LanguageJavaScript, Result: result})
+	ResolveFileFieldEndpoints(em)
+	if edge.To != dynamic || len(result.Nodes) != 0 {
+		t.Fatalf("dynamic key acquired a concrete field: target=%q nodes=%#v", edge.To, result.Nodes)
+	}
+}
+
 func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	methodID := basetypes.ToNode{

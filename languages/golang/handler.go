@@ -120,23 +120,29 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 }
 
 // emitGoInstantiates emit type instantiated edge
-func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, funcRangeIndex *basetypes.FuncRangeIndex, filePath string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, functionBodies *functions.FunctionBodyIndex, filePath string, em *tsemitter.NodeEmitter) {
 	for _, r := range instantiates {
-		callerID := funcRangeIndex.FindEnclosingFunc(r.line)
+		callerID := ""
+		if r.node != nil {
+			callerID = functionBodies.FindEnclosingFuncAtByte(r.node.StartByte())
+		}
 		if callerID == "" {
 			// A package-level composite literal without a variable/function owner has
 			// no valid source endpoint for an instantiates edge. Do not attach it to
 			// the file node: the edge contract only permits semantic owners.
 			continue
 		}
-		h.emitInstantiatesEdge(callerID, r.typeName, r.pkg, filePath, r.line, em)
+		h.emitInstantiatesEdge(callerID, r, filePath, em)
 	}
 }
 
 // emitGoTypeRefs emit type reference edge
-func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRangeIndex *basetypes.FuncRangeIndex, filePath string, imports map[string]string, packageName string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, functionBodies *functions.FunctionBodyIndex, filePath string, imports map[string]string, packageName string, em *tsemitter.NodeEmitter) {
 	for _, r := range typeRefs {
-		callerID := funcRangeIndex.FindEnclosingFunc(r.line)
+		callerID := ""
+		if r.node != nil {
+			callerID = functionBodies.FindEnclosingFuncAtByte(r.node.StartByte())
+		}
 		if callerID == "" {
 			callerID = em.FileID
 		}
@@ -147,12 +153,14 @@ func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, funcRangeIndex 
 		if pkg == "" && !isGoBuiltinOrKeyword(r.typeName) {
 			pkg = packageName
 		}
-		h.emitTypeRefEdge(callerID, r.typeName, pkg, filePath, r.line, r.kind, em)
+		r.pkg = pkg
+		h.emitTypeRefEdge(callerID, r, filePath, em)
 	}
 }
 
 type goValueSelContext struct {
 	funcRangeIndex *basetypes.FuncRangeIndex
+	functionBodies *functions.FunctionBodyIndex
 	tenv           typeEnv
 	paramsByFunc   map[string]typeEnv
 	imports        map[string]string
@@ -162,7 +170,7 @@ type goValueSelContext struct {
 // emitGoValueSels emits value selector reference edges.
 func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goValueSelContext, em *tsemitter.NodeEmitter) {
 	for _, v := range valueSels {
-		callerID := context.funcRangeIndex.FindEnclosingFunc(v.line)
+		callerID := goValueSelOwner(v, context)
 		if callerID == "" {
 			callerID = em.FileID
 		}
@@ -178,7 +186,7 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goVa
 			meta[basetypes.MetaReceiverType] = chain.name
 			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
-		h.emitValueRefEdge(callerID, v.field, context.filePath, v.line, v.kind, meta, context.tenv, em)
+		h.emitValueRefEdge(callerID, v, meta, em)
 	}
 }
 
@@ -192,18 +200,23 @@ func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValu
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, Classification: basetypes.ImportTargetClassification(goImportSource(importPath)), Origin: basetypes.OriginASTInferred})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, Classification: basetypes.ImportTargetClassification(goImportSource(importPath)), Origin: basetypes.OriginASTInferred})
 
 	em.Result.AddEdge(edge)
 }
 
 // emitGoValueIdents emit value identifier read edge
-func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRangeIndex *basetypes.FuncRangeIndex, filePath string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRangeIndex *basetypes.FuncRangeIndex, functionBodies *functions.FunctionBodyIndex, filePath string, em *tsemitter.NodeEmitter) {
 	for _, v := range valueIdents {
 		if isGoBuiltinOrKeyword(v.name) {
 			continue
 		}
-		callerID := funcRangeIndex.FindEnclosingFunc(v.line)
+		callerID := ""
+		if v.node != nil {
+			callerID = functionBodies.FindEnclosingFuncAtByte(v.node.StartByte())
+		} else if funcRangeIndex != nil {
+			callerID = funcRangeIndex.FindEnclosingFunc(v.line)
+		}
 		if callerID == "" {
 			callerID = em.FileID
 		}
@@ -220,7 +233,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 				break
 			}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, SourceNode: v.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		em.Result.AddEdge(edge)
 	}
@@ -229,7 +242,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 // emitGoWrites emit field write edge
 func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, context goValueSelContext, em *tsemitter.NodeEmitter) {
 	for _, w := range writes {
-		callerID := context.funcRangeIndex.FindEnclosingFunc(w.line)
+		callerID := goValueSelOwner(w, context)
 		if callerID == "" {
 			callerID = em.FileID
 		}
@@ -242,32 +255,14 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, context goValueSel
 			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, SourceCol: w.col, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 		em.Result.AddEdge(edge)
 	}
 }
 
-// resolveGoValueReceiverChain resolves a selector path after seeding its base from the enclosing callable parameters.
-func resolveGoValueReceiverChain(expression, callerID string, context goValueSelContext) (goChainType, bool) {
-	if chain, ok := resolveGoStdlibChainType(expression, context.tenv, context.imports); ok {
-		return chain, true
-	}
-	base := strings.SplitN(expression, ".", 2)[0]
-	declared := resolveReceiverTypeWithParams(base, context.tenv, context.paramsByFunc, callerID)
-	if declared == "" {
-		return goChainType{}, false
-	}
-	env := make(typeEnv, len(context.tenv)+1)
-	for name, typeName := range context.tenv {
-		env[name] = typeName
-	}
-	env[base] = declared
-	return resolveGoStdlibChainType(expression, env, context.imports)
-}
-
 // emitGoFuncDataflows traverses function and method bodies for the requested dataflow mode.
-func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
+func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src []byte, paramNamesByFunc map[string]map[string]bool, imports map[string]string, tenv typeEnv, paramsByFunc map[string]typeEnv, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
 	filePath := em.FilePath
 	topLevelFuncs := make(map[string]struct{})
 	paramIDsByFunc := buildGoParamIDsByFunc(result, filePath)
@@ -303,7 +298,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 				paramsByName[name] = paramIDsByFunc[n.ID][name]
 			}
 		}
-		h.emitGoDataflow(n.ID, entry.StartLine, entry.Body, paramsByName, imports, topLevelFuncs, src, em, mode, facts)
+		h.emitGoDataflow(n.ID, entry.StartLine, entry.Body, paramsByName, imports, tenv, paramsByFunc, topLevelFuncs, src, em, mode, facts)
 	}
 }
 
@@ -371,7 +366,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 	tenv, paramsByFunc, paramNamesByFunc, imports, recvNameByID := *tenvPtr, *paramsByFuncPtr, *paramNamesByFuncPtr, *importsPtr, *recvNameByIDPtr
 
-	funcRangeIndex := ctx.GetFuncRangeIndex()
+	functionBodies := goCallableBodies(em, ctx)
 	lookupRecvType := func(callerID, name string) (string, bool) {
 		if callerID != "" {
 			if scope, ok := paramsByFunc[callerID]; ok {
@@ -384,7 +379,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		return t, ok
 	}
 	for _, c := range state.calls {
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
+		callerID := functionBodies.FindEnclosingFuncAtByte(c.callNode.StartByte())
 		if callerID == "" {
 			continue
 		}

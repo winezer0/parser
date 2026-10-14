@@ -10,14 +10,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFuncBody gets the function body node
-func goFuncBody(declNode *sitter.Node) *sitter.Node {
-	if declNode == nil {
-		return nil
-	}
-	return declNode.ChildByFieldName("body")
-}
-
 // goFuncSingleReturnLiteral checks whether the function body is a single return string literal
 func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool) {
 	if declNode == nil {
@@ -28,9 +20,10 @@ func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool)
 		return "", false
 	}
 	stmtParent := body
-	if body.NamedChildCount() == 1 {
-		if only := body.NamedChild(0); only != nil && only.Type() == "statement_list" {
-			stmtParent = only
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		if child := body.NamedChild(i); child != nil && child.Type() == "statement_list" {
+			stmtParent = child
+			break
 		}
 	}
 	var ret *sitter.Node
@@ -68,11 +61,7 @@ func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool)
 	}
 	switch expr.Type() {
 	case "interpreted_string_literal", "raw_string_literal":
-		t := expr.Content(src)
-		if len(t) >= 2 && (t[0] == '"' || t[0] == '`') {
-			return t[1 : len(t)-1], true
-		}
-		return t, true
+		return goStringLiteralValue(expr, src)
 	}
 	return "", false
 }
@@ -109,11 +98,6 @@ func goBindingPosition(node *sitter.Node) int {
 		}
 	}
 	return 0
-}
-
-// isFirstGoBindingName reports whether an identifier occupies the primary result slot.
-func isFirstGoBindingName(node *sitter.Node) bool {
-	return goBindingPosition(node) == 0
 }
 
 // emitGoThrowsEdges emits throws edges (using ToNode)
@@ -304,62 +288,58 @@ func (h *GoHandler) scanGoPragmas(src []byte, line int, node *basetypes.Node) {
 	}
 }
 
-// resolveConstAliasChain constant alias chain fixed-length point resolution
-// const X = Y, Y = "literal" → the value of X is directly parsed to "literal"
-// Called at the end of emitConst to ensure that the constant alias chain in the same file can be resolved to the final literal
-func (h *GoHandler) resolveConstAliasChain(result *basetypes.ExtractionResult) {
-	if len(result.ConstValues) < 2 {
-		return
+// goResolveConstReference resolves an identifier using lexical constant declarations.
+func goResolveConstReference(spec *sitter.Node, name string, src []byte, seen map[uint32]bool) (string, bool) {
+	if spec == nil || seen[spec.StartByte()] {
+		return "", false
 	}
-	// Build NodeID → ConstValue index
-	byID := make(map[string]*basetypes.ConstValue, len(result.ConstValues))
-	for i := range result.ConstValues {
-		byID[result.ConstValues[i].NodeID] = result.ConstValues[i]
-	}
-	// Build Name → NodeID index (constant name search within the same file)
-	nameToID := make(map[string]string)
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindConstant {
-			nameToID[n.Name] = n.ID
+	seen[spec.StartByte()] = true
+	for scope := spec.Parent(); scope != nil; scope = scope.Parent() {
+		if scope.Type() != "block" && scope.Type() != "source_file" {
+			continue
 		}
-	}
-	// Fixed-length point iteration, up to 10 rounds to prevent endless loops of circular references
-	for iter := 0; iter < 10; iter++ {
-		changed := false
-		for _, cv := range result.ConstValues {
-			if !isConstRefName(cv.Value) {
-				continue
-			}
-			targetID, ok := nameToID[cv.Value]
-			if !ok {
-				continue
-			}
-			target, ok := byID[targetID]
-			if !ok || isConstRefName(target.Value) {
-				continue
-			}
-			cv.Value = target.Value
-			changed = true
+		target := goFindConstInScope(scope, name, spec.StartByte(), src)
+		if target == nil {
+			continue
 		}
-		if !changed {
-			break
+		if value, ok := goConstLiteralValue(target, name, src); ok {
+			return value, true
 		}
+		if next, ok := goConstRefName(target.Parent(), name, src); ok {
+			return goResolveConstReference(target, next, src, seen)
+		}
+		return "", false
 	}
+	return "", false
 }
 
-// isConstRefName determines whether the value is a constant reference name (non-literal value)
-func isConstRefName(v string) bool {
-	if len(v) == 0 {
-		return false
+// goFindConstInScope finds the nearest visible declaration without entering nested scopes.
+func goFindConstInScope(scope *sitter.Node, name string, before uint32, src []byte) *sitter.Node {
+	statements := scope
+	if scope.Type() == "block" && scope.NamedChildCount() == 1 {
+		if list := scope.NamedChild(0); list != nil && list.Type() == "statement_list" {
+			statements = list
+		}
 	}
-	if v[0] == '"' || v[0] == '\'' {
-		return false
+	var found *sitter.Node
+	for i := 0; i < int(statements.NamedChildCount()); i++ {
+		decl := statements.NamedChild(i)
+		if decl == nil || decl.Type() != "const_declaration" {
+			continue
+		}
+		for j := 0; j < int(decl.NamedChildCount()); j++ {
+			candidate := decl.NamedChild(j)
+			if candidate == nil || candidate.Type() != "const_spec" {
+				continue
+			}
+			candidateName := candidate.ChildByFieldName("name")
+			if candidateName == nil || candidateName.Content(src) != name {
+				continue
+			}
+			if scope.Type() == "source_file" || candidate.StartByte() < before {
+				found = candidate
+			}
+		}
 	}
-	if v[0] >= '0' && v[0] <= '9' {
-		return false
-	}
-	if v == "true" || v == "false" {
-		return false
-	}
-	return true
+	return found
 }

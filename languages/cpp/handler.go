@@ -71,9 +71,8 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		case m.Captures["alias.def"] != nil:
 			h.emitTypeAlias(m, em, src)
 		case m.Captures["func.def"] != nil:
-			if h.isCppClassMethod(m, src) {
-				h.emitClassMethod(m, em, src)
-			} else {
+			// Inline methods are emitted once by the enclosing class traversal.
+			if !h.isCppClassMethod(m, src) {
 				h.emitFunction(m, em, src)
 			}
 		case m.Captures["qfunc.def"] != nil:
@@ -98,7 +97,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			expr := m.Captures["callq.expr"]
 			calls = append(calls, cppDeferredCall{
 				receiver: cppQualifiedCallReceiverText(expr.Node, src),
-				name:     m.Captures["callq.method"].Text,
+				name:     cppCallName(expr.Node, src),
 				line:     expr.StartLine + 1,
 				isMember: true,
 				node:     expr.Node,
@@ -129,12 +128,18 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	nsMap := buildCppNamespaceMap(em.Root, src)
 	cppAnnotateStandardLibraryCalls(em.Result, calls)
 	funcRanges := buildFuncRanges(em.Result)
+	functionBodies := functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition")
+	for _, ownerID := range functionBodies.Order {
+		if entry, ok := functionBodies.ByID[ownerID]; ok && entry.Body != nil {
+			h.emitCppClosureNodes(ownerID, entry.Body, src, em)
+		}
+	}
 	ctx.Set(cppCtxKey, &cppHandlerContext{
 		calls:          calls,
 		nsMap:          nsMap,
 		funcRanges:     funcRanges,
 		localTypeEnvs:  buildCppLocalTypeEnvs(em.Root, src, funcRanges),
-		functionBodies: functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition"),
+		functionBodies: functionBodies,
 	})
 
 	// PkgName/QualName post-processing is unified by ExtractPipeline.Run() executed after P2
@@ -184,7 +189,7 @@ func (h *CppHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 
 // ProcessFramework emits C++ framework semantic edges (Qt signals/slots, etc.)
 func (h *CppHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.emitCppFrameworkEdges(src, em)
+	h.emitCppFrameworkEdges(src, em, ctx)
 }
 
 // ProcessClosures traverses function/method bodies to emit closure capture nodes and edges

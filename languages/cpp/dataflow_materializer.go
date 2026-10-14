@@ -21,13 +21,13 @@ func materializeCppBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Nod
 	for _, fact := range facts.Calls {
 		for _, arg := range fact.ArgumentFacts {
 			edge := em.Edge(tsemitter.EdgeSpec{
-				From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine,
+				From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
 				Meta: map[string]any{basetypes.MetaArgIndex: arg.Position},
 			})
 			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, Meta: result.Meta})
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: result.Meta})
 			em.Result.AddEdge(edge)
 		}
 	}

@@ -366,6 +366,36 @@ func Handle(text string) {
 	}
 }
 
+// TestGoArgumentTypeHintsPreserveOnlyProvenSyntax verifies overload hints remain conservative.
+func TestGoArgumentTypeHintsPreserveOnlyProvenSyntax(t *testing.T) {
+	tests := []struct {
+		name, expression, want string
+		tenv                   typeEnv
+	}{
+		{name: "declared identifier", expression: "value", tenv: typeEnv{"value": "*Item"}, want: "*Item"},
+		{name: "parenthesized identifier", expression: "(value)", tenv: typeEnv{"value": "Item"}, want: "Item"},
+		{name: "address of identifier", expression: "&value", tenv: typeEnv{"value": "Item"}, want: "*Item"},
+		{name: "string literal", expression: `"value"`, want: "string"},
+		{name: "raw string literal", expression: "`value`", want: "string"},
+		{name: "integer literal", expression: "1", want: "int"},
+		{name: "floating literal", expression: "1.5", want: "float64"},
+		{name: "rune literal", expression: "'x'", want: "rune"},
+		{name: "boolean literal", expression: "true", want: "bool"},
+		{name: "nil literal", expression: "nil", want: "nil"},
+		{name: "composite literal", expression: "Item{}", want: "Item"},
+		{name: "ambiguous conversion spelling", expression: "string(value)", want: ""},
+		{name: "unknown call", expression: "unknown(value)", want: ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			node, src := exprInFunc(t, test.expression)
+			if got := goArgumentTypeHint(node, test.tenv, src); got != test.want {
+				t.Fatalf("goArgumentTypeHint(%q) = %q, want %q", test.expression, got, test.want)
+			}
+		})
+	}
+}
+
 // TestReturnTypeNonPrimitive return type extraction (non-basic type)
 func TestReturnTypeNonPrimitive(t *testing.T) {
 	src := []byte(`package main

@@ -90,7 +90,7 @@ func rustCompositeTypeNames(node *sitter.Node, src []byte) []string {
 		return nil
 	}
 	switch node.Type() {
-	case "type_identifier", "scoped_type_identifier":
+	case "type_identifier", "scoped_type_identifier", "primitive_type":
 		return []string{normalizeRustTypeName(node.Content(src))}
 	}
 	names := make([]string, 0, node.NamedChildCount())

@@ -140,6 +140,44 @@ func TestResolveFileCallableEndpointsRewritesCallTargetFromSameLineResult(t *tes
 	}
 }
 
+func TestResolveFileCallableEndpointsKeepsAmbiguousMethodCallUnresolved(t *testing.T) {
+	const filePath = "app.cs"
+	firstID := callableMethodID(filePath, "Box", "convert", 6)
+	secondID := callableMethodID(filePath, "Box", "convert", 7)
+	localID := callableLocalID(filePath, "result", 10)
+	result := &basetypes.ExtractionResult{}
+	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageCSharp, Result: result}
+	result.AddNode(callableMethodNode(firstID, filePath, "Box", "convert", 6))
+	result.AddNode(callableMethodNode(secondID, filePath, "Box", "convert", 7))
+	result.AddNode(callableLocalNode(localID, filePath, "result", 10))
+	result.AddEdge(&basetypes.Edge{
+		From:       firstID,
+		To:         localID,
+		Kind:       basetypes.EdgeReturnsTo,
+		SourceFile: filePath,
+		Line:       10,
+	})
+	callEdge := &basetypes.Edge{
+		From: callableFunctionID(filePath, "run", 9),
+		To: basetypes.ToNode{
+			NodeKind: basetypes.KindMethod,
+			TypeName: "Box",
+			Method:   "convert",
+			Language: basetypes.LanguageCSharp,
+		}.ToNodeID(),
+		Kind:       basetypes.EdgeCalls,
+		SourceFile: filePath,
+		Line:       10,
+	}
+	result.AddEdge(callEdge)
+
+	ResolveFileCallableEndpoints(em)
+
+	if basetypes.IsResolvedTarget(callEdge.To) {
+		t.Fatalf("ambiguous method call resolved to %s", callEdge.To)
+	}
+}
+
 func callableMethodID(filePath, receiver, method string, line int) string {
 	return basetypes.ToNode{
 		NodeKind:   basetypes.KindMethod,

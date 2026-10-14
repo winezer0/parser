@@ -38,73 +38,85 @@ func (h *PhpHandler) emitSymfonyRoutes(src []byte, filePath string, em *tsemitte
 // emitSymfonyRoutesWithIndex emits Symfony routes from a shared syntax index.
 func (h *PhpHandler) emitSymfonyRoutesWithIndex(src []byte, filePath string, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
 	for _, n := range append(index.Nodes("method_declaration"), index.Nodes("function_definition")...) {
-		route, ok := phpSymfonyRouteFromNode(n, src)
-		if ok {
+		for _, route := range phpSymfonyRoutesFromNode(n, src, em.Result.ImportBindingFacts) {
 			h.emitSymfonyRoute(route, filePath, em)
 		}
 	}
 }
 
-// phpSymfonyRouteFromNode extracts Symfony Route information from a function or method node.
-func phpSymfonyRouteFromNode(n *sitter.Node, src []byte) (phpSymfonyRoute, bool) {
+// phpSymfonyRoutesFromNode extracts one route per statically known HTTP method.
+func phpSymfonyRoutesFromNode(n *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) []phpSymfonyRoute {
 	if n == nil || (n.Type() != "method_declaration" && n.Type() != "function_definition") {
-		return phpSymfonyRoute{}, false
+		return nil
 	}
-	attrs := collectPHPAttributes(n, src)
-	routePath, routeName, routeMethods := phpSymfonyRouteAttrs(attrs)
-	if routePath == "" {
-		return phpSymfonyRoute{}, false
-	}
-	return phpSymfonyRoute{
-		path:    routePath,
-		name:    routeName,
-		methods: phpSymfonyRouteMethods(routeMethods),
-		handler: phpNodeName(n, src),
-		line:    int(n.StartPoint().Row) + 1,
-	}, true
-}
-
-// phpSymfonyRouteAttrs extracts the path, name, and methods from a Route attribute.
-func phpSymfonyRouteAttrs(attrs []phpAttribute) (string, string, string) {
-	var routePath string
-	var routeName string
-	var routeMethods string
-	for _, attr := range attrs {
-		if !isSymfonyRouteAttribute(attr.name) {
+	var routes []phpSymfonyRoute
+	for _, attr := range collectPHPAttributes(n, src) {
+		if !isSymfonyRouteAttribute(phpImportedAttributeName(attr.name, imports)) {
 			continue
 		}
-		routePath = phpSymfonyRoutePath(attr)
-		if n, ok := attr.args["name"]; ok {
-			routeName = n
+		path := phpSymfonyRoutePath(attr, src)
+		if path == "" {
+			continue
 		}
-		if m, ok := attr.args["methods"]; ok {
-			routeMethods = m
+		methods := []string{"ANY"}
+		if methodNode := attr.argNodes["methods"]; methodNode != nil {
+			methods = phpSymfonyRouteMethods(methodNode, src)
+		}
+		for _, method := range methods {
+			routes = append(routes, phpSymfonyRoute{
+				path: path, name: attr.args["name"], methods: method,
+				handler: phpNodeName(n, src), line: attr.line,
+			})
 		}
 	}
-	return routePath, routeName, routeMethods
+	return routes
 }
 
 // isSymfonyRouteAttribute checks whether an attribute is a Symfony Route.
 func isSymfonyRouteAttribute(name string) bool {
 	rawName := phpTrimLeadingSlash(name)
-	return rawName == "Route" || rawName == "Symfony\\Component\\Routing\\Annotation\\Route"
+	return rawName == "Route" || rawName == "Symfony\\Component\\Routing\\Annotation\\Route" || rawName == "Symfony\\Component\\Routing\\Attribute\\Route"
 }
 
 // phpSymfonyRoutePath extracts the Route path.
-func phpSymfonyRoutePath(attr phpAttribute) string {
-	if p, ok := attr.args["path"]; ok && p != "" {
-		return p
+func phpSymfonyRoutePath(attr phpAttribute, src []byte) string {
+	pathNode := attr.argNodes["path"]
+	if pathNode == nil {
+		pathNode = attr.argNodes["value"]
 	}
-	if p, ok := attr.args["value"]; ok && p != "" {
-		return p
+	if pathNode == nil {
+		pathNode = attr.argNodes[""]
 	}
-	return phpExtractFirstAttributeValue(attr.raw)
+	if pathNode == nil || pathNode.Type() != "string" || pathNode.NamedChildCount() != 1 || pathNode.NamedChild(0).Type() != "string_content" {
+		return ""
+	}
+	return phpExtractStringContent(pathNode, src)
 }
 
-// phpSymfonyRouteMethods normalizes Route HTTP methods.
-func phpSymfonyRouteMethods(methods string) string {
-	if methods == "" {
-		return "ANY"
+// phpSymfonyRouteMethods reads literal method arrays without resolving dynamic expressions.
+func phpSymfonyRouteMethods(node *sitter.Node, src []byte) []string {
+	if node == nil || node.Type() != "array_creation_expression" {
+		return nil
+	}
+	var methods []string
+	seen := map[string]bool{}
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		element := node.NamedChild(i)
+		if element == nil || element.Type() != "array_element_initializer" || element.NamedChildCount() != 1 {
+			return nil
+		}
+		value := element.NamedChild(0)
+		if value == nil || value.Type() != "string" || value.NamedChildCount() != 1 || value.NamedChild(0).Type() != "string_content" {
+			return nil
+		}
+		method := strings.ToUpper(strings.TrimSpace(phpExtractStringContent(value, src)))
+		if method == "" {
+			return nil
+		}
+		if !seen[method] {
+			methods = append(methods, method)
+			seen[method] = true
+		}
 	}
 	return methods
 }
@@ -134,6 +146,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 		meta[basetypes.MetaPathParams] = paramNames
 	}
 	return em.Node(tsemitter.NodeSpec{
+		ID:   em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: filePath, StartLine: route.line, IsResolved: true}),
 		Kind: basetypes.KindEvent, Name: canonical, FilePath: filePath,
 		Language: basetypes.LanguagePHP, StartLine: route.line, EndLine: route.line,
 		Meta: meta,
@@ -151,7 +164,7 @@ func (h *PhpHandler) emitSymfonyDoctrineEntities(root *sitter.Node, src []byte, 
 // emitSymfonyDoctrineEntitiesWithIndex emits Doctrine entities from a shared syntax index.
 func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *basetypes.SyntaxFacts, src []byte, filePath string, em *tsemitter.NodeEmitter) {
 	for _, n := range index.Nodes("class_declaration") {
-		entity, ok := phpDoctrineEntityFromNode(n, src)
+		entity, ok := phpDoctrineEntityFromNode(n, src, em.Result.ImportBindingFacts)
 		if ok {
 			h.emitDoctrineEntity(entity, filePath, em)
 		}
@@ -159,12 +172,12 @@ func (h *PhpHandler) emitSymfonyDoctrineEntitiesWithIndex(index *basetypes.Synta
 }
 
 // phpDoctrineEntityFromNode extracts Doctrine Entity information from a class declaration.
-func phpDoctrineEntityFromNode(n *sitter.Node, src []byte) (phpDoctrineEntity, bool) {
+func phpDoctrineEntityFromNode(n *sitter.Node, src []byte, imports []basetypes.ImportBindingFact) (phpDoctrineEntity, bool) {
 	if n == nil || n.Type() != "class_declaration" {
 		return phpDoctrineEntity{}, false
 	}
 	attrs := collectPHPAttributes(n, src)
-	isEntity, tableName := phpDoctrineEntityAttrs(attrs)
+	isEntity, tableName := phpDoctrineEntityAttrs(attrs, imports)
 	if !isEntity {
 		return phpDoctrineEntity{}, false
 	}
@@ -172,7 +185,7 @@ func phpDoctrineEntityFromNode(n *sitter.Node, src []byte) (phpDoctrineEntity, b
 	if className == "" {
 		return phpDoctrineEntity{}, false
 	}
-	tableName = phpDoctrineTableName(attrs, tableName, className)
+	tableName = phpDoctrineTableName(attrs, tableName, className, imports)
 	return phpDoctrineEntity{
 		className: className,
 		tableName: tableName,
@@ -183,16 +196,16 @@ func phpDoctrineEntityFromNode(n *sitter.Node, src []byte) (phpDoctrineEntity, b
 }
 
 // phpDoctrineEntityAttrs extracts basic information from Entity/Table attributes.
-func phpDoctrineEntityAttrs(attrs []phpAttribute) (bool, string) {
+func phpDoctrineEntityAttrs(attrs []phpAttribute, imports []basetypes.ImportBindingFact) (bool, string) {
 	var isEntity bool
 	var tableName string
 	for _, attr := range attrs {
-		rawName := phpTrimLeadingSlash(attr.name)
+		rawName := phpImportedAttributeName(attr.name, imports)
 		if rawName == "Entity" || rawName == "Doctrine\\ORM\\Mapping\\Entity" || rawName == "ORM\\Entity" {
 			isEntity = true
 		}
 		if isDoctrineTableAttribute(rawName) {
-			if t, ok := attr.args["name"]; ok && t != "" {
+			if t, ok := attr.args["name"]; ok && t != "" && attr.argNodes["name"] != nil && attr.argNodes["name"].Type() == "string" {
 				tableName = t
 			}
 		}
@@ -201,19 +214,17 @@ func phpDoctrineEntityAttrs(attrs []phpAttribute) (bool, string) {
 }
 
 // phpDoctrineTableName computes the Doctrine table name, preferring an explicit attribute value.
-func phpDoctrineTableName(attrs []phpAttribute, tableName, className string) string {
+func phpDoctrineTableName(attrs []phpAttribute, tableName, className string, imports []basetypes.ImportBindingFact) string {
 	if tableName == "" {
 		tableName = phpDefaultTableName(className)
 	}
 	for _, attr := range attrs {
-		rawName := phpTrimLeadingSlash(attr.name)
+		rawName := phpImportedAttributeName(attr.name, imports)
 		if !isDoctrineTableAttribute(rawName) {
 			continue
 		}
-		if n := phpExtractNamedAttributeValue(attr.raw, "name"); n != "" {
-			tableName = strings.Trim(n, " \"'`)]")
-		} else if n := phpExtractFirstAttributeValue(attr.raw); n != "" {
-			tableName = strings.Trim(n, " \"'`)]")
+		if n := attr.args[""]; n != "" && attr.argNodes[""] != nil && attr.argNodes[""].Type() == "string" {
+			tableName = n
 		}
 	}
 	return tableName

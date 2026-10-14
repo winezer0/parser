@@ -183,3 +183,29 @@ func Handler(conn interface{}) {
 	}
 	t.Error("expected gRPC stub call with service=OrderService, method=GetOrder")
 }
+
+// TestGoGRPCRegisterCallRetainsServiceAndImplementation verifies server registration metadata.
+func TestGoGRPCRegisterCallRetainsServiceAndImplementation(t *testing.T) {
+	src := []byte(`package foo
+
+import pb "example.com/proto"
+
+func Register(server any, implementation any) {
+	pb.RegisterUserServer(server, implementation)
+}
+`)
+	result, err := NewGoExtractor().Extract("grpc-register.go", src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 6 || edge.Meta[basetypes.MetaGRPCRegisterService] != "User" {
+			continue
+		}
+		if edge.Meta[basetypes.MetaGRPCRegisterImpl] != "implementation" {
+			t.Fatalf("gRPC registration metadata=%v", edge.Meta)
+		}
+		return
+	}
+	t.Fatal("missing gRPC registration call metadata")
+}

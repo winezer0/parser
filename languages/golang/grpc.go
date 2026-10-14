@@ -30,27 +30,6 @@ func grpcServiceFromRegister(name string) (string, bool) {
 	return name[len(pfx) : len(name)-len(sfx)], true
 }
 
-// goGRPCServiceFromConstructor extracts the gRPC service name from the constructor call
-func goGRPCServiceFromConstructor(node *sitter.Node, src []byte) (string, bool) {
-	if node == nil || node.Type() != "call_expression" {
-		return "", false
-	}
-	fn := node.ChildByFieldName("function")
-	if fn == nil {
-		return "", false
-	}
-	var name string
-	switch fn.Type() {
-	case "identifier":
-		name = fn.Content(src)
-	case "selector_expression":
-		if field := fn.ChildByFieldName("field"); field != nil {
-			name = field.Content(src)
-		}
-	}
-	return grpcServiceFromClientCtor(name)
-}
-
 // grpcServiceFromInlineChain matches inline chain receiver text
 func grpcServiceFromInlineChain(receiver string) (string, bool) {
 	open := strings.IndexByte(receiver, '(')
@@ -103,16 +82,10 @@ func grpcRegisterArgNode(callNode *sitter.Node, funcName string) (service string
 	return "", nil, false
 }
 
-// goGRPCImplType extracts the type name from the second parameter registered with the gRPC server
-func goGRPCImplType(node *sitter.Node, src []byte, tenv typeEnv) string {
-	if node == nil {
+// grpcRegisterImplName returns the source-backed implementation expression passed to a gRPC registration call.
+func grpcRegisterImplName(argNode *sitter.Node, src []byte) string {
+	if argNode == nil {
 		return ""
 	}
-	switch node.Type() {
-	case "unary_expression", "composite_literal", "call_expression":
-		return normalizeGoTypeName(inferTypeFromGoExpr(node, src))
-	case "identifier":
-		return normalizeGoTypeName(tenv[node.Content(src)])
-	}
-	return ""
+	return strings.TrimSpace(argNode.Content(src))
 }
