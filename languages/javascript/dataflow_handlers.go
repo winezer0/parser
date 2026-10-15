@@ -1,10 +1,62 @@
 package javascript
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+type jsFlowBindingState struct {
+	binding []string
+	exists  bool
+}
+
+func jsFlowLexicalNames(scope *sitter.Node, src []byte) []string {
+	if scope == nil || (scope.Type() != "statement_block" && scope.Type() != "for_statement" && scope.Type() != "for_in_statement") {
+		return nil
+	}
+	names := make(map[string]struct{})
+	for i := 0; i < int(scope.NamedChildCount()); i++ {
+		declaration := scope.NamedChild(i)
+		if declaration == nil || declaration.Type() != "lexical_declaration" {
+			continue
+		}
+		for j := 0; j < int(declaration.NamedChildCount()); j++ {
+			declarator := declaration.NamedChild(j)
+			if declarator == nil || declarator.Type() != "variable_declarator" {
+				continue
+			}
+			for _, identifier := range jsBindingIdentifiers(declarator.ChildByFieldName("name")) {
+				if name := strings.TrimSpace(identifier.Content(src)); name != "" {
+					names[name] = struct{}{}
+				}
+			}
+		}
+	}
+	result := make([]string, 0, len(names))
+	for name := range names {
+		result = append(result, name)
+	}
+	return result
+}
+
+func (w *jsFlowWalker) walkLexicalScope(node *sitter.Node, names []string) {
+	previous := make(map[string]jsFlowBindingState, len(names))
+	for _, name := range names {
+		binding, exists := w.scope.bindings[name]
+		previous[name] = jsFlowBindingState{binding: binding, exists: exists}
+		delete(w.scope.bindings, name)
+	}
+	w.walkContents(node)
+	for name, state := range previous {
+		delete(w.scope.bindings, name)
+		if state.exists {
+			w.scope.bindings[name] = state.binding
+		}
+	}
+}
 
 func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {

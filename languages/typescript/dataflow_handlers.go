@@ -8,6 +8,60 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+type tsFlowBindingState struct {
+	binding      []string
+	bindingExist bool
+	typeName     string
+	typeExist    bool
+}
+
+func tsFlowLexicalNames(scope *sitter.Node, src []byte) []string {
+	if scope == nil || (scope.Type() != "statement_block" && scope.Type() != "for_statement" && scope.Type() != "for_in_statement" && scope.Type() != "for_of_statement") {
+		return nil
+	}
+	names := make(map[string]bool)
+	for i := 0; i < int(scope.NamedChildCount()); i++ {
+		declaration := scope.NamedChild(i)
+		if declaration == nil || declaration.Type() != "lexical_declaration" {
+			continue
+		}
+		for j := 0; j < int(declaration.NamedChildCount()); j++ {
+			declarator := declaration.NamedChild(j)
+			if declarator == nil || declarator.Type() != "variable_declarator" {
+				continue
+			}
+			collectTSClosureBindingPattern(declarator.ChildByFieldName("name"), src, names)
+		}
+	}
+	result := make([]string, 0, len(names))
+	for name := range names {
+		result = append(result, name)
+	}
+	return result
+}
+
+func (w *tsFlowWalker) walkLexicalScope(node *sitter.Node, names []string) {
+	previous := make(map[string]tsFlowBindingState, len(names))
+	for _, name := range names {
+		binding, bindingExists := w.scope.bindings[name]
+		typeName, typeExists := w.scope.types[name]
+		previous[name] = tsFlowBindingState{binding: binding, bindingExist: bindingExists, typeName: typeName, typeExist: typeExists}
+		delete(w.scope.bindings, name)
+		delete(w.scope.types, name)
+	}
+	w.walkContents(node)
+	for name, state := range previous {
+		delete(w.scope.bindings, name)
+		delete(w.scope.types, name)
+		if state.bindingExist {
+			w.scope.bindings[name] = state.binding
+		}
+		if state.typeExist {
+			w.scope.types[name] = state.typeName
+		}
+	}
+}
+
 // tsArrowLexicalReceiver follows lexical this only through arrows to a method.
 func tsArrowLexicalReceiver(arrow *sitter.Node, src []byte) string {
 	for parent := arrow.Parent(); parent != nil; parent = parent.Parent() {

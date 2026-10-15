@@ -162,6 +162,14 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 	if node.Type() == "arrow_function" || node.Type() == "function_declaration" || node.Type() == "function_expression" || node.Type() == "generator_function" || node.Type() == "generator_function_declaration" || node.Type() == "method_definition" {
 		return
 	}
+	if names := jsFlowLexicalNames(node, w.src); len(names) > 0 {
+		w.walkLexicalScope(node, names)
+		return
+	}
+	w.walkContents(node)
+}
+
+func (w *jsFlowWalker) walkContents(node *sitter.Node) {
 	switch node.Type() {
 	case "lexical_declaration", "variable_declaration":
 		w.handleVariableDeclaration(node)

@@ -280,6 +280,14 @@ func (w *tsFlowWalker) walk(node *sitter.Node) {
 		w.walkSwitchBody(node)
 		return
 	}
+	if names := tsFlowLexicalNames(node, w.src); len(names) > 0 {
+		w.walkLexicalScope(node, names)
+		return
+	}
+	w.walkContents(node)
+}
+
+func (w *tsFlowWalker) walkContents(node *sitter.Node) {
 	if w.mode == tsFlowStructural {
 		w.handleStructuralFieldNode(node)
 	} else {
