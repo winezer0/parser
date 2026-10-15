@@ -6,6 +6,8 @@ package_rules:
       match: prefix
     - pattern: string.h
       match: prefix
+    - pattern: unistd.h
+      match: prefix
 globals:
 - {package: stdio.h, name: printf, kind: function, visibility: imported}
 - {package: stdio.h, name: fprintf, kind: function, visibility: imported}
@@ -19,6 +21,7 @@ globals:
 - {package: string.h, name: strncpy, kind: function, visibility: imported}
 - {package: stdlib.h, name: malloc, kind: function, visibility: imported}
 - {package: stdlib.h, name: free, kind: function, visibility: imported}
+- {package: unistd.h, name: execve, kind: function, visibility: imported}
 - {package: stddef.h, name: size_t, kind: type, visibility: imported}
 - {package: sys/types.h, name: ssize_t, kind: type, visibility: imported}
 symbols:
@@ -27,4 +30,7 @@ symbols:
       kind: function
     - package: stdlib.h
       name: system
+      kind: function
+    - package: unistd.h
+      name: execve
       kind: function
