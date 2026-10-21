@@ -14,19 +14,45 @@ symbols:
       kind: constant
     - name: PHP_INT_MAX
       kind: constant
+    - name: addslashes
+      kind: function
+    - name: array_filter
+      kind: function
     - name: array_key_exists
+      kind: function
+    - name: array_keys
+      kind: function
+    - name: array_map
       kind: function
     - name: array_merge
       kind: function
     - name: array_push
       kind: function
+    - name: array_values
+      kind: function
     - name: assert
+      kind: function
+    - name: basename
       kind: function
     - name: bool
       kind: type
+    - name: count
+      kind: function
+    - name: curl_close
+      kind: function
     - name: curl_exec
       kind: function
+    - name: curl_getinfo
+      kind: function
     - name: curl_init
+      kind: function
+    - name: curl_setopt
+      kind: function
+    - name: curl_setopt_array
+      kind: function
+    - name: date
+      kind: function
+    - name: define
       kind: function
     - name: empty
       kind: function
@@ -34,11 +60,19 @@ symbols:
       kind: function
     - name: exec
       kind: function
+    - name: explode
+      kind: function
+    - name: filter_input
+      kind: function
+    - name: filter_var
+      kind: function
     - name: "false"
       kind: constant
     - name: fclose
       kind: function
     - name: file
+      kind: function
+    - name: file_exists
       kind: function
     - name: file_get_contents
       kind: function
@@ -52,6 +86,20 @@ symbols:
       kind: function
     - name: fwrite
       kind: function
+    - name: header
+      kind: function
+    - name: hash
+      kind: function
+    - name: html_entity_decode
+      kind: function
+    - name: htmlentities
+      kind: function
+    - name: htmlspecialchars
+      kind: function
+    - name: htmlspecialchars_decode
+      kind: function
+    - name: implode
+      kind: function
     - name: in_array
       kind: function
     - name: include
@@ -60,21 +108,63 @@ symbols:
       kind: function
     - name: int
       kind: type
+    - name: is_array
+      kind: function
+    - name: is_bool
+      kind: function
+    - name: is_callable
+      kind: function
+    - name: is_file
+      kind: function
+    - name: is_int
+      kind: function
+    - name: is_null
+      kind: function
+    - name: is_numeric
+      kind: function
+    - name: is_object
+      kind: function
+    - name: is_string
+      kind: function
     - name: isset
       kind: function
     - name: json_decode
       kind: function
     - name: json_encode
       kind: function
+    - name: ltrim
+      kind: function
+    - name: md5
+      kind: function
     - name: mysqli
       kind: type
+    - name: mysqli_close
+      kind: function
     - name: mysqli_connect
       kind: function
+    - name: mysqli_error
+      kind: function
+    - name: mysqli_fetch_assoc
+      kind: function
+    - name: mysqli_num_rows
+      kind: function
     - name: mysqli_query
+      kind: function
+    - name: mysqli_real_escape_string
+      kind: function
+    - name: mysqli_select_db
       kind: function
     - name: "null"
       kind: constant
     - name: passthru
+      kind: function
+    - name: parse_str
+      kind: function
+    - name: parse_url
+      kind: function
+    - name: password_hash
+      kind: function
+    - name: password_verify
       kind: function
     - name: pcntl_exec
       kind: function
@@ -88,9 +178,19 @@ symbols:
       kind: function
     - name: proc_open
       kind: function
+    - name: random_int
+      kind: function
+    - name: realpath
+      kind: function
     - name: require
       kind: function
     - name: require_once
+      kind: function
+    - name: rtrim
+      kind: function
+    - name: session_start
+      kind: function
+    - name: setcookie
       kind: function
     - name: shell_exec
       kind: function
@@ -102,9 +202,27 @@ symbols:
       kind: type
     - name: strlen
       kind: function
+    - name: stripos
+      kind: function
+    - name: stripslashes
+      kind: function
+    - name: strtolower
+      kind: function
+    - name: strpos
+      kind: function
+    - name: strtoupper
+      kind: function
     - name: substr
       kind: function
     - name: system
+      kind: function
+    - name: time
+      kind: function
+    - name: trim
+      kind: function
+    - name: urldecode
+      kind: function
+    - name: urlencode
       kind: function
     - name: "true"
       kind: constant

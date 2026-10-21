@@ -212,6 +212,7 @@ func TestLookup_PHPBuiltins(t *testing.T) {
 		wantOk   bool
 	}{
 		{name: "PHP language function", symbol: testPHPFunc, wantKind: basetypes.KindFunction, wantOk: true},
+		{name: "PHP HTML escaping function", symbol: "htmlspecialchars", wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP serialize func", symbol: "unserialize", wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP database func", symbol: "mysqli_query", wantKind: basetypes.KindFunction, wantOk: true},
 		{name: "PHP console dump func", symbol: "var_dump", wantKind: basetypes.KindFunction, wantOk: true},
