@@ -149,3 +149,216 @@ symbols:
       kind: constant
     - name: void
       kind: type
+    - name: AggregateError
+      kind: type
+    - name: ArrayBuffer
+      kind: type
+    - name: Atomics
+      kind: type
+    - name: BigInt
+      kind: type
+    - name: BigInt64Array
+      kind: type
+    - name: BigUint64Array
+      kind: type
+    - name: DataView
+      kind: type
+    - name: FinalizationRegistry
+      kind: type
+    - name: Float32Array
+      kind: type
+    - name: Float64Array
+      kind: type
+    - name: Int8Array
+      kind: type
+    - name: Int16Array
+      kind: type
+    - name: Int32Array
+      kind: type
+    - name: Intl
+      kind: type
+    - name: Reflect
+      kind: type
+    - name: SharedArrayBuffer
+      kind: type
+    - name: Uint8Array
+      kind: type
+    - name: Uint8ClampedArray
+      kind: type
+    - name: Uint16Array
+      kind: type
+    - name: Uint32Array
+      kind: type
+    - name: WeakRef
+      kind: type
+    - name: WebAssembly
+      kind: type
+    - name: bigint
+      kind: type
+    - name: symbol
+      kind: type
+    - name: at
+      receiver: Array
+      kind: method
+    - name: copyWithin
+      receiver: Array
+      kind: method
+    - name: every
+      receiver: Array
+      kind: method
+    - name: fill
+      receiver: Array
+      kind: method
+    - name: find
+      receiver: Array
+      kind: method
+    - name: findIndex
+      receiver: Array
+      kind: method
+    - name: findLast
+      receiver: Array
+      kind: method
+    - name: findLastIndex
+      receiver: Array
+      kind: method
+    - name: flat
+      receiver: Array
+      kind: method
+    - name: flatMap
+      receiver: Array
+      kind: method
+    - name: join
+      receiver: Array
+      kind: method
+    - name: lastIndexOf
+      receiver: Array
+      kind: method
+    - name: reduceRight
+      receiver: Array
+      kind: method
+    - name: reverse
+      receiver: Array
+      kind: method
+    - name: some
+      receiver: Array
+      kind: method
+    - name: sort
+      receiver: Array
+      kind: method
+    - name: splice
+      receiver: Array
+      kind: method
+    - name: toReversed
+      receiver: Array
+      kind: method
+    - name: toSorted
+      receiver: Array
+      kind: method
+    - name: toSpliced
+      receiver: Array
+      kind: method
+    - name: with
+      receiver: Array
+      kind: method
+    - name: endsWith
+      receiver: String
+      kind: method
+    - name: match
+      receiver: String
+      kind: method
+    - name: matchAll
+      receiver: String
+      kind: method
+    - name: padEnd
+      receiver: String
+      kind: method
+    - name: padStart
+      receiver: String
+      kind: method
+    - name: repeat
+      receiver: String
+      kind: method
+    - name: replace
+      receiver: String
+      kind: method
+    - name: replaceAll
+      receiver: String
+      kind: method
+    - name: search
+      receiver: String
+      kind: method
+    - name: startsWith
+      receiver: String
+      kind: method
+    - name: trimEnd
+      receiver: String
+      kind: method
+    - name: trimStart
+      receiver: String
+      kind: method
+    - name: all
+      receiver: Promise
+      kind: method
+    - name: allSettled
+      receiver: Promise
+      kind: method
+    - name: any
+      receiver: Promise
+      kind: method
+    - name: race
+      receiver: Promise
+      kind: method
+    - name: reject
+      receiver: Promise
+      kind: method
+    - name: resolve
+      receiver: Promise
+      kind: method
+    - name: assign
+      receiver: Object
+      kind: method
+    - name: entries
+      receiver: Object
+      kind: method
+    - name: fromEntries
+      receiver: Object
+      kind: method
+    - name: hasOwn
+      receiver: Object
+      kind: method
+    - name: keys
+      receiver: Object
+      kind: method
+    - name: values
+      receiver: Object
+      kind: method
+    - name: parse
+      receiver: JSON
+      kind: method
+    - name: stringify
+      receiver: JSON
+      kind: method
+    - name: abs
+      receiver: Math
+      kind: method
+    - name: ceil
+      receiver: Math
+      kind: method
+    - name: floor
+      receiver: Math
+      kind: method
+    - name: max
+      receiver: Math
+      kind: method
+    - name: min
+      receiver: Math
+      kind: method
+    - name: random
+      receiver: Math
+      kind: method
+    - name: round
+      receiver: Math
+      kind: method
+    - name: trunc
+      receiver: Math
+      kind: method

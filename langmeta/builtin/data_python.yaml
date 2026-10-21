@@ -255,3 +255,221 @@ symbols:
       kind: function
     - name: zip
       kind: function
+    - name: aiter
+      kind: function
+    - name: anext
+      kind: function
+    - name: ascii
+      kind: function
+    - name: bytearray
+      kind: type
+    - name: classmethod
+      kind: type
+    - name: enumerate
+      kind: type
+    - name: filter
+      kind: type
+    - name: map
+      kind: type
+    - name: memoryview
+      kind: type
+    - name: object
+      kind: type
+    - name: property
+      kind: type
+    - name: range
+      kind: type
+    - name: reversed
+      kind: type
+    - name: slice
+      kind: type
+    - name: staticmethod
+      kind: type
+    - name: super
+      kind: type
+    - name: type
+      kind: type
+    - name: zip
+      kind: type
+    - name: ArithmeticError
+      kind: type
+    - name: AssertionError
+      kind: type
+    - name: AttributeError
+      kind: type
+    - name: BaseExceptionGroup
+      kind: type
+    - name: BlockingIOError
+      kind: type
+    - name: BrokenPipeError
+      kind: type
+    - name: BufferError
+      kind: type
+    - name: BytesWarning
+      kind: type
+    - name: ChildProcessError
+      kind: type
+    - name: ConnectionAbortedError
+      kind: type
+    - name: ConnectionError
+      kind: type
+    - name: ConnectionRefusedError
+      kind: type
+    - name: ConnectionResetError
+      kind: type
+    - name: DeprecationWarning
+      kind: type
+    - name: EOFError
+      kind: type
+    - name: EncodingWarning
+      kind: type
+    - name: ExceptionGroup
+      kind: type
+    - name: FileExistsError
+      kind: type
+    - name: FileNotFoundError
+      kind: type
+    - name: FloatingPointError
+      kind: type
+    - name: FutureWarning
+      kind: type
+    - name: GeneratorExit
+      kind: type
+    - name: ImportError
+      kind: type
+    - name: ImportWarning
+      kind: type
+    - name: InterruptedError
+      kind: type
+    - name: IsADirectoryError
+      kind: type
+    - name: KeyboardInterrupt
+      kind: type
+    - name: LookupError
+      kind: type
+    - name: MemoryError
+      kind: type
+    - name: NameError
+      kind: type
+    - name: NotADirectoryError
+      kind: type
+    - name: NotImplementedError
+      kind: type
+    - name: OverflowError
+      kind: type
+    - name: PendingDeprecationWarning
+      kind: type
+    - name: PermissionError
+      kind: type
+    - name: ProcessLookupError
+      kind: type
+    - name: RecursionError
+      kind: type
+    - name: ReferenceError
+      kind: type
+    - name: ResourceWarning
+      kind: type
+    - name: RuntimeWarning
+      kind: type
+    - name: StopAsyncIteration
+      kind: type
+    - name: SyntaxWarning
+      kind: type
+    - name: SystemError
+      kind: type
+    - name: SystemExit
+      kind: type
+    - name: TabError
+      kind: type
+    - name: TimeoutError
+      kind: type
+    - name: UnboundLocalError
+      kind: type
+    - name: UnicodeDecodeError
+      kind: type
+    - name: UnicodeEncodeError
+      kind: type
+    - name: UnicodeError
+      kind: type
+    - name: UnicodeTranslateError
+      kind: type
+    - name: UnicodeWarning
+      kind: type
+    - name: UserWarning
+      kind: type
+    - name: Warning
+      kind: type
+    - name: ZeroDivisionError
+      kind: type
+    - name: clear
+      receiver: list
+      kind: method
+    - name: copy
+      receiver: list
+      kind: method
+    - name: count
+      receiver: list
+      kind: method
+    - name: index
+      receiver: list
+      kind: method
+    - name: insert
+      receiver: list
+      kind: method
+    - name: clear
+      receiver: dict
+      kind: method
+    - name: copy
+      receiver: dict
+      kind: method
+    - name: pop
+      receiver: dict
+      kind: method
+    - name: popitem
+      receiver: dict
+      kind: method
+    - name: setdefault
+      receiver: dict
+      kind: method
+    - name: update
+      receiver: dict
+      kind: method
+    - name: find
+      receiver: str
+      kind: method
+    - name: format
+      receiver: str
+      kind: method
+    - name: partition
+      receiver: str
+      kind: method
+    - name: rfind
+      receiver: str
+      kind: method
+    - name: rsplit
+      receiver: str
+      kind: method
+    - name: rstrip
+      receiver: str
+      kind: method
+    - name: clear
+      receiver: set
+      kind: method
+    - name: difference
+      receiver: set
+      kind: method
+    - name: intersection
+      receiver: set
+      kind: method
+    - name: issubset
+      receiver: set
+      kind: method
+    - name: issuperset
+      receiver: set
+      kind: method
+    - name: symmetric_difference
+      receiver: set
+      kind: method
+    - name: update
+      receiver: set
+      kind: method

@@ -26,3 +26,23 @@ symbols:
       kind: constant
     - name: void
       kind: type
+    - name: byte
+      kind: type
+    - name: sbyte
+      kind: type
+    - name: short
+      kind: type
+    - name: ushort
+      kind: type
+    - name: uint
+      kind: type
+    - name: ulong
+      kind: type
+    - name: char
+      kind: type
+    - name: dynamic
+      kind: type
+    - name: nint
+      kind: type
+    - name: nuint
+      kind: type

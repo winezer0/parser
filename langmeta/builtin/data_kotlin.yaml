@@ -38,3 +38,131 @@ symbols:
       kind: constant
     - name: "true"
       kind: constant
+    - name: arrayOf
+      kind: function
+    - name: check
+      kind: function
+    - name: checkNotNull
+      kind: function
+    - name: emptyArray
+      kind: function
+    - name: emptyList
+      kind: function
+    - name: emptyMap
+      kind: function
+    - name: emptySet
+      kind: function
+    - name: error
+      kind: function
+    - name: lazy
+      kind: function
+    - name: listOf
+      kind: function
+    - name: listOfNotNull
+      kind: function
+    - name: mapOf
+      kind: function
+    - name: mutableListOf
+      kind: function
+    - name: mutableMapOf
+      kind: function
+    - name: mutableSetOf
+      kind: function
+    - name: print
+      kind: function
+    - name: println
+      kind: function
+    - name: readLine
+      kind: function
+    - name: require
+      kind: function
+    - name: requireNotNull
+      kind: function
+    - name: run
+      kind: function
+    - name: sequenceOf
+      kind: function
+    - name: setOf
+      kind: function
+    - name: TODO
+      kind: function
+    - name: with
+      kind: function
+    - name: also
+      receiver: "*"
+      kind: method
+    - name: apply
+      receiver: "*"
+      kind: method
+    - name: let
+      receiver: "*"
+      kind: method
+    - name: takeIf
+      receiver: "*"
+      kind: method
+    - name: takeUnless
+      receiver: "*"
+      kind: method
+    - name: all
+      receiver: Iterable
+      kind: method
+    - name: any
+      receiver: Iterable
+      kind: method
+    - name: count
+      receiver: Iterable
+      kind: method
+    - name: filter
+      receiver: Iterable
+      kind: method
+    - name: find
+      receiver: Iterable
+      kind: method
+    - name: first
+      receiver: Iterable
+      kind: method
+    - name: forEach
+      receiver: Iterable
+      kind: method
+    - name: joinToString
+      receiver: Iterable
+      kind: method
+    - name: map
+      receiver: Iterable
+      kind: method
+    - name: none
+      receiver: Iterable
+      kind: method
+    - name: sorted
+      receiver: Iterable
+      kind: method
+    - name: contains
+      receiver: String
+      kind: method
+    - name: endsWith
+      receiver: String
+      kind: method
+    - name: isBlank
+      receiver: String
+      kind: method
+    - name: isEmpty
+      receiver: String
+      kind: method
+    - name: lowercase
+      receiver: String
+      kind: method
+    - name: replace
+      receiver: String
+      kind: method
+    - name: split
+      receiver: String
+      kind: method
+    - name: startsWith
+      receiver: String
+      kind: method
+    - name: trim
+      receiver: String
+      kind: method
+    - name: uppercase
+      receiver: String
+      kind: method

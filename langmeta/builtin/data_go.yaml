@@ -86,3 +86,7 @@ symbols:
       kind: type
     - name: uintptr
       kind: type
+    - name: any
+      kind: type
+    - name: comparable
+      kind: type
