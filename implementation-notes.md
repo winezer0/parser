@@ -1,3 +1,9 @@
+## 2026-10-22 Builtin shadowing follow-up
+
+The shared builtin call decision now consumes the resolver-owned `builtin_shadowed` lexical fact as well as import shadowing and candidate evidence. The fact has one named basetypes key; the catalog layer still has no graph dependency. Go package declarations continue to hide predeclared functions when argument compatibility fails, and callable parameters prevent catalog fallback. Other languages retain their overload and receiver rules. The resolver contract advances to 33; parser contract remains 31 because parser extraction does not emit the new resolver fact.
+
+Full related parser package tests and vet pass. The system package has 88.0% statement coverage, including a regression for the new fact. See CodeIndex's builtin follow-up acceptance record for end-to-end evidence and environment diagnostics.
+
 ## 2026-10-22 Kotlin builtin arity correction
 
 Ordinary Kotlin call targets now retain actual argument counts from the call AST instead of reusing a declaration's parameter signature. Trailing lambdas count as arguments; spread arguments retain unknown arity. The builtin catalog reuses SymbolSpec.Arity, preserves it in its fingerprint and checks it through system.ResolveBuiltinCall. Catalog version advances to 3. Parser-owned builtin nodes use the catalog's declared range so same-file valid calls do not accidentally authorize an incompatible zero-argument call. The run function's one-block signature is catalog data, with no Kotlin/name-specific resolver branch.

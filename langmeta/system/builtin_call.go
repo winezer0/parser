@@ -10,7 +10,7 @@ import (
 // ResolveBuiltinCall checks call shape before accepting a catalog identity.
 // Shadowing is supplied by the caller that owns lexical or graph facts.
 func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed bool) ResolveDecision {
-	if shadowed || edge != nil && edge.Meta[basetypes.MetaImportShadowed] == true {
+	if shadowed || edge != nil && (edge.Meta[basetypes.MetaImportShadowed] == true || edge.Meta[basetypes.MetaBuiltinShadowed] == true) {
 		return ResolveDecision{Status: ResolveShadowed}
 	}
 	name := target.Name

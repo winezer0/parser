@@ -9,4 +9,4 @@
 /.tmp-gocache
 /.gocache
 /.gocache*
-/.go-build-cache
+/.gobuild-cache

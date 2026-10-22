@@ -25,6 +25,7 @@ func TestResolveBuiltinCall(t *testing.T) {
 		{name: "qualified", target: basetypes.ToNode{Language: basetypes.LanguageKotlin, Name: "run", PkgName: "business"}, want: ResolveNotFound},
 		{name: "local shadow", target: basetypes.ToNode{Language: basetypes.LanguageKotlin, Name: "run"}, shadowed: true, want: ResolveShadowed},
 		{name: "import shadow", target: basetypes.ToNode{Language: basetypes.LanguageKotlin, Name: "run"}, meta: map[string]any{basetypes.MetaImportShadowed: true}, want: ResolveShadowed},
+		{name: "lexical builtin shadow", target: basetypes.ToNode{Language: basetypes.LanguageGo, Name: "len"}, meta: map[string]any{basetypes.MetaBuiltinShadowed: true}, want: ResolveShadowed},
 		{name: "missing language", target: basetypes.ToNode{Name: "run"}, want: ResolveNotFound},
 		{name: "empty", want: ResolveNotFound},
 	}

@@ -1,5 +1,8 @@
 package basetypes
 
+// MetaBuiltinShadowed records a resolver-proven lexical binding that hides a builtin.
+const MetaBuiltinShadowed = "builtin_shadowed"
+
 // Resolver, candidate, cross-repository, and parser-extra metadata keys.
 const (
 	// DefaultPersistedCandidateLimit is the shared complete-set persistence and projection boundary.
