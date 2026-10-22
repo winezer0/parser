@@ -1,3 +1,7 @@
+## 2026-10-22 Full acceptance snapshot correction
+
+Full workspace acceptance found a stale Kotlin pipeline snapshot after the earlier actual-call-arity fix. The println(value) call now retains exact arity 1 in both the target ID and edge ArgCount. Removing only those two serialized fields reproduces the previous expected digest exactly; all other nodes and edge facts are unchanged. Updated the expected digest while retaining repeated extraction equality checks. No production behavior or analysis revision changed.
+
 ## 2026-10-22 Builtin shadowing follow-up
 
 The shared builtin call decision now consumes the resolver-owned `builtin_shadowed` lexical fact as well as import shadowing and candidate evidence. The fact has one named basetypes key; the catalog layer still has no graph dependency. Go package declarations continue to hide predeclared functions when argument compatibility fails, and callable parameters prevent catalog fallback. Other languages retain their overload and receiver rules. The resolver contract advances to 33; parser contract remains 31 because parser extraction does not emit the new resolver fact.
