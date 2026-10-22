@@ -19,7 +19,7 @@ func (h *RustHandler) emitRustClosureNodes(ownerID string, body *sitter.Node, sr
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1, StartCol: startCol,
 			Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true},

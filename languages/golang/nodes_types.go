@@ -30,7 +30,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			isStruct = true
 		}
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: kind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageGo, Meta: meta,
 	})
@@ -99,7 +99,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	}
 	seen[name] = true
 	def := m.Captures["alias.def"]
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaTypeAlias: true},
 	})

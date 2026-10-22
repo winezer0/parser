@@ -58,7 +58,7 @@ func (h *JavaHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.Node
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		declare.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
@@ -115,7 +115,7 @@ func (h *JavaHandler) emitInterfaceMethod(m prequery.QueryResult, em *tsemitter.
 		meta[basetypes.MetaDoc] = doc
 	}
 	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
-	nodeAuto112 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
+	nodeAuto112 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto112)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto112.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	id := nodeAuto112.ID
@@ -159,7 +159,7 @@ func (h *JavaHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.Node
 		basetypes.MetaIsConstructor: true,
 	}
 	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
-	nodeAuto150 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
+	nodeAuto150 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto150)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto150.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto150.ID
@@ -205,7 +205,7 @@ func (h *JavaHandler) emitLocalVariable(m prequery.QueryResult, em *tsemitter.No
 	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
 		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
 	}
-	nodeAuto190 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto190 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto190)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto190.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
@@ -236,7 +236,7 @@ func (h *JavaHandler) emitEnumMember(m prequery.QueryResult, em *tsemitter.NodeE
 		})
 
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 }
 
@@ -268,7 +268,7 @@ func (h *JavaHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if javaIsStaticFinal(def.Node, src) {
 		fieldKind = basetypes.KindConstant
 	}
-	nodeAuto248 := em.Node(tsemitter.NodeSpec{Kind: fieldKind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil})
+	nodeAuto248 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: fieldKind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto248)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto248.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto248.ID

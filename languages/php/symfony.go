@@ -145,7 +145,7 @@ func (h *PhpHandler) buildSymfonyRouteNode(route phpSymfonyRoute, filePath strin
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	return em.Node(tsemitter.NodeSpec{
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID:   em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: filePath, StartLine: route.line, IsResolved: true}),
 		Kind: basetypes.KindEvent, Name: canonical, FilePath: filePath,
 		Language: basetypes.LanguagePHP, StartLine: route.line, EndLine: route.line,
@@ -241,7 +241,7 @@ func (h *PhpHandler) emitDoctrineEntity(entity phpDoctrineEntity, filePath strin
 
 // phpDoctrineTableNode builds a Doctrine table node.
 func phpDoctrineTableNode(tableID string, entity phpDoctrineEntity, filePath string, em *tsemitter.NodeEmitter) *basetypes.Node {
-	return em.Node(tsemitter.NodeSpec{
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: tableID, Kind: basetypes.KindTable, Name: entity.tableName,
 		FilePath: filePath, Language: basetypes.LanguagePHP,
 		StartLine: entity.line, EndLine: entity.endLine,

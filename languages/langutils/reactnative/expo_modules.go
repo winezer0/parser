@@ -78,7 +78,7 @@ func EmitExpoModuleNodes(src []byte, em *tsemitter.NodeEmitter, seen map[string]
 			continue
 		}
 		seen[dedupKey] = true
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindMethod, Name: ex.Method, FilePath: filePath,
 			StartLine: line, EndLine: line, Language: language,
 			Meta: map[string]any{

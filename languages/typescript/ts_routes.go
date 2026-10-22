@@ -91,7 +91,7 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: canonical, Ecosys: "express",
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column),
@@ -181,7 +181,7 @@ func emitTSExpressRouterFacts(source string, em *tsemitter.NodeEmitter, receiver
 		}
 		seen[name] = true
 		id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: name, FilePath: em.FilePath, IsResolved: true})
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }
@@ -277,7 +277,7 @@ func (h *TSHandler) emitNestJSRoutes(index *basetypes.SyntaxFacts, src []byte, e
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: canonical, Ecosys: "nestjs",
 			FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: e.line, StartCol: e.col, EndLine: e.line, EndCol: e.col, Meta: meta,

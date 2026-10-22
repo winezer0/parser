@@ -55,7 +55,7 @@ func (h *TSHandler) emitHapiRoutes(index *basetypes.SyntaxFacts, src []byte, em 
 			}
 			line := int(call.StartPoint().Row) + 1
 			col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindEvent, Name: canonical, QualName: method + ":" + canonical,
 				Ecosys: basetypes.FrameworkHapi, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 				StartLine: line, EndLine: line, StartCol: col, EndCol: col,

@@ -49,7 +49,7 @@ func (h *CSharpHandler) emitCSharpEvents(em *tsemitter.NodeEmitter, events []csh
 		if ev.name == "" {
 			continue
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindField, Name: ev.name, StartLine: ev.line, EndLine: ev.line,
 			Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsEvent: true},
 		})
@@ -83,7 +83,7 @@ func (h *CSharpHandler) emitCSharpIndexers(em *tsemitter.NodeEmitter, indexers [
 		if idx.typeName == "" {
 			continue
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindMethod, Name: ".indexer", StartLine: idx.line, EndLine: idx.line,
 			Language: basetypes.LanguageCSharp,
 			Meta:     map[string]any{basetypes.MetaReturnType: idx.typeName, basetypes.MetaIsIndexer: true},

@@ -76,7 +76,7 @@ func (h *RustHandler) emitRustPubSubCall(call *sitter.Node, src []byte, em *tsem
 	topicID := eventIDs[eventKey]
 	if topicID == "" {
 		contractID := graphrelations.BuildTopicContractID(transport, "", topic)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: topic, Language: basetypes.LanguageRust, Ecosys: "pubsub", PkgName: transport,
 			StartLine: line, EndLine: line,
 			Meta: map[string]any{

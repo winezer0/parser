@@ -39,7 +39,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: declaration.name, FilePath: filePath,
 			StartLine: startLine, StartCol: declaration.startCol, EndLine: declaration.endLine, EndCol: declaration.endCol, Language: basetypes.LanguagePHP,
 			Meta: meta,

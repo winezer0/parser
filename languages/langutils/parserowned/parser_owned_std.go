@@ -65,7 +65,7 @@ func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode
 }
 
 func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) string {
-	node := m.em.Node(tsemitter.NodeSpec{
+	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: id, Kind: sym.Kind, Name: sym.Name, Language: sym.Lang, PkgName: sym.Pkg,
 		SystemLayer: basetypes.SystemLayerStdlib, TypeName: sym.TypeName,
 		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,

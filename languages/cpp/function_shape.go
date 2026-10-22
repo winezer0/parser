@@ -52,7 +52,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
 			meta[basetypes.MetaFieldType] = declaredType
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
 			Language: basetypes.LanguageCpp, Meta: meta,

@@ -11,7 +11,7 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	node := w.em.Node(tsemitter.NodeSpec{
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		StartCol: col, EndCol: col + len(name),

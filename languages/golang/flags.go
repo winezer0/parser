@@ -70,7 +70,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(off
 		flagID := goFlagNodeID(e.provider, e.name, em)
 		if _, ok := seen[flagID]; !ok {
 			seen[flagID] = struct{}{}
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				ID: flagID, Kind: basetypes.KindFlag, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				StartLine: e.line, EndLine: e.line,

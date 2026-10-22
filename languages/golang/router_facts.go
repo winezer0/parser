@@ -201,7 +201,8 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 		}
 		seen[id] = true
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-			ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath,
+			OwnedByCurrentModule: true,
+			ID:                   id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath,
 			Language: basetypes.LanguageGo, StartLine: fact.Line, EndLine: fact.Line,
 			Meta: fact.Meta(),
 		}))

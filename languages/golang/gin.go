@@ -86,7 +86,8 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offse
 				meta[basetypes.MetaPathParams] = paramNames
 			}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-				ID: routeID, Kind: basetypes.KindEvent, Name: canonical,
+				OwnedByCurrentModule: true,
+				ID:                   routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				StartLine: e.line, EndLine: e.line, Meta: meta,
 			}))

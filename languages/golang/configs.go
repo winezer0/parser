@@ -105,7 +105,7 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, owners *functions.F
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := graphrelations.BuildContractID("env", e.op, e.key)
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,
 				StartLine: e.line, EndLine: e.line,

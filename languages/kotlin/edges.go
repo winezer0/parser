@@ -86,7 +86,7 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
-		toNode.ArgCount = kotlinArgCountByName(result, callerID, call.name)
+		toNode.ArgCount = kotlinCallArity(call.node)
 		if !call.isMember {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node})
 			result.AddEdge(edge)

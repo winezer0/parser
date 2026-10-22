@@ -23,7 +23,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto25 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto25)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
@@ -64,7 +64,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if !em.TryAdd(em.DupeKey(dedupName)) {
 		return
 	}
-	nodeAuto52 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto52 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto52)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto52.ID
@@ -128,7 +128,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
-	nodeAuto107 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
+	nodeAuto107 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto107)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto107.ID
@@ -188,7 +188,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			meta[basetypes.MetaReceiver] = receiverName
 		}
 	}
-	nodeAuto155 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
+	nodeAuto155 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto155)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto155.ID
@@ -235,7 +235,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	nodeAuto198 := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
+	nodeAuto198 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto198)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto198.ID

@@ -293,7 +293,7 @@ func javaEmitLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) str
 	if spec.typeName != "" {
 		meta[basetypes.MetaType] = spec.typeName //todo hardcoded type string
 	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: idStr, Kind: basetypes.KindLocal, Name: spec.name, FilePath: em.FilePath,
 		StartLine: spec.line, StartCol: spec.col, EndLine: spec.line, EndCol: spec.col + len(spec.name), Language: basetypes.LanguageJava, Meta: meta,
 	}))

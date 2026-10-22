@@ -12,7 +12,7 @@ import (
 
 // csAddMemberNode emits member nodes and automatically fills in PkgName/TypeName/QualName
 func csAddMemberNode(em *tsemitter.NodeEmitter, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *basetypes.ArityRange, meta map[string]any, typeName string) string {
-	n := em.Node(tsemitter.NodeSpec{
+	n := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: kind, Name: name, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCSharp, ArgCount: argCount, Meta: meta,
 		TypeName: typeName,
@@ -31,7 +31,7 @@ func (h *CSharpHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.Node
 	}
 	name := nameCap.Text
 	def := m.Captures["ns.def"]
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindPackage, Name: name,
 		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp,
@@ -69,7 +69,7 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	name := nameCap.Text
 	meta := map[string]any{basetypes.MetaKind: kind}
 	meta[basetypes.MetaVisibility] = csharpVisibility(def.Node, src, basetypes.VisibilityInternal)
-	elems := em.Node(tsemitter.NodeSpec{
+	elems := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: nodeKind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	})
@@ -214,7 +214,7 @@ func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *tsemitter.
 	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
 		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
 	}
-	nodeAuto219 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto219 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindVariable, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto219)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto219.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }

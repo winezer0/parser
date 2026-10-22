@@ -51,7 +51,7 @@ func (h *RustHandler) emitRustTracingEvents(em *tsemitter.NodeEmitter, matches [
 		name := fmt.Sprintf("log.%s", level)
 		if msg != "" {
 			startCol := basetypes.SourceColumnFromTreeSitterColumn(m.node.StartPoint().Column)
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindEvent, Name: name, FilePath: filePath,
 				StartLine: m.line, StartCol: startCol, EndLine: m.line, Language: basetypes.LanguageRust,
 				Meta:     map[string]any{basetypes.MetaLevel: level, basetypes.MetaMessage: msg},
@@ -102,7 +102,7 @@ func (h *RustHandler) emitRustChannelEvents(em *tsemitter.NodeEmitter, calls []r
 		}
 		kind := basetypes.KindEvent
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(c.node.StartPoint().Column)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: kind, Name: fmt.Sprintf("channel.%s", c.name), FilePath: filePath,
 			StartLine: c.line, StartCol: startCol, EndLine: c.line, Language: basetypes.LanguageRust,
 			Meta:     map[string]any{basetypes.MetaChannel: channelName, basetypes.MetaOperation: c.name},

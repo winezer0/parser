@@ -34,7 +34,7 @@ func emitTRPCProviders(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.N
 		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: proc, QualName: router + "." + proc,
 			Ecosys: basetypes.FrameworkTRPC, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line, StartCol: col, EndCol: col,
@@ -63,11 +63,12 @@ func emitTRPCConsumers(index *basetypes.SyntaxFacts, src []byte, em *tsemitter.N
 		line := int(call.StartPoint().Row) + 1
 		contractID := graphrelations.BuildContractID("trpc", "RPC", router+"."+proc)
 		col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: proc, QualName: router + "." + proc,
 			Ecosys: basetypes.FrameworkTRPC, FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 			StartLine: line, EndLine: line, StartCol: col, EndCol: col,
 			Meta: map[string]any{
+				basetypes.MetaRole:      basetypes.ContractRoleConsumer,
 				basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: router + "." + proc,
 				basetypes.MetaHTTPMethod: "RPC", basetypes.MetaFramework: basetypes.FrameworkTRPC,
 				basetypes.MetaContractID: contractID,

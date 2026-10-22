@@ -73,7 +73,7 @@ func (h *PyHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 		transport := graphrelations.NormalizeTopicTransport(e.transport)
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-		topicNode := em.Node(tsemitter.NodeSpec{
+		topicNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: e.topic, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{

@@ -45,7 +45,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 		startLine := int(child.StartPoint().Row) + 1
 		fieldType := cDeclaredTypeText(node, typeNode, child, name, src)
 		meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaFieldType: fieldType}
-		fieldNode := em.Node(tsemitter.NodeSpec{
+		fieldNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindField, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(child.EndPoint().Row) + 1,
 			Language: basetypes.LanguageC, Meta: meta,

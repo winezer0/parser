@@ -63,7 +63,7 @@ func emitAspNetMinimalRoute(router, method, path, handler string, filters []stri
 	if len(params) > 0 {
 		meta[basetypes.MetaPathParams] = params
 	}
-	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: canonical, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: meta})
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEvent, Name: canonical, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: meta})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTInferred}))
 }
@@ -81,7 +81,7 @@ func aspnetMinimalHandler(source string, match []int, group, line int, em *tsemi
 		return ""
 	}
 	name := langnaming.MakeClosureName(line)
-	node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindClosure, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindClosure, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTResolved}))
 	return node.ID
@@ -116,7 +116,7 @@ func emitAspNetMinimalGroupFacts(source string, em *tsemitter.NodeEmitter) {
 			Line: line, Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved,
 		}
 		name := fact.Operation + ":" + parent + ":" + child + ":" + prefix
-		node := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: fact.Meta()})
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEvent, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: fact.Meta()})
 		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeEmits, Line: line, Origin: basetypes.OriginASTInferred}))
 	}

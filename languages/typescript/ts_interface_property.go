@@ -23,7 +23,7 @@ func (h *TSHandler) emitInterfaceProperty(m prequery.QueryResult, em *tsemitter.
 	if typeText := tsParamTypeRaw(def.Node, src); typeText != "" {
 		meta[basetypes.MetaFieldType] = normalizeTypeName(typeText)
 	}
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: ifaceName, Meta: meta, ArgCount: nil}))
 	if ownerID := tsIndexSignatureOwnerID(def.Node, ifaceName, em.Result); ownerID != "" {
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
 	}

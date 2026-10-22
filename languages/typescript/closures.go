@@ -85,7 +85,7 @@ func (h *TSHandler) emitTSClosureNodes(body *sitter.Node, em *tsemitter.NodeEmit
 			return false
 		}
 		closureName := langnaming.MakeClosureName(startLine)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: closureName, FilePath: filePath,
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),

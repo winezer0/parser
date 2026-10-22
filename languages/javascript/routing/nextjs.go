@@ -93,7 +93,7 @@ func emitJSNextJSRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 			Language: basetypes.LanguageJavaScript, StartLine: e.line, EndLine: e.line, Meta: meta,
 		}))

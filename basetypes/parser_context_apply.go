@@ -1,5 +1,14 @@
 package basetypes
 
+// ApplyCurrentModuleOwnership fills ownership only for a producer-proven definition.
+// The caller establishes ownership; source provenance alone is not sufficient.
+func ApplyCurrentModuleOwnership(n *Node, pc *ParserContext) {
+	if n == nil || n.ModuleClass != ModuleUnknown || pc == nil || pc.Module == nil {
+		return
+	}
+	n.ModuleClass = pc.Module.ModuleClass
+}
+
 // ApplyParserContextToNode fills node fields and metadata from parser context.
 //
 // Parameter notes:

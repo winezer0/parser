@@ -33,7 +33,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 		topicID := eventIDs[eventKey]
 		if topicID == "" {
 			contractID := graphrelations.BuildTopicContractID(transport, "", topic)
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				Kind: basetypes.KindEvent, Name: topic, Language: basetypes.LanguageCSharp, Ecosys: "pubsub", PkgName: transport,
 				StartLine: line, EndLine: line,
 				Meta: map[string]any{

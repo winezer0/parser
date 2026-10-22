@@ -243,7 +243,7 @@ func MaybeEnrichDatabricks(src []byte, em *tsemitter.NodeEmitter) bool {
 			endLine = cell.startLine + n - 1
 		}
 		cellName := fmt.Sprintf("dbx_cell_%d", i)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: kind, Name: cellName, FilePath: filePath,
 			StartLine: cell.startLine, EndLine: endLine, Language: cellLang,
 			Meta: map[string]any{

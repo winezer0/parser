@@ -35,7 +35,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 		if receiver := pyCallerReceiverType(closureOwner, em.Result); receiver != "" && !pyCallableShadowsReceiver(n, src) {
 			meta[basetypes.MetaReceiver] = receiver
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, StartCol: startCol, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguagePython, Meta: meta,

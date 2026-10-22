@@ -41,7 +41,8 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if callerID == "" {
 			continue
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		// A method name alone does not prove that this module defines the endpoint.
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			QualName: "route::ws", Language: basetypes.LanguageTypeScript,
 			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), EndLine: line,
@@ -120,7 +121,7 @@ func (h *TSHandler) emitNestWebSocketRoutes(index *basetypes.SyntaxFacts, src []
 		if handler := tsDecoratorHandlerName(decorator, src); handler != "" {
 			meta[basetypes.MetaRouteHandlers] = []string{handler}
 		}
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			Language: basetypes.LanguageTypeScript, StartLine: line, EndLine: line,
 			Ecosys: "nestjs", Meta: meta,
@@ -233,7 +234,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		contractID := graphrelations.BuildContractID("env", "read", key)
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
 				StartLine: line, EndLine: line,

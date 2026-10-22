@@ -23,7 +23,7 @@ func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, c
 			continue
 		}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindConfigKey, Name: key, Language: basetypes.LanguageJava,
 			StartLine: line, EndLine: line, Meta: map[string]any{
 				basetypes.MetaSource:     "env",

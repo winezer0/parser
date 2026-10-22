@@ -38,7 +38,7 @@ func EmitAnnotationEdge(
 	annoID := annotationNodeID(em, lang, name)
 	if !seen[annoID] {
 		seen[annoID] = true
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			ID: annoID, Kind: basetypes.KindType, Name: name, FilePath: em.FilePath,
 			StartLine: line, EndLine: line, Language: lang,
 			Meta: map[string]any{

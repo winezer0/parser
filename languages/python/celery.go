@@ -41,7 +41,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 			continue
 		}
 		seen["task"] = struct{}{}
-		taskNode := em.Node(tsemitter.NodeSpec{
+		taskNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: "celery_task", FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindTask, basetypes.MetaFramework: basetypes.FrameworkCelery},

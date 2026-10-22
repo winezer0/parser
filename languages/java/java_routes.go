@@ -274,7 +274,7 @@ func (h *JavaHandler) emitSpringAnnotationRoute(n *sitter.Node, src []byte, em *
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 			Language: basetypes.LanguageJava, StartLine: line, EndLine: line, Meta: meta,
 		})

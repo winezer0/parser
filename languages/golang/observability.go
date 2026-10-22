@@ -66,7 +66,8 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 		if _, ok := seen[eventID]; !ok {
 			seen[eventID] = struct{}{}
 			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
-				ID: eventID, Kind: basetypes.KindEvent, Name: e.name,
+				OwnedByCurrentModule: true,
+				ID:                   eventID, Kind: basetypes.KindEvent, Name: e.name,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindLog, basetypes.MetaName: e.name},

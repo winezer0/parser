@@ -30,7 +30,10 @@ func NormalizeNodeLocation(node *Node) {
 		return
 	}
 	node.FilePath = strings.TrimSpace(NormalizePhysicalPath(node.FilePath))
-	if !HasSourcePath(node.FilePath) || (IsExternalNode(node) && node.StartLine <= 0) {
+	// Ownership outside the workspace does not invalidate a known physical path.
+	// Only external/synthetic endpoints without a source line discard that path.
+	externalEndpoint := node.ResolutionState == ResolutionExternal || node.DeclarationOrigin == DeclarationSynthetic || node.CallBoundaryKind != CallBoundaryCode
+	if !HasSourcePath(node.FilePath) || (externalEndpoint && node.StartLine <= 0) {
 		node.FilePath = ""
 		node.StartLine = 0
 		node.StartCol = 0

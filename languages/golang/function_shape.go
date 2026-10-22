@@ -73,7 +73,7 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 				meta[basetypes.MetaDeclaredType] = declaredType
 			}
 		}
-		node := ctx.em.Node(tsemitter.NodeSpec{
+		node := ctx.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name,
 			FilePath: ctx.em.FilePath, StartLine: line, StartCol: col,
 			EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(c.EndPoint().Column),

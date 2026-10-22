@@ -54,7 +54,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 		}
 		if node.Type() == "lambda_literal" || node.Type() == "anonymous_function" {
 			startLine := int(node.StartPoint().Row) + 1
-			closureNode := em.Node(tsemitter.NodeSpec{
+			closureNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine), FilePath: filePath,
 				StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 				EndLine: int(node.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column),

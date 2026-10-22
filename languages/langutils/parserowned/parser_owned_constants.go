@@ -34,7 +34,7 @@ func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn ba
 }
 
 func (m *parserOwnedNodeMaterializer) addConstantNode(id, name string, line, col int, lang string) {
-	node := m.em.Node(tsemitter.NodeSpec{
+	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindConstant, Name: name, FilePath: m.em.FilePath,
 		StartLine: line, EndLine: line, StartCol: col, Language: lang, PkgName: "inline",
 		DeclarationOrigin: basetypes.DeclarationInline, Meta: map[string]any{

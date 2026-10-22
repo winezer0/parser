@@ -44,7 +44,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(uint32(srcutils.ColumnAt(src, match[0])))
-		wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+		wsNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: line, StartCol: startCol, EndLine: line, Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindWebSocket, basetypes.MetaPath: path,
 				basetypes.MetaContractID: contractID, basetypes.MetaFramework: basetypes.FrameworkFastAPI,
@@ -82,7 +82,8 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 			continue
 		}
 		contractID := graphrelations.BuildContractID("ws", "", path)
-		wsNode := em.Node(tsemitter.NodeSpec{
+		// A generic call may connect to a remote endpoint; it proves no ownership.
+		wsNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(callNode.StartPoint().Column), EndLine: line,
 			QualName: "route::ws", Meta: map[string]any{
@@ -136,7 +137,7 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 				basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 			}
 			startCol := basetypes.SourceColumnFromTreeSitterColumn(uint32(srcutils.ColumnAt(src, offset)))
-			wsNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
+			wsNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEvent, Name: path, FilePath: em.FilePath,
 				Language: basetypes.LanguagePython, StartLine: line, StartCol: startCol, EndLine: line, Meta: meta})
 			em.Result.AddNode(wsNode)
 			callerID := pythonCallableBodyOwnerAt(functionBodies, callNode, em.Result)
@@ -233,7 +234,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 			return
 		}
 		contractID := graphrelations.BuildContractID("env", "read", key)
-		configNode := em.Node(tsemitter.NodeSpec{
+		configNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindConfigKey, Name: key, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: line, EndLine: line,
 			Meta: map[string]any{

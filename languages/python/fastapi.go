@@ -107,7 +107,7 @@ func (h *PyHandler) emitPyFastAPIRoutes(events []fastapiRouteEvent, em *tsemitte
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeNode := em.Node(tsemitter.NodeSpec{
+		routeNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line, Meta: meta,
 		})
@@ -160,7 +160,7 @@ func emitPyFastAPIRouterFacts(source string, em *tsemitter.NodeEmitter) {
 		fact := basetypes.RouterFact{Framework: basetypes.FrameworkFastAPI, FrameworkProof: "include_router_mount", RouterSymbol: match[2], ParentRouter: match[1], Operation: basetypes.RouterOperationMount, RawPath: match[3], NormalizedPath: match[3], ScopeID: em.FileID, Line: pyRouteMatchLine(source, match[0], &searchFrom), Origin: basetypes.OriginASTResolved, ResolutionState: basetypes.RouterResolutionResolved}
 		name := basetypes.EventKindRouterFact + ":mount:" + match[1] + ":" + match[2] + ":" + match[3]
 		id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkFastAPI, Name: name, FilePath: em.FilePath, IsResolved: true})
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, ID: id, Kind: basetypes.KindEvent, Name: name, FilePath: em.FilePath, Language: basetypes.LanguagePython, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits, SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 	}
 }

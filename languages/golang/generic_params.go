@@ -34,7 +34,7 @@ func (h *GoHandler) emitGoGenericParamNodes(ownerID string, declNode *sitter.Nod
 			if bound != "" {
 				meta[basetypes.MetaBound] = bound
 			}
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindGenericParam, Name: name, StartLine: line, EndLine: line,
 				Language: basetypes.LanguageGo, Meta: meta,
 			})

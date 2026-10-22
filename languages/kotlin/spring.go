@@ -141,7 +141,7 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework,
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	eventNode := em.Node(tsemitter.NodeSpec{
+	eventNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID:   em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: filePath, StartLine: line, IsResolved: true}),
 		Kind: basetypes.KindEvent, Name: canonical, FilePath: filePath,
 		Language: basetypes.LanguageKotlin, StartLine: line, EndLine: line, Meta: meta,

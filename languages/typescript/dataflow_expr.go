@@ -338,7 +338,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 			return
 		}
 	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
 		Language: basetypes.LanguageTypeScript,
@@ -353,7 +353,7 @@ func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
 		Language: basetypes.LanguageTypeScript,

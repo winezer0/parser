@@ -53,7 +53,7 @@ func mineRNNativeEmits(src []byte, re *regexp.Regexp, callerLookup func(line int
 		if caller == "" {
 			continue
 		}
-		eventNode := em.Node(tsemitter.NodeSpec{
+		eventNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: name, FilePath: filePath, Language: language,
 			StartLine: line, EndLine: line, Meta: map[string]any{
 				basetypes.MetaEventKind: basetypes.EventKindPubSub,

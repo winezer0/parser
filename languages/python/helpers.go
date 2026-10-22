@@ -90,7 +90,7 @@ func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em 
 	if pyTableNodeAlreadyEmitted(result, tableID) {
 		return
 	}
-	result.AddNode(em.Node(tsemitter.NodeSpec{
+	result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName, FilePath: filePath,
 		StartLine: int(classNode.StartPoint().Row) + 1, EndLine: int(classNode.EndPoint().Row) + 1,
 		Language: basetypes.LanguagePython,

@@ -95,7 +95,7 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
 		if _, ok := w.emittedParams[paramID]; !ok {
 			w.emittedParams[paramID] = struct{}{}
-			node := w.em.Node(tsemitter.NodeSpec{
+			node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column),
 				EndLine: int(p.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column), Language: basetypes.LanguageRust,

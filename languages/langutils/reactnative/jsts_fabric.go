@@ -33,7 +33,7 @@ func EmitFabricComponentNodes(src []byte, em *tsemitter.NodeEmitter) {
 	for _, m := range fabricEventRe.FindAllStringSubmatch(s, -1) {
 		events = append(events, m[1])
 	}
-	nodeSpec := tsemitter.NodeSpec{
+	nodeSpec := tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindType, Name: component, FilePath: filePath,
 		StartLine: line, EndLine: line, Language: language,
 		Meta: map[string]any{basetypes.MetaFabricComponent: component},

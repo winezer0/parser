@@ -52,7 +52,7 @@ func (h *PhpHandler) emitPhpClosureDeclarations(ownerID string, body *sitter.Nod
 		if n.Type() != "anonymous_function" && n.Type() != "arrow_function" {
 			return true
 		}
-		closureNode := em.Node(tsemitter.NodeSpec{
+		closureNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(int(n.StartPoint().Row) + 1), FilePath: em.FilePath,
 			StartLine: int(n.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),

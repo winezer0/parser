@@ -70,7 +70,7 @@ func (h *PhpHandler) emitLaravelMiddleware(methodNodes map[string]*sitter.Node, 
 							if !ok {
 								continue
 							}
-							actionBasenode := em.Node(tsemitter.NodeSpec{
+							actionBasenode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 								Kind: basetypes.KindMethod, Name: action, FilePath: filePath,
 								StartLine: int(actionNode.StartPoint().Row) + 1,
 								EndLine:   int(actionNode.EndPoint().Row) + 1,

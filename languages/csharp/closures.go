@@ -34,7 +34,7 @@ func (h *CSharpHandler) emitCSharpClosureNodes(ownerID string, ownerStartLine in
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := langnaming.MakeClosureName(startLine)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: closureName, TypeName: basetypes.ShortModuleName(ownerID),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true},

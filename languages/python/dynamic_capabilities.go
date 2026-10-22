@@ -54,7 +54,7 @@ func (h *PyHandler) pyCallableBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 		if closureID == "" {
 			startLine := int(node.StartPoint().Row) + 1
 			startCol := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
-			closureID = em.Node(tsemitter.NodeSpec{
+			closureID = em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 				StartLine: startLine, StartCol: startCol, EndLine: int(node.EndPoint().Row) + 1,
 				Language: basetypes.LanguagePython,

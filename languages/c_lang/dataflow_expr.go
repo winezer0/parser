@@ -192,7 +192,7 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType 
 	if declaredType != "" {
 		meta = map[string]any{basetypes.MetaFieldType: declaredType}
 	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		StartCol: col, EndCol: col + len(name), Meta: meta,

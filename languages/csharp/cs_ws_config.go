@@ -49,7 +49,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 		if _, ok := seen[keyID]; !ok {
 			seen[keyID] = struct{}{}
 			contractID := graphrelations.BuildContractID("env", "read", key)
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				ID: keyID, Kind: basetypes.KindConfigKey, Name: key, Language: basetypes.LanguageCSharp, Ecosys: "env",
 				StartLine: line, EndLine: line,
 				Meta: map[string]any{

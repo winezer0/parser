@@ -125,7 +125,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				if ref.Schema != "" {
 					meta[basetypes.MetaSchema] = ref.Schema
 				}
-				em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+				em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 					ID: tableID, Kind: basetypes.KindTable, Name: ref.Table,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 					StartLine: e.line, EndLine: e.line,
@@ -149,7 +149,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				if col.Schema != "" {
 					meta[basetypes.MetaSchema] = col.Schema
 				}
-				em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+				em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 					ID: colID, Kind: basetypes.KindColumn, Name: col.Column,
 					FilePath: em.FilePath, Language: basetypes.LanguageGo, Meta: meta,
 					StartLine: e.line, EndLine: e.line,

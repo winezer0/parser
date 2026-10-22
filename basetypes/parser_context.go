@@ -75,9 +75,11 @@ type WorkspaceContext struct {
 //
 // Return notes: the caller constructs these fields and the parser only reads them.
 type ModuleContext struct {
-	Root               string
-	Language           string
-	ModuleName         string
+	Root       string
+	Language   string
+	ModuleName string
+	// ModuleClass is the proven ownership of declarations produced from this module.
+	ModuleClass        ModuleClass
 	RuntimeEnvironment RuntimeEnvironment
 	Dependencies       map[string]string
 	WorkspacePkgs      map[string]bool

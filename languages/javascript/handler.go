@@ -224,7 +224,7 @@ func (h *JSHandler) emitJSTopLevelVars(state *jsExtractionState, em *tsemitter.N
 		if parent == nil || parent.Type() != "program" {
 			continue
 		}
-		nodeAuto204 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.line, StartCol: 0, EndLine: v.endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+		nodeAuto204 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindVariable, Name: v.name, StartLine: v.line, StartCol: 0, EndLine: v.endLine, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 		em.Result.AddNode(nodeAuto204)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto204.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.line}))
 	}

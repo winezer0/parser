@@ -34,7 +34,7 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if friends := cppFriendOwners(def.Node, src); len(friends) > 0 {
 		meta[basetypes.MetaFriendOwners] = friends
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: classID, Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, PkgName: pkgName, StartCol: def.StartCol, EndCol: def.EndCol, Meta: meta,
 	})
@@ -128,7 +128,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	}
 	h.emitCppTemplateParams(funcNode, id, src, filePath, result, em)
 	stampCppFunctionShape(funcNode, src, meta)
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
 		FilePath: filePath, PkgName: pkgName, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
@@ -168,7 +168,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCppFunctionShape(def.Node, src, meta)
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className,
 		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,

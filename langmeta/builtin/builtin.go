@@ -18,12 +18,12 @@ import (
 )
 
 // CatalogVersion identifies the built-in symbol catalog used by analysis.
-const CatalogVersion = 2
+const CatalogVersion = 3
 
 // langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {
 	Language string
-	Entries  map[string]map[basetypes.NodeKind]struct{}
+	Entries  map[string]map[basetypes.NodeKind]*basetypes.ArityRange
 }
 
 // registry is the global registry indexed by language name.
@@ -37,15 +37,15 @@ var (
 // Register registers a language's built-in symbol table (called from init()).
 // Parameter entries maps symbol names to kinds; the table is immutable after registration.
 func Register(lang string, entries map[string]basetypes.NodeKind) {
-	symbols := make(map[string]map[basetypes.NodeKind]struct{}, len(entries))
+	symbols := make(map[string]map[basetypes.NodeKind]*basetypes.ArityRange, len(entries))
 	for name, kind := range entries {
-		symbols[name] = map[basetypes.NodeKind]struct{}{kind: {}}
+		symbols[name] = map[basetypes.NodeKind]*basetypes.ArityRange{kind: nil}
 	}
 	registerSymbols(lang, symbols)
 }
 
 // registerSymbols registers the complete multi-kind catalog for one language.
-func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]struct{}) {
+func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]*basetypes.ArityRange) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry[lang] = &langBuiltins{
@@ -58,19 +58,49 @@ func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]stru
 func LookupKind(lang, name string, kind basetypes.NodeKind) bool {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
+	_, ok := lookupArity(lang, name, kind)
+	return ok
+}
+
+// AcceptsCall rejects known argument ranges that conflict with builtin metadata.
+func AcceptsCall(lang, name string, kind basetypes.NodeKind, actual *basetypes.ArityRange) bool {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	expected, ok := lookupArity(lang, name, kind)
+	return ok && (expected == nil || actual == nil || expected.Intersects(*actual))
+}
+
+// LookupArity returns an independent copy of a builtin's declared argument range.
+func LookupArity(lang, name string, kind basetypes.NodeKind) (*basetypes.ArityRange, bool) {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	value, ok := lookupArity(lang, name, kind)
+	if value == nil {
+		return nil, ok
+	}
+	copyValue := *value
+	if value.Max != nil {
+		max := *value.Max
+		copyValue.Max = &max
+	}
+	return &copyValue, ok
+}
+
+// lookupArity reads one exact or wildcard entry while the registry lock is held.
+func lookupArity(lang, name string, kind basetypes.NodeKind) (*basetypes.ArityRange, bool) {
 	lb, ok := registry[lang]
 	if !ok {
-		return false
+		return nil, false
 	}
 	if kinds, exists := lb.Entries[name]; exists {
-		_, ok = kinds[kind]
-		return ok
+		arity, ok := kinds[kind]
+		return arity, ok
 	}
 	if method := wildcardMethodName(name); method != "" {
-		_, ok = lb.Entries["*."+method][kind]
-		return ok
+		arity, ok := lb.Entries["*."+method][kind]
+		return arity, ok
 	}
-	return false
+	return nil, false
 }
 
 // CatalogFingerprint changes whenever effective built-in symbol metadata changes.
@@ -97,7 +127,8 @@ func CatalogFingerprint() string {
 				}
 				sort.Strings(kinds)
 				for _, kind := range kinds {
-					entries = append(entries, language+"\x00"+name+"\x00"+kind)
+					arity := catalogArityString(registry[language].Entries[name][basetypes.NodeKind(kind)])
+					entries = append(entries, language+"\x00"+name+"\x00"+kind+"\x00"+arity)
 				}
 			}
 		}
@@ -110,6 +141,14 @@ func CatalogFingerprint() string {
 		fingerprint = hex.EncodeToString(digest[:])
 	})
 	return fingerprint
+}
+
+// catalogArityString preserves unknown arity in the catalog fingerprint.
+func catalogArityString(arity *basetypes.ArityRange) string {
+	if arity == nil {
+		return ""
+	}
+	return arity.String()
 }
 
 // LookupUnique returns the kind only when a built-in name has one meaning.
@@ -127,7 +166,7 @@ func LookupUnique(lang, name string) (basetypes.NodeKind, bool) {
 	return "", false
 }
 
-func uniqueKind(kinds map[basetypes.NodeKind]struct{}) (basetypes.NodeKind, bool) {
+func uniqueKind(kinds map[basetypes.NodeKind]*basetypes.ArityRange) (basetypes.NodeKind, bool) {
 	if len(kinds) != 1 {
 		return "", false
 	}

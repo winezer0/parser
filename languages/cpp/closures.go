@@ -19,7 +19,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),

@@ -44,7 +44,7 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		if !seen[topicID] {
 			seen[topicID] = true
 			contractID := graphrelations.BuildTopicContractID(transport, "", topic)
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				ID: topicID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
 				StartLine: line, EndLine: line,

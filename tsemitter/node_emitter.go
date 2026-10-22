@@ -38,6 +38,8 @@ type NodeEmitterConfig struct {
 
 // NodeSpec describes the structured input used to construct a node.
 type NodeSpec struct {
+	// OwnedByCurrentModule marks an object defined by this module, not a referenced resource.
+	OwnedByCurrentModule bool
 	// ID preserves a precomputed canonical or unresolved node identity when required.
 	ID                string
 	Kind              basetypes.NodeKind
@@ -176,6 +178,9 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 		node.Meta = make(map[string]any)
 	}
 	basetypes.ApplyParserContextToNode(node, e.context)
+	if spec.OwnedByCurrentModule {
+		basetypes.ApplyCurrentModuleOwnership(node, e.context)
+	}
 	node.UpdateQualName(spec.Name, spec.Kind)
 	if spec.ID != "" {
 		node.ID = spec.ID

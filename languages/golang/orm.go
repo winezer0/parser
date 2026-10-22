@@ -37,7 +37,7 @@ func (h *GoHandler) detectGoORMModel(structNode *sitter.Node, src []byte, ownerI
 	} else {
 		binding = "tag"
 	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: tableID, Kind: basetypes.KindTable, Name: tableName,
 		FilePath: firstFilePath(em.Result), Language: basetypes.LanguageGo,
 		StartLine: startLine, EndLine: int(structNode.EndPoint().Row) + 1,

@@ -138,7 +138,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		if !em.TryAdd(em.DupeKey(v.name)) {
 			continue
 		}
-		nodeAuto80 := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindVariable, Name: v.name, StartLine: v.startLn + 1, StartCol: 0, EndLine: v.endLn + 1, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
+		nodeAuto80 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindVariable, Name: v.name, StartLine: v.startLn + 1, StartCol: 0, EndLine: v.endLn + 1, EndCol: 0, TypeName: "", Meta: nil, ArgCount: nil})
 		em.Result.AddNode(nodeAuto80)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto80.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: v.startLn + 1}))
 	}

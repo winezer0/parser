@@ -101,7 +101,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		return
 	}
 	name := nameNode.Content(src)
-	methodNode := em.Node(tsemitter.NodeSpec{
+	methodNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
 		EndLine: int(node.EndPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
@@ -247,7 +247,7 @@ func (h *PhpHandler) emitPHPProperty(input phpPropertyEmission) {
 	if input.fieldType != "" {
 		input.meta[basetypes.MetaFieldType] = input.fieldType
 	}
-	fieldNode := input.em.Node(tsemitter.NodeSpec{
+	fieldNode := input.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindField, Name: name, TypeName: input.ownerName,
 		StartLine: line, EndLine: int(input.node.EndPoint().Row) + 1,
 		StartCol: basetypes.SourceColumnFromTreeSitterColumn(input.node.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(input.node.EndPoint().Column),

@@ -40,3 +40,30 @@ func TestResolveBuiltinCall(t *testing.T) {
 		t.Fatalf("nil edge decision = %#v", got)
 	}
 }
+
+// TestResolveBuiltinCallArity uses the call-site count before the target signature.
+func TestResolveBuiltinCallArity(t *testing.T) {
+	zero := basetypes.ArityPtr(basetypes.ExactArity(0))
+	one := basetypes.ArityPtr(basetypes.ExactArity(1))
+	for _, tc := range []struct {
+		name        string
+		targetArity *basetypes.ArityRange
+		edgeArity   *basetypes.ArityRange
+		want        ResolveStatus
+	}{
+		{"zero call", nil, zero, ResolveNotFound},
+		{"valid call", nil, one, ResolveResolved},
+		{"target fallback", zero, nil, ResolveNotFound},
+		{"edge overrides target", one, zero, ResolveNotFound},
+		{"edge proves valid call", zero, one, ResolveResolved},
+		{"unknown call", nil, nil, ResolveResolved},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := basetypes.ToNode{Language: basetypes.LanguageKotlin, Name: "run", NodeKind: basetypes.KindFunction, ArgCount: tc.targetArity}
+			got := ResolveBuiltinCall(target, &basetypes.Edge{ArgCount: tc.edgeArity}, false)
+			if got.Status != tc.want {
+				t.Fatalf("decision = %#v, want %s", got, tc.want)
+			}
+		})
+	}
+}

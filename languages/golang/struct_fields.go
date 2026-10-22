@@ -181,7 +181,7 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 	if doc := ExtractDocAbove(src, int(anchor.StartPoint().Row), DocLangSlashSlash); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindField, Name: fieldName,
 		TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: startLine, EndLine: endLine,

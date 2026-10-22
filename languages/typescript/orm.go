@@ -33,7 +33,7 @@ func (h *TSHandler) detectTypeScriptORMModel(classNode *sitter.Node, src []byte,
 	}
 	tableID := tsOrmTableNodeID(tableName, em)
 	if !tsOrmTableNodeAlreadyEmitted(result, tableID) {
-		result.AddNode(em.Node(tsemitter.NodeSpec{
+		result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			ID: tableID, Kind: basetypes.KindTable, Name: tableName, FilePath: filePath,
 			StartLine: int(classNode.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
 			EndLine: int(classNode.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.EndPoint().Column),

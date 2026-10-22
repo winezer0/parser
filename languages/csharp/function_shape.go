@@ -215,7 +215,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column)
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
 		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: publicPos, FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false})
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
 			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
@@ -319,7 +319,7 @@ func emitCSharpGenericParams(owner string, declaration *sitter.Node, src []byte,
 			_, bound, _ := strings.Cut(clause.Content(src), ":")
 			meta[basetypes.MetaBound] = strings.TrimSpace(bound)
 		}
-		id := declare.EmitGenericParamNode(em, owner, tsemitter.NodeSpec{
+		id := declare.EmitGenericParamNode(em, owner, tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Name: name.Content(src), Meta: meta,
 			StartLine: basetypes.SourceLineFromTreeSitterRow(name.StartPoint().Row),
 			EndLine:   basetypes.SourceLineFromTreeSitterRow(name.EndPoint().Row),

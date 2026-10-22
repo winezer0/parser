@@ -28,7 +28,7 @@ func init() {
 			return err
 		}
 		language := strings.TrimSuffix(strings.TrimPrefix(path.Base(name), "data_"), ".yaml")
-		entries := make(map[string]map[basetypes.NodeKind]struct{}, len(data.Symbols))
+		entries := make(map[string]map[basetypes.NodeKind]*basetypes.ArityRange, len(data.Symbols))
 		for _, symbol := range data.Symbols {
 			kind := basetypes.NodeKind(symbol.Kind)
 			if symbol.Name == "" || !basetypes.ValidNodeKind(kind) {
@@ -39,12 +39,16 @@ func init() {
 				key = symbol.Receiver + "." + symbol.Name
 			}
 			if entries[key] == nil {
-				entries[key] = make(map[basetypes.NodeKind]struct{})
+				entries[key] = make(map[basetypes.NodeKind]*basetypes.ArityRange)
 			}
 			if _, exists := entries[key][kind]; exists {
 				return fmt.Errorf("duplicate builtin symbol %q with kind %q", key, kind)
 			}
-			entries[key][kind] = struct{}{}
+			arity, err := metaconfig.ConvertArity(symbol.Arity)
+			if err != nil {
+				return fmt.Errorf("invalid builtin arity for %q: %w", key, err)
+			}
+			entries[key][kind] = arity
 		}
 		registerSymbols(language, entries)
 		return nil

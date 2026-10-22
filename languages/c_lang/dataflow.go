@@ -203,7 +203,7 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if paramID == "" {
 			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
 			startLine := int(p.StartPoint().Row) + 1
-			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{
+			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				ID: paramID, Kind: basetypes.KindParam, Name: name,
 				FilePath: w.filePath, StartLine: startLine,
 				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,

@@ -81,7 +81,7 @@ func (h *JavaHandler) emitJavaParamNodes(ownerID string, params *sitter.Node, sr
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(decl.EndPoint().Row) + 1,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), Language: basetypes.LanguageJava, Meta: meta,
@@ -229,7 +229,7 @@ func (h *JavaHandler) emitJavaGenericParamNodes(ownerID string, methodNode *sitt
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound
 		}
-		result.AddNode(em.Node(tsemitter.NodeSpec{
+		result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line,
 			Language: basetypes.LanguageJava, Meta: meta,

@@ -98,7 +98,7 @@ func (h *RustHandler) emitRustConfigRead(call *sitter.Node, key string, bodies *
 	keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
 	if !seen[keyID] {
 		seen[keyID] = true
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			ID: keyID, Kind: basetypes.KindConfigKey, Name: key, FilePath: em.FilePath,
 			Language: basetypes.LanguageRust, Ecosys: "env", StartLine: line, EndLine: line,
 			Meta: map[string]any{basetypes.MetaSource: "env", basetypes.MetaKey: key, basetypes.MetaContractID: graphrelations.BuildContractID("env", "read", key)},

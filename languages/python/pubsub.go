@@ -112,7 +112,7 @@ func (h *PyHandler) detectPyPubsubCall(
 	if topic == "" {
 		return
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		Kind: basetypes.KindEvent, Name: topic, FilePath: filePath,
 		StartLine: line, EndLine: line, Language: basetypes.LanguagePython,
 		Meta: map[string]any{

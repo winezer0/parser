@@ -11,6 +11,7 @@ import (
 // EmitGenericParamNode emits a generic parameter and its owning declaration.
 func EmitGenericParamNode(em *tsemitter.NodeEmitter, ownerID string, spec tsemitter.NodeSpec) string {
 	spec.Kind = basetypes.KindGenericParam
+	spec.OwnedByCurrentModule = true
 	spec.Language = em.Language
 	node := em.Node(spec)
 	em.Result.AddNode(node)
@@ -56,7 +57,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if bound != "" {
 			paramMeta = map[string]any{basetypes.MetaBound: bound}
 		}
-		EmitGenericParamNode(em, ownerID, tsemitter.NodeSpec{Name: name, StartLine: line, EndLine: line, Meta: paramMeta})
+		EmitGenericParamNode(em, ownerID, tsemitter.NodeSpec{OwnedByCurrentModule: true, Name: name, StartLine: line, EndLine: line, Meta: paramMeta})
 		constraints := genericBoundNames(bound, constraint)
 		for _, constraintName := range constraints {
 			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}

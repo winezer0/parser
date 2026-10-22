@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/langmeta/system"
 	"github.com/winezer0/parser/languages/langutils/callsutils"
 	"github.com/winezer0/parser/tsemitter"
@@ -36,7 +37,7 @@ func (m *parserOwnedNodeMaterializer) parserOwnedTypeNodeID(tn basetypes.ToNode)
 }
 
 func (m *parserOwnedNodeMaterializer) addParserOwnedTypeNode(id, name, lang, pkgName, qualName string, layer basetypes.SystemLayer) string {
-	node := m.em.Node(tsemitter.NodeSpec{
+	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: id, Kind: basetypes.KindType, Name: name, Language: lang,
 		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
 		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
@@ -79,6 +80,9 @@ func (m *parserOwnedNodeMaterializer) parserOwnedFunctionNodeID(tn basetypes.ToN
 		Language:    lang,
 		IsResolved:  true,
 	}
+	if layer == basetypes.SystemLayerBuiltin {
+		toNode.ArgCount, _ = builtin.LookupArity(lang, name, basetypes.KindFunction)
+	}
 	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
 		id = m.addParserOwnedFunctionNode(id, name, lang, pkgName, qualName, layer)
@@ -87,10 +91,11 @@ func (m *parserOwnedNodeMaterializer) parserOwnedFunctionNodeID(tn basetypes.ToN
 }
 
 func (m *parserOwnedNodeMaterializer) addParserOwnedFunctionNode(id, name, lang, pkgName, qualName string, layer basetypes.SystemLayer) string {
-	node := m.em.Node(tsemitter.NodeSpec{
+	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: id, Kind: basetypes.KindFunction, Name: name, Language: lang,
 		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
 		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
+		ArgCount: basetypes.ToNodeFromID(id).ArgCount,
 	})
 	node.FilePath = ""
 	node.QualName = qualName

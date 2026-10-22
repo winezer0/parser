@@ -60,11 +60,12 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 			continue
 		}
 		contractID := graphrelations.BuildContractID("ws", "", e.path)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: e.path,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			StartLine: e.line, EndLine: e.line,
 			Meta: map[string]any{
+				basetypes.MetaRole:       basetypes.ContractRoleProvider,
 				basetypes.MetaEventKind:  basetypes.EventKindWebSocket,
 				basetypes.MetaPath:       e.path,
 				basetypes.MetaContractID: contractID,
@@ -120,7 +121,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 		nodeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: true})
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				ID: nodeID, Kind: basetypes.KindEvent, Name: topic,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: "pubsub",
 				StartLine: line, EndLine: line,

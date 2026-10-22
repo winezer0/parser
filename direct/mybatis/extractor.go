@@ -232,22 +232,22 @@ func (s *myBatisExtractionState) handleSQLFragment(se xml.StartElement, elemLine
 }
 
 func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elemLine int, rawSQL []byte) {
-	node := &basetypes.Node{
-		ID:        fragNodeID,
-		Kind:      basetypes.KindFunction,
-		Name:      fragID,
-		FilePath:  s.filePath,
-		StartLine: elemLine,
-		EndLine:   elemLine,
-		Language:  "mybatis",
+	node := s.em.Node(tsemitter.NodeSpec{
+		OwnedByCurrentModule: true,
+		ID:                   fragNodeID,
+		Kind:                 basetypes.KindFunction,
+		Name:                 fragID,
+		FilePath:             s.filePath,
+		StartLine:            elemLine,
+		EndLine:              elemLine,
+		Language:             "mybatis",
 		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
 			basetypes.MetaMybatisFragment:  true,
 			basetypes.MetaMybatisSQL:       normaliseMyBatisSQL(rawSQL),
 		},
-	}
+	})
 	applyMyBatisSQLMeta(node.Meta, rawSQL)
-	basetypes.ApplyParserContextToNode(node, s.pc)
 	s.result.AddNode(node)
 	toNode := myBatisToNode(s.namespace, fragID, basetypes.KindFunction, s.pc)
 	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: toNode, Kind: basetypes.EdgeDefines, Line: elemLine})
@@ -261,20 +261,20 @@ func (s *myBatisExtractionState) handleResultMap(se xml.StartElement, elemLine i
 	}
 	s.seenID["resultmap:"+id] = true
 	nodeID := myBatisResolvedNodeID(s.filePath, s.namespace, id, basetypes.KindResource, elemLine, s.pc)
-	node := &basetypes.Node{
-		ID: nodeID, Kind: basetypes.KindResource, Name: id, FilePath: s.filePath,
+	node := s.em.Node(tsemitter.NodeSpec{
+		OwnedByCurrentModule: true,
+		ID:                   nodeID, Kind: basetypes.KindResource, Name: id, FilePath: s.filePath,
 		StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
 		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
 			basetypes.MetaMybatisResultMap: id,
 			basetypes.MetaFramework:        "mybatis",
 		},
-	}
+	})
 	if s.databaseID != "" {
 		node.Meta[basetypes.MetaMybatisDatabaseID] = s.databaseID
 		node.Meta[basetypes.MetaDialect] = s.databaseID
 	}
-	basetypes.ApplyParserContextToNode(node, s.pc)
 	s.result.AddNode(node)
 	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: myBatisToNode(s.namespace, id, basetypes.KindResource, s.pc), Kind: basetypes.EdgeDefines, Line: elemLine})
 	s.result.AddEdge(edge)
@@ -317,7 +317,6 @@ func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local stri
 
 	stmt := s.buildStatementNode(se, local, stmtID, stmtNodeID, startLine, sql)
 	applyMyBatisSQLMeta(stmt.Meta, rawSQL)
-	basetypes.ApplyParserContextToNode(stmt, s.pc)
 	s.result.AddNode(stmt)
 	s.currentStmt = stmtNodeID
 	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
@@ -328,21 +327,22 @@ func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local stri
 }
 
 func (s *myBatisExtractionState) buildStatementNode(se xml.StartElement, local, stmtID, stmtNodeID string, startLine int, sql string) *basetypes.Node {
-	stmt := &basetypes.Node{
-		ID:        stmtNodeID,
-		Kind:      basetypes.KindMethod,
-		Name:      stmtID,
-		FilePath:  s.filePath,
-		StartLine: startLine,
-		EndLine:   startLine,
-		Language:  "mybatis",
+	stmt := s.em.Node(tsemitter.NodeSpec{
+		OwnedByCurrentModule: true,
+		ID:                   stmtNodeID,
+		Kind:                 basetypes.KindMethod,
+		Name:                 stmtID,
+		FilePath:             s.filePath,
+		StartLine:            startLine,
+		EndLine:              startLine,
+		Language:             "mybatis",
 		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
 			basetypes.MetaMybatisStatement: stmtID,
 			basetypes.MetaMybatisSQLKind:   local,
 			basetypes.MetaMybatisSQL:       sql,
 		},
-	}
+	})
 	s.enrichStatementMeta(stmt, se)
 	return stmt
 }

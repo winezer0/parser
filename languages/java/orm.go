@@ -120,7 +120,7 @@ func (h *JavaHandler) emitJavaORMEdges(classNode *sitter.Node, src []byte, class
 	for _, model := range models {
 		table := ormTableNode(result, model.tableName)
 		if table == nil {
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				Kind: basetypes.KindTable, Name: model.tableName, FilePath: em.FilePath,
 				Language: basetypes.LanguageJava, StartLine: model.line,
 				EndLine: int(classNode.EndPoint().Row) + 1,

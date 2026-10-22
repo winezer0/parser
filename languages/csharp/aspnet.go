@@ -193,7 +193,7 @@ func emitCSharpRouteEvent(path, method, contractID, callerID string, line int, f
 
 func emitCSharpRouteEventWithProof(path, method, contractID, callerID string, line int, framework, handler, proof string, em *tsemitter.NodeEmitter) {
 	result := em.Result
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindEvent, Name: path, StartLine: line, EndLine: line,
 		Language: basetypes.LanguageCSharp,
 		Meta: map[string]any{

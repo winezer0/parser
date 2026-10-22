@@ -295,7 +295,7 @@ func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFa
 	if len(fm.props) > 0 {
 		meta[basetypes.MetaFabricProps] = fm.props
 	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindType, Name: fm.component,
 		FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
 		Language: basetypes.LanguageJava, Meta: meta,

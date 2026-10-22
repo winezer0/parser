@@ -35,7 +35,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			paramNamesByFunc[id] = names
 		}
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindFunction, Name: name,
 		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageGo, ArgCount: argCount, Meta: make(map[string]any),
@@ -164,7 +164,7 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 
 // buildGoMethodNode constructs a Go method node and supplements node-level metadata
 func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *tsemitter.NodeEmitter) *basetypes.Node {
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: info.id, Kind: basetypes.KindMethod, Name: info.name, TypeName: info.recvType,
 		StartLine: info.def.StartLine + 1, EndLine: info.def.EndLine + 1,
 		Language: basetypes.LanguageGo, ArgCount: info.argCount,
@@ -256,7 +256,7 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 		return
 	}
 	startLine, endLine := def.StartLine+1, def.EndLine+1
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindVariable, Name: name, StartLine: startLine, StartCol: nameCap.StartCol, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)},
 	})
@@ -305,7 +305,7 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		endLine = int(constSpec.EndPoint().Row) + 1
 	}
 	meta := map[string]any{basetypes.MetaVisibility: VisibilityByCase(name)}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: kind, Name: name, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageGo, Meta: meta,
 	})

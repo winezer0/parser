@@ -31,6 +31,45 @@ fun variadic(required: Int, vararg rest: String) {}`
 	}
 }
 
+// TestKotlinCallArityUsesArguments preserves call-site counts independently of declarations.
+func TestKotlinCallArityUsesArguments(t *testing.T) {
+	for _, tc := range []struct{ name, expression, want string }{
+		{"empty", "external()", "0"},
+		{"arguments", "external(1, 2)", "2"},
+		{"named arguments", "external(first = 1, second = 2)", "2"},
+		{"trailing lambda", "external { 1 }", "1"},
+		{"parentheses and lambda", "external(1) { 2 }", "2"},
+		{"explicit lambda", "external({ 1 })", "1"},
+		{"spread", "external(*items)", ""},
+		{"optional declaration", "optional()", "0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := "fun optional(value: Int = 1) {}\nfun caller() { " + tc.expression + " }"
+			result, err := NewKotlinExtractor().Extract("call_arity.kt", []byte(source), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, edge := range result.Edges {
+				if edge.Kind != basetypes.EdgeCalls || edge.Line != 2 {
+					continue
+				}
+				got := ""
+				if edge.ArgCount != nil {
+					got = edge.ArgCount.String()
+				}
+				if got != tc.want {
+					t.Fatalf("call arity = %q, want %q", got, tc.want)
+				}
+				return
+			}
+			t.Fatal("missing call edge")
+		})
+	}
+	if kotlinCallArity(nil) != nil {
+		t.Fatal("nil call must have unknown arity")
+	}
+}
+
 // TestKotlinGenericParameterListDoesNotSplitTypeArguments checks signature metadata.
 func TestKotlinGenericParameterListDoesNotSplitTypeArguments(t *testing.T) {
 	const source = `fun consume(items: Map<String, Int>, flag: Boolean = true) {}`

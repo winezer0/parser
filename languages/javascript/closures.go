@@ -90,7 +90,7 @@ func (state *jsClosureEmission) addEntry(closureID, ownerID string, expression *
 // emitJSClosureNode creates one closure and its structural ownership edge.
 func (h *JSHandler) emitJSClosureNode(ownerID string, expression *sitter.Node, src []byte, em *tsemitter.NodeEmitter) string {
 	startLine := int(expression.StartPoint().Row) + 1
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 		StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(expression.StartPoint().Column),
 		EndLine: int(expression.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(expression.EndPoint().Column),

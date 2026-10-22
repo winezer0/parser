@@ -45,7 +45,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			startLine = declLine
 		}
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
-		paramNode := em.Node(tsemitter.NodeSpec{
+		paramNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: startLine,
 			StartCol: startCol, EndLine: int(param.EndPoint().Row) + 1,
 			EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column), Language: basetypes.LanguageKotlin,
@@ -229,7 +229,7 @@ func (h *KtHandler) emitKotlinGenericParams(ownerID string, declaration *sitter.
 		if len(bounds) != 0 {
 			meta[basetypes.MetaBound] = strings.Join(bounds, " & ")
 		}
-		paramNode := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindGenericParam, Name: name, StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndLine: int(param.EndPoint().Row) + 1, Language: basetypes.LanguageKotlin, Meta: meta})
+		paramNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindGenericParam, Name: name, StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndLine: int(param.EndPoint().Row) + 1, Language: basetypes.LanguageKotlin, Meta: meta})
 		em.Result.AddNode(paramNode)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: line}))
 		for _, typeName := range bounds {

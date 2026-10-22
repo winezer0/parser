@@ -77,7 +77,7 @@ func (h *KtHandler) emitKotlinEnumMembers(node *sitter.Node, src []byte, ownerID
 		if entryName == "" {
 			continue
 		}
-		enumMemberNode := em.Node(tsemitter.NodeSpec{
+		enumMemberNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEnumMember, Name: entryName,
 			StartLine: int(entry.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(entry.StartPoint().Column),
 			EndLine: int(entry.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(entry.EndPoint().Column),

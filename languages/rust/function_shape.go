@@ -39,7 +39,7 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		if startLine == 0 {
 			startLine = declLine
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguageRust,
 			Meta:     map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},

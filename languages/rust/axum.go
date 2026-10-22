@@ -100,7 +100,7 @@ func rustAxumRoutingMethod(node *sitter.Node, src []byte) string {
 func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
 	filePath := em.FilePath
 	result := em.Result
-	routeSpec := tsemitter.NodeSpec{
+	routeSpec := tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindEvent, Name: path, FilePath: filePath,
 		Language: basetypes.LanguageRust, StartLine: line, EndLine: line,
 		Meta: map[string]any{

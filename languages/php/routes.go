@@ -200,7 +200,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	if len(paramNames) > 0 {
 		meta[basetypes.MetaPathParams] = paramNames
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID:   em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: contractID, FilePath: em.FilePath, StartLine: line, IsResolved: true}),
 		Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 		Language: basetypes.LanguagePHP, StartLine: line, EndLine: line, Meta: meta,

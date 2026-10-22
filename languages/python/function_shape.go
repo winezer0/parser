@@ -51,7 +51,7 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if typeRef.EmitEdge {
 			meta[basetypes.MetaType] = typeRef.Target.Name
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: line, EndLine: line,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), Language: basetypes.LanguagePython, Meta: meta,
 		})
@@ -337,7 +337,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		if bound != "" {
 			meta[basetypes.MetaBound] = bound
 		}
-		genericNode := em.Node(tsemitter.NodeSpec{
+		genericNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name,
 			FilePath: filePath, StartLine: line, EndLine: line, Language: basetypes.LanguagePython, Meta: meta,
 		})

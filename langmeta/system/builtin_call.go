@@ -35,15 +35,19 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 		return ResolveDecision{Status: ResolveNotFound}
 	}
 	kind := basetypes.KindFunction
+	actual := target.ArgCount
+	if edge != nil && edge.ArgCount != nil {
+		actual = edge.ArgCount
+	}
 	if member {
 		kind = basetypes.KindMethod
 		if receiver == "" {
 			receiver = "*"
 		}
-		if !builtin.LookupKind(target.Language, receiver+"."+name, kind) {
+		if !builtin.AcceptsCall(target.Language, receiver+"."+name, kind, actual) {
 			return ResolveDecision{Status: ResolveNotFound}
 		}
-	} else if !builtin.LookupKind(target.Language, name, kind) {
+	} else if !builtin.AcceptsCall(target.Language, name, kind, actual) {
 		return ResolveDecision{Status: ResolveNotFound}
 	}
 	return ResolveDecision{Status: ResolveResolved, Result: ResolveResult{

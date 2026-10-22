@@ -243,7 +243,7 @@ func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, l
 	if em.HasNode(id) {
 		return id
 	}
-	node := em.Node(tsemitter.NodeSpec{
+	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindField, Name: name, FilePath: em.FilePath,
 		StartLine: line, EndLine: line, PkgName: em.PkgName,
 		TypeName: receiver, Language: em.Language,

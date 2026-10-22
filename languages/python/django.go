@@ -75,7 +75,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
-		routeNode := em.Node(tsemitter.NodeSpec{
+		routeNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath,
 			Language: basetypes.LanguagePython, StartLine: e.line, EndLine: e.line, Meta: meta,
 		})

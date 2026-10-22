@@ -118,7 +118,7 @@ func emitSpringConfigKey(typeID, key string, em *tsemitter.NodeEmitter) {
 	contractID := graphrelations.BuildContractID("env", "read", key)
 	for _, n := range result.Nodes {
 		if n.ID == typeID {
-			node := em.Node(tsemitter.NodeSpec{
+			node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 				Kind: basetypes.KindConfigKey, Name: key, FilePath: n.FilePath,
 				StartLine: n.StartLine, EndLine: n.EndLine, Language: basetypes.LanguageJava,
 				Meta: map[string]any{

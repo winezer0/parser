@@ -63,7 +63,7 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, body *sitter.Node, sr
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		closureName := langnaming.MakeClosureName(startLine)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: closureName, TypeName: basetypes.ShortModuleName(ownerID),
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
@@ -120,7 +120,7 @@ func (h *JavaHandler) emitJavaClosureParams(ownerID string, declaration *sitter.
 			meta[basetypes.MetaType] = typeName
 		}
 		line := int(param.StartPoint().Row) + 1
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, StartLine: line,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column),
 			EndLine:  int(param.EndPoint().Row) + 1,

@@ -30,6 +30,7 @@ func PrepareFileNode(spec FileNodeSpec, pc *ParserContext) *Node {
 		PkgName:   spec.PkgName,
 	}
 	ApplyParserContextToNode(node, pc)
+	ApplyCurrentModuleOwnership(node, pc)
 	node.UpdateQualName(node.Name, node.Kind)
 	node.InitNodeID()
 	return node

@@ -130,7 +130,7 @@ func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id strin
 	if !createNode {
 		return materializationResult{ID: id, Resolved: true, Evidence: resolved.Evidence, Target: tn}
 	}
-	node := m.em.Node(tsemitter.NodeSpec{
+	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 		ID: id, Kind: resolved.Kind, Name: resolved.Name, Language: tn.Language,
 		PkgName: resolved.PackagePath, TypeName: resolved.ReceiverType, SystemLayer: resolved.Layer,
 		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,

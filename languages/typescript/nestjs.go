@@ -191,7 +191,7 @@ func (h *TSHandler) emitInjectFromDecorator(dec *sitter.Node, src []byte, classI
 	edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeConsumes, Line: int(dec.StartPoint().Row) + 1, Vias: []string{basetypes.ViaInjectDecorator}, Meta: map[string]any{basetypes.MetaDIToken: tok}})
 	em.Result.AddEdge(edge)
 	// emit DI contract event (Consumer)
-	h.emitDIContractEvent(tok, "consumer", classID, int(dec.StartPoint().Row)+1, em)
+	h.emitDIContractEvent(tok, basetypes.ContractRoleConsumer, classID, int(dec.StartPoint().Row)+1, em)
 }
 
 // findReturnedConfigObject finds the returned configuration object
@@ -231,7 +231,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			toNode := basetypes.ToNode{Name: concrete, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaProvidesFor: abstract, basetypes.MetaBinding: "useClass"}})
 			em.Result.AddEdge(edge)
-			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
+			h.emitDIContractEvent(abstract, basetypes.ContractRoleProvider, classID, int(entry.StartPoint().Row)+1, em)
 			continue
 		}
 		for _, variant := range []string{"useValue", "useFactory", "useExisting"} {
@@ -241,7 +241,7 @@ func (h *TSHandler) emitProvidersFromObject(config *sitter.Node, src []byte, cla
 			toNode := basetypes.ToNode{Name: abstract, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false}
 			edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeProvides, Line: int(entry.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaDIToken: abstract, basetypes.MetaBinding: variant}})
 			em.Result.AddEdge(edge)
-			h.emitDIContractEvent(abstract, "provider", classID, int(entry.StartPoint().Row)+1, em)
+			h.emitDIContractEvent(abstract, basetypes.ContractRoleProvider, classID, int(entry.StartPoint().Row)+1, em)
 			break
 		}
 	}
@@ -315,7 +315,7 @@ func (h *TSHandler) emitDIContractEvent(token, role, classID string, line int, e
 		IsResolved: true,
 	}
 	eventID := em.ToNodeID(eventTo)
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: role == basetypes.ContractRoleProvider,
 		ID: eventID, Kind: basetypes.KindEvent, Name: token,
 		FilePath: em.FilePath, Language: basetypes.LanguageTypeScript,
 		StartLine: line, EndLine: line,

@@ -47,7 +47,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if startLine == 0 {
 			startLine = declLine
 		}
-		nodeSpec := tsemitter.NodeSpec{
+		nodeSpec := tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
 			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},

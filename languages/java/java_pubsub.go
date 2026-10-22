@@ -76,7 +76,7 @@ func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *
 	for _, e := range events {
 		transport := graphrelations.NormalizeTopicTransport(e.transport)
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: e.topic, FilePath: em.FilePath,
 			Language: basetypes.LanguageJava, StartLine: e.line, EndLine: e.line, StartCol: e.column,
 			Meta: map[string]any{

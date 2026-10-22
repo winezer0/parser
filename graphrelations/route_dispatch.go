@@ -143,7 +143,8 @@ func isRouteNode(node *basetypes.Node) bool {
 		return false
 	}
 	if node.Kind == basetypes.KindEvent {
-		return node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute
+		return node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute &&
+			node.Meta[basetypes.MetaRole] != basetypes.ContractRoleConsumer
 	}
 	if node.Kind != basetypes.KindContract {
 		return false

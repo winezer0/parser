@@ -104,7 +104,7 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column),
 			EndLine: int(decl.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.EndPoint().Column),
@@ -237,7 +237,7 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		if d := tp["default"]; d != "" {
 			meta[basetypes.MetaDefault] = d
 		}
-		result.AddNode(em.Node(tsemitter.NodeSpec{
+		result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: gpID, Kind: basetypes.KindGenericParam, Name: name, FilePath: filePath,
 			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), EndLine: line,
 			EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column) + len(name), Language: "typescript", Meta: meta,

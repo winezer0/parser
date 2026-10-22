@@ -107,7 +107,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, owners *functions.F
 		}
 		contractID := graphrelations.BuildTopicContractID(transport, "", e.topic)
 		meta[basetypes.MetaContractID] = contractID
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
 			Kind: basetypes.KindEvent, Name: e.topic, QualName: transport + "." + e.topic,
 			FilePath: em.FilePath, Language: basetypes.LanguageGo,
 			StartLine: e.line, EndLine: e.line, Meta: meta,

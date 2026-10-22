@@ -45,7 +45,7 @@ func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string
 			if constraint := cppTemplateParamConstraint(param, src); constraint != "" {
 				meta[basetypes.MetaBound] = constraint
 			}
-			paramNode := em.Node(tsemitter.NodeSpec{
+			paramNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				ID: gpID, Kind: basetypes.KindGenericParam, Name: paramName, FilePath: filePath,
 				StartLine: line, EndLine: line, Language: basetypes.LanguageCpp,
 				StartCol: 0, EndCol: 0, Meta: meta,

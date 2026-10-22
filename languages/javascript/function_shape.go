@@ -44,7 +44,7 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}) {
 			meta[key] = value
 		}
-		node := em.Node(tsemitter.NodeSpec{
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column),
 			EndLine: int(param.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),

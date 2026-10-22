@@ -1,5 +1,16 @@
 package basetypes
 
+// ContractBindingStatus describes binding a contract to a source declaration.
+type ContractBindingStatus string
+
+// Contract binding states are shared by synthesis, resolution and persistence.
+const (
+	ContractBindingResolved  ContractBindingStatus = "resolved"
+	ContractBindingAmbiguous ContractBindingStatus = "ambiguous"
+	ContractBindingNotFound  ContractBindingStatus = "not_found"
+	ContractBindingInvalid   ContractBindingStatus = "invalid"
+)
+
 // Contract and route specification metadata keys.
 const (
 	MetaContractID       = "contract_id"       // Canonical contract identifier such as http::GET::/api/users/{p1}.

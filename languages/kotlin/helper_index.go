@@ -4,9 +4,42 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsitter"
 )
 
+// kotlinCallArity reads actual arguments, including a lambda outside parentheses.
+func kotlinCallArity(node *tsitter.Node) *basetypes.ArityRange {
+	if node == nil || node.Type() != "call_expression" {
+		return nil
+	}
+	suffix := kotlinFindChild(node, "call_suffix")
+	if suffix == nil {
+		return nil
+	}
+	count := 0
+	args := kotlinFindValueArguments(node)
+	if args != nil {
+		actual := arity.CountArguments(args)
+		if actual == nil {
+			return nil
+		}
+		for i := 0; i < int(args.NamedChildCount()); i++ {
+			if kotlinNodeHasChildType(args.NamedChild(i), "spread_expression") {
+				return nil
+			}
+		}
+		count = actual.Min
+	}
+	if kotlinFindChild(suffix, "annotated_lambda") != nil {
+		count++
+	} else if args == nil {
+		return nil
+	}
+	return basetypes.ArityPtr(basetypes.ExactArity(count))
+}
+
+// kotlinArgCountByName reads a declaration signature for reflective targets.
 func kotlinArgCountByName(result *basetypes.ExtractionResult, callerID string, name string) *basetypes.ArityRange {
 	if result == nil {
 		return nil
