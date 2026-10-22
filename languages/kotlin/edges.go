@@ -93,20 +93,20 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 			continue
 		}
 		if call.receiverType != "" {
-			meta := map[string]any{}
+			meta := map[string]any{basetypes.MetaReceiver: call.receiver}
 			basetypes.StampReceiverTypeEvidence(meta, result, call.receiverType, basetypes.ReceiverEvidenceTyped)
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta})
 			result.AddEdge(edge)
 			continue
 		}
 		if recvType := kotlinReceiverRootType(call.receiver, aliases); recvType != "" && kotlinLooksLikeTypeName(recvType) {
-			meta := map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic}
+			meta := map[string]any{basetypes.MetaDispatch: basetypes.MetaDispatchStatic, basetypes.MetaReceiver: call.receiver}
 			basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceExplicit)
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta})
 			result.AddEdge(edge)
 			continue
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: map[string]any{basetypes.MetaReceiver: call.receiver}})
 		result.AddEdge(edge)
 	}
 }

@@ -66,7 +66,14 @@ func (m *parserOwnedNodeMaterializer) materializeSourceEndpoint(edge *basetypes.
 	if id == "" || !basetypes.IsUnresolvedTarget(id) {
 		return id
 	}
-	return m.materializeUnresolvedEndpoint(edge, id).ID
+	source := *edge
+	source.Meta = make(map[string]any, len(edge.Meta))
+	for key, value := range edge.Meta {
+		if key != basetypes.MetaImportShadowed {
+			source.Meta[key] = value
+		}
+	}
+	return m.materializeUnresolvedEndpoint(&source, id).ID
 }
 
 func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.Edge, id string) materializationResult {
@@ -84,6 +91,9 @@ func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.
 
 func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basetypes.Edge, id string) materializationResult {
 	tn := basetypes.ToNodeFromID(id)
+	if isCallContextEdge(edge.Kind) && m.hasSourceCallable(tn) {
+		return materializationResult{ID: id}
+	}
 	tn, evidence := m.withSystemEvidence(tn)
 	for _, rule := range parserOwnedRules {
 		if rule.match(edge, tn, m.em.Language) {
@@ -93,6 +103,18 @@ func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basety
 		}
 	}
 	return materializationResult{ID: id}
+}
+
+// hasSourceCallable defers same-file names to lexical callable resolution.
+func (m *parserOwnedNodeMaterializer) hasSourceCallable(target basetypes.ToNode) bool {
+	name := nonEmptyString(target.Method, target.Name)
+	for _, node := range m.em.Result.Nodes {
+		if node != nil && node.Name == name && node.FilePath != "" &&
+			(node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindParam || node.Kind == basetypes.KindLocal) {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id string, createNode bool) materializationResult {
@@ -136,6 +158,9 @@ func (m *parserOwnedNodeMaterializer) withSystemEvidence(tn basetypes.ToNode) (b
 		Language: nonEmptyString(tn.Language, m.em.Language), Name: catalogTypeBase(name), Kind: kind,
 		Qualifier: tn.PkgName, Imports: m.em.Result.ImportBindingFacts, Runtime: m.em.RuntimeEnvironment(),
 	})
+	if decision.Resolved() && decision.Result.Layer == basetypes.SystemLayerBuiltin {
+		return tn, decision.Result.Evidence
+	}
 	if decision.Resolved() && decision.Result.Layer == basetypes.SystemLayerStdlib {
 		tn.PkgName = decision.Result.PackagePath
 		tn.QualName = decision.Result.CanonicalName
@@ -150,6 +175,15 @@ func applySystemResolutionEvidence(edge *basetypes.Edge, source system.EvidenceS
 		return
 	}
 	edge.ResolutionEvidence |= basetypes.EvidenceSystemCatalog
+	if isCallContextEdge(edge.Kind) && target.NodeKind == basetypes.KindFunction &&
+		(source == system.EvidenceBuiltin || source == system.EvidenceIdentity && target.SystemLayer == basetypes.SystemLayerBuiltin) {
+		if basetypes.OriginScore(edge.Origin) < basetypes.OriginScore(basetypes.OriginASTResolved) {
+			edge.Origin = basetypes.OriginASTResolved
+		}
+		basetypes.ClearCandidateEvidence(edge)
+		delete(edge.Meta, basetypes.MetaSynthetic)
+		delete(edge.Meta, basetypes.MetaResolverReason)
+	}
 	switch source {
 	case system.EvidenceImport:
 		edge.ResolutionEvidence |= basetypes.EvidenceExplicitImport

@@ -130,12 +130,11 @@ func isBuiltinFunctionEndpoint(edge *basetypes.Edge, tn basetypes.ToNode, fallba
 	if edge == nil || !isCallContextEdge(edge.Kind) {
 		return false
 	}
-	if tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindMethod {
+	if tn.NodeKind != basetypes.KindFunction {
 		return false
 	}
-	lang := nonEmptyString(tn.Language, fallbackLang)
-	name := callsutils.BuiltinFunctionName(nonEmptyString(tn.Method, tn.Name))
-	return isBuiltinFunctionName(lang, tn, name)
+	tn.Language = nonEmptyString(tn.Language, fallbackLang)
+	return system.ResolveBuiltinCall(tn, edge, false).Resolved()
 }
 
 func isBuiltinFunctionName(lang string, tn basetypes.ToNode, name string) bool {

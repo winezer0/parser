@@ -41,7 +41,8 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "142777b92df19755ae96f26fddaeefaefe8328d1b75a7a6de3145126cf95a962", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8b0788c7d98fcafe1aba584419f9a09fd399d5ebb3686d04e7fe93967fec2a6c", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "edeff6aede31ffa11d8d25542a83292490bcc67fa8c0b90208e66200ea2caace", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "3245ec067df2e1786ef7585c15bdbe42a87096dc16f7fcc53635024ad54e7f6c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		// Kotlin callable placeholders remain deferred until receiver and source-name binding.
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "958c208a75bd8129e145724afe5d966ed622f6b9a13706fe352f3ebd1b261455", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "db1ae69657f1447d2e2862373962e7dc2cbeb133f2c5ab92b32709146ad45528", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "9fc37f1c5ff7c0852875adc4cf97f9377146a9786a0a9514d280ed0e9e7d7477", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "aeae7ef08f3aa073f4cd206cd6e01d54f24c5740329127552dce0798306fc0d3", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
