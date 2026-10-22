@@ -406,7 +406,7 @@ Node ID、ToNode ID 和 Edge ID 生成器禁止读取访问字段；Node 内容 
 
 ## 14. 实施验证记录
 
-- 已完成：Parser、codeindex、mgsast 与 semantic 的 workspace 编译回归；统一使用 `GOCACHE=C:\ISEC\Deving\mgcodesec\go-build`、`GOMODCACHE=C:\ISEC\Deving\mgcodesec\gomod`、`GOTMPDIR=C:\ISEC\Deving\mgcodesec\go-tmp`、`GOWORK=off`，避免受限环境的临时目录权限差异。
+- 已完成：Parser、codeindex、mgsast 与 semantic 的 workspace 编译回归；统一使用 `GOCACHE=C:\ISEC\Deving\mgcodesec\gobuild`、`GOMODCACHE=C:\ISEC\Deving\mgcodesec\gomod`、`GOTMPDIR=C:\ISEC\Deving\mgcodesec\go-tmp`、`GOWORK=off`，避免受限环境的临时目录权限差异。
 - 已完成：Parser 受影响包回归（basetypes/pipeline/languages）、codeindex 受影响包回归（indexer、callablepolicy、calltarget、Memory/SQLite）、parser/codeindex `go vet`、`git diff --check`、Memory/SQLite round-trip、Resolver 多语言访问策略和 JSON 缺省状态测试。
 - 已完成：旧 `MetaAccessBoundaries`、`[]any` 动态解码和 `FriendIdentities` 入口清理；Node JSON、SQLite 和 CLI JSON 输出均携带结构化边界与状态。
 - 已完成：Parser 与 Resolver/Graph 相关 race 测试；访问边界校验路径已有 sentinel error 和 `errors.Is` 测试。包整体覆盖率仍需按公共规范单独治理，不将历史大包基线混入本次协议验收。
@@ -421,7 +421,7 @@ Node ID、ToNode ID 和 Edge ID 生成器禁止读取访问字段；Node 内容 
 - 已修复：Indexer 不再覆盖规范化失败产生的 `incomplete` 状态；对无法计算 code unit 的 scoped parser 节点执行显式状态物化。
 - 已修复：Resolver 先评估全部已知边界，`Rejected` 优先于 `Indeterminate`；非法状态、非法路径和缺失精确身份均保守返回 `Indeterminate`。公共方法在缺失 owner 且无自身边界的兼容夹具上保留既有放行规则，避免破坏现有跨文件解析；该例外不适用于已有边界或不完整候选事实。
 - 已修复：SQLite schema 升级到 8，强制检查访问边界两列；读写两端统一规范化并拒绝 `unknown/parsed` 持久化状态，旧库需重建。
-- 已修复：Rust 多 crate 路径按最近的 `src` 根区分 `crates/*/src` 布局；workspace 测试脚本统一使用固定 `go-build`、`gomod`、`go-tmp` 路径。
+- 已修复：Rust 多 crate 路径按最近的 `src` 根区分 `crates/*/src` 布局；workspace 测试脚本统一使用固定 `gobuild`、`gomod`、`go-tmp` 路径。
 - 反思：C# assembly 与 Kotlin compilation module 仍需真实构建适配器提供精确 identity，不能用 namespace/project identity 冒充；`InternalsVisibleTo` 与 Kotlin friend module 的声明提取仍是后续任务。当前方案宁可 `incomplete/Indeterminate`，不扩大访问权限。
 - 已完成：`ValidateIndexedAccessBoundaries` 及边界根路径、形状和 grant 校验均通过 `ErrAccessBoundaryInvalid` 等 sentinel error 保留可判断分类；Memory/SQLite 继续共享同一结构化 codec 和 Graph Store 包装。
 

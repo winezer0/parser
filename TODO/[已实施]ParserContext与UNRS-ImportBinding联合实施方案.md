@@ -331,7 +331,7 @@ Indexer 不得使用 `ImportedName` 代填 `DeclaredPackageName`，也不得从 
 固定缓存：
 
 ```powershell
-$env:GOCACHE = 'C:\ISEC\Deving\mgcodesec\go-build'
+$env:GOCACHE = 'C:\ISEC\Deving\mgcodesec\gobuild'
 $env:GOMODCACHE = 'C:\ISEC\Deving\mgcodesec\gomod'
 go env GOCACHE GOMODCACHE
 ```
