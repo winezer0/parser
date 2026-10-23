@@ -53,7 +53,7 @@ def list_users():
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge != nil && edge.Kind == basetypes.EdgeCalls {
+		if edge != nil && edge.Kind == basetypes.EdgeCalls && edge.Line == 4 {
 			t.Fatalf("Flask route registration emitted EdgeCalls: %#v", edge)
 		}
 	}

@@ -26,7 +26,7 @@ func TestFieldReceiverScopeAcrossModes(t *testing.T) {
 		{
 			name: "cpp", file: "scope.cpp", field: "x", extract: cpp.NewCppExtractorWithOptions,
 			source: "class A { public: int x; };\nclass B { public: int x; };\nvoid first() {\n A p;\n p.x += 1;\n}\nvoid second() {\n B p;\n p.x += 1;\n}\nvoid third() {\n Mystery p;\n p.x += 1;\n}\n",
-			sites:  []fieldScopeSite{{"first", "A", 5, 2, true}, {"second", "B", 9, 2, true}, {"third", "Mystery", 13, 2, false}},
+			sites:  []fieldScopeSite{{"first", "A", 5, 2, true}, {"second", "B", 9, 2, true}, {"third", "*", 13, 2, false}},
 		},
 		{
 			name: "csharp", file: "scope.cs", field: "x", extract: csharp.NewCSharpExtractorWithOptions,
@@ -187,7 +187,11 @@ func TestUnknownFieldReceiverAcrossModes(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					assertFieldScopeSites(t, result, tc.file, "x", []fieldScopeSite{{tc.owner, "p", tc.line, tc.col, false}})
+					receiver := "p"
+					if tc.name == basetypes.LanguageCpp {
+						receiver = "*"
+					}
+					assertFieldScopeSites(t, result, tc.file, "x", []fieldScopeSite{{tc.owner, receiver, tc.line, tc.col, false}})
 				})
 			}
 		})
@@ -222,8 +226,11 @@ func assertFieldScopeSites(t *testing.T, result *basetypes.ExtractionResult, fil
 				t.Errorf("%s line %d %s fact = %#v, target=%#v", site.owner, site.line, edge.Kind, edge, target)
 			}
 			wantReceiver := any(site.receiver)
-			if site.receiver == "p" {
+			if site.receiver == "p" || site.receiver == "*" {
 				wantReceiver = nil
+			}
+			if site.receiver == "*" && (edge.Meta[basetypes.MetaLexicalName] != "p" || edge.Meta[basetypes.MetaLexicalState] != basetypes.LexicalUnknown || edge.Meta[basetypes.MetaReceiverEvidence] != basetypes.ReceiverEvidenceNone) {
+				t.Errorf("%s line %d unknown receiver evidence = %#v", site.owner, site.line, edge.Meta)
 			}
 			if edge.Meta[basetypes.MetaReceiverType] != wantReceiver {
 				t.Errorf("%s line %d receiver metadata = %#v, want %#v", site.owner, site.line, edge.Meta, wantReceiver)

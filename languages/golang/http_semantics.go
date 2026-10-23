@@ -3,6 +3,7 @@ package golang
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -28,13 +29,13 @@ type callSemantics struct {
 
 // classifyCall analyzes the function node of call_expression and returns the semantic classification of HTTP handler body
 // Pass in the fn node (the "function" sub-node of call_expression) and source code
-func classifyCall(fn *sitter.Node, src []byte, imports map[string]string, lookupReceiverType func(string) string) callSemantics {
+func classifyCall(fn *sitter.Node, src []byte, imports map[string]string, lookupReceiverType func(string) string, index basetypes.LexicalQuery) callSemantics {
 	if fn == nil {
 		return callSemantics{}
 	}
 	switch fn.Type() {
 	case "selector_expression":
-		return classifySelectorCall(fn, src, imports, lookupReceiverType)
+		return classifySelectorCall(fn, src, imports, lookupReceiverType, index)
 	case "identifier":
 		return classifyIdentCall(fn, src)
 	}
@@ -42,7 +43,7 @@ func classifyCall(fn *sitter.Node, src []byte, imports map[string]string, lookup
 }
 
 // classifySelectorCall analyzes calls of the form x.Method(...)
-func classifySelectorCall(fn *sitter.Node, src []byte, imports map[string]string, lookupReceiverType func(string) string) callSemantics {
+func classifySelectorCall(fn *sitter.Node, src []byte, imports map[string]string, lookupReceiverType func(string) string, index basetypes.LexicalQuery) callSemantics {
 	field := fn.ChildByFieldName("field")
 	if field == nil {
 		return callSemantics{}
@@ -82,7 +83,7 @@ func classifySelectorCall(fn *sitter.Node, src []byte, imports map[string]string
 				return callSemantics{category: semanticQueryGet, helper: "URL.Query().Get"}
 			}
 			// Package calls require an actual net/http import binding.
-			if imports[rt] == "net/http" && !goImportAliasShadowedAt(fn, src, rt) {
+			if imports[rt] == "net/http" && !goImportAliasShadowedAt(fn, index, rt) {
 				return callSemantics{category: semanticHTTPClient, helper: rt + ".Get"}
 			}
 			if goHTTPClientReceiverType(receiverType, imports) || goHTTPClientReceiverExpression(rt, imports) {
@@ -126,7 +127,7 @@ func classifySelectorCall(fn *sitter.Node, src []byte, imports map[string]string
 	// Consumer HTTP: client.Post/Do/Put/Delete with http client receiver
 	if isConsumerHTTPMethod(method) && recv != nil {
 		recvText := strings.TrimSpace(recv.Content(src))
-		if imports[recvText] == "net/http" && !goImportAliasShadowedAt(fn, src, recvText) {
+		if imports[recvText] == "net/http" && !goImportAliasShadowedAt(fn, index, recvText) {
 			return callSemantics{category: semanticHTTPClient, helper: recvText + "." + method}
 		}
 		if goHTTPClientReceiverType(receiverType, imports) || goHTTPClientReceiverExpression(recvText, imports) {
@@ -190,101 +191,15 @@ func goHTTPRequestType(receiverType string, imports map[string]string) bool {
 }
 
 // goImportAliasShadowedAt checks lexical declarations before an imported package call.
-func goImportAliasShadowedAt(use *sitter.Node, src []byte, alias string) bool {
+func goImportAliasShadowedAt(use *sitter.Node, index basetypes.LexicalQuery, alias string) bool {
 	if use == nil || alias == "" {
 		return false
 	}
-	root := use
-	for parent := use.Parent(); parent != nil; parent = parent.Parent() {
-		root = parent
-		if parent.Type() == "function_declaration" || parent.Type() == "method_declaration" || parent.Type() == "func_literal" {
-			break
-		}
+	if index == nil {
+		return true
 	}
-	shadowed := false
-	var walk func(*sitter.Node)
-	walk = func(node *sitter.Node) {
-		if node == nil || shadowed || node.StartByte() >= use.StartByte() {
-			return
-		}
-		if goDeclarationBindsName(node, src, alias) && goBindingVisibleAt(node, use) && goNodeContains(enclosingGoBindingScope(node), use) {
-			shadowed = true
-			return
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			walk(node.NamedChild(i))
-		}
-	}
-	walk(root)
-	return shadowed
-}
-
-// goBindingVisibleAt checks that a declaration has entered scope at the use site.
-func goBindingVisibleAt(declaration, use *sitter.Node) bool {
-	if declaration == nil || use == nil {
-		return false
-	}
-	switch declaration.Type() {
-	case "short_var_declaration", "range_clause", "var_spec":
-		return declaration.EndByte() <= use.StartByte()
-	default:
-		return declaration.StartByte() <= use.StartByte()
-	}
-}
-
-// goDeclarationBindsName checks only binding positions of Go declarations.
-func goDeclarationBindsName(node *sitter.Node, src []byte, alias string) bool {
-	var names *sitter.Node
-	switch node.Type() {
-	case "short_var_declaration", "range_clause":
-		names = node.ChildByFieldName("left")
-	case "var_spec", "parameter_declaration", "variadic_parameter_declaration":
-		return goVarSpecBindsName(node, src, alias)
-	}
-	if names == nil {
-		return false
-	}
-	var contains func(*sitter.Node) bool
-	contains = func(current *sitter.Node) bool {
-		if current == nil {
-			return false
-		}
-		if current.Type() == "identifier" && current.Content(src) == alias {
-			return true
-		}
-		for i := 0; i < int(current.NamedChildCount()); i++ {
-			if contains(current.NamedChild(i)) {
-				return true
-			}
-		}
-		return false
-	}
-	return contains(names)
-}
-
-// goVarSpecBindsName checks every var-spec identifier before its type or initializer.
-func goVarSpecBindsName(node *sitter.Node, src []byte, alias string) bool {
-	if node == nil || alias == "" {
-		return false
-	}
-	typeNode := node.ChildByFieldName("type")
-	valueNode := node.ChildByFieldName("value")
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		child := node.NamedChild(i)
-		if child == nil || child.Type() != "identifier" {
-			continue
-		}
-		if typeNode != nil && child.Equal(typeNode) {
-			continue
-		}
-		if valueNode != nil && child.StartByte() >= valueNode.StartByte() {
-			continue
-		}
-		if child.Content(src) == alias {
-			return true
-		}
-	}
-	return false
+	result := index.Lookup(alias, basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(use.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(use.StartPoint().Column)})
+	return result.State != basetypes.LexicalBound || result.Binding.Kind != basetypes.LexicalImport
 }
 
 func isConsumerHTTPMethod(m string) bool {

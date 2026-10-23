@@ -1,6 +1,8 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/languages/csharp/syntax"
+	"sort"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -15,7 +17,21 @@ type csharpFunctionBody struct {
 
 type csharpFunctionBodyIndex map[string]csharpFunctionBody
 
-type csharpParameterTypeIndex map[string]map[string]string
+// csharpBodyOwners gives methods and nested callables a stable processing order.
+func csharpBodyOwners(bodies csharpFunctionBodyIndex) []string {
+	owners := make([]string, 0, len(bodies))
+	for owner := range bodies {
+		owners = append(owners, owner)
+	}
+	sort.Slice(owners, func(i, j int) bool {
+		left, right := bodies[owners[i]].declaration, bodies[owners[j]].declaration
+		if left.StartByte() != right.StartByte() {
+			return left.StartByte() < right.StartByte()
+		}
+		return owners[i] < owners[j]
+	})
+	return owners
+}
 
 // csharpOwnerIDAtByte resolves the innermost indexed declaration containing a source offset.
 func csharpOwnerIDAtByte(offset uint32, index csharpFunctionBodyIndex) string {
@@ -60,8 +76,7 @@ func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *
 		return index
 	}
 	byName := csharpMethodNodes(result)
-	used := make(map[string]int)
-	walkCSharpNodes(root, func(node *sitter.Node) bool {
+	syntax.Walk(root, func(node *sitter.Node) bool {
 		if isCSharpNestedCallable(node) {
 			return false
 		}
@@ -69,10 +84,7 @@ func buildCSharpFunctionBodyIndex(root *sitter.Node, ranges *funcRange, result *
 			return true
 		}
 		startLine := int(node.StartPoint().Row) + 1
-		ownerID := csharpMethodOwner(node, byName, used, src)
-		if ownerID == "" {
-			ownerID = ranges.FindEnclosingFunc(startLine)
-		}
+		ownerID := csharpMethodOwner(node, byName, src)
 		if ownerID == "" {
 			return false
 		}
@@ -100,7 +112,7 @@ func csharpMethodNodes(result *basetypes.ExtractionResult) map[string][]*basetyp
 	return byName
 }
 
-func csharpMethodOwner(node *sitter.Node, byName map[string][]*basetypes.Node, used map[string]int, src []byte) string {
+func csharpMethodOwner(node *sitter.Node, byName map[string][]*basetypes.Node, src []byte) string {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return ""
@@ -110,12 +122,16 @@ func csharpMethodOwner(node *sitter.Node, byName map[string][]*basetypes.Node, u
 		return ""
 	}
 	candidates := byName[name]
-	index := used[name]
-	if index >= len(candidates) {
-		return ""
+	meta := make(map[string]any)
+	stampCSharpDeclaration(meta, nameNode)
+	for _, candidate := range candidates {
+		if identity := candidate.Meta[basetypes.MetaLexicalDeclaration]; identity != nil {
+			if identity == meta[basetypes.MetaLexicalDeclaration] {
+				return candidate.ID
+			}
+		}
 	}
-	used[name] = index + 1
-	return candidates[index].ID
+	return ""
 }
 
 // isCSharpFunctionDeclaration reports method and constructor declarations.
@@ -131,34 +147,7 @@ func isCSharpNestedCallable(node *sitter.Node) bool {
 	if node == nil {
 		return false
 	}
-	return node.Type() == "local_function_statement" || node.Type() == "lambda_expression"
-}
-
-// buildCSharpParameterTypeIndex maps each callable's parameter names to declared types.
-func buildCSharpParameterTypeIndex(functions csharpFunctionBodyIndex, src []byte, aliases csharpAliasMap) csharpParameterTypeIndex {
-	index := make(csharpParameterTypeIndex)
-	for ownerID, entry := range functions {
-		params := entry.declaration.ChildByFieldName("parameters")
-		if params == nil {
-			continue
-		}
-		for _, param := range csharpParameterNodes(entry.declaration) {
-			nameNode := param.ChildByFieldName("name")
-			if nameNode == nil {
-				continue
-			}
-			name := strings.TrimSpace(nameNode.Content(src))
-			typeName := resolveCSharpTypeReference(csParamTypeName(param, src), aliases)
-			if name == "" || typeName == "" {
-				continue
-			}
-			if index[ownerID] == nil {
-				index[ownerID] = make(map[string]string)
-			}
-			index[ownerID][name] = typeName
-		}
-	}
-	return index
+	return node.Type() == "local_function_statement" || node.Type() == "lambda_expression" || node.Type() == "anonymous_method_expression"
 }
 
 // firstCSharpIdentifier returns the first identifier child of a parameter node.

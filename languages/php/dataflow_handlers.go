@@ -23,12 +23,20 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
+		key := w.bindingKey(left, true)
+		if key == "" {
+			return
+		}
 		line := int(left.StartPoint().Row) + 1
 		var localID string
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
+		if ids, ok := w.scope.bindings[key]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensurePhpLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+			lookup := w.bindingAt(left, true)
+			localID = w.expressions.graphDeclaration(lookup.Binding)
+			if localID == "" {
+				return
+			}
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -42,7 +50,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 				w.handlePhpReturnsToExpr(right, localID)
 			}
 		}
-		w.scope.bindings[name] = []string{localID}
+		w.scope.bindings[key] = []string{localID}
 		return
 	}
 	if left.Type() == "member_access_expression" || left.Type() == "nullsafe_member_access_expression" {
@@ -100,7 +108,7 @@ func (w *phpFlowWalker) handlePhpCall(node *sitter.Node) {
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
-				SourceFile: w.filePath, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
+				SourceFile: w.filePath, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i), basetypes.MetaCallerCallable: w.ownerID},
 			}))
 		}
 		if w.mode == phpFlowBase && len(sources) == 0 && !w.isPhpBaseSource(arg) && w.facts != nil {
@@ -122,6 +130,14 @@ func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
 		}
 	}
 	if expr == nil {
+		return
+	}
+	if call := phpUnderlyingCall(expr); call != nil {
+		if w.mode == phpFlowBase {
+			w.recordPhpCallResult(call, w.ownerID)
+		} else {
+			w.handlePhpReturnsToExpr(call, w.ownerID)
+		}
 		return
 	}
 	line := int(node.StartPoint().Row) + 1

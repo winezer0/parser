@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
@@ -25,8 +26,7 @@ func getCppQDataflow() *prequery.PreparedQuery {
 }
 
 type cppFlowScope struct {
-	bindings map[string][]string
-	types    map[string]string
+	bindings map[basetypes.LexicalPosition][]string
 }
 
 type cppCallSiteKey struct {
@@ -44,8 +44,7 @@ const (
 
 func newCppFlowScope() *cppFlowScope {
 	return &cppFlowScope{
-		bindings: map[string][]string{},
-		types:    map[string]string{},
+		bindings: map[basetypes.LexicalPosition][]string{},
 	}
 }
 
@@ -60,12 +59,23 @@ type cppFlowWalker struct {
 	fieldIndex     map[string]cppFieldInfo
 	callTargets    map[cppCallSiteKey]string
 	emittedLocals  map[string]struct{}
-	localTypeEnv   cppTypeEnv
+	declarations   *cppDeclarationContext
 	mode           cppFlowMode
 	facts          *basetypes.FlowFactBuilder
 }
 
-func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, mode cppFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv, functionBodies *functions.FunctionBodyIndex) {
+// cppFlowInput groups the flow stage and the shared extraction state.
+type cppFlowInput struct {
+	mode       cppFlowMode
+	facts      *basetypes.FlowFactBuilder
+	candidates map[string]bool
+	state      *cppHandlerContext
+}
+
+// emitCppDataflow projects value sources using one lexical extraction context.
+func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, input cppFlowInput) {
+	mode, facts, candidates := input.mode, input.facts, input.candidates
+	funcRanges, declarations, functionBodies := input.state.funcRanges, input.state.declarations, input.state.functionBodies
 	filePath := em.FilePath
 	root := em.Root
 	if root == nil {
@@ -76,11 +86,8 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 	}
 	fieldIndex := h.buildCppFieldIndex(em.Result)
 	callTargets := cppStructuralCallTargets(em.Result)
-	if localTypeEnvs == nil {
-		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
-	}
 	if functionBodies == nil {
-		functionBodies = functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+		functionBodies = buildCppFunctionBodies(root, em.Result)
 	}
 	for _, ownerID := range functionBodies.Order {
 		entry, ok := functionBodies.ByID[ownerID]
@@ -102,7 +109,7 @@ func (h *CppHandler) emitCppDataflow(em *tsemitter.NodeEmitter, src []byte, nsMa
 			fieldIndex:     fieldIndex,
 			callTargets:    callTargets,
 			emittedLocals:  map[string]struct{}{},
-			localTypeEnv:   localTypeEnvs[ownerID],
+			declarations:   declarations,
 			mode:           mode,
 			facts:          facts,
 		}
@@ -152,12 +159,10 @@ func walkCppLambdaFlows(parent *cppFlowWalker, body *sitter.Node, owners *functi
 		walker.ownerStartLine = int(lambda.StartPoint().Row) + 1
 		walker.scope = newCppFlowScope()
 		walker.emittedLocals = map[string]struct{}{}
-		for name, binding := range parent.scope.bindings {
-			if cppLambdaCapturesName(lambda, parent.src, name) {
-				walker.scope.bindings[name] = append([]string(nil), binding...)
-				walker.scope.types[name] = parent.scope.types[name]
-			}
+		for declaration, binding := range parent.scope.bindings {
+			walker.scope.bindings[declaration] = append([]string(nil), binding...)
 		}
+		walker.seedCaptures(lambda)
 		walker.seedParams(lambda)
 		if walker.mode != cppFlowFull || len(candidates) == 0 || candidates[closureID] {
 			walkCppFlowBody(&walker, lambdaBody, lambda)
@@ -228,13 +233,15 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 			pos++
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: w.filePath, StartLine: int(param.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), IsResolved: false})
-		pos++
-		w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
-		w.scope.bindings[name] = []string{paramID}
-		if typeName := cppDeclarationTypeName(param, w.src); typeName != "" {
-			w.scope.types[name] = typeName
+		token := cpplexical.DeclaratorIdentifier(param.ChildByFieldName("declarator"))
+		if token == nil {
+			continue
 		}
+		at := cpplexical.Position(token)
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: w.filePath, StartLine: at.Line, StartCol: at.Column, IsResolved: false})
+		pos++
+		w.ensureParamNode(paramID, name, at.Line, at.Column)
+		w.scope.bindings[at] = []string{paramID}
 	}
 }
 

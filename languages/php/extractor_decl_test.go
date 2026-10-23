@@ -30,7 +30,7 @@ interface Reader {
 	}
 	var methodNode *basetypes.Node
 	for _, node := range result.Nodes {
-		if node.Kind == basetypes.KindMethod && node.Name == "read" && node.TypeName == "Reader" {
+		if node.Kind == basetypes.KindMethod && node.Name == "read" && node.TypeName == "reader" {
 			methodNode = node
 			break
 		}

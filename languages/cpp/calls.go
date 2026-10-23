@@ -5,7 +5,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
-	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -35,7 +34,7 @@ type cppDeferredCall struct {
 }
 
 // emitCppDeferredCalls emits deferred call edges
-func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
+func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte, calls []cppDeferredCall, funcRanges *funcRange, declarations *cppDeclarationContext) {
 	result := em.Result
 	root := em.Root
 	if root == nil || len(calls) == 0 {
@@ -47,36 +46,30 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 	if len(funcRanges.Ranges()) == 0 {
 		return
 	}
-	if localTypeEnvs == nil {
-		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
-	}
-	typeIndex := h.buildCppTypeIndex(result, nsMap)
 	methodIndex := h.buildCppMethodIndex(result)
-	fieldIndex := h.buildCppFieldIndex(result)
-	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+	owners := buildCppFunctionBodies(root, em.Result)
 	for _, call := range calls {
 		callerID := cppFactOwnerIDAt(call.node, owners, result)
 		if callerID == "" {
 			continue
 		}
-		if emitCppDynamicCall(em, call, callerID, src) {
+		lexicalMeta, lexicalReceiver := declarations.callEvidence(call)
+		if target := declarations.selectedCallable(call); target.ID != "" {
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: lexicalMeta}))
+			continue
+		}
+		if lexicalMeta[basetypes.MetaLexicalState] == basetypes.LexicalAbsent && emitCppDynamicCall(em, call, callerID, src, lexicalMeta) {
 			continue
 		}
 		if call.isNew {
-			h.emitCppNewCallEdge(em, call, callerID, typeIndex)
+			h.emitCppNewCallEdge(em, call, callerID, declarations)
 			continue
 		}
-		receiverType := resolveCppCallReceiverType(call, cppOwnerIDAt(call.node, owners), src, localTypeEnvs, typeIndex, methodIndex)
-		if receiverType == "" && call.node != nil {
-			if function := call.node.ChildByFieldName("function"); function != nil && function.Type() == "field_expression" {
-				receiver := cppFieldExpressionReceiverNode(function)
-				receiverType = cppStructuralReceiverType(receiver, cppStructuralReceiverContext{src, cppOwnerIDAt(call.node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
-			}
-		}
+		receiverType := lexicalReceiver
 		if receiverType != "" {
 			if method := findCppMethodInfo(methodIndex, receiverType, call.name, cppCallArity(call.node)); method.id != "" {
 				toNode := basetypes.ToNode{ID: method.id, IsResolved: true, ArgCount: call.argCount}
-				meta := map[string]any{}
+				meta := lexicalMeta
 				basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta})
 				result.AddEdge(edge)
@@ -84,14 +77,16 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			}
 		}
 		var target basetypes.ToNode
-		if call.isMember {
+		selected := declarations.lookup(call.node, call.name, "")
+		if !call.isMember && selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalType {
+			target = basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: selected.Binding.TypeName, Language: basetypes.LanguageCpp}
+		} else if call.isMember && lexicalMeta[basetypes.MetaLookupQualifiedName] == nil {
 			target = basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		} else {
 			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, Language: basetypes.LanguageCpp, PkgName: call.packagePath, IsResolved: false}
 		}
-		meta := map[string]any(nil)
+		meta := lexicalMeta
 		if receiverType != "" {
-			meta = map[string]any{}
 			basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceTyped)
 		}
 		classification := basetypes.TargetClassification{}
@@ -106,18 +101,11 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 }
 
 // emitCppNewCallEdge emits new expression call edge  new
-func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, typeIndex map[string]bool) {
+func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, declarations *cppDeclarationContext) {
 	result := em.Result
-	var target basetypes.ToNode
-	if typeIndex[call.name] {
-		target = basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: call.name, IsResolved: false}
-	} else {
-		target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, IsResolved: false}
-	}
-	receiverType := cppNormalizeTypeName(call.name)
-	meta := map[string]any(nil)
-	if typeIndex[receiverType] {
-		meta = map[string]any{}
+	meta, receiverType := declarations.callEvidence(call)
+	target := basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: receiverType, IsResolved: false}
+	if receiverType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: meta})
@@ -253,6 +241,10 @@ func cppCallName(node *sitter.Node, src []byte) string {
 	switch function.Type() {
 	case "identifier":
 		return strings.TrimSpace(function.Content(src))
+	case "template_function":
+		if name := function.ChildByFieldName("name"); name != nil {
+			return strings.TrimSpace(name.Content(src))
+		}
 	case "field_expression":
 		if field := function.ChildByFieldName("field"); field != nil {
 			return strings.TrimSpace(field.Content(src))
@@ -260,7 +252,27 @@ func cppCallName(node *sitter.Node, src []byte) string {
 	case "qualified_identifier":
 		return cppQualifiedCallName(function, src)
 	}
+	if function.Type() == "call_expression" {
+		return ""
+	}
+	if base := cppLexicalBase(function); base != nil {
+		return base.Content(src)
+	}
 	return ""
+}
+
+// uniqueCppCalls retains one syntax occurrence when specialized query patterns overlap.
+func uniqueCppCalls(calls []cppDeferredCall) []cppDeferredCall {
+	seen := make(map[uint32]bool)
+	result := make([]cppDeferredCall, 0, len(calls))
+	for _, call := range calls {
+		if call.node == nil || call.name == "" || seen[call.node.StartByte()] {
+			continue
+		}
+		seen[call.node.StartByte()] = true
+		result = append(result, call)
+	}
+	return result
 }
 
 // cppCallReceiverText gets the receiver text from a call expression

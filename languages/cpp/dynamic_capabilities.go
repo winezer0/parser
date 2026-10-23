@@ -33,5 +33,5 @@ func (h *CppHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	if !ok {
 		return
 	}
-	h.emitCppDeferredCalls(em, src, hc.calls, hc.nsMap, hc.funcRanges, hc.localTypeEnvs)
+	h.emitCppDeferredCalls(em, src, hc.calls, hc.funcRanges, hc.declarations)
 }

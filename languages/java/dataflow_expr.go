@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -20,13 +21,7 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		seen[n.Id()] = true
 		switch n.Type() {
 		case "identifier":
-			name := n.Content(w.src)
-			if ids, ok := w.scope.bindings[name]; ok {
-				out = append(out, ids...)
-			}
-			if ids, ok := w.scope.bindings["this."+name]; ok {
-				out = append(out, ids...)
-			}
+			out = append(out, w.javaLexicalSources(n)...)
 		case "field_access":
 			fieldID := w.javaResolveFieldAccess(n)
 			if fieldID != "" {
@@ -43,12 +38,12 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}))
 			}
 		case "object_creation_expression":
-			typeName := inferTypeFromJavaNewExpr(n, w.src)
+			typeName := javasyntax.ConstructedType(n, w.src)
 			if typeName != "" {
 				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: typeName, TypeName: typeName, IsResolved: false}))
 			}
 		case "string_literal":
-			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: javaStringLiteralText(n, w.src), Language: basetypes.LanguageJava, IsResolved: false}))
+			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: javasyntax.StringLiteralText(n, w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "decimal_integer_literal", "decimal_floating_point_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
 			out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: n.Content(w.src), Language: basetypes.LanguageJava, IsResolved: false}))
 		case "true", "false":
@@ -87,9 +82,7 @@ func (w *javaFlowWalker) simpleJavaExprSources(expr *sitter.Node) []string {
 	}
 	switch expr.Type() {
 	case "identifier":
-		if ids, ok := w.scope.bindings[expr.Content(w.src)]; ok {
-			return append([]string(nil), ids...)
-		}
+		return w.javaLexicalSources(expr)
 	case "field_access":
 		if javaReturnChainMeta(expr.ChildByFieldName("object"), w.src, w.em.Result, w.ownerID) != nil {
 			return w.javaExprSources(expr)
@@ -199,15 +192,10 @@ func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {
 			if base == "this" {
 				return w.ownerReceiver
 			}
-			if t, ok := w.scope.types[base]; ok {
-				return t
-			}
-			if ids := w.scope.bindings[base]; len(ids) > 0 {
-				return javaResolveTypeFromResult(w.em.Result, ids[0])
-			}
-			return ""
+			typed, _ := javaLexicalReceiverType(w.em.Result, fa, base)
+			return typed
 		})
-	} else if constructed := javaConstructedReceiverType(objNode, w.src); constructed != "" {
+	} else if constructed := javasyntax.ConstructedReceiverType(objNode, w.src); constructed != "" {
 		recvType = constructed
 	} else if objText == "this" && w.ownerReceiver != "" {
 		if directID, found := javaDirectClassFieldID(fa, fieldName, w.src, w.em.Result); found {
@@ -217,12 +205,8 @@ func (w *javaFlowWalker) javaResolveFieldAccess(fa *sitter.Node) string {
 			return inheritedID
 		}
 		recvType = w.ownerReceiver
-	} else if ids, ok := w.scope.bindings[objText]; ok && len(ids) > 0 {
-		if t, ok := w.scope.types[objText]; ok {
-			recvType = t
-		} else {
-			recvType = javaResolveTypeFromResult(w.em.Result, ids[0])
-		}
+	} else if typed, occupied := javaLexicalReceiverType(w.em.Result, fa, objText); occupied {
+		recvType = typed
 	} else {
 		recvType = objText
 	}
@@ -255,18 +239,6 @@ func (w *javaFlowWalker) javaFindAllFieldForReceiver(recvType string) []string {
 		}
 	}
 	return out
-}
-
-func javaResolveTypeFromResult(result *basetypes.ExtractionResult, nodeID string) string {
-	for _, n := range result.Nodes {
-		if n.ID == nodeID {
-			if t, ok := n.Meta[basetypes.MetaType].(string); ok && t != "" {
-				return normalizeJavaTypeName(t)
-			}
-			return ""
-		}
-	}
-	return ""
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line, col int, typeName string) string {

@@ -1,6 +1,7 @@
 package rust
 
 import (
+	"fmt"
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -15,6 +16,7 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 		ID: id, Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageRust,
 		StartCol: col, EndCol: col + len(name),
+		Meta: map[string]any{basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", line, col)},
 	})
 	w.em.Result.AddNode(node)
 	edge := w.em.Edge(tsemitter.EdgeSpec{

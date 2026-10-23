@@ -27,7 +27,7 @@ func TestPHPPropertyBindingPriority(t *testing.T) {
 
 // TestPHPPropertyLookupKeepsContainerScope checks overlapping class ranges.
 func TestPHPPropertyLookupKeepsContainerScope(t *testing.T) {
-	env := &phpTypeEnv{properties: []phpPropertyScope{
+	env := &phpExpressionContext{properties: []phpPropertyScope{
 		{start: 1, end: 30, bindings: []phpPropertyBinding{{"service", "Outer", phpPropertyTypeDeclared}}},
 		{start: 10, end: 20, bindings: []phpPropertyBinding{{"service", "Inner", phpPropertyTypeDeclared}}},
 	}}
@@ -64,7 +64,7 @@ func TestPHPPropertyBindingRejectsInvalidEvidence(t *testing.T) {
 
 // TestPHPPropertyLookupWithoutEvidence keeps absent receivers unresolved.
 func TestPHPPropertyLookupWithoutEvidence(t *testing.T) {
-	var missing *phpTypeEnv
+	var missing *phpExpressionContext
 	if got := missing.lookupProperty("service", 1); got != "" {
 		t.Fatalf("nil environment type = %q", got)
 	}
@@ -72,7 +72,7 @@ func TestPHPPropertyLookupWithoutEvidence(t *testing.T) {
 	if got, rank := missingScope.lookup("service"); got != "" || rank != 0 {
 		t.Fatalf("nil scope evidence = %q/%d", got, rank)
 	}
-	env := &phpTypeEnv{properties: []phpPropertyScope{{start: 1, end: 8}}}
+	env := &phpExpressionContext{properties: []phpPropertyScope{{start: 1, end: 8}}}
 	if got := env.lookupProperty("service", 3); got != "" {
 		t.Fatalf("unbound property type = %q", got)
 	}
@@ -86,7 +86,7 @@ func TestPHPPropertyLookupWithoutEvidence(t *testing.T) {
 
 // TestPHPPropertyScopeIgnoresMissingAST checks incomplete files do not invent scopes.
 func TestPHPPropertyScopeIgnoresMissingAST(t *testing.T) {
-	env := &phpTypeEnv{}
+	env := &phpExpressionContext{}
 	phpCollectPropertyScopes(nil, nil, env)
 	phpCollectPropertyScopes(nil, nil, nil)
 	if phpIsPropertyContainer(nil) {

@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -31,12 +32,7 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 			w.emitCppAssignment(srcID, localID, line)
 		}
 		w.recordCppCallResult(valueNode, localID, line)
-		w.scope.bindings[name] = []string{localID}
-		if valueNode != nil {
-			if receiverType := w.resolveExprType(valueNode); receiverType != "" {
-				w.scope.types[name] = receiverType
-			}
-		}
+		w.scope.bindings[cpplexical.Position(declarator)] = []string{localID}
 	}
 }
 
@@ -52,16 +48,18 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		if name == "" {
 			return
 		}
-		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+		selected := w.declarations.lookup(left, name, "")
+		if selected.State != basetypes.LexicalBound && selected.State != basetypes.LexicalUninitialized {
+			return
+		}
+		at := selected.Binding.Declaration
+		localID := w.ensureLocalNode(name, at.Line, at.Column)
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
 		}
 		w.recordCppCallResult(right, localID, line)
-		w.scope.bindings[name] = []string{localID}
-		if receiverType := w.resolveExprType(right); receiverType != "" {
-			w.scope.types[name] = receiverType
-		}
+		w.scope.bindings[at] = []string{localID}
 		return
 	}
 	if left.Type() == "field_expression" {
@@ -99,7 +97,9 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 				fact.BaseComplete = false
 			}
 			for _, srcID := range simple {
-				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
+				meta := w.callMetadata(node)
+				meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(i)
+				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta})
 			}
 		}
 		w.facts.AddCall(fact)
@@ -112,7 +112,9 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 		}
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, SourceNode: node, Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
+			meta := w.callMetadata(node)
+			meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(i)
+			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: callee, Kind: basetypes.EdgeArgOf, SourceNode: node, Meta: meta})
 			w.em.Result.AddEdge(edge)
 		}
 	}
@@ -132,23 +134,16 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 			continue
 		}
 		line := int(node.StartPoint().Row) + 1
-		sources := w.flowSources(value)
-		if w.mode == cppFlowBase && len(sources) == 0 && value.Type() == "call_expression" {
-			if functionNode := value.ChildByFieldName("function"); functionNode != nil {
-				callee := w.cppFlowCallTarget(value)
-				if callee.Name != "" || callee.Method != "" || callee.ID != "" {
-					sources = []string{w.em.ToNodeID(callee)}
-				}
-			}
+		if cppUnderlyingCallExpression(value) != nil {
+			w.recordCppCallResult(value, w.ownerID, line)
+			continue
 		}
+		sources := w.flowSources(value)
 		for _, srcID := range sources {
 			if srcID == "" {
 				continue
 			}
 			kind := basetypes.EdgeValueFlow
-			if value.Type() == "call_expression" {
-				kind = basetypes.EdgeReturnsTo
-			}
 			if w.mode == cppFlowBase && w.facts != nil {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 				continue
@@ -191,7 +186,8 @@ func (w *cppFlowWalker) emitMemberRead(node *sitter.Node) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+	_, meta := w.declarations.fieldEvidence(cppFieldExpressionReceiverNode(node), receiverType)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }
 
@@ -201,6 +197,7 @@ func (w *cppFlowWalker) emitMemberWrite(node *sitter.Node) {
 		return
 	}
 	toNode := basetypes.ToNode{ID: field.id, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: map[string]any{basetypes.MetaReceiverType: receiverType}})
+	_, meta := w.declarations.fieldEvidence(cppFieldExpressionReceiverNode(node), receiverType)
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: meta})
 	w.em.Result.AddEdge(edge)
 }

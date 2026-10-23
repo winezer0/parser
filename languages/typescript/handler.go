@@ -10,6 +10,7 @@ import (
 	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -95,9 +96,13 @@ func (h *TSHandler) GrammarFor(filePath string) *tsitter.Language {
 // ExtractNodes extracts graph nodes and edges from TypeScript source files
 func (h *TSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
-
 	st := newTSExtractState()
 	h.collectTSMatches(h.queryForFile(em.FilePath), src, em, st)
+	em.Result.LexicalSnapshot = langjsts.BuildLexicalSnapshot(em.Root, src, em.FilePath, em.Result.ImportBindingFacts)
+	if err := lexical.Prepare(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, false)
 	h.walkTSClassCarries(src, em, st)
 	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
@@ -383,15 +388,4 @@ func (h *TSHandler) tsFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 		}
 	}
 	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function", "function_expression")
-}
-
-// ProcessRoutes P2 route registration detection: Express + NestJS + Fastify + Hapi
-// Implements RouteProcessor interface
-func (h *TSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	index := ctx.GetSyntaxFacts(em.Root)
-	h.emitExpressRoutes(src, em)
-	h.emitNestJSRoutes(index, src, em)
-	h.emitFastifyRoutes(index, src, em)
-	h.emitHapiRoutes(index, src, em)
-	h.emitTRPCRoutes(index, src, em)
 }

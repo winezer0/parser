@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	javaframework "github.com/winezer0/parser/languages/java/framework"
 	"github.com/winezer0/parser/pipeline"
 )
 
@@ -190,7 +191,7 @@ class Handler {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeReturnsTo && edge.Meta[basetypes.MetaSemanticCategory] == javaSemanticQueryGet && edge.Meta[basetypes.MetaCallerCallable] != "" {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Meta[basetypes.MetaSemanticCategory] == javaframework.SemanticQueryGet && edge.Meta[basetypes.MetaCallerCallable] != "" {
 			return
 		}
 	}

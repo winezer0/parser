@@ -49,11 +49,11 @@ func TestCppTypeIndexAndOwnerFallbackMatchesIndexedFacts(t *testing.T) {
 		}
 	}
 	want := map[string]bool{"space::Box": true, "Box": true}
-	if got := h.buildCppTypeIndex(result, nil); !reflect.DeepEqual(got, want) {
+	if got := h.buildCppTypeIndex(result); !reflect.DeepEqual(got, want) {
 		t.Fatalf("types=%v", got)
 	}
 	result.FileFactIndex = basetypes.NewFileFactIndexBuilder(result, nil, nil).View()
-	if got := h.buildCppTypeIndex(result, nil); !reflect.DeepEqual(got, want) {
+	if got := h.buildCppTypeIndex(result); !reflect.DeepEqual(got, want) {
 		t.Fatalf("indexed types=%v", got)
 	}
 	if got := h.findCppOwnerReceiver(result, "method"); got != "space::Box" {

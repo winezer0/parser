@@ -50,7 +50,7 @@ func (h *KtHandler) emitKotlinBareFieldRead(site *sitter.Node, src []byte, em *t
 	name := site.Content(src)
 	receiver := kotlinThisReceiverType(site, src)
 	field, ok := fields[receiver+"::"+name]
-	if receiver == "" || !ok || kotlinLocalShadowsField(site, name, src) {
+	if receiver == "" || !ok || kotlinLocalShadowsField(site, name, em.Result.LexicalIndex) {
 		return
 	}
 	line := int(site.StartPoint().Row) + 1
@@ -73,21 +73,24 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 		callerID := findEnclosingFunc(funcRanges, call.line)
 		callerID = kotlinFieldOwnerAt(call.node, result, callerID)
 		if callerID == "" {
-			continue
+			callerID = em.FileID
 		}
 		if call.isDynamic {
 			h.emitKotlinDynamicCall(em, call, callerID)
 			continue
 		}
-		if toNode, constructor := kotlinConstructorTarget(result, call.name); call.isConstructor && constructor && !kotlinCallableNameShadowed(call.node, call.name, src) {
+		if toNode, constructor := kotlinConstructorTarget(result, call.name); call.isConstructor && constructor && !kotlinCallableNameShadowed(call.node, call.name, result.LexicalIndex) {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			result.AddEdge(edge)
-			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: call.line, SourceNode: call.node}))
+			if callerID != em.FileID {
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeInstantiates, Line: call.line, SourceNode: call.node}))
+			}
 			continue
 		}
 		toNode := basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindMethod, IsResolved: false}
 		toNode.ArgCount = kotlinCallArity(call.node)
 		if !call.isMember {
+			toNode = basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindFunction, ArgCount: toNode.ArgCount}
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node})
 			result.AddEdge(edge)
 			continue

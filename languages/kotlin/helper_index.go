@@ -1,9 +1,8 @@
 package kotlin
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/kotlin/syntax"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -109,25 +108,7 @@ func findEnclosingKotlinContainer(node *tsitter.Node) *tsitter.Node {
 
 // kotlinContainerName reads the class or object container name.
 func kotlinContainerName(node *tsitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	if kotlinIsCompanionObject(node, src) {
-		if owner := findEnclosingKotlinTypeOwner(node); owner != nil {
-			return kotlinContainerName(owner, src)
-		}
-	}
-	for index := 0; index < int(node.ChildCount()); index++ {
-		child := node.Child(index)
-		if child == nil {
-			continue
-		}
-		switch child.Type() {
-		case "type_identifier", "simple_identifier":
-			return strings.TrimSpace(child.Content(src))
-		}
-	}
-	return ""
+	return syntax.ContainerName(node, src)
 }
 
 // kotlinThisReceiverType resolves this only in a directly enclosed class method.
@@ -144,83 +125,30 @@ func kotlinThisReceiverType(site *tsitter.Node, src []byte) string {
 }
 
 // kotlinLocalShadowsField checks declarations visible at an unqualified write.
-func kotlinLocalShadowsField(site *tsitter.Node, name string, src []byte) bool {
-	for fn := site; fn != nil; fn = fn.Parent() {
-		if fn.Type() != "function_declaration" {
-			continue
-		}
-		if params := kotlinFindChild(fn, "function_value_parameters"); params != nil {
-			for i := 0; i < int(params.NamedChildCount()); i++ {
-				if kotlinParameterName(params.NamedChild(i), src) == name {
-					return true
-				}
-			}
-		}
-		var found bool
-		var walk func(*tsitter.Node)
-		walk = func(node *tsitter.Node) {
-			if node == nil || node.StartByte() > site.StartByte() || found {
-				return
-			}
-			if node != fn && node.Type() == "function_declaration" {
-				return
-			}
-			if node.Type() == "property_declaration" && node.EndByte() <= site.StartByte() && kotlinDeclarationVisible(node, site) {
-				declared, _ := kotlinLocalDeclaration(node, nil, src)
-				if declared == name {
-					found = true
-					return
-				}
-			}
-			for i := 0; i < int(node.NamedChildCount()); i++ {
-				walk(node.NamedChild(i))
-			}
-		}
-		walk(fn)
-		return found
+func kotlinLocalShadowsField(site *tsitter.Node, name string, query basetypes.LexicalQuery) bool {
+	if site == nil {
+		return false
 	}
-	return false
+	if query == nil {
+		return true
+	}
+	selected := query.Lookup(name, kotlinSourcePosition(site))
+	if selected.State == basetypes.LexicalAbsent {
+		return false
+	}
+	return selected.Binding.Kind != basetypes.LexicalField
 }
 
 func findEnclosingKotlinTypeOwner(node *tsitter.Node) *tsitter.Node {
-	for current := node.Parent(); current != nil; current = current.Parent() {
-		if current.Type() == "class_declaration" {
-			return current
-		}
-	}
-	return nil
+	return syntax.EnclosingType(node)
 }
 
 func kotlinObjectName(node *tsitter.Node, src []byte) string {
-	if node == nil || (node.Type() != "object_declaration" && node.Type() != "companion_object") {
-		return ""
-	}
-	text := strings.TrimSpace(node.Content(src))
-	text = strings.TrimPrefix(text, "companion object")
-	text = strings.TrimPrefix(text, "object")
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return ""
-	}
-	for _, sep := range []string{"{", ":", "\n"} {
-		if idx := strings.Index(text, sep); idx >= 0 {
-			text = text[:idx]
-		}
-	}
-	return strings.TrimSpace(text)
+	return syntax.ObjectName(node, src)
 }
 
 func kotlinIsCompanionObject(node *tsitter.Node, src []byte) bool {
-	if node == nil {
-		return false
-	}
-	if node.Type() == "companion_object" {
-		return true
-	}
-	if node.Type() != "object_declaration" {
-		return false
-	}
-	return strings.Contains(node.Content(src), "companion object")
+	return syntax.IsCompanionObject(node, src)
 }
 
 // kotlinNodeHasChildType determines whether the node contains a direct child type.
@@ -239,14 +167,5 @@ func kotlinNodeHasChildType(node *tsitter.Node, typ string) bool {
 
 // kotlinFindChild finds the first direct child of a matching type.
 func kotlinFindChild(node *tsitter.Node, typ string) *tsitter.Node {
-	if node == nil {
-		return nil
-	}
-	for index := 0; index < int(node.ChildCount()); index++ {
-		child := node.Child(index)
-		if child != nil && child.Type() == typ {
-			return child
-		}
-	}
-	return nil
+	return syntax.Child(node, typ)
 }

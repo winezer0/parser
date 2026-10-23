@@ -39,7 +39,7 @@ func pyScopedCallTypes(call pyDeferredCall, tenv typeEnv, result *basetypes.Extr
 			}
 		case "identifier":
 			name := root.Content(call.src)
-			if localType, scoped := pyLocalReceiverTypeAt(root, call.src, name); scoped {
+			if localType, scoped := pyLocalReceiverTypeAt(root, call.src, name, result.LexicalIndex); scoped {
 				if localType == "" {
 					return "", ""
 				}
@@ -80,65 +80,23 @@ func pyUniqueChainType(receiver string, tenv typeEnv, result *basetypes.Extracti
 // pyVisibleFactoryReturn requires a unique lexical definition before using its emitted return annotation.
 func pyVisibleFactoryReturn(call *sitter.Node, src []byte, result *basetypes.ExtractionResult) string {
 	name := call.ChildByFieldName("function").Content(src)
-	limit := call.StartByte()
-	for scope := call.Parent(); scope != nil; scope = scope.Parent() {
-		if scope.Type() != "function_definition" && scope.Type() != "lambda" && scope.Type() != "module" {
-			continue
-		}
-		if _, bound := pyParameterReceiverType(scope, src, name); bound {
-			return ""
-		}
-		body := scope
-		if scope.Type() != "module" {
-			body = scope.ChildByFieldName("body")
-		}
-		for _, local := range collectPyLocalAssigns(body, src) {
-			if local == name {
-				return ""
-			}
-		}
-		definition, imported := pyDirectFactoryDefinition(body, src, name, limit, result.ImportBindingFacts)
-		if imported {
-			return ""
-		}
-		if definition != nil {
-			return pyFactoryNodeReturn(definition, result)
-		}
-		if _, bound := pyAssignedReceiverType(scope, src, name, limit); bound {
-			return ""
-		}
-		limit = scope.StartByte()
+	selected := pyLexicalAt(call, name, result.LexicalIndex)
+	if selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalFunction {
+		return ""
 	}
-	return ""
-}
-
-// pyDirectFactoryDefinition rejects conditional, decorated, repeated, and imported factory bindings.
-func pyDirectFactoryDefinition(body *sitter.Node, src []byte, name string, limit uint32, bindings []basetypes.ImportBindingFact) (*sitter.Node, bool) {
-	if body == nil {
-		return nil, false
+	root := call
+	for root.Parent() != nil {
+		root = root.Parent()
 	}
-	var definition *sitter.Node
-	for i := 0; i < int(body.NamedChildCount()); i++ {
-		child := body.NamedChild(i)
-		if _, imported := pyDirectImportBinding(child, bindings, name); imported {
-			return nil, true
-		}
-		declared := child.ChildByFieldName("name")
-		if child.Type() != "function_definition" {
-			_, bound := pyAssignedReceiverType(child, src, name, limit)
-			if bound || (declared != nil && declared.Content(src) == name) {
-				return nil, true
-			}
-		}
-		if child.Type() != "function_definition" || declared == nil || declared.Content(src) != name {
-			continue
-		}
-		if definition != nil || child.EndByte() > limit {
-			return nil, false
-		}
-		definition = child
+	declaration := pyDeclarationNode(root, selected.Binding.Declaration)
+	if declaration == nil || declaration.Parent() == nil || declaration.Parent().Type() != "function_definition" {
+		return ""
 	}
-	return definition, false
+	definition := declaration.Parent()
+	if definition.Parent() != nil && definition.Parent().Type() == "decorated_definition" {
+		return ""
+	}
+	return pyFactoryNodeReturn(definition, result)
 }
 
 // pyFactoryNodeReturn reads existing metadata only from the exact selected definition.

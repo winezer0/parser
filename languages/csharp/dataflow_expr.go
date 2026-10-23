@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -15,7 +16,7 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	switch node.Type() {
 	case "identifier":
 		name := strings.TrimSpace(node.Content(w.src))
-		return append([]string(nil), w.scope.bindings[name]...)
+		return w.selectedFlowSources(node, name)
 	case "member_access_expression":
 		id, _ := w.resolveFieldAccess(node)
 		if id != "" {
@@ -45,11 +46,7 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 			return w.exprSources(expr)
 		}
 	case "binary_expression", "is_pattern_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
-		}
-		return dedupeStrings(sources)
+		return w.childExprSources(node)
 	case "conditional_expression":
 		var sources []string
 		if con := node.ChildByFieldName("consequence"); con != nil {
@@ -79,23 +76,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 			return w.exprSources(node.NamedChild(0))
 		}
 	case "interpolated_string_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
-		}
-		return dedupeStrings(sources)
+		return w.childExprSources(node)
 	case "interpolation":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
-		}
-		return dedupeStrings(sources)
+		return w.childExprSources(node)
 	case "initializer_expression":
-		var sources []string
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			sources = append(sources, w.exprSources(node.NamedChild(i))...)
-		}
-		return dedupeStrings(sources)
+		return w.childExprSources(node)
 	case "integer_literal", "real_literal", "string_literal", "character_literal":
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageCSharp, IsResolved: false})}
 	case "boolean_literal":
@@ -105,6 +90,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	case "predefined_type":
 		return nil
 	}
+	return w.childExprSources(node)
+}
+
+// childExprSources combines value sources from ordinary child expressions.
+func (w *csFlowWalker) childExprSources(node *sitter.Node) []string {
 	var sources []string
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		sources = append(sources, w.exprSources(node.NamedChild(i))...)
@@ -165,11 +155,7 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 	}
 	calleeID := w.em.ToNodeID(calleeNode)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-	calleeName := calleeNode.Method
-	if calleeName == "" {
-		calleeName = calleeNode.Name
-	}
-	meta := map[string]any{basetypes.MetaCalleeTarget: calleeName}
+	meta := map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line, basetypes.MetaReturnPosition: 0}
 	if w.mode != csFlowBase {
 		if w.facts == nil || !w.facts.Collected {
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
@@ -228,6 +214,9 @@ func (w *csFlowWalker) resolveFieldReference(node *sitter.Node) (string, string)
 }
 
 func (w *csFlowWalker) resolveExprType(node *sitter.Node) string {
+	if context, production := w.lexicalContext(); production {
+		return context.valueType(node)
+	}
 	if node == nil {
 		return ""
 	}
@@ -242,7 +231,7 @@ func (w *csFlowWalker) resolveExprType(node *sitter.Node) string {
 		if typeName := w.scope.types[name]; typeName != "" {
 			return typeName
 		}
-		return name
+		return ""
 	case "member_access_expression":
 		receiverType, name := w.resolveFieldReference(node)
 		if receiverType == "" || name == "" {
@@ -321,7 +310,7 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageCSharp,
+		Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", line, col)},
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return id

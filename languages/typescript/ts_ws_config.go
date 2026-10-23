@@ -221,7 +221,7 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 	for _, member := range index.Nodes("member_expression") {
 		object := member.ChildByFieldName("object")
 		property := member.ChildByFieldName("property")
-		if object == nil || property == nil || object.Content(src) != "process.env" || property.Type() != "property_identifier" || !tsImportVisibleAtCall(member, "process", src) {
+		if object == nil || property == nil || object.Content(src) != "process.env" || property.Type() != "property_identifier" || !tsRuntimeNameVisibleAtCall(member, "process", src) {
 			continue
 		}
 		key := property.Content(src)

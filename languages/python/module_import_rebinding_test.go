@@ -36,7 +36,7 @@ func TestPythonModuleImportRebinding(t *testing.T) {
 					}
 					count++
 					want := ""
-					if name == "restored" || name == "untouched" {
+					if name == "untouched" {
 						want = "external"
 					}
 					got, _ := edge.Meta[basetypes.MetaImportPath].(string)

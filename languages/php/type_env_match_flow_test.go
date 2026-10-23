@@ -61,7 +61,7 @@ function run($v) {
 					}
 				}
 			}
-			for line, want := range map[int]string{8: "A", 10: "*"} {
+			for line, want := range map[int]string{8: "a", 10: "*"} {
 				call := calls[line]
 				if call == nil || basetypes.ToNodeFromID(call.To).TypeName != want || len(arguments[line]) != 1 {
 					t.Errorf("line %d call=%#v args=%#v, want %s.sink", line, call, arguments[line], want)

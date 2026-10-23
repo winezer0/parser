@@ -33,8 +33,8 @@ void hello() {}
 	if funcNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for top-level function", funcNode.TypeName)
 	}
-	if funcNode.QualName != "ns.hello" {
-		t.Errorf("QualName = %q, want %q", funcNode.QualName, "ns.hello")
+	if funcNode.QualName != "ns::hello" {
+		t.Errorf("QualName = %q, want %q", funcNode.QualName, "ns::hello")
 	}
 }
 
@@ -64,11 +64,11 @@ class User {
 	if methodNode.PkgName != "ns" {
 		t.Errorf("PkgName = %q, want %q", methodNode.PkgName, "ns")
 	}
-	if methodNode.TypeName != "User" {
-		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "User")
+	if methodNode.TypeName != "ns::User" {
+		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "ns::User")
 	}
-	if methodNode.QualName != "ns.User.get_name" {
-		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns.User.get_name")
+	if methodNode.QualName != "ns::User::get_name" {
+		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns::User::get_name")
 	}
 }
 
@@ -126,8 +126,8 @@ class User {};
 	if classNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for class type", classNode.TypeName)
 	}
-	if classNode.QualName != "ns.User" {
-		t.Errorf("QualName = %q, want %q", classNode.QualName, "ns.User")
+	if classNode.QualName != "ns::User" {
+		t.Errorf("QualName = %q, want %q", classNode.QualName, "ns::User")
 	}
 }
 
@@ -158,11 +158,11 @@ class User {
 	if fieldNode.PkgName != "ns" {
 		t.Errorf("PkgName = %q, want %q", fieldNode.PkgName, "ns")
 	}
-	if fieldNode.TypeName != "User" {
-		t.Errorf("TypeName = %q, want %q", fieldNode.TypeName, "User")
+	if fieldNode.TypeName != "ns::User" {
+		t.Errorf("TypeName = %q, want %q", fieldNode.TypeName, "ns::User")
 	}
-	if fieldNode.QualName != "ns.User.age" {
-		t.Errorf("QualName = %q, want %q", fieldNode.QualName, "ns.User.age")
+	if fieldNode.QualName != "ns::User::age" {
+		t.Errorf("QualName = %q, want %q", fieldNode.QualName, "ns::User::age")
 	}
 }
 
@@ -196,8 +196,8 @@ struct Point {
 	if structNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for struct type", structNode.TypeName)
 	}
-	if structNode.QualName != "ns.Point" {
-		t.Errorf("QualName = %q, want %q", structNode.QualName, "ns.Point")
+	if structNode.QualName != "ns::Point" {
+		t.Errorf("QualName = %q, want %q", structNode.QualName, "ns::Point")
 	}
 }
 
@@ -229,8 +229,8 @@ enum Color { RED, GREEN };
 	if enumNode.TypeName != "" {
 		t.Errorf("TypeName = %q, want empty for enum type", enumNode.TypeName)
 	}
-	if enumNode.QualName != "ns.Color" {
-		t.Errorf("QualName = %q, want %q", enumNode.QualName, "ns.Color")
+	if enumNode.QualName != "ns::Color" {
+		t.Errorf("QualName = %q, want %q", enumNode.QualName, "ns::Color")
 	}
 }
 
@@ -258,11 +258,11 @@ class User {
 	if methodNode == nil {
 		t.Fatal("expected method node 'get_name' not found")
 	}
-	if methodNode.QualName != "ns.User.get_name" {
-		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns.User.get_name")
+	if methodNode.QualName != "ns::User::get_name" {
+		t.Errorf("QualName = %q, want %q", methodNode.QualName, "ns::User::get_name")
 	}
 	// Verify TypeName is set on the method
-	if methodNode.TypeName != "User" {
-		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "User")
+	if methodNode.TypeName != "ns::User" {
+		t.Errorf("TypeName = %q, want %q", methodNode.TypeName, "ns::User")
 	}
 }

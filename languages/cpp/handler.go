@@ -2,8 +2,10 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
+	sharedlexical "github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -13,9 +15,8 @@ import (
 // cppHandlerContext is cross-method shared extraction state
 type cppHandlerContext struct {
 	calls          []cppDeferredCall
-	nsMap          cppNamespaceMap
 	funcRanges     *funcRange
-	localTypeEnvs  map[string]cppTypeEnv
+	declarations   *cppDeclarationContext
 	functionBodies *functions.FunctionBodyIndex
 }
 
@@ -54,6 +55,10 @@ func (h *CppHandler) Grammar() *tsitter.Language { return cpp.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from C++ source files
 func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.Result.LexicalSnapshot = cpplexical.Build(em.Root, src)
+	if err := sharedlexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 
 	var calls []cppDeferredCall
@@ -67,7 +72,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		case m.Captures["struct.def"] != nil:
 			h.emitStruct(m, em, src)
 		case m.Captures["enum.def"] != nil:
-			h.emitEnum(m, em)
+			h.emitEnum(m, em, src)
 		case m.Captures["alias.def"] != nil:
 			h.emitTypeAlias(m, em, src)
 		case m.Captures["func.def"] != nil:
@@ -111,6 +116,9 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 				node:     expr.Node,
 				argCount: cppCallArgCount(expr.Node),
 			})
+		case m.Captures["callany.expr"] != nil:
+			expr := m.Captures["callany.expr"]
+			calls = append(calls, cppDeferredCall{name: cppCallName(expr.Node, src), receiver: cppCallReceiverText(expr.Node, src), line: expr.StartLine + 1, isMember: cppIsMemberCallNode(expr.Node), node: expr.Node, argCount: cppCallArgCount(expr.Node)})
 		case m.Captures["new.expr"] != nil:
 			expr := m.Captures["new.expr"]
 			calls = append(calls, cppDeferredCall{
@@ -125,10 +133,10 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 	})
 
-	nsMap := buildCppNamespaceMap(em.Root, src)
+	calls = uniqueCppCalls(calls)
 	cppAnnotateStandardLibraryCalls(em.Result, calls)
 	funcRanges := buildFuncRanges(em.Result)
-	functionBodies := functions.BuildFunctionBodyIndex(em.Root, funcRanges, "function_definition")
+	functionBodies := buildCppFunctionBodies(em.Root, em.Result)
 	for _, ownerID := range functionBodies.Order {
 		if entry, ok := functionBodies.ByID[ownerID]; ok && entry.Body != nil {
 			h.emitCppClosureNodes(ownerID, entry.Body, src, em)
@@ -136,9 +144,8 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	}
 	ctx.Set(cppCtxKey, &cppHandlerContext{
 		calls:          calls,
-		nsMap:          nsMap,
 		funcRanges:     funcRanges,
-		localTypeEnvs:  buildCppLocalTypeEnvs(em.Root, src, funcRanges),
+		declarations:   newCppDeclarationContext(em.Root, src, em.Result),
 		functionBodies: functionBodies,
 	})
 
@@ -152,8 +159,8 @@ func (h *CppHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 	if !ok {
 		return
 	}
-	h.emitCppReads(em, src, hc.nsMap, hc.funcRanges, hc.localTypeEnvs)
-	h.emitCppWrites(em, src, hc.nsMap, hc.funcRanges, hc.localTypeEnvs)
+	h.emitCppReads(em, src, hc.funcRanges, hc.declarations)
+	h.emitCppWrites(em, src, hc.funcRanges, hc.declarations)
 }
 
 // ProcessFullValueFlow emits complex C++ value propagation.
@@ -167,7 +174,7 @@ func (h *CppHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts, candidates = ctx.GetFlowFactBuilder(), ctx.FullValueFlowCandidates
 	}
-	h.emitCppDataflow(em, src, hc.nsMap, cppFlowFull, facts, candidates, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
+	h.emitCppDataflow(em, src, cppFlowInput{mode: cppFlowFull, facts: facts, candidates: candidates, state: hc})
 }
 
 // ProcessBaseValueFlow emits bounded C++ assignments, arguments, and returns.
@@ -183,7 +190,7 @@ func (h *CppHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter,
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 	}
-	h.emitCppDataflow(em, src, hc.nsMap, cppFlowBase, facts, nil, hc.funcRanges, hc.localTypeEnvs, hc.functionBodies)
+	h.emitCppDataflow(em, src, cppFlowInput{mode: cppFlowBase, facts: facts, state: hc})
 	materializeCppBaseFacts(facts, em)
 }
 
@@ -199,7 +206,7 @@ func (h *CppHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 		functionBodies = hc.functionBodies
 	}
 	if functionBodies == nil {
-		functionBodies = functions.BuildFunctionBodyIndex(em.Root, buildFuncRanges(em.Result), "function_definition")
+		functionBodies = buildCppFunctionBodies(em.Root, em.Result)
 	}
 	for _, n := range em.Result.Nodes {
 		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {

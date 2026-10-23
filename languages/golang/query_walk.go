@@ -11,6 +11,7 @@ import (
 
 // goQueryState holds all latency data collected during query traversal
 type goQueryState struct {
+	lexical             basetypes.LexicalQuery
 	calls               []goDeferredCall
 	instantiates        []goDeferredTypeRef
 	typeRefs            []goDeferredTypeRef
@@ -83,7 +84,7 @@ func (h *GoHandler) emitGoSelectorCall(
 	state *goQueryState,
 ) {
 	sel := goSelectorCallFromMatch(m)
-	dc := h.goDeferredSelectorCall(sel, src, wfAlias, tenv, state.localTypes)
+	dc := h.goDeferredSelectorCall(sel, src, wfAlias, tenv, state)
 	state.calls = append(state.calls, dc)
 	appendGoSelectorFrameworkEvents(sel, src, imports, state)
 	if fact, ok := detectGoRouterFact(sel, src, imports); ok {
@@ -101,8 +102,8 @@ func goSelectorCallFromMatch(m prequery.QueryResult) goSelectorCallMatch {
 }
 
 // goDeferredSelectorCall constructs a selector to call the delayed edge and supplements gRPC/Temporal metadata
-func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string, tenv typeEnv, bindings []goTypeBinding) goDeferredCall {
-	receiverType, hasLocalBinding := lookupGoTypeBinding(bindings, sel.expr.Node, sel.receiver)
+func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, wfAlias string, tenv typeEnv, state *goQueryState) goDeferredCall {
+	receiverType, hasLocalBinding := lookupGoTypeBinding(state.lexical, state.localTypes, sel.expr.Node, sel.receiver)
 	if !hasLocalBinding {
 		receiverType = strings.TrimSpace(tenv[sel.receiver])
 	}

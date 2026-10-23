@@ -15,7 +15,7 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 	case "simple_identifier":
 		name := node.Content(w.src)
 		if w.ownerReceiver != "" {
-			if field, ok := w.fieldIndex[w.ownerReceiver+"::"+name]; ok && !kotlinLocalShadowsField(node, name, w.src) {
+			if field, ok := w.fieldIndex[w.ownerReceiver+"::"+name]; ok && !kotlinLocalShadowsField(node, name, w.em.Result.LexicalIndex) {
 				return []string{field.id}
 			}
 		}
@@ -219,7 +219,7 @@ func (w *ktFlowWalker) resolveKotlinFieldAccess(node *sitter.Node) (ktFieldInfo,
 	}
 	receiverType := ""
 	if name := kotlinSimpleReceiverName(receiver, w.src); name != "" {
-		receiverType = kotlinReceiverTypeForCall(node, name, nil, w.src)
+		receiverType = kotlinReceiverTypeForCall(node, name, nil, w.src, w.em.Result.LexicalIndex)
 	} else {
 		receiverType = w.resolveKotlinExprType(receiver)
 	}

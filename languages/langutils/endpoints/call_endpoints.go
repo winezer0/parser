@@ -121,7 +121,7 @@ func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
 }
 
 func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
-	if dynamicdispatch.IsEdge(edge) {
+	if dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge) {
 		return
 	}
 	edge.From = resolveCallableEndpoint(edge.From, edge, index)
@@ -170,11 +170,20 @@ func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionRes
 		return
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge) {
 			continue
 		}
 		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, lineIndex, endpointIndex)
 	}
+}
+
+// Unknown lexical evidence must survive file-local name promotion.
+func lexicalCallableBlocked(edge *basetypes.Edge) bool {
+	if edge == nil {
+		return false
+	}
+	state, _ := edge.Meta[basetypes.MetaLexicalState].(string)
+	return state == string(basetypes.LexicalUnknown) || state == string(basetypes.LexicalUninitialized)
 }
 
 func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, lineIndex map[callableLineKey]string, endpointIndex *callableEndpointIndex) string {

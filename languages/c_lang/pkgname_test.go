@@ -182,16 +182,16 @@ func TestPkgName_CStructField(t *testing.T) {
 				if n.PkgName != "" {
 					t.Errorf("field 'i' PkgName = %q, want empty for C", n.PkgName)
 				}
-				if n.TypeName != "" {
-					t.Errorf("field 'i' TypeName = %q, want empty (cEmitField does not set TypeName)", n.TypeName)
+				if n.TypeName != "Data" {
+					t.Errorf("field 'i' TypeName = %q, want Data", n.TypeName)
 				}
 			case "f":
 				fieldsFound++
 				if n.PkgName != "" {
 					t.Errorf("field 'f' PkgName = %q, want empty for C", n.PkgName)
 				}
-				if n.TypeName != "" {
-					t.Errorf("field 'f' TypeName = %q, want empty (cEmitField does not set TypeName)", n.TypeName)
+				if n.TypeName != "Data" {
+					t.Errorf("field 'f' TypeName = %q, want Data", n.TypeName)
 				}
 			}
 		}

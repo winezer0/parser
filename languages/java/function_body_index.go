@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -36,8 +37,8 @@ func buildJavaFunctionBodyIndex(root *sitter.Node, result *basetypes.ExtractionR
 		return index
 	}
 	owners := javaMethodASTOwners(root, result)
-	walkJavaNodes(root, func(node *sitter.Node) bool {
-		if !isJavaFunctionDeclaration(node) {
+	javasyntax.Walk(root, func(node *sitter.Node) bool {
+		if !javasyntax.IsFunctionDeclaration(node) {
 			return true
 		}
 		ownerID := owners[node.Id()]
@@ -65,8 +66,8 @@ func javaMethodASTOwners(root *sitter.Node, result *basetypes.ExtractionResult) 
 			bySite[[2]int{node.StartLine, node.StartCol}] = node.ID
 		}
 	}
-	walkJavaNodes(root, func(node *sitter.Node) bool {
-		if isJavaFunctionDeclaration(node) {
+	javasyntax.Walk(root, func(node *sitter.Node) bool {
+		if javasyntax.IsFunctionDeclaration(node) {
 			site := [2]int{int(node.StartPoint().Row) + 1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)}
 			if ownerID := bySite[site]; ownerID != "" {
 				owners[node.Id()] = ownerID
@@ -75,12 +76,4 @@ func javaMethodASTOwners(root *sitter.Node, result *basetypes.ExtractionResult) 
 		return true
 	})
 	return owners
-}
-
-// isJavaFunctionDeclaration reports Java method and constructor declarations.
-func isJavaFunctionDeclaration(node *sitter.Node) bool {
-	if node == nil {
-		return false
-	}
-	return node.Type() == "method_declaration" || node.Type() == "constructor_declaration"
 }

@@ -44,7 +44,7 @@ class C {
 			}
 			methodIDs := map[string]string{}
 			for _, node := range result.Nodes {
-				if node.Kind == basetypes.KindMethod && node.TypeName == "C" {
+				if node.Kind == basetypes.KindMethod && node.TypeName == "c" {
 					methodIDs[node.Name] = node.ID
 				}
 			}

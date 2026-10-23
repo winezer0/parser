@@ -20,22 +20,22 @@ func TestExtractPropertyReceiverType(t *testing.T) {
 		{
 			name:           "native typed property",
 			propertySource: "private Service $service;",
-			wantReceiver:   "Service",
-			wantFieldType:  "Service",
+			wantReceiver:   "service",
+			wantFieldType:  "service",
 			wantTypedAs:    "Service",
 		},
 		{
 			name:           "nullable native property",
 			propertySource: "private ?Service $service;",
-			wantReceiver:   "Service",
-			wantFieldType:  "Service",
+			wantReceiver:   "service",
+			wantFieldType:  "service",
 			wantTypedAs:    "Service",
 		},
 		{
 			name:              "constructor promoted property",
 			constructorSource: "public function __construct(private Service $service) {}",
-			wantReceiver:      "Service",
-			wantFieldType:     "Service",
+			wantReceiver:      "service",
+			wantFieldType:     "service",
 			wantTypedAs:       "Service",
 			wantPromoted:      true,
 		},
@@ -43,16 +43,16 @@ func TestExtractPropertyReceiverType(t *testing.T) {
 			name:              "typed constructor assignment",
 			propertySource:    "private $service;",
 			constructorSource: "public function __construct(Service $service) { $this->service = $service; }",
-			wantReceiver:      "Service",
-			wantFieldType:     "Service",
+			wantReceiver:      "service",
+			wantFieldType:     "service",
 			wantTypedAs:       "Service",
 		},
 		{
 			name: "phpdoc property",
 			propertySource: `/** @var Service */
     private $service;`,
-			wantReceiver:  "Service",
-			wantFieldType: "Service",
+			wantReceiver:  "service",
+			wantFieldType: "service",
 			wantTypedAs:   "Service",
 		},
 		{
@@ -118,7 +118,7 @@ class Subject {
 		if edge.Meta[basetypes.MetaReceiverType] != nil {
 			t.Fatalf("unknown property receiver type = %#v, want nil", edge.Meta[basetypes.MetaReceiverType])
 		}
-		if target.TypeName == "Subject" {
+		if target.TypeName == "subject" {
 			t.Fatal("unknown property call must not resolve to the current class method")
 		}
 		return
@@ -142,7 +142,7 @@ class Second {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int]string{4: "AlphaService", 8: "BetaService"}
+	want := map[int]string{4: "alphaservice", 8: "betaservice"}
 	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
@@ -191,7 +191,7 @@ func assertPHPPropertyCallReceiver(t *testing.T, result *basetypes.ExtractionRes
 func assertPHPPropertyField(t *testing.T, result *basetypes.ExtractionResult, wantType string, wantPromoted bool) {
 	t.Helper()
 	for _, node := range result.Nodes {
-		if node == nil || node.Kind != basetypes.KindField || node.TypeName != "Subject" || node.Name != "service" {
+		if node == nil || node.Kind != basetypes.KindField || node.TypeName != "subject" || node.Name != "service" {
 			continue
 		}
 		gotType, _ := node.Meta[basetypes.MetaFieldType].(string)
@@ -212,7 +212,7 @@ func assertPHPPropertyTypedAs(t *testing.T, result *basetypes.ExtractionResult, 
 	t.Helper()
 	fieldID := ""
 	for _, node := range result.Nodes {
-		if node != nil && node.Kind == basetypes.KindField && node.TypeName == "Subject" && node.Name == "service" {
+		if node != nil && node.Kind == basetypes.KindField && node.TypeName == "subject" && node.Name == "service" {
 			fieldID = node.ID
 			break
 		}

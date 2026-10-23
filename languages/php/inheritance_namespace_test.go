@@ -27,12 +27,12 @@ namespace Z { class B extends \X\A implements \X\I {} }
 			target := basetypes.ToNodeFromID(edge.To)
 			if edge.Kind == basetypes.EdgeExtends {
 				extends = true
-				if !target.IsResolved || target.QualName != "X.A" {
+				if !target.IsResolved || target.QualName != "x\\a" {
 					t.Errorf("wrong extends target: %#v", target)
 				}
 			} else {
 				implements = true
-				if !target.IsResolved || target.QualName != "X.I" {
+				if !target.IsResolved || target.QualName != "x\\i" {
 					t.Errorf("wrong implements target: %#v", target)
 				}
 			}

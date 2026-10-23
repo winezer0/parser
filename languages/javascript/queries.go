@@ -22,7 +22,7 @@ const qJSAll = `
     value: (arrow_function)) @objfn.def
 
   (method_definition
-    name: [(property_identifier) (private_property_identifier)] @method.name) @method.def
+    name: [(property_identifier) (private_property_identifier) (computed_property_name)] @method.name) @method.def
 
   (field_definition
     property: (property_identifier) @classarrow.name

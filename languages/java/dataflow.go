@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/modelutils/callable"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -159,12 +160,7 @@ func (h *JavaHandler) emitJavaDataflow(src []byte, em *tsemitter.NodeEmitter, ru
 		}
 		if task.declaration.Type() == "lambda_expression" {
 			walker.seedEnclosingParams(task.declaration)
-			for name, capture := range task.captures {
-				walker.scope.bindings[name] = []string{capture.id}
-				if capture.typeName != "" {
-					walker.scope.types[name] = capture.typeName
-				}
-			}
+			walker.seedCaptures(task.captures)
 		}
 		walker.seedParams(task.declaration)
 		if task.declaration.Type() == "lambda_expression" && task.body.Type() != "block" {
@@ -174,11 +170,21 @@ func (h *JavaHandler) emitJavaDataflow(src []byte, em *tsemitter.NodeEmitter, ru
 	}
 }
 
+// seedCaptures seeds propagation using already selected capture identities.
+func (w *javaFlowWalker) seedCaptures(captures map[string]javaFlowBinding) {
+	for name, capture := range captures {
+		w.scope.bindings[name] = []string{capture.id}
+		if capture.typeName != "" {
+			w.scope.types[name] = capture.typeName
+		}
+	}
+}
+
 // seedEnclosingParams makes captured parameters available without traversing outer bodies.
 func (w *javaFlowWalker) seedEnclosingParams(declaration *sitter.Node) {
 	var ancestors []*sitter.Node
 	for parent := declaration.Parent(); parent != nil; parent = parent.Parent() {
-		if isJavaFunctionDeclaration(parent) || parent.Type() == "lambda_expression" {
+		if javasyntax.IsFunctionDeclaration(parent) || parent.Type() == "lambda_expression" {
 			ancestors = append(ancestors, parent)
 		}
 	}
@@ -197,7 +203,7 @@ func javaCandidateSelected(candidates map[string]bool, ownerID string) bool {
 
 func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 	for _, decl := range javaCallableParameterDeclarations(fn) {
-		name := javaParamName(decl, w.src)
+		name := javasyntax.ParameterName(decl, w.src)
 		if name == "" || name == "_" {
 			continue
 		}
@@ -221,39 +227,15 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 	}
 }
 
-func javaParamName(decl *sitter.Node, src []byte) string {
-	if decl.Type() == "identifier" {
-		return decl.Content(src)
-	}
-	if n := decl.ChildByFieldName("name"); n != nil {
-		return n.Content(src)
-	}
-	for j := 0; j < int(decl.NamedChildCount()); j++ {
-		c := decl.NamedChild(j)
-		if c == nil {
-			continue
-		}
-		if c.Type() == "identifier" {
-			return c.Content(src)
-		}
-		if c.Type() == "variable_declarator" {
-			if vn := c.ChildByFieldName("name"); vn != nil {
-				return vn.Content(src)
-			}
-		}
-	}
-	return ""
-}
-
 func javaParamTypeName(decl *sitter.Node, src []byte) string {
-	return normalizeJavaTypeName(javaParameterDeclaredType(decl, src))
+	return javasyntax.NormalizeTypeName(javasyntax.ParameterDeclaredType(decl, src))
 }
 
 func (w *javaFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
 		return
 	}
-	if isJavaFunctionDeclaration(node) || node.Type() == "lambda_expression" {
+	if javasyntax.IsFunctionDeclaration(node) || node.Type() == "lambda_expression" {
 		return
 	}
 	id := node.Id()
@@ -302,7 +284,7 @@ func (w *javaFlowWalker) walkJavaEnhancedFor(node *sitter.Node) {
 	if nameNode != nil && typeNode != nil {
 		name := nameNode.Content(w.src)
 		if name != "" && name != "_" {
-			typeName := normalizeJavaTypeName(typeNode.Content(w.src))
+			typeName := javasyntax.NormalizeTypeName(typeNode.Content(w.src))
 			line := int(nameNode.StartPoint().Row) + 1
 			col := basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column)
 			id := w.javaEnsureLocalNode(name, line, col, typeName)
@@ -346,17 +328,15 @@ func (h *JavaHandler) resolveJavaOwnerReceiver(result *basetypes.ExtractionResul
 func (h *JavaHandler) buildJavaFieldInfoIndex(result *basetypes.ExtractionResult) javaFieldInfoIndex {
 	idx := make(javaFieldInfoIndex)
 	if result != nil && result.FileFactIndex != nil {
-		for _, nodes := range result.FileFactIndex.FieldsByReceiver() {
-			for _, n := range nodes {
-				if n == nil {
-					continue
-				}
-				receiver := nodeReceiverName(n)
-				if receiver == "" || n.Name == "" {
-					continue
-				}
-				idx[receiver+"::"+n.Name] = javaFieldInfo{id: n.ID, fieldType: javaFieldType(n)}
+		for _, n := range javaIndexedFields(result) {
+			if n == nil {
+				continue
 			}
+			receiver := nodeReceiverName(n)
+			if receiver == "" || n.Name == "" {
+				continue
+			}
+			idx[receiver+"::"+n.Name] = javaFieldInfo{id: n.ID, fieldType: javaFieldType(n)}
 		}
 		return idx
 	}

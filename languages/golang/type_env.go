@@ -18,36 +18,32 @@ type goTypeBinding struct {
 	name        string
 	typeName    string
 	declaration *sitter.Node
-	scope       *sitter.Node
 }
 
 // newGoTypeBinding records one lexical short-variable type fact.
 func newGoTypeBinding(name, typeName string, declaration *sitter.Node) goTypeBinding {
-	return goTypeBinding{name: name, typeName: typeName, declaration: declaration, scope: enclosingGoBindingScope(declaration)}
+	return goTypeBinding{name: name, typeName: typeName, declaration: declaration}
 }
 
 // lookupGoTypeBinding returns the nearest visible lexical binding at a use site.
-func lookupGoTypeBinding(bindings []goTypeBinding, use *sitter.Node, name string) (string, bool) {
-	if use == nil || name == "" {
+func lookupGoTypeBinding(index basetypes.LexicalQuery, bindings []goTypeBinding, use *sitter.Node, name string) (string, bool) {
+	if use == nil || name == "" || index == nil {
 		return "", false
 	}
-	matchedName := false
-	bestStart := uint32(0)
-	bestType := ""
+	point := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(use.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(use.StartPoint().Column)}
+	result := index.Lookup(name, point)
+	if result.State == basetypes.LexicalAbsent || result.Binding.Kind == basetypes.LexicalImport {
+		return "", false
+	}
+	if result.State != basetypes.LexicalBound {
+		return "", true
+	}
 	for _, binding := range bindings {
-		if binding.name != name {
-			continue
-		}
-		matchedName = true
-		if binding.declaration == nil || binding.scope == nil || binding.declaration.StartByte() > use.StartByte() || !goNodeContains(binding.scope, use) {
-			continue
-		}
-		if bestType == "" || binding.scope.StartByte() >= bestStart {
-			bestStart = binding.scope.StartByte()
-			bestType = binding.typeName
+		if binding.name == name && binding.declaration != nil && basetypes.SourceLineFromTreeSitterRow(binding.declaration.StartPoint().Row) == result.Binding.Declaration.Line && basetypes.SourceColumnFromTreeSitterColumn(binding.declaration.StartPoint().Column) == result.Binding.Declaration.Column {
+			return binding.typeName, true
 		}
 	}
-	return bestType, matchedName
+	return result.Binding.TypeName, true
 }
 
 func enclosingGoBindingScope(node *sitter.Node) *sitter.Node {

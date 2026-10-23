@@ -54,7 +54,7 @@ func (h *PhpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	if !ok {
 		return
 	}
-	h.emitPhpCallEdges(em, hc.calls, phpTypeEnvForContext(ctx, em.Root, src), src, hc.closureBodies)
+	h.emitPhpCallEdges(em, hc.calls, phpExpressionsForContext(ctx, em.Root, src), src, hc.closureBodies)
 }
 
 // findChildByType finds the child node with the specified type.

@@ -25,8 +25,8 @@ func TestPHPFieldReceiverSourceOrder(t *testing.T) {
 			}
 			type site struct{ line, col int }
 			want := map[site]struct{ owner, receiver string }{
-				{4, 34}: {"first", "A"}, {4, 82}: {"second", "B"},
-				{5, 23}: {"temporal", "$p"}, {5, 49}: {"temporal", "B"}, {5, 70}: {"temporal", "$p"},
+				{4, 34}: {"first", "a"}, {4, 82}: {"second", "b"},
+				{5, 23}: {"temporal", "$p"}, {5, 49}: {"temporal", "b"}, {5, 70}: {"temporal", "$p"},
 			}
 			owners := map[string]string{}
 			for _, node := range result.Nodes {
@@ -91,7 +91,7 @@ function run() {
 				if node.Kind == basetypes.KindFunction && node.Name == "run" {
 					ownerID = node.ID
 				}
-				if node.Kind == basetypes.KindField && node.Name == "x" && node.TypeName == "Item" {
+				if node.Kind == basetypes.KindField && node.Name == "x" && node.TypeName == "item" {
 					fieldID = node.ID
 				}
 			}

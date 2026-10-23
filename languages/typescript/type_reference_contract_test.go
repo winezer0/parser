@@ -18,7 +18,7 @@ func TestTSTypeReferenceNormalizationContracts(t *testing.T) {
 		}
 	}
 	for _, tc := range []struct {
-		raw string
+		raw  string
 		want []string
 	}{
 		{": Promise<Map<string | number, Box<User>>> | null", []string{"Promise<Map<string | number, Box<User>>>", "null"}},

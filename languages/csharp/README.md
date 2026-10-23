@@ -2,6 +2,8 @@
 
 C# 语言代码图解析器，基于 tree-sitter 从 C# 源文件中提取语义图节点和边。
 
+词法绑定目前处于 C1 结构整理阶段，尚未启用权威词法快照。根包负责编排；`framework` 负责框架事实，`declarations` 负责声明可见性与闭包节点，`syntax` 提供语法遍历。
+
 ## Architecture
 
 - Implements `basetypes.NodeHandler` interface

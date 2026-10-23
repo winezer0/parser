@@ -44,6 +44,39 @@ func CountParameterRange(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	return CountParameters(node, src, defaultParameterClassifier)
 }
 
+// CountGoParameters counts names in grouped declarations without inspecting nested types.
+func CountGoParameters(node *sitter.Node) *basetypes.ArityRange {
+	if node == nil {
+		return nil
+	}
+	required := 0
+	variadic := false
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		decl := node.NamedChild(i)
+		if decl.Type() == "variadic_parameter_declaration" {
+			variadic = true
+			continue
+		}
+		if decl.Type() != "parameter_declaration" {
+			continue
+		}
+		names := 0
+		for j := 0; j < int(decl.ChildCount()); j++ {
+			if decl.FieldNameForChild(j) == "name" {
+				names++
+			}
+		}
+		if names == 0 {
+			names = 1
+		}
+		required += names
+	}
+	if variadic {
+		return basetypes.ArityPtr(mustArityRange(required, nil))
+	}
+	return basetypes.ArityPtr(basetypes.ExactArity(required))
+}
+
 // CountParameters counts parameters using a caller-provided classifier.
 func CountParameters(node *sitter.Node, src []byte, classify ParameterClassifier) *basetypes.ArityRange {
 	if node == nil {

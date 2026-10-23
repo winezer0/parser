@@ -31,7 +31,7 @@ class B extends A {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[int]string{6: "B", 7: "A", 8: "*"}
+			want := map[int]string{6: "b", 7: "a", 8: "*"}
 			seen := map[int]bool{}
 			calls := map[int]string{}
 			for _, edge := range result.Edges {

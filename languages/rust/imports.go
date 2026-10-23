@@ -8,8 +8,6 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-type rustAliasMap map[string]string
-
 type rustUseInfo struct {
 	path         string
 	importedName string
@@ -155,7 +153,7 @@ func rustImportSource(path string) basetypes.ModuleClass {
 	return basetypes.ModuleUnknown
 }
 
-func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, aliases rustAliasMap) {
+func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	def := m.Captures["use.def"]
 	if def == nil || def.Node == nil {
 		return
@@ -165,9 +163,6 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			continue
 		}
 		info.path, info.source = em.ApplyImportContext(info.path, info.source)
-		if info.alias != "" {
-			aliases[info.alias] = normalizeRustTypeName(info.path)
-		}
 		line := def.StartLine + 1
 		localName := info.alias
 		if localName == "" {

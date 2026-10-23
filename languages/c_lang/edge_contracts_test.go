@@ -41,7 +41,7 @@ func TestCOptionalSyntaxGuards(t *testing.T) {
 	if cFindFunctionBody(nil) != nil {
 		t.Error("nil function produced an owner")
 	}
-	if cBuildTypeEnv(nil, nil) == nil || (&cTypeEnv{}).resolve("", "x", nil) != nil {
+	if cBuildDeclarationContext(nil, nil) == nil || (&cDeclarationContext{}).resolve("", "x", nil) != nil {
 		t.Error("empty lexical index did not remain empty")
 	}
 	if cDeclaredTypeText(nil, nil, nil, "x", nil) != "" || cDeclaratorWithoutName(nil, nil) != "" || cDeclaratorIdentifier(nil) != nil || cExtractDeclType(nil, nil) != "" || cExtractDeclaratorName(nil, nil) != "" {
@@ -83,24 +83,24 @@ func TestCFieldFallbackLookup(t *testing.T) {
 
 // TestCParameterFallbackLookup requires a matching parameter-to-owner edge.
 func TestCParameterFallbackLookup(t *testing.T) {
-	if got := findCParamIDByEdges(nil, "value", "run"); got != "" {
+	if got := findCParamIDByDeclaration(nil, "1:5", "run"); got != "" {
 		t.Errorf("nil emitter returned %q", got)
 	}
 	em := &tsemitter.NodeEmitter{Result: &basetypes.ExtractionResult{
 		Nodes: []*basetypes.Node{
 			{Kind: basetypes.KindLocal, Name: "value", ID: "local"},
 			{Kind: basetypes.KindParam, Name: "other", ID: "other"},
-			{Kind: basetypes.KindParam, Name: "value", ID: "param"},
+			{Kind: basetypes.KindParam, Name: "value", ID: "param", Meta: map[string]any{basetypes.MetaLexicalDeclaration: "1:5"}},
 		},
 		Edges: []*basetypes.Edge{
 			{Kind: basetypes.EdgeParamOf, From: "param", To: "different"},
 			{Kind: basetypes.EdgeParamOf, From: "param", To: "run"},
 		},
 	}}
-	if got := findCParamIDByEdges(em, "value", "run"); got != "param" {
+	if got := findCParamIDByDeclaration(em, "1:5", "run"); got != "param" {
 		t.Errorf("matching parameter = %q", got)
 	}
-	if got := findCParamIDByEdges(em, "value", "missing"); got != "" {
+	if got := findCParamIDByDeclaration(em, "1:5", "missing"); got != "" {
 		t.Errorf("unowned parameter = %q", got)
 	}
 }

@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/languages/csharp/syntax"
 	"regexp"
 	"strings"
 
@@ -16,7 +17,7 @@ func (h *CSharpHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter,
 	funcRanges := buildFuncRanges(em.Result)
 	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
 	calls := make(map[int]*sitter.Node)
-	walkCSharpNodes(em.Root, func(node *sitter.Node) bool {
+	syntax.Walk(em.Root, func(node *sitter.Node) bool {
 		if node.Type() == "invocation_expression" {
 			calls[int(node.StartByte())] = node
 		}

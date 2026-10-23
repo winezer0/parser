@@ -40,7 +40,7 @@ $holder = new class {
 				if target.Method != "execute" && target.Name != "execute" {
 					continue
 				}
-				if target.TypeName != "Service" {
+				if target.TypeName != "service" {
 					t.Errorf("line %d receiver=%#v", edge.Line, target)
 				}
 				seen[edge.Line] = true

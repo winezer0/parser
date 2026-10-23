@@ -1,0 +1,95 @@
+package php
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
+	"github.com/winezer0/parser/tsitter"
+)
+
+// phpUnderlyingCall preserves the actual call occurrence through parentheses.
+func phpUnderlyingCall(node *tsitter.Node) *tsitter.Node {
+	for node != nil {
+		switch node.Type() {
+		case "parenthesized_expression":
+			node = node.NamedChild(0)
+		case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+			return node
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// materializeVariables projects source variable declarations before the P0 graph index is frozen.
+func (context *phpExpressionContext) materializeVariables(em *tsemitter.NodeEmitter, closures map[string]*tsitter.Node) {
+	seen := map[basetypes.LexicalPosition]bool{}
+	for _, fact := range context.result.LexicalSnapshot.Bindings {
+		if fact.Kind != basetypes.LexicalVariable || fact.Implicit || seen[fact.Declaration] {
+			continue
+		}
+		seen[fact.Declaration] = true
+		site := context.sites[fact.Declaration]
+		if site == nil {
+			continue
+		}
+		owner := phpAccessOwnerAt(site, context.result, closures)
+		kind := basetypes.KindLocal
+		if owner == "" {
+			kind = basetypes.KindVariable
+		}
+		meta := map[string]any{}
+		phpStampDeclaration(meta, fact.Declaration)
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: strings.TrimPrefix(fact.Name, "$"), StartLine: fact.Declaration.Line, StartCol: fact.Declaration.Column, EndLine: fact.Declaration.Line, EndCol: fact.Declaration.Column + len(fact.Name), Meta: meta})
+		context.result.AddNode(node)
+		if owner != "" {
+			context.result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: site}))
+		} else {
+			context.result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines, SourceNode: site}))
+		}
+	}
+}
+
+// bindingAt selects a slot at a read or immediately after an assignment has completed.
+func (w *phpFlowWalker) bindingAt(node *tsitter.Node, write bool) basetypes.LexicalLookup {
+	if node == nil || w.expressions == nil || w.em.Result.LexicalIndex == nil {
+		return basetypes.LexicalLookup{State: basetypes.LexicalUnknown}
+	}
+	at := phpPosition(node)
+	if write && node.Parent() != nil {
+		end := node.Parent().EndPoint()
+		at = basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(end.Row), Column: basetypes.SourceColumnFromTreeSitterColumn(end.Column)}
+	}
+	return w.em.Result.LexicalIndex.Lookup(node.Content(w.src), at)
+}
+
+// bindingKey uses a declaration identity for value propagation without choosing declarations by name.
+func (w *phpFlowWalker) bindingKey(node *tsitter.Node, write bool) string {
+	lookup := w.bindingAt(node, write)
+	if lookup.State != basetypes.LexicalBound && lookup.State != basetypes.LexicalUninitialized {
+		return ""
+	}
+	if lookup.Binding.Declaration.Line == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d:%d", lookup.Binding.Declaration.Line, lookup.Binding.Declaration.Column)
+}
+
+// selectedSources returns current propagated values or the exact selected declaration node.
+func (w *phpFlowWalker) selectedSources(node *tsitter.Node) []string {
+	key := w.bindingKey(node, false)
+	if key == "" {
+		return nil
+	}
+	if sources := w.scope.bindings[key]; len(sources) > 0 {
+		return append([]string(nil), sources...)
+	}
+	lookup := w.bindingAt(node, false)
+	if target := w.expressions.graphDeclaration(lookup.Binding); target != "" {
+		return []string{target}
+	}
+	return nil
+}

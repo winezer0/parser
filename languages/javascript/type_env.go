@@ -3,6 +3,10 @@ package javascript
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/modelutils/lexical"
+
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -23,16 +27,25 @@ type jsTypeIndex struct {
 	events  map[uint32][]jsTypeEvent
 	classes map[string]bool
 	src     []byte
+	query   basetypes.LexicalQuery
 }
 
 // jsBuildTypeEnv indexes lexical bindings and constructor evidence by source position.
-func jsBuildTypeEnv(root *sitter.Node, src []byte) *jsTypeIndex {
+func jsBuildTypeEnv(root *sitter.Node, src []byte, queries ...basetypes.LexicalQuery) *jsTypeIndex {
 	index := &jsTypeIndex{
 		byName: make(map[string][]jsTypeBinding), events: make(map[uint32][]jsTypeEvent),
 		classes: make(map[string]bool), src: src,
 	}
 	if root == nil {
 		return index
+	}
+	if len(queries) > 0 {
+		index.query = queries[0]
+	} else {
+		query, err := lexical.New(jsts.BuildLexicalSnapshot(root, src, ""))
+		if err == nil {
+			index.query = query
+		}
 	}
 	index.collect(root, root, root)
 	index.collectAssignments(root)
@@ -74,17 +87,7 @@ func (index *jsTypeIndex) collect(node, scope, callable *sitter.Node) {
 }
 
 // jsTypeCallable identifies function syntax that owns a parameter scope.
-func jsTypeCallable(node *sitter.Node) bool {
-	if node == nil {
-		return false
-	}
-	switch node.Type() {
-	case "function_declaration", "function_expression", "generator_function_declaration", "generator_function", "method_definition", "arrow_function":
-		return true
-	default:
-		return false
-	}
-}
+func jsTypeCallable(node *sitter.Node) bool { return jsts.CallableSyntax(node) }
 
 // addParameters prevents an inner parameter from inheriting an outer receiver type.
 func (index *jsTypeIndex) addParameters(fn, body *sitter.Node) {
@@ -109,28 +112,7 @@ func (index *jsTypeIndex) addParameter(param, body *sitter.Node) {
 
 // jsBindingIdentifiers collects bound identifiers, excluding object-pattern property keys.
 func jsBindingIdentifiers(pattern *sitter.Node) []*sitter.Node {
-	if pattern == nil {
-		return nil
-	}
-	switch pattern.Type() {
-	case "identifier", "shorthand_property_identifier_pattern":
-		return []*sitter.Node{pattern}
-	case "pair_pattern":
-		return jsBindingIdentifiers(pattern.ChildByFieldName("value"))
-	case "assignment_pattern", "object_assignment_pattern":
-		return jsBindingIdentifiers(pattern.ChildByFieldName("left"))
-	case "rest_pattern":
-		if pattern.NamedChildCount() > 0 {
-			return jsBindingIdentifiers(pattern.NamedChild(0))
-		}
-	case "object_pattern", "array_pattern":
-		var identifiers []*sitter.Node
-		for i := 0; i < int(pattern.NamedChildCount()); i++ {
-			identifiers = append(identifiers, jsBindingIdentifiers(pattern.NamedChild(i))...)
-		}
-		return identifiers
-	}
-	return nil
+	return jsts.BindingIdentifiers(pattern)
 }
 
 // addBinding records one name and its first available constructor evidence.
@@ -282,19 +264,29 @@ func (index *jsTypeIndex) resolve(name string, use *sitter.Node) *jsTypeBinding 
 	if index == nil || use == nil {
 		return nil
 	}
-	position := use.StartByte()
-	var best *jsTypeBinding
+	selected := jsts.LexicalAt(index.query, use, name)
+	if selected.Binding.Name == "" {
+		return nil
+	}
 	for i := range index.byName[name] {
-		candidate := &index.byName[name][i]
-		if position < candidate.scopeStart || position >= candidate.scopeEnd {
-			continue
-		}
-		if best == nil || candidate.scopeEnd-candidate.scopeStart < best.scopeEnd-best.scopeStart ||
-			(candidate.scopeEnd-candidate.scopeStart == best.scopeEnd-best.scopeStart && candidate.key <= position && candidate.key > best.key) {
-			best = candidate
+		binding := &index.byName[name][i]
+		position := jsSourcePosition(index.src, binding.key)
+		if position == selected.Binding.Declaration {
+			return binding
 		}
 	}
-	return best
+	return nil
+}
+
+// jsSourcePosition converts a byte offset at the syntax adapter boundary.
+func jsSourcePosition(src []byte, offset uint32) basetypes.LexicalPosition {
+	prefix := src[:offset]
+	row := uint32(strings.Count(string(prefix), "\n"))
+	column := uint32(len(prefix))
+	if last := strings.LastIndexByte(string(prefix), '\n'); last >= 0 {
+		column = uint32(len(prefix) - last - 1)
+	}
+	return basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(row), Column: basetypes.SourceColumnFromTreeSitterColumn(column)}
 }
 
 // typeAt returns the latest constructor evidence visible at an expression position.
@@ -328,7 +320,7 @@ func (index *jsTypeIndex) exprType(node *sitter.Node, ownerReceiver string, fiel
 		if binding := index.resolve(name, node); binding != nil {
 			return index.typeAt(binding, node.StartByte())
 		}
-		if index.classes[name] {
+		if selected := jsts.LexicalAt(index.query, node, name); index.classes[name] && selected.State != basetypes.LexicalUninitialized && selected.Binding.Kind == basetypes.LexicalType {
 			return name
 		}
 	case "new_expression":

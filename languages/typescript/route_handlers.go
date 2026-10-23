@@ -2,8 +2,19 @@ package typescript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+// ProcessRoutes emits Express, NestJS, Fastify, Hapi, and tRPC registration facts.
+func (h *TSHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	index := ctx.GetSyntaxFacts(em.Root)
+	h.emitExpressRoutes(src, em)
+	h.emitNestJSRoutes(index, src, em)
+	h.emitFastifyRoutes(index, src, em)
+	h.emitHapiRoutes(index, src, em)
+	h.emitTRPCRoutes(index, src, em)
+}
 
 // tsFastifyReceivers resolves documented factory forms and exported plugin parameters.
 func tsFastifyReceivers(index *basetypes.SyntaxFacts, src []byte) (map[string]bool, map[uint32]bool) {
@@ -42,7 +53,7 @@ func tsFastifyReceivers(index *basetypes.SyntaxFacts, src []byte) (map[string]bo
 		}
 		if function.Type() == "identifier" && function.Content(src) == "require" {
 			args := value.ChildByFieldName("arguments")
-			if args != nil && args.NamedChildCount() == 1 && tsWSStaticPath(args.NamedChild(0), src) == "fastify" && tsImportVisibleAtCall(value, "require", src) {
+			if args != nil && args.NamedChildCount() == 1 && tsWSStaticPath(args.NamedChild(0), src) == "fastify" && tsRuntimeNameVisibleAtCall(value, "require", src) {
 				required[name.Content(src)] = true
 				requiredDeclarations[declaration.StartByte()] = true
 			}

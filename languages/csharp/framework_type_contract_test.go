@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/csharp/framework"
 )
 
 // TestCSharpDbSetEntityRequiresExactGenericType rejects similarly named or nested container types.
@@ -13,7 +14,7 @@ func TestCSharpDbSetEntityRequiresExactGenericType(t *testing.T) {
 		{"DbSetCache<Entity>", ""}, {"List<DbSet<Entity>>", ""}, {"DbSet", ""}, {"DbSet<>", ""}, {"DbSet<Entity", ""},
 	} {
 		t.Run(tc.typ, func(t *testing.T) {
-			if got := extractDbSetEntityType(tc.typ); got != tc.want {
+			if got := framework.DbSetEntityType(tc.typ); got != tc.want {
 				t.Errorf("entity=%q want=%q", got, tc.want)
 			}
 		})

@@ -49,7 +49,7 @@ function conditionalReturn($v, $flag) {
 				}
 				seen[edge.Line]++
 				if edge.Line == 9 {
-					if target.TypeName != "A" || edge.Meta[basetypes.MetaReceiverType] != "A" {
+					if target.TypeName != "a" || edge.Meta[basetypes.MetaReceiverType] != "a" {
 						t.Errorf("line %d: expected A receiver, got target=%#v meta=%#v", edge.Line, target, edge.Meta)
 					}
 				} else if target.TypeName != "*" || edge.Meta[basetypes.MetaReceiverType] != nil {

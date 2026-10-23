@@ -3,6 +3,7 @@ package php
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -19,13 +20,14 @@ type phpPropertyBinding struct {
 }
 
 type phpPropertyScope struct {
+	owner    *sitter.Node
 	start    int
 	end      int
 	bindings []phpPropertyBinding
 }
 
 // phpCollectPropertyScopes collects property type evidence for each PHP type container.
-func phpCollectPropertyScopes(root *sitter.Node, src []byte, env *phpTypeEnv) {
+func phpCollectPropertyScopes(root *sitter.Node, src []byte, env *phpExpressionContext) {
 	if root == nil || env == nil {
 		return
 	}
@@ -33,12 +35,12 @@ func phpCollectPropertyScopes(root *sitter.Node, src []byte, env *phpTypeEnv) {
 }
 
 // phpWalkPropertyClasses visits each PHP container without sharing bindings between classes.
-func phpWalkPropertyClasses(node *sitter.Node, src []byte, env *phpTypeEnv) {
+func phpWalkPropertyClasses(node *sitter.Node, src []byte, env *phpExpressionContext) {
 	if node == nil {
 		return
 	}
 	if phpIsPropertyContainer(node) {
-		env.properties = append(env.properties, phpBuildPropertyScope(node, src))
+		env.properties = append(env.properties, phpBuildPropertyScope(node, src, env))
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		phpWalkPropertyClasses(node.NamedChild(i), src, env)
@@ -59,8 +61,9 @@ func phpIsPropertyContainer(node *sitter.Node) bool {
 }
 
 // phpBuildPropertyScope builds prioritized property bindings for one PHP container.
-func phpBuildPropertyScope(node *sitter.Node, src []byte) phpPropertyScope {
+func phpBuildPropertyScope(node *sitter.Node, src []byte, expressions *phpExpressionContext) phpPropertyScope {
 	scope := phpPropertyScope{
+		owner: node,
 		start: int(node.StartPoint().Row) + 1,
 		end:   phpNodeEndLine(node),
 	}
@@ -78,7 +81,7 @@ func phpBuildPropertyScope(node *sitter.Node, src []byte) phpPropertyScope {
 			phpAddDeclaredPropertyBindings(member, src, &scope)
 		case "method_declaration":
 			if phpDeclarationMethodName(member, src) == "__construct" {
-				phpAddConstructorPropertyBindings(member, src, &scope)
+				phpAddConstructorPropertyBindings(member, expressions, &scope)
 			}
 		}
 	}
@@ -103,36 +106,26 @@ func phpAddDeclaredPropertyBindings(node *sitter.Node, src []byte, scope *phpPro
 }
 
 // phpAddConstructorPropertyBindings adds promoted and typed-assignment property bindings.
-func phpAddConstructorPropertyBindings(node *sitter.Node, src []byte, scope *phpPropertyScope) {
-	paramTypes := make(map[string]string)
+func phpAddConstructorPropertyBindings(node *sitter.Node, expressions *phpExpressionContext, scope *phpPropertyScope) {
 	params := node.ChildByFieldName("parameters")
 	if params != nil {
 		for i := 0; i < int(params.NamedChildCount()); i++ {
 			param := params.NamedChild(i)
-			if !phpIsParameterNode(param) {
+			if param.Type() != "property_promotion_parameter" {
 				continue
 			}
-			nameNode := findPHPParamName(param)
-			typeNode := param.ChildByFieldName("type")
-			if nameNode == nil || typeNode == nil {
-				continue
-			}
-			name := strings.TrimPrefix(strings.TrimSpace(nameNode.Content(src)), "$")
-			typeName := phpNormalizeClassName(typeNode.Content(src))
-			if name == "" || typeName == "" {
-				continue
-			}
-			paramTypes["$"+name] = typeName
-			if param.Type() == "property_promotion_parameter" {
-				phpAddPropertyBinding(scope, name, typeName, phpPropertyTypeDeclared)
+			name := findPHPParamName(param)
+			annotation := param.ChildByFieldName("type")
+			if name != nil && annotation != nil {
+				phpAddPropertyBinding(scope, strings.TrimPrefix(name.Content(expressions.source), "$"), phpNormalizeClassName(annotation.Content(expressions.source)), phpPropertyTypeDeclared)
 			}
 		}
 	}
-	phpWalkConstructorAssignments(node, src, paramTypes, scope, false)
+	phpWalkConstructorAssignments(node, expressions.source, expressions, scope, false)
 }
 
 // phpWalkConstructorAssignments records assignments from typed parameters or new expressions.
-func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map[string]string, scope *phpPropertyScope, conditional bool) {
+func phpWalkConstructorAssignments(node *sitter.Node, src []byte, expressions *phpExpressionContext, scope *phpPropertyScope, conditional bool) {
 	if node == nil {
 		return
 	}
@@ -144,7 +137,7 @@ func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map
 		left := node.ChildByFieldName("left")
 		right := node.ChildByFieldName("right")
 		name := phpThisPropertyName(left, src)
-		typeName := phpAssignedPropertyType(right, src, paramTypes)
+		typeName := phpAssignedPropertyType(right, src, expressions)
 		if conditional {
 			typeName = ""
 		} else if name != "" {
@@ -164,18 +157,22 @@ func phpWalkConstructorAssignments(node *sitter.Node, src []byte, paramTypes map
 		if child != nil && phpIsTypeScope(child) {
 			continue
 		}
-		phpWalkConstructorAssignments(child, src, paramTypes, scope, conditional)
+		phpWalkConstructorAssignments(child, src, expressions, scope, conditional)
 	}
 }
 
 // phpAssignedPropertyType resolves the type assigned to a constructor property.
-func phpAssignedPropertyType(node *sitter.Node, src []byte, paramTypes map[string]string) string {
+func phpAssignedPropertyType(node *sitter.Node, src []byte, expressions *phpExpressionContext) string {
 	if node == nil {
 		return ""
 	}
 	switch node.Type() {
 	case "variable", "variable_name":
-		return paramTypes[strings.TrimSpace(node.Content(src))]
+		selected := expressions.lookup(strings.TrimSpace(node.Content(src)), "", node)
+		if selected.State != basetypes.LexicalBound {
+			return ""
+		}
+		return selected.Binding.TypeName
 	case "object_creation_expression":
 		return extractPHPNewClassName(node, src)
 	default:
@@ -194,7 +191,7 @@ func phpAddPropertyBinding(scope *phpPropertyScope, name, typeName string, prior
 }
 
 // lookupProperty returns an unambiguous highest-priority property type in the containing class.
-func (env *phpTypeEnv) lookupProperty(name string, line int) string {
+func (env *phpExpressionContext) lookupProperty(name string, line int) string {
 	if env == nil || name == "" {
 		return ""
 	}

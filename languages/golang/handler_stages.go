@@ -7,6 +7,35 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// ProcessClosures emits closure nodes, spawns, captures, and ORM table-name overrides.
+func (h *GoHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	importsPtr, ok := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
+	if !ok || importsPtr == nil {
+		return
+	}
+	imports := *importsPtr
+	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
+	if functionBodies == nil {
+		functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
+	}
+	functionNodes := em.Result.Nodes
+	if em.Result.FileFactIndex != nil {
+		functionNodes = em.Result.FileFactIndex.Functions()
+	}
+	for _, n := range functionNodes {
+		if (n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod) || n.FilePath != em.FilePath {
+			continue
+		}
+		entry, found := functionBodies.ByID[n.ID]
+		if !found || entry.Body == nil {
+			continue
+		}
+		h.emitGoClosureNodes(n.ID, n.Name, entry.StartLine, entry.Body, src, em, imports)
+	}
+	h.rewireORMTableNameOverrides(em.Root, src, em)
+}
+
+// goCallableBodies indexes top-level and nested callable bodies for later stages.
 func goCallableBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
 	base, ok := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
 	if !ok || base == nil {

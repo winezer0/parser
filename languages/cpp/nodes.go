@@ -1,6 +1,7 @@
 package cpp
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -35,14 +36,18 @@ func (h *CppHandler) emitNamespace(m prequery.QueryResult, em *tsemitter.NodeEmi
 func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindStruct}
+	at := cppDeclarationIdentity(meta, m.Captures["struct.name"].Node)
+	qualName := cppSourcePath(def.Node, src)
 	id :=
 
 		em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindType,
-			StartLine:  def.StartLine + 1,
-			StartCol:   def.StartCol,
+			StartLine:  at.Line,
+			StartCol:   at.Column,
+			QualName:   qualName,
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})
@@ -52,27 +57,35 @@ func (h *CppHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	}
 	em.Seen[id] = true
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindStruct},
-		StartCol: def.StartCol, EndCol: def.EndCol,
+		Kind: basetypes.KindType, Name: name, QualName: qualName, StartLine: at.Line, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageCpp, Meta: meta,
+		StartCol: at.Column, EndCol: def.EndCol,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em)
-	h.extractCppInheritance(def.Node, src, em.FilePath, id, em.Result, em)
-	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, name, id, em.Seen, em.Result, em)
+	h.emitCppTemplateParams(def.Node, id, src, em)
+	h.extractCppInheritance(def.Node, src, id, em)
+	h.walkClassBody(def.Node, &cppClassProjection{source: src, em: em, name: cppSourcePath(def.Node, src), id: id})
 }
-func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindEnum}
+	at := cppDeclarationIdentity(meta, m.Captures["enum.name"].Node)
+	qualName := cppSourcePath(def.Node, src)
+	if qualName != "" {
+		qualName += "::"
+	}
+	qualName += name
 	id :=
 
 		em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindType,
-			StartLine:  def.StartLine + 1,
-			StartCol:   def.StartCol,
+			StartLine:  at.Line,
+			StartCol:   at.Column,
+			QualName:   qualName,
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})
@@ -82,9 +95,9 @@ func (h *CppHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter)
 	}
 	em.Seen[id] = true
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum},
-		StartCol: def.StartCol, EndCol: def.EndCol,
+		Kind: basetypes.KindType, Name: name, QualName: qualName, StartLine: at.Line, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageCpp, Meta: meta,
+		StartCol: at.Column, EndCol: def.EndCol,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
@@ -96,11 +109,18 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if name == "" || target == "" {
 		return
 	}
+	meta := map[string]any{basetypes.MetaTypeAlias: true, basetypes.MetaFieldType: target}
+	at := cppDeclarationIdentity(meta, def.Node.ChildByFieldName("name"))
+	qualName := cppSourcePath(def.Node, src)
+	if qualName != "" {
+		qualName += "::"
+	}
+	qualName += name
 	id :=
 
 		em.ToNodeID(basetypes.ToNode{
 			FilePath: em.FilePath, Name: name, NodeKind: basetypes.KindType,
-			StartLine: def.StartLine + 1, StartCol: def.StartCol,
+			StartLine: at.Line, StartCol: at.Column, QualName: qualName,
 			PkgName: em.PkgName, IsResolved: true,
 		})
 
@@ -109,9 +129,9 @@ func (h *CppHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmi
 	}
 	em.Seen[id] = true
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, StartCol: def.StartCol, EndCol: def.EndCol,
-		Meta: map[string]any{basetypes.MetaTypeAlias: true, basetypes.MetaFieldType: target},
+		Kind: basetypes.KindType, Name: name, QualName: qualName, StartLine: at.Line, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageCpp, StartCol: at.Column, EndCol: def.EndCol,
+		Meta: meta,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -164,89 +184,24 @@ func cppNamespaceAt(node *sitter.Node, src []byte) string {
 	return strings.Join(names, "::")
 }
 
-// cppCanonicalAliasAt follows visible aliases from the innermost lexical scope.
-func cppCanonicalAliasAt(node *sitter.Node, typeName string, src []byte) string {
-	if node == nil || typeName == "" {
-		return typeName
-	}
-	root := node
-	for root.Parent() != nil {
-		root = root.Parent()
-	}
-	seen := make(map[string]bool)
-	for depth := 0; depth < 8 && !seen[typeName]; depth++ {
-		seen[typeName] = true
-		var candidates []struct {
-			scope  *sitter.Node
-			target string
-		}
-		var walk func(*sitter.Node)
-		walk = func(current *sitter.Node) {
-			if current == nil {
-				return
-			}
-			if current.Type() == "alias_declaration" {
-				name, target := cppAliasParts(current, src)
-				if name == typeName && target != "" && current.StartByte() < node.StartByte() {
-					if scope := cppAliasScope(current); scope != nil {
-						candidates = append(candidates, struct {
-							scope  *sitter.Node
-							target string
-						}{scope, target})
-					}
-				}
-				return
-			}
-			for i := 0; i < int(current.NamedChildCount()); i++ {
-				walk(current.NamedChild(i))
-			}
-		}
-		walk(root)
-		candidate := ""
-		for scope := node; scope != nil; scope = scope.Parent() {
-			count := 0
-			for _, declaration := range candidates {
-				if scope.Equal(declaration.scope) {
-					candidate, count = declaration.target, count+1
-				}
-			}
-			if count > 1 {
-				candidate = ""
-				break
-			}
-			if count == 1 {
-				break
-			}
-		}
-		if candidate == "" || candidate == typeName {
-			break
-		}
-		typeName = candidate
-	}
-	return typeName
-}
-
-// cppAliasScope returns the declaration's nearest C++ lexical container.
-func cppAliasScope(node *sitter.Node) *sitter.Node {
-	for parent := node.Parent(); parent != nil; parent = parent.Parent() {
-		switch parent.Type() {
-		case "compound_statement", "namespace_definition", "field_declaration_list", "translation_unit":
-			return parent
-		}
-	}
-	return nil
-}
 func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["func.name"].Text
+	nameToken := m.Captures["func.name"]
 	def := m.Captures["func.def"]
+	qualName := name
+	if namespace := cppNamespaceAt(def.Node, src); namespace != "" {
+		qualName = namespace + "::" + name
+	}
 	id :=
 
 		em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindFunction,
-			StartLine:  def.StartLine + 1,
-			StartCol:   def.StartCol,
+			StartLine:  nameToken.StartLine + 1,
+			StartCol:   nameToken.StartCol,
+			QualName:   qualName,
+			ArgCount:   cppCallableArgCount(def.Node, src),
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})
@@ -255,17 +210,17 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 		return
 	}
 	em.Seen[id] = true
-	meta := map[string]any{basetypes.MetaVisibility: cppFunctionVisibility(def.Node, src)}
+	meta := map[string]any{basetypes.MetaVisibility: cppFunctionVisibility(def.Node, src), basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", nameToken.StartLine+1, nameToken.StartCol)}
 	stampCppFunctionShape(def.Node, src, meta)
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Kind: basetypes.KindFunction, Name: name, QualName: qualName, StartLine: nameToken.StartLine + 1, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
-		StartCol: def.StartCol, EndCol: def.EndCol,
+		StartCol: nameToken.StartCol, EndCol: def.EndCol,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em)
-	h.emitCppFunctionShapeSubGraph(id, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em)
+	h.emitCppTemplateParams(def.Node, id, src, em)
+	h.emitCppFunctionShapeSubGraph(id, def.Node, src, def.StartLine+1, em)
 }
 func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, isFunc bool) {
 	var name string
@@ -328,5 +283,5 @@ func (h *CppHandler) emitOperator(m prequery.QueryResult, em *tsemitter.NodeEmit
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, id, src, em.FilePath, em.Result, em)
+	h.emitCppTemplateParams(def.Node, id, src, em)
 }

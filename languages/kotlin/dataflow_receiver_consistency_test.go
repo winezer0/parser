@@ -31,11 +31,12 @@ func TestKotlinCallFlowReceiverJoin(t *testing.T) {
 			{"full_without_base", fullWithoutBase},
 		} {
 			t.Run(tc.name+"/"+mode.name, func(t *testing.T) {
-				src := []byte("class A { fun sink(x: Int) {} }\nclass B { fun sink(x: Int) {} }\nfun run(flag: Boolean) {\n var p: Any = A()\n " + tc.branch + "\n p.sink(1)\n}\n")
+				src := []byte("class A { fun sink(x: Int) {}; }\nclass B { fun sink(x: Int) {}; }\nfun run(flag: Boolean) {\n var p: Any = A()\n " + tc.branch + "\n p.sink(1)\n}\n")
 				result, err := NewKotlinExtractorWithOptions(mode.options).Extract("flow_join.kt", src, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
+				assertCompleteKotlinLexicalFacts(t, result)
 				var call, arg *basetypes.Edge
 				for _, edge := range result.Edges {
 					if edge == nil || edge.Line != 6 {
@@ -64,7 +65,7 @@ func TestKotlinCallFlowReceiverJoin(t *testing.T) {
 
 // TestKotlinParenthesizedReceiverTarget checks evidence behind a wrapped receiver.
 func TestKotlinParenthesizedReceiverTarget(t *testing.T) {
-	src := []byte("class A { fun sink(x: Int) {} }\nfun run() {\n val p = A()\n val y = (p).sink(1)\n}\n")
+	src := []byte("class A { fun sink(x: Int) {}; }\nfun run() {\n val p = A()\n val y = (p).sink(1)\n}\n")
 	for _, mode := range []struct {
 		name    string
 		options pipeline.ExtractOptions
@@ -77,6 +78,7 @@ func TestKotlinParenthesizedReceiverTarget(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			assertCompleteKotlinLexicalFacts(t, result)
 			calls, args := 0, 0
 			for _, edge := range result.Edges {
 				if edge == nil || edge.Line != 4 {

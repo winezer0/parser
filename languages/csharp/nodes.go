@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/languages/csharp/declarations"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -10,12 +11,24 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// csAddMemberNode emits member nodes and automatically fills in PkgName/TypeName/QualName
-func csAddMemberNode(em *tsemitter.NodeEmitter, name string, kind basetypes.NodeKind, startLine, endLine int, argCount *basetypes.ArityRange, meta map[string]any, typeName string) string {
+// csharpMemberSpec keeps declaration spans and member evidence together.
+type csharpMemberSpec struct {
+	name        string
+	kind        basetypes.NodeKind
+	declaration *sitter.Node
+	argCount    *basetypes.ArityRange
+	meta        map[string]any
+	typeName    string
+}
+
+// csAddMemberNode emits exact member identities, including same-line overloads.
+func csAddMemberNode(em *tsemitter.NodeEmitter, spec csharpMemberSpec) string {
+	at, end := spec.declaration.StartPoint(), spec.declaration.EndPoint()
 	n := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: kind, Name: name, StartLine: startLine, EndLine: endLine,
-		Language: basetypes.LanguageCSharp, ArgCount: argCount, Meta: meta,
-		TypeName: typeName,
+		Kind: spec.kind, Name: spec.name,
+		StartLine: basetypes.SourceLineFromTreeSitterRow(at.Row), EndLine: basetypes.SourceLineFromTreeSitterRow(end.Row),
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(at.Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(end.Column),
+		Language: basetypes.LanguageCSharp, ArgCount: spec.argCount, Meta: spec.meta, TypeName: spec.typeName,
 	})
 	if !em.TryAddID(n.ID) {
 		return ""
@@ -68,9 +81,11 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	}
 	name := nameCap.Text
 	meta := map[string]any{basetypes.MetaKind: kind}
-	meta[basetypes.MetaVisibility] = csharpVisibility(def.Node, src, basetypes.VisibilityInternal)
+	stampCSharpDeclaration(meta, nameCap.Node)
+	meta[basetypes.MetaVisibility] = declarations.Visibility(def.Node, src, basetypes.VisibilityInternal)
 	elems := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: nodeKind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.EndPoint().Column),
 		Language: basetypes.LanguageCSharp, Meta: meta,
 	})
 	if !em.TryAddID(elems.ID) {
@@ -94,13 +109,14 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: declarations.MemberVisibility(def.Node, container, src)}
+	stampCSharpDeclaration(meta, m.Captures["method.name"].Node)
 	if isStaticMember(def.Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}
+	stampCSharpDeclaration(meta, def.Node.ChildByFieldName("name"))
 	stampCSharpFunctionShape(def.Node, src, meta)
-	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		csharpParameterArity(def.Node, src), meta, className)
+	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindMethod, declaration: def.Node, argCount: csharpParameterArity(def.Node, src), meta: meta, typeName: className})
 	if id == "" {
 		return
 	}
@@ -121,10 +137,9 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true, basetypes.MetaVisibility: declarations.MemberVisibility(def.Node, container, src)}
 	stampCSharpFunctionShape(def.Node, src, meta)
-	id := csAddMemberNode(em, name, basetypes.KindMethod, def.StartLine+1, def.EndLine+1,
-		csharpParameterArity(def.Node, src), meta, className)
+	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindMethod, declaration: def.Node, argCount: csharpParameterArity(def.Node, src), meta: meta, typeName: className})
 	if id == "" {
 		return
 	}
@@ -144,7 +159,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: declarations.MemberVisibility(def.Node, container, src)}
 	if isStaticMember(m.Captures["field.def"].Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}
@@ -165,7 +180,7 @@ func (h *CSharpHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmit
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	id := csAddMemberNode(em, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
+	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindField, declaration: def.Node, meta: meta, typeName: className})
 	if id == "" {
 		return
 	}
@@ -184,7 +199,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeE
 	if className == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: csharpMemberVisibility(def.Node, container, src)}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaVisibility: declarations.MemberVisibility(def.Node, container, src)}
 	if isStaticMember(m.Captures["prop.def"].Node, src) {
 		meta[basetypes.MetaIsStatic] = true
 	}
@@ -193,7 +208,7 @@ func (h *CSharpHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeE
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	id := csAddMemberNode(em, name, basetypes.KindField, def.StartLine+1, def.EndLine+1, nil, meta, className)
+	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindField, declaration: def.Node, meta: meta, typeName: className})
 	if id == "" {
 		return
 	}
@@ -211,6 +226,7 @@ func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *tsemitter.
 	}
 	name := nameCap.Text
 	meta := map[string]any{}
+	stampCSharpDeclaration(meta, nameCap.Node)
 	if typeCap := m.Captures["lvar.type"]; typeCap != nil && typeCap.Text != "" {
 		meta[basetypes.MetaFieldType] = strings.TrimSpace(typeCap.Text)
 	}
@@ -219,19 +235,19 @@ func (h *CSharpHandler) emitLocalVariable(m prequery.QueryResult, em *tsemitter.
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto219.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 }
 
-func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, aliases csharpAliasMap) {
+func (h *CSharpHandler) emitUsing(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	def := m.Captures["using.def"]
 	if def == nil || def.Node == nil {
 		return
 	}
 	info := parseCSharpUsing(def.Node.Content(src))
+	if info.global {
+		em.SetFileMeta(basetypes.MetaGlobalLexicalBoundary, true)
+	}
 	if info.path == "" {
 		return
 	}
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
-	if info.alias != "" {
-		aliases[info.alias] = resolveCSharpTypeReference(info.path, nil)
-	}
 	line := def.StartLine + 1
 	localName := info.alias
 	if localName == "" {

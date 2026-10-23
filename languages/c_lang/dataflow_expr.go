@@ -1,6 +1,7 @@
 package c_lang
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -25,7 +26,8 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call_expression":
 		callee := cCallTargetName(node, w.src)
 		if callee != "" {
-			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+			to, _ := cCallBinding(w.em.Result, node, callee)
+			return []string{w.em.ToNodeID(to)}
 		}
 	case "number_literal":
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguageC, IsResolved: false})}
@@ -141,16 +143,23 @@ func (w *cFlowWalker) emitCAssignment(source, target string, line int) {
 
 // recordCCallResult records C's callee-to-local call-result relationship.
 func (w *cFlowWalker) recordCCallResult(node *sitter.Node, target string, line int) {
-	if w.mode != cFlowBase || w.facts == nil || node == nil || node.Type() != "call_expression" {
+	if node == nil || node.Type() != "call_expression" {
 		return
 	}
 	callee := cCallTargetName(node, w.src)
 	if callee == "" {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
-	calleeID := w.em.ToNodeID(calleeNode)
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	to, selected := cCallBinding(w.em.Result, node, callee)
+	calleeID := w.em.ToNodeID(to)
+	meta := cFlowCallMeta(selected, w.ownerID, calleeID)
+	meta[basetypes.MetaReturnsToCall] = true
+	at := cPosition(node)
+	if w.mode == cFlowBase && w.facts != nil {
+		w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: to, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Meta: meta}}})
+		return
+	}
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, Meta: meta}))
 }
 
 func cCallTargetName(node *sitter.Node, src []byte) string {
@@ -161,7 +170,24 @@ func cCallTargetName(node *sitter.Node, src []byte) string {
 	if fn == nil {
 		return ""
 	}
-	return strings.TrimSpace(fn.Content(src))
+	return cCalleeSlot(fn, src)
+}
+
+// cCalleeSlot preserves the base lexical slot for indirect syntax without proving its target.
+func cCalleeSlot(node *sitter.Node, src []byte) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "identifier" {
+		return node.Content(src)
+	}
+	if argument := node.ChildByFieldName("argument"); argument != nil {
+		return cCalleeSlot(argument, src)
+	}
+	if node.Type() == "parenthesized_expression" && node.NamedChildCount() == 1 {
+		return cCalleeSlot(node.NamedChild(0), src)
+	}
+	return strings.TrimSpace(node.Content(src))
 }
 
 func cCastValue(node *sitter.Node) *sitter.Node {
@@ -188,9 +214,9 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType 
 		return id
 	}
 	w.emittedLocals[id] = struct{}{}
-	var meta map[string]any
+	meta := map[string]any{basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", line, col)}
 	if declaredType != "" {
-		meta = map[string]any{basetypes.MetaFieldType: declaredType}
+		meta[basetypes.MetaFieldType] = declaredType
 	}
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindLocal, Name: name,

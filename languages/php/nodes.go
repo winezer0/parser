@@ -1,6 +1,7 @@
 package php
 
 import (
+	"fmt"
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -13,7 +14,7 @@ func (h *PhpHandler) extractNamespace(node *sitter.Node, src []byte, em *tsemitt
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	nodeAuto18 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindPackage, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column), TypeName: "", Meta: nil, ArgCount: nil})
@@ -28,7 +29,7 @@ func (h *PhpHandler) extractInterface(node *sitter.Node, src []byte, em *tsemitt
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic}
@@ -51,7 +52,7 @@ func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *tsemitter.N
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindTrait}
@@ -67,7 +68,7 @@ func (h *PhpHandler) extractEnum(node *sitter.Node, src []byte, em *tsemitter.No
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindEnum}

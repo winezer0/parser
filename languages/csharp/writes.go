@@ -8,7 +8,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *basetypes.ExtractionResult, tenv typeEnv, aliases csharpAliasMap, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
+func (h *CSharpHandler) emitCSharpWrites(expressions csharpExpressionContext, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
+	src, result := expressions.src, expressions.result
 	root := em.Root
 	if root == nil {
 		return
@@ -23,7 +24,9 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 	}
 	funcRanges := buildFuncRanges(result)
 	owners := buildCSharpFunctionBodyIndex(root, funcRanges, result, src)
-	methodInfoIndex := buildCSharpMethodInfoIndex(result)
+	if expressions.owners != nil {
+		owners = expressions.owners
+	}
 	fieldInfoIndex := buildCSharpFieldInfoIndex(result)
 	for _, node := range index.Nodes("member_access_expression") {
 		if !csharpIsWritableMemberAccess(node, src) {
@@ -38,14 +41,14 @@ func (h *CSharpHandler) emitCSharpWrites(filePath string, src []byte, result *ba
 		if receiverNode == nil || nameNode == nil {
 			continue
 		}
-		receiverType := resolveCSharpValueTypeFromNode(receiverNode, src, callerID, result, tenv, methodInfoIndex, fieldInfoIndex, aliases)
+		receiverType := expressions.forCaller(callerID).valueType(receiverNode)
 		name := strings.TrimSpace(nameNode.Content(src))
 		if name == "" {
 			continue
 		}
 		field := fieldInfoIndex[receiverType+"::"+name]
 		toNode, meta := csharpFieldAccessEvidence(field, receiverType, strings.TrimSpace(receiverNode.Content(src)), name)
-		csharpStampImportAliasEvidence(meta, receiverNode, strings.TrimSpace(receiverNode.Content(src)), receiverType, src)
+		expressions.stampAliasEvidence(meta, receiverNode, strings.TrimSpace(receiverNode.Content(src)))
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeWrites, SourceNode: node, Meta: meta})
 		result.AddEdge(edge)
 	}

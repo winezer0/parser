@@ -25,9 +25,12 @@ func csharpParameterNodes(declaration *sitter.Node) []*sitter.Node {
 	if list == nil {
 		return nil
 	}
+	if list.Type() == "implicit_parameter" {
+		return []*sitter.Node{list}
+	}
 	var parameters []*sitter.Node
 	for i := 0; i < int(list.NamedChildCount()); i++ {
-		if child := list.NamedChild(i); child.Type() == "parameter" {
+		if child := list.NamedChild(i); child.Type() == "parameter" || child.Type() == "implicit_parameter" {
 			parameters = append(parameters, child)
 		}
 	}
@@ -47,9 +50,15 @@ func csharpParameterSource(parameter *sitter.Node) *sitter.Node {
 
 // csharpParameterArity classifies ordinary parameters and the grammar's direct params name.
 func csharpParameterArity(declaration *sitter.Node, src []byte) *basetypes.ArityRange {
+	if parameters := declaration.ChildByFieldName("parameters"); parameters != nil && parameters.Type() == "implicit_parameter" {
+		return basetypes.ArityPtr(basetypes.ExactArity(1))
+	}
 	return arity.CountFieldParameters(declaration, "parameters", src, func(node *sitter.Node, source []byte) arity.ParameterKind {
 		if node.Type() == "identifier" {
 			return arity.ParameterVariadic
+		}
+		if node.Type() == "implicit_parameter" {
+			return arity.ParameterRequired
 		}
 		if node.Type() != "parameter" {
 			return arity.ParameterIgnored
@@ -167,7 +176,7 @@ func csharpParameterNames(node *sitter.Node, src []byte) []string {
 	}
 	params := make([]string, 0, int(paramsNode.NamedChildCount()))
 	for _, param := range csharpParameterNodes(node) {
-		nameNode := param.ChildByFieldName("name")
+		nameNode := csharpParameterName(param)
 		if nameNode == nil {
 			continue
 		}
@@ -181,6 +190,9 @@ func csharpParameterNames(node *sitter.Node, src []byte) []string {
 
 func csharpReturnType(node *sitter.Node, src []byte) string {
 	typeNode := node.ChildByFieldName("returns")
+	if typeNode == nil && node.Type() == "local_function_statement" {
+		typeNode = node.ChildByFieldName("type")
+	}
 	if typeNode == nil {
 		return ""
 	}
@@ -199,7 +211,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 	}
 	pos := 0
 	for _, param := range csharpParameterNodes(declNode) {
-		nameNode := param.ChildByFieldName("name")
+		nameNode := csharpParameterName(param)
 		if nameNode == nil {
 			continue
 		}
@@ -219,7 +231,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
 			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
-			Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaPosition: publicPos},
+			Language: basetypes.LanguageCSharp, Meta: csharpParameterMeta(nameNode, publicPos),
 		}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,

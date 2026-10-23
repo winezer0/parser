@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	ktdecl "github.com/winezer0/parser/languages/kotlin/declarations"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -11,16 +12,16 @@ import (
 // TestKotlinAbsentSyntaxHasNoSemanticEvidence covers incomplete AST inputs.
 func TestKotlinAbsentSyntaxHasNoSemanticEvidence(t *testing.T) {
 	var source []byte
-	if kotlinPropertyIsConst(nil, source) {
+	if ktdecl.IsConst(nil, source) {
 		t.Fatal("missing property treated as const")
 	}
-	if kotlinPropertyType(nil, source) != "" {
+	if ktdecl.PropertyType(nil, source) != "" {
 		t.Fatal("missing property has type")
 	}
-	if value, ok := kotlinConstLiteralValue(nil, source); ok || value != "" {
+	if value, ok := ktdecl.ConstLiteralValue(nil, source); ok || value != "" {
 		t.Fatalf("missing constant = %q/%t", value, ok)
 	}
-	if kotlinDelegationTypeResult, isConstructor := kotlinDelegationType(nil, source); kotlinDelegationTypeResult != "" || isConstructor {
+	if delegatedType, isConstructor := ktdecl.DelegationType(nil, source); delegatedType != "" || isConstructor {
 		t.Fatal("missing delegation has type")
 	}
 	if kotlinCompositeTypeNames(nil, source) != nil {
@@ -47,7 +48,7 @@ func TestKotlinAbsentSyntaxHasNoSemanticEvidence(t *testing.T) {
 	if kotlinLocalDeclarationInit(nil) != nil || kotlinConstructorType(nil, source) != "" || kotlinAssignedName(nil, source) != "" {
 		t.Fatal("missing local syntax has declaration")
 	}
-	if kotlinThisReceiverType(nil, source) != "" || kotlinLocalShadowsField(nil, "x", source) {
+	if kotlinThisReceiverType(nil, source) != "" || kotlinLocalShadowsField(nil, "x", nil) {
 		t.Fatal("missing scope resolves a field")
 	}
 	if kotlinContainerName(nil, source) != "" || kotlinObjectName(nil, source) != "" || kotlinIsCompanionObject(nil, source) {
@@ -56,7 +57,7 @@ func TestKotlinAbsentSyntaxHasNoSemanticEvidence(t *testing.T) {
 	if kotlinNodeHasChildType(nil, "class_body") || kotlinFindChild(nil, "class_body") != nil {
 		t.Fatal("missing node has child")
 	}
-	if kotlinBranchWritesReceiver(nil, "x", source) || kotlinBranchExits(nil, source) || kotlinBranchShadowsReceiver(nil, "x", source) {
+	if kotlinBranchWritesReceiver(nil, "x", kotlinBranchContext{}) || kotlinBranchExits(nil, source) {
 		t.Fatal("missing branch has effect")
 	}
 	if kotlinWhenElseEntry(nil, source) {
@@ -71,20 +72,14 @@ func TestKotlinAbsentSyntaxHasNoSemanticEvidence(t *testing.T) {
 	if kotlinParameterName(nil, source) != "" || kotlinParameterTypeName(nil, source) != "" {
 		t.Fatal("missing formal parameter has identity or type")
 	}
-	if kotlinReceiverTypeForCall(nil, "p", nil, source) != "" {
+	if kotlinReceiverTypeForCall(nil, "p", nil, source, nil) != "" {
 		t.Fatal("missing call has receiver type")
 	}
-	if typ, found := kotlinControlReceiverType(nil, "p", nil, source); found || typ != "" {
-		t.Fatal("missing control scope binds receiver")
-	}
-	if typ, found := kotlinLocalReceiverType(nil, nil, "p", nil, source); found || typ != "" {
-		t.Fatal("missing local scope binds receiver")
+	if kotlinReceiverValueType(nil, kotlinBranchContext{}) != "" || kotlinAssignmentMatches(nil, "p", kotlinBranchContext{}) {
+		t.Fatal("missing expression has receiver evidence")
 	}
 	if kotlinNodeContains(nil, nil) || kotlinLocalDeclarationInit(nil) != nil {
 		t.Fatal("missing range contains a declaration")
-	}
-	if name, typ := kotlinLocalDeclaration(nil, nil, source); name != "" || typ != "" {
-		t.Fatal("missing local has a declared type")
 	}
 	if writes, reads := findKotlinAssignmentTargets(nil, source, 0); len(writes) != 0 || len(reads) != 0 {
 		t.Fatal("missing syntax has field access")
@@ -231,8 +226,5 @@ func TestKotlinTypeNameEvidence(t *testing.T) {
 		if kotlinLooksLikeTypeName(name) {
 			t.Fatalf("local %q was classified as type", name)
 		}
-	}
-	if !isKotlinBuiltinName("println") || isKotlinBuiltinName("userPrint") {
-		t.Fatal("builtin filter confused user function")
 	}
 }

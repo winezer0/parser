@@ -2,6 +2,14 @@
 
 Rust 语言代码图解析器，基于 tree-sitter 从 Rust 源文件中提取语义图节点和边。
 
+## 词法绑定
+
+`lexical.Build(root, source)` 仅产生共享词法事实；入口通过共享 `Prepare` 建立唯一查询索引。根包依赖 `lexical`，后者只依赖共享事实与语法接口，不依赖图谱消费者。调用、接收者、路径、局部值流和闭包捕获先查询该索引，再按精确声明 token 投影语法或图节点，不维护按名字选择声明的类型环境或别名表。
+
+值使用默认名字空间，类型和宏分别使用显式名字空间。支持 item 全域可见、顺序 let 遮蔽、参数、模块隔离、嵌套函数 item 环境、闭包延迟执行、直接 if let/while let、for 迭代源与模式作用域、match guard、use 别名、self/Self。方法调用的参数形状包含 self，显式实参位置相应跳过 self 槽位。调用结果和实参保留精确调用点及可调用所有者。
+
+无法证明时保留 unknown：glob 导入、宏卫生与文本作用域、let chain、or-pattern、无法判定为常量或构造器的模式、无具体类型的泛型和类型别名。宏语句可能引入声明时，其所在环境保守未知。trait/associated 派发仍由语义层处理；同名源类型或字段存在歧义时不选择任一候选。
+
 ## Architecture
 
 - Implements `basetypes.NodeHandler` interface

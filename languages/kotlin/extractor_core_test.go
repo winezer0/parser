@@ -234,7 +234,7 @@ fun a() {
 }
 
 func TestExtractMemberCallPreservesParameterReceiverType(t *testing.T) {
-	src := []byte(`class Alpha { fun run() {} }
+	src := []byte(`class Alpha { fun run() {}; }
 
 class Invoker {
     fun invoke(worker: Alpha) { worker.run() }
@@ -245,6 +245,7 @@ class Invoker {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertCompleteKotlinLexicalFacts(t, result)
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta == nil {
 			continue
@@ -257,8 +258,8 @@ class Invoker {
 }
 
 func TestExtractMemberCallPreservesLocalReceiverType(t *testing.T) {
-	src := []byte(`class Alpha { fun run() {} }
-class Beta { fun run() {} }
+	src := []byte(`class Alpha { fun run() {}; }
+class Beta { fun run() {}; }
 class Invoker {
     fun invoke() {
         val worker: Alpha = Alpha()
@@ -270,6 +271,7 @@ class Invoker {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertCompleteKotlinLexicalFacts(t, result)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
 			return
@@ -279,7 +281,7 @@ class Invoker {
 }
 
 func TestExtractMemberCallInfersConstructorReceiverType(t *testing.T) {
-	src := []byte(`class Alpha { fun run() {} }
+	src := []byte(`class Alpha { fun run() {}; }
 class Invoker {
     fun invoke() {
         val worker = Alpha()
@@ -291,6 +293,7 @@ class Invoker {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertCompleteKotlinLexicalFacts(t, result)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverType] == "Alpha" {
 			return

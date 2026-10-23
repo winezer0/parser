@@ -95,10 +95,13 @@ void run(void) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var aField string
+		var aField, bField string
 		for _, node := range result.Nodes {
 			if node.Kind == basetypes.KindField && node.Name == "x" && node.Meta[basetypes.MetaReceiver] == "A" {
 				aField = node.ID
+			}
+			if node.Kind == basetypes.KindField && node.Name == "x" && node.Meta[basetypes.MetaReceiver] == "B" {
+				bField = node.ID
 			}
 		}
 		seen := map[int]bool{}
@@ -107,8 +110,8 @@ void run(void) {
 				continue
 			}
 			seen[edge.Line] = true
-			if edge.Line == 5 && (edge.To == aField || !basetypes.IsUnresolvedTarget(edge.To)) {
-				t.Errorf("early read target = %q, want unresolved", edge.To)
+			if edge.Line == 5 && edge.To != bField {
+				t.Errorf("early read target = %q, want outer global field %q", edge.To, bField)
 			}
 			if edge.Line == 7 && edge.To != aField {
 				t.Errorf("late read target = %q, want %q", edge.To, aField)

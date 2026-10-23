@@ -23,6 +23,7 @@ func newRsFlowScope() *rsFlowScope {
 }
 
 type rsFlowWalker struct {
+	expressions      rustExpressionContext
 	ownerID          string
 	ownerStartLine   int
 	ownerReceiver    string
@@ -59,6 +60,7 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 		}
 		receiver := rsCallerReceiverLookup(ownerID, em.Result)
 		walker := &rsFlowWalker{
+			expressions:      newRustExpressionContext(src, em.Result, root),
 			ownerID:          ownerID,
 			ownerStartLine:   entry.StartLine,
 			ownerReceiver:    receiver,
@@ -85,10 +87,14 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 	}
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		p := params.NamedChild(i)
-		if p == nil || p.Type() != "parameter" {
+		if p == nil {
 			continue
 		}
 		name := rustParamName(p, w.src)
+		token := rustParameterToken(p)
+		if token == nil {
+			continue
+		}
 		if name == "" {
 			continue
 		}
@@ -106,7 +112,7 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 				Kind: basetypes.EdgeParamOf, Line: int(p.StartPoint().Row) + 1,
 			}))
 		}
-		w.scope.bindings[name] = []string{paramID}
+		w.scope.bindings[w.bindingKey(token, true)] = []string{paramID}
 	}
 }
 

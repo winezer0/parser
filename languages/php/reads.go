@@ -63,7 +63,7 @@ func phpCapturePropExpr(node *sitter.Node, src []byte) phpDeferredPropExpr {
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *phpExpressionContext, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
 	for _, expr := range propExprs {
 		if !expr.isRead {
 			continue
@@ -78,7 +78,7 @@ func (h *PhpHandler) phpEmitFieldReads(propExprs []phpDeferredPropExpr, tenv *ph
 	}
 }
 
-func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *phpTypeEnv, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
+func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *phpExpressionContext, em *tsemitter.NodeEmitter, closureBodies map[string]*sitter.Node) {
 	for _, expr := range propExprs {
 		if !expr.isWrite {
 			continue
@@ -94,7 +94,7 @@ func (h *PhpHandler) phpEmitFieldWrites(propExprs []phpDeferredPropExpr, tenv *p
 }
 
 // phpFieldTargetAt builds a field endpoint from site-visible type evidence.
-func phpFieldTargetAt(expr phpDeferredPropExpr, tenv *phpTypeEnv) (basetypes.ToNode, map[string]any) {
+func phpFieldTargetAt(expr phpDeferredPropExpr, tenv *phpExpressionContext) (basetypes.ToNode, map[string]any) {
 	receiverType := tenv.lookupAt(expr.objName, expr.node)
 	recv := expr.objName
 	var meta map[string]any

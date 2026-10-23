@@ -5,6 +5,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	clexical "github.com/winezer0/parser/languages/c_lang/lexical"
 	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -39,23 +40,31 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if cParameterIsVoid(p, src) {
 			continue
 		}
+		position := basetypes.ParameterIndexFromZeroBased(pos)
+		pos++
 		name := cExtractParamName(p, src)
 		if name == "" {
 			continue
 		}
 		startLine := int(p.StartPoint().Row) + 1
+		token := cDeclaratorIdentifier(p.ChildByFieldName("declarator"))
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column)
+		if token != nil {
+			startLine, startCol = cPosition(token).Line, cPosition(token).Column
+		}
 		if startLine == 0 {
 			startLine = declLine
 		}
 		nodeSpec := tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
-			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
-			StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),
+			Language: basetypes.LanguageC, Meta: map[string]any{basetypes.MetaPosition: position},
+			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),
 		}
 		if declaredType := cParameterTypeText(p, src); declaredType != "" {
 			nodeSpec.Meta[basetypes.MetaFieldType] = declaredType
 		}
+		cStampDeclaration(nodeSpec.Meta, cDeclaratorIdentifier(p.ChildByFieldName("declarator")))
 		node := em.Node(nodeSpec)
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -68,7 +77,6 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
 			emitCCompositeTypeReferences(node.ID, ref, p, em, startLine)
 		}
-		pos++
 	}
 	// Emit return type edge
 	if ret := cReturnType(declNode, src); ret != "" {
@@ -168,20 +176,7 @@ func cParameterNames(node *sitter.Node, src []byte) []string {
 }
 
 // findCParameterList recursively searches parameter_list nodes
-func findCParameterList(node *sitter.Node) *sitter.Node {
-	if node == nil {
-		return nil
-	}
-	if node.Type() == "parameter_list" {
-		return node
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		if found := findCParameterList(node.NamedChild(i)); found != nil {
-			return found
-		}
-	}
-	return nil
-}
+func findCParameterList(node *sitter.Node) *sitter.Node { return clexical.DeclarationParameters(node) }
 
 // cExtractParamName extracts a single parameter name
 func cExtractFuncParamName(node *sitter.Node, src []byte) string {

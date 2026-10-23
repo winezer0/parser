@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsitter"
 	javaGrammar "github.com/winezer0/parser/tsitter/java"
@@ -24,7 +25,7 @@ func TestJavaCatchResourceGrammar(t *testing.T) {
 	}
 	defer tree.Close()
 	seen := map[string]bool{}
-	walkJavaNodes(tree.RootNode(), func(node *tsitter.Node) bool {
+	javasyntax.Walk(tree.RootNode(), func(node *tsitter.Node) bool {
 		if node.Type() != "resource" && node.Type() != "catch_formal_parameter" {
 			return true
 		}

@@ -145,8 +145,8 @@ namespace common {
 			if target.TypeName != "Process" {
 				t.Fatalf("Process.Start target type = %q, want Process", target.TypeName)
 			}
-			if edge.Meta[basetypes.MetaReceiverType] != "Process" {
-				t.Fatalf("Process.Start receiver metadata = %#v, want Process", edge.Meta[basetypes.MetaReceiverType])
+			if edge.Meta[basetypes.MetaReceiverType] != "Process" || edge.Meta[basetypes.MetaImportPath] != "System.Diagnostics" || edge.Meta[basetypes.MetaLexicalState] != basetypes.LexicalUnknown {
+				t.Fatalf("exact catalog namespace evidence must retain unknown lexical occupancy: %#v", edge.Meta)
 			}
 			return
 		}

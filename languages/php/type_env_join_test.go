@@ -65,7 +65,7 @@ function updateFlow($flag) {
  $p->ping();
 }
 `
-	want := map[int]string{6: "B", 7: "A", 8: "", 14: "B", 18: "B", 19: "", 24: "A", 29: "A", 34: "", 39: "", 43: "B", 44: "", 45: "", 50: "", 55: ""}
+	want := map[int]string{6: "b", 7: "a", 8: "", 14: "b", 18: "b", 19: "", 24: "a", 29: "a", 34: "", 39: "", 43: "b", 44: "", 45: "", 50: "", 55: ""}
 	for _, mode := range []struct {
 		name    string
 		options pipeline.ExtractOptions

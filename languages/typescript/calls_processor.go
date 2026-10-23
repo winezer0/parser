@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
@@ -35,7 +36,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindType, IsResolved: false, ArgCount: c.argCount}
 			binding, imported := tsImportBindingFor(em.Result, c.name)
 			shadowedImport := false
-			if imported && !tsImportVisibleAtCall(c.expr, c.name, src) {
+			if imported && !tsImportVisibleAtCall(c.expr, c.name, src, em.Result.LexicalIndex) {
 				imported = false
 				shadowedImport = true
 			}
@@ -45,7 +46,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 				toNode.ImportType = basetypes.ImportTypeModule
 			}
 			meta := map[string]any{basetypes.MetaIsConstructor: true}
-			if tsConstructorParamShadows(c.expr, c.name, src) {
+			if tsConstructorParamShadows(c.expr, c.name, src, em.Result.LexicalIndex) {
 				meta[basetypes.MetaReceiverEvidence] = basetypes.ReceiverEvidenceNone
 			}
 			if shadowedImport {
@@ -65,7 +66,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageTypeScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 			classification := basetypes.TargetClassification{}
 			var meta map[string]any
-			if binding, ok := tsImportBindingFor(em.Result, c.name); ok && tsImportVisibleAtCall(c.expr, c.name, src) {
+			if binding, ok := tsImportBindingFor(em.Result, c.name); ok && tsImportVisibleAtCall(c.expr, c.name, src, em.Result.LexicalIndex) {
 				targetName := binding.ImportedName
 				if targetName == "" || targetName == "*" {
 					targetName = c.name
@@ -86,7 +87,7 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			em.Result.AddEdge(edge)
 			continue
 		}
-		if importPath, ok := hc.imports[c.receiver]; ok && tsImportVisibleAtCall(c.expr, c.receiver, src) {
+		if importPath, ok := hc.imports[c.receiver]; ok && tsImportVisibleAtCall(c.expr, c.receiver, src, em.Result.LexicalIndex) {
 			toNode := basetypes.ToNode{Name: c.method,
 				PkgName:    importPath,
 				ImportType: basetypes.ImportTypeModule,
@@ -144,12 +145,15 @@ func (h *TSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	}
 }
 
-// tsCallOwner resolves the nearest callable syntax to an emitted graph node.
+// tsCallOwner selects an emitted callable or the file for outer evaluation expressions.
 func tsCallOwner(hc *tsHandlerContext, result *basetypes.ExtractionResult, call *sitter.Node) string {
 	if hc == nil || result == nil || call == nil {
 		return ""
 	}
 	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Type() == "method_definition" && !jsts.CallableOwnsEvaluation(parent, call) {
+			continue
+		}
 		switch parent.Type() {
 		case "arrow_function", "function_expression":
 			return hc.closureSyntaxIDs[parent.StartByte()]
@@ -165,6 +169,11 @@ func tsCallOwner(hc *tsHandlerContext, result *basetypes.ExtractionResult, call 
 			return ""
 		}
 	}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindFile {
+			return node.ID
+		}
+	}
 	return ""
 }
 
@@ -175,7 +184,7 @@ func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext,
 		toNode.Method = "*"
 	}
 	binding, importedReceiver := tsImportBindingFor(em.Result, call.receiver)
-	if importedReceiver && !tsImportVisibleAtCall(call.expr, call.receiver, src) {
+	if importedReceiver && !tsImportVisibleAtCall(call.expr, call.receiver, src, em.Result.LexicalIndex) {
 		importedReceiver = false
 	}
 	if importedReceiver {
@@ -262,7 +271,7 @@ func (index *tsCallTypeIndex) receiverTypeAt(call *sitter.Node, callerID, receiv
 		return ""
 	}
 	if receiver != "" && !strings.Contains(receiver, ".") {
-		typeName, _ := tsVisibleCallBindingType(call, receiver, src)
+		typeName, _ := tsVisibleCallBindingType(call, receiver, src, index.result.LexicalIndex)
 		if typeName != "" && tsReceiverMayBeReassigned(call, receiver, src) {
 			return ""
 		}
@@ -299,71 +308,15 @@ func tsDynamicThisAt(call *sitter.Node) bool {
 
 // tsVisibleCallBindingType resolves local declarations and parameters at the call site.
 // A binding without a reliable type still blocks type evidence from outer scopes.
-func tsVisibleCallBindingType(call *sitter.Node, name string, src []byte) (string, bool) {
-	if call == nil || name == "" {
+func tsVisibleCallBindingType(call *sitter.Node, name string, src []byte, queries ...basetypes.LexicalQuery) (string, bool) {
+	selected := jsts.LexicalAt(tsLexicalQuery(call, src, queries), call, name)
+	if selected.State == basetypes.LexicalAbsent {
 		return "", false
 	}
-	for scope := call.Parent(); scope != nil; scope = scope.Parent() {
-		switch scope.Type() {
-		case "statement_block", "program", "switch_body":
-			if typeName, found := tsScopeCallBindingType(scope, call, name, src); found {
-				return typeName, true
-			}
-		case "catch_clause":
-			if tsBindingContains(scope.ChildByFieldName("parameter"), name, src) {
-				return "", true
-			}
-		case "for_statement", "for_in_statement", "for_of_statement":
-			if tsForScopeBinds(scope, name, src) {
-				return "", true
-			}
-		}
-		if !tsFunctionLike(scope) {
-			continue
-		}
-		params := scope.ChildByFieldName("parameters")
-		if params != nil {
-			for i := 0; i < int(params.NamedChildCount()); i++ {
-				param := params.NamedChild(i)
-				if tsBindingContains(param.ChildByFieldName("pattern"), name, src) || tsBindingContains(param, name, src) {
-					return normalizeTypeName(tsParamTypeRaw(param, src)), true
-				}
-			}
-		}
-		if tsBindingContains(scope.ChildByFieldName("parameter"), name, src) || tsFunctionBinds(scope, name, src) {
-			return "", true
-		}
+	if selected.Binding.Name == "" || selected.State != basetypes.LexicalBound && !(selected.State == basetypes.LexicalUnknown && selected.Deferred && !selected.Dynamic) {
+		return "", true
 	}
-	return "", false
-}
-
-func tsScopeCallBindingType(scope, call *sitter.Node, name string, src []byte) (string, bool) {
-	if scope.Type() == "switch_body" {
-		return tsSwitchCallBindingType(scope, call, name, src)
-	}
-	for i := 0; i < int(scope.NamedChildCount()); i++ {
-		statement := scope.NamedChild(i)
-		if statement == nil {
-			continue
-		}
-		if statement.Type() == "export_statement" && statement.NamedChildCount() > 0 {
-			statement = statement.NamedChild(0)
-		}
-		if statement.Type() != "lexical_declaration" && statement.Type() != "variable_declaration" {
-			continue
-		}
-		for j := 0; j < int(statement.NamedChildCount()); j++ {
-			declaration := statement.NamedChild(j)
-			if declaration == nil || declaration.Type() != "variable_declarator" || !tsBindingContains(declaration.ChildByFieldName("name"), name, src) {
-				continue
-			}
-			if declaration.StartByte() >= call.StartByte() {
-				return "", true
-			}
-			return tsDeclaredOrConstructedTypeName(declaration, src), true
-		}
-	}
-	return "", false
+	return normalizeTypeName(strings.TrimPrefix(strings.TrimSpace(selected.Binding.TypeName), ":")), true
 }
 
 func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
@@ -386,7 +339,7 @@ func boundedTSExpression(node *sitter.Node, src []byte) string {
 }
 
 func tsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {
-	if result == nil {
+	if result == nil || !tsRuntimeImportName(result, localName) {
 		return basetypes.ImportBindingFact{}, false
 	}
 	return langimports.UniqueImportBindingForLocalName(result.ImportBindingFacts, localName)
@@ -397,4 +350,17 @@ func tsImportCallSpec(localName, importPath string) (basetypes.TargetClassificat
 		basetypes.MetaImportPath: importPath, basetypes.MetaImportLocalName: localName,
 		basetypes.MetaBindingOrigin: basetypes.OriginASTResolved,
 	}
+}
+
+// tsRuntimeImportName excludes erased imports without changing their persisted type evidence.
+func tsRuntimeImportName(result *basetypes.ExtractionResult, name string) bool {
+	if result.LexicalSnapshot == nil {
+		return true
+	}
+	for _, binding := range result.LexicalSnapshot.Bindings {
+		if binding.Name == name && binding.Kind == basetypes.LexicalImport {
+			return true
+		}
+	}
+	return false
 }

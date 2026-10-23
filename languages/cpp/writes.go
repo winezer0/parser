@@ -4,12 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
+func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, funcRanges *funcRange, declarations *cppDeclarationContext) {
 	result := em.Result
 	root := em.Root
 	if root == nil {
@@ -18,13 +17,8 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 	if funcRanges == nil {
 		funcRanges = buildFuncRanges(result)
 	}
-	if localTypeEnvs == nil {
-		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
-	}
-	typeIndex := h.buildCppTypeIndex(result, nsMap)
-	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
-	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+	owners := buildCppFunctionBodies(root, em.Result)
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsWritableMemberAccess(node) {
 			return
@@ -38,8 +32,8 @@ func (h *CppHandler) emitCppWrites(em *tsemitter.NodeEmitter, src []byte, nsMap 
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := cppStructuralReceiverType(receiverNode, cppStructuralReceiverContext{src, cppOwnerIDAt(node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
-		targetReceiver, meta := cppFieldReceiverEvidence(receiverNode, src, receiverType)
+		receiverType := declarations.valueType(receiverNode, 0)
+		targetReceiver, meta := declarations.fieldEvidence(receiverNode, receiverType)
 		if targetReceiver == "" {
 			return
 		}
@@ -56,22 +50,6 @@ func cppFieldAccessTarget(field cppFieldInfo, receiverType, name string) basetyp
 		return basetypes.ToNode{ID: field.id, IsResolved: true}
 	}
 	return basetypes.ToNode{NodeKind: basetypes.KindField, Name: name, TypeName: receiverType, Language: basetypes.LanguageCpp, IsResolved: false}
-}
-
-// cppFieldReceiverEvidence preserves the raw receiver only when no type is proven.
-func cppFieldReceiverEvidence(node *sitter.Node, src []byte, receiverType string) (string, map[string]any) {
-	if receiverType != "" {
-		return receiverType, map[string]any{basetypes.MetaReceiverType: receiverType}
-	}
-	if node == nil {
-		return "", nil
-	}
-	if node.Type() == "identifier" {
-		if _, scoped := cppDeclaredValueTypeAt(node, src, node.Content(src)); scoped {
-			return strings.TrimSpace(node.Content(src)), map[string]any{basetypes.MetaReceiverEvidence: basetypes.ReceiverEvidenceNone}
-		}
-	}
-	return strings.TrimSpace(node.Content(src)), nil
 }
 
 func cppIsWritableMemberAccess(node *sitter.Node) bool {
@@ -115,9 +93,12 @@ func (h *CppHandler) buildCppFieldIndex(result *basetypes.ExtractionResult) map[
 		fieldType, _ := node.Meta[basetypes.MetaFieldType].(string)
 		info := cppFieldInfo{id: node.ID, fieldType: fieldType}
 		for _, key := range cppFieldIndexKeys(node.PkgName, receiver, node.Name) {
-			if _, exists := index[key]; !exists {
-				index[key] = info
+			previous, exists := index[key]
+			if exists && previous.id != info.id {
+				index[key] = cppFieldInfo{}
+				continue
 			}
+			index[key] = info
 		}
 	}
 	return index

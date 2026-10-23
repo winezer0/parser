@@ -26,12 +26,11 @@ type phpFlowWalker struct {
 	ownerID         string
 	ownerStartLine  int
 	ownerReceiver   string
-	typeEnv         *phpTypeEnv
+	expressions     *phpExpressionContext
 	filePath        string
 	src             []byte
 	scope           *phpFlowScope
 	em              *tsemitter.NodeEmitter
-	emittedLocals   map[string]struct{}
 	mode            phpFlowMode
 	facts           *basetypes.FlowFactBuilder
 	ctx             *basetypes.HandlerCtx
@@ -65,10 +64,9 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 		reportPHPBindingLookupFailure(input.ctx, input.filePath, "", 0, 0, "PHP dataflow requires the P0 file fact index")
 		return
 	}
-	typeEnv := phpTypeEnvForContext(input.ctx, root, input.src)
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(input.em.Result)
+	expressions := phpExpressionsForContext(input.ctx, root, input.src)
 	if input.functionBodies == nil {
-		input.functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_definition", "method_declaration")
+		input.functionBodies = phpExactFunctionBodies(root, input.em.Result)
 	}
 	var fieldWriteSites map[phpFieldWriteSite]struct{}
 	if input.mode == phpFlowFull {
@@ -89,12 +87,11 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 			ownerID:         ownerID,
 			ownerStartLine:  entry.StartLine,
 			ownerReceiver:   receiver,
-			typeEnv:         typeEnv,
+			expressions:     expressions,
 			filePath:        input.filePath,
 			src:             input.src,
 			scope:           newPhpFlowScope(),
 			em:              input.em,
-			emittedLocals:   map[string]struct{}{},
 			mode:            input.mode,
 			facts:           input.facts,
 			ctx:             input.ctx,
@@ -116,12 +113,11 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 			ownerID:         closureID,
 			ownerStartLine:  int(closure.StartPoint().Row) + 1,
 			ownerReceiver:   phpClosureOwnerReceiver(closureID, input.em.Result),
-			typeEnv:         typeEnv,
+			expressions:     expressions,
 			filePath:        input.filePath,
 			src:             input.src,
 			scope:           newPhpFlowScope(),
 			em:              input.em,
-			emittedLocals:   map[string]struct{}{},
 			mode:            input.mode,
 			facts:           input.facts,
 			ctx:             input.ctx,
@@ -166,30 +162,27 @@ func (w *phpFlowWalker) seedPhpParams(fn *sitter.Node) {
 		return
 	}
 	for _, declaration := range parsePHPParameterDeclarations(params, w.src) {
-		existing := phpIndexedParameter(w.em.Result.FileFactIndex, w.ownerID, declaration)
+		var existing *basetypes.Node
+		if w.expressions != nil {
+			site := findPHPParamName(declaration.node)
+			lookup := w.expressions.lookup(site.Content(w.src), "", site)
+			id := w.expressions.graphDeclaration(lookup.Binding)
+			for _, candidate := range w.em.Result.Nodes {
+				if candidate.ID == id && candidate.Kind == basetypes.KindParam {
+					existing = candidate
+					break
+				}
+			}
+		}
 		if existing == nil {
 			reportPHPBindingLookupFailure(w.ctx, w.filePath, declaration.name, declaration.startLine, declaration.startCol, "PHP parameter is missing from the P0 file fact index")
 			continue
 		}
-		w.scope.bindings[declaration.name] = []string{existing.ID}
-	}
-}
-
-// phpIndexedParameter resolves one P0 parameter by owner, name, and ordinal.
-func phpIndexedParameter(index *basetypes.FileFactIndex, ownerID string, declaration phpParameterDeclaration) *basetypes.Node {
-	if index == nil {
-		return nil
-	}
-	for _, node := range index.Params(ownerID, declaration.name) {
-		if node == nil {
-			continue
-		}
-		position, ok := node.Meta[basetypes.MetaPosition].(int)
-		if ok && position == basetypes.ParameterIndexFromZeroBased(declaration.ordinal) {
-			return node
+		key, _ := existing.Meta[basetypes.MetaLexicalDeclaration].(string)
+		if key != "" {
+			w.scope.bindings[key] = []string{existing.ID}
 		}
 	}
-	return nil
 }
 
 func reportPHPBindingLookupFailure(ctx *basetypes.HandlerCtx, filePath, symbol string, line, col int, message string) {

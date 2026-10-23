@@ -44,7 +44,7 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 			valueNode = declarator.NamedChild(1)
 		}
 		if valueNode == nil {
-			w.scope.bindings[name] = nil
+			w.scope.bindings[w.declarationFlowKey(nameNode, name)] = nil
 			if typeNode := decl.ChildByFieldName("type"); typeNode != nil {
 				w.scope.types[name] = normalizeCSharpTypeName(typeNode.Content(w.src))
 			}
@@ -57,7 +57,7 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 			w.emitCSAssignment(srcID, localID, line)
 		}
 		w.recordCSCallResult(valueNode, localID, line)
-		w.scope.bindings[name] = []string{localID}
+		w.scope.bindings[w.declarationFlowKey(nameNode, name)] = []string{localID}
 		declared := ""
 		if typeNode := decl.ChildByFieldName("type"); typeNode != nil {
 			declared = normalizeCSharpTypeName(typeNode.Content(w.src))
@@ -81,18 +81,16 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 			return
 		}
 		line := int(left.StartPoint().Row) + 1
-		var localID string
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
-			localID = ids[0]
-		} else {
-			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+		localID := w.selectedFlowTarget(left, name)
+		if localID == "" {
+			return
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line)
 		}
 		w.recordCSCallResult(right, localID, line)
-		w.scope.bindings[name] = []string{localID}
+		w.scope.bindings[w.flowBindingKey(left, name, true)] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
 		}
@@ -126,7 +124,9 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if receiverNode, _ := csharpCallMemberParts(functionNode); receiverNode != nil {
 		receiverType = w.resolveExprType(receiverNode)
 	} else if functionNode.Type() == "identifier" {
-		receiverType = w.ownerReceiver
+		if context, production := w.lexicalContext(); !production || context.lookup(functionNode, functionNode.Content(w.src), "").State == basetypes.LexicalBound {
+			receiverType = w.ownerReceiver
+		}
 	}
 	cs := classifyCSharpCall(functionNode, w.src, receiverType)
 	args := node.ChildByFieldName("arguments")
@@ -202,28 +202,22 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
+	if expr.Type() == "invocation_expression" {
+		w.recordCSCallResult(expr, w.ownerID, basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row))
+		return
+	}
 	line := int(node.StartPoint().Row) + 1
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	sources := w.flowSources(expr)
-	if w.mode == csFlowBase && len(sources) == 0 && expr.Type() == "invocation_expression" {
-		callee := w.csFlowCallTarget(expr)
-		if callee.ID != "" || callee.Name != "" || callee.Method != "" {
-			sources = []string{w.em.ToNodeID(callee)}
-		}
-	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue
 		}
-		kind := basetypes.EdgeValueFlow
-		if expr.Type() == "invocation_expression" {
-			kind = basetypes.EdgeReturnsTo
-		}
 		if w.mode == csFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeValueFlow})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: kind, Line: line}))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: basetypes.EdgeValueFlow, Line: line}))
 	}
 }
 

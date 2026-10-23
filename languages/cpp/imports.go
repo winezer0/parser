@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -48,7 +49,7 @@ func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls [
 	}
 	for index := range calls {
 		call := &calls[index]
-		if call.isMember || call.name == "" || hasLocalCppCallable(result, call.name) {
+		if call.isMember || call.name == "" || !cppStandardCallAbsent(result, *call) {
 			continue
 		}
 		if _, ok := stdlib.LookupFunction(basetypes.LanguageCpp, packagePath, call.name); !ok {
@@ -59,16 +60,12 @@ func cppAnnotateStandardLibraryCalls(result *basetypes.ExtractionResult, calls [
 	}
 }
 
-func hasLocalCppCallable(result *basetypes.ExtractionResult, name string) bool {
-	for _, node := range result.Nodes {
-		if node == nil || (node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod) {
-			continue
-		}
-		if node.Name == name {
-			return true
-		}
+// cppStandardCallAbsent requires call-site lexical evidence before library classification.
+func cppStandardCallAbsent(result *basetypes.ExtractionResult, call cppDeferredCall) bool {
+	if result.LexicalIndex == nil || call.node == nil {
+		return false
 	}
-	return false
+	return result.LexicalIndex.Lookup(call.name, cpplexical.Position(call.node)).State == basetypes.LexicalAbsent
 }
 func cppIncludeSource(rawPath string) basetypes.ModuleClass {
 	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {

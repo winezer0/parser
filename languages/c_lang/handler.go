@@ -4,8 +4,10 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	clexical "github.com/winezer0/parser/languages/c_lang/lexical"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
+	sharedlexical "github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -35,7 +37,7 @@ type cHandlerContext struct {
 	calls          []cDeferredCall
 	funcRanges     *funcRange
 	fieldExprs     []cDeferredFieldExpr
-	tenv           *cTypeEnv
+	tenv           *cDeclarationContext
 	functionBodies *functions.FunctionBodyIndex
 }
 
@@ -73,6 +75,10 @@ func (h *CHandler) Grammar() *tsitter.Language { return c.GetLanguage() }
 // ExtractNodes extracts graph nodes and edges from a C source file
 // Receive the emitter and context pre-created by Pipeline and control the EachMatch scheduling process by yourself
 func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.Result.LexicalSnapshot = clexical.Build(em.Root, src)
+	if err := sharedlexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []cDeferredCall
 	var fieldExprs []cDeferredFieldExpr
@@ -88,7 +94,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 			structName := m.Captures["struct.name"].Text
 			typeID := h.emitKindType(m, "struct", em, src)
 			if bodyNode := m.Captures["struct.body"]; bodyNode != nil {
-				h.cWalkStructBody(bodyNode.Node, src, typeID, structName, em.Seen, em)
+				h.cWalkStructBody(bodyNode.Node, src, typeID, structName, em)
 			}
 		case m.Captures["enum.def"] != nil:
 			h.emitKindType(m, "enum", em, src)
@@ -105,7 +111,7 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			calls = append(calls, cDeferredCall{
-				name:     m.Captures["call.name"].Text,
+				name:     cCallTargetName(expr.Node, src),
 				line:     expr.StartLine + 1,
 				argCount: cCallArgCount(expr.Node),
 				node:     expr.Node,
@@ -127,13 +133,9 @@ func (h *CHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *base
 
 	// Build a type environment and store it in the handler context for later stages.
 	funcRanges := buildFuncRanges(em.Result)
-	functionBodies := functions.BuildFunctionBodyIndexWithResolver(
-		em.Root,
-		funcRanges,
-		cFindFunctionBody,
-		"function_definition",
-	)
-	tenv := cBuildTypeEnv(functionBodies, src)
+	functionBodies := cBuildFunctionBodies(em.Root, em.Result)
+	tenv := cBuildDeclarationContext(functionBodies, src)
+	tenv.query = em.Result.LexicalIndex
 	ctx.Set(cHandlerCtxKey, &cHandlerContext{
 		calls:          calls,
 		funcRanges:     funcRanges,
@@ -193,12 +195,7 @@ func (h *CHandler) cFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.Han
 			return hc.functionBodies
 		}
 	}
-	return functions.BuildFunctionBodyIndexWithResolver(
-		em.Root,
-		buildFuncRanges(em.Result),
-		cFindFunctionBody,
-		"function_definition",
-	)
+	return cBuildFunctionBodies(em.Root, em.Result)
 }
 
 // emitFunction emit function node
@@ -208,12 +205,13 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		return
 	}
 	def := m.Captures["func.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(cDeclarationKey(cDeclaratorIdentifier(m.Captures["func.declarator"].Node)) + "func") {
 		return
 	}
 	meta := map[string]any{basetypes.MetaSignature: extractCSignature(def.Node, src), basetypes.MetaVisibility: cFunctionVisibility(def.Node, src)}
 	stampCFunctionShape(def.Node, src, meta)
-	nodeAuto142 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	cStampDeclaration(meta, cDeclaratorIdentifier(m.Captures["func.declarator"].Node))
+	nodeAuto142 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: cPosition(cDeclaratorIdentifier(m.Captures["func.declarator"].Node)).Line, StartCol: cPosition(cDeclaratorIdentifier(m.Captures["func.declarator"].Node)).Column, EndLine: basetypes.SourceLineFromTreeSitterRow(def.Node.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto142)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto142.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto142.ID
@@ -223,6 +221,9 @@ func (h *CHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitte
 // emitPrototype emit function prototype node
 func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	declarator := m.Captures["proto.declarator"].Node
+	if !clexical.DeclaratorIsFunction(declarator) {
+		return
+	}
 	if cFindParameterList(declarator) == nil {
 		return
 	}
@@ -231,7 +232,7 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	def := m.Captures["proto.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(cDeclarationKey(cDeclaratorIdentifier(m.Captures["proto.declarator"].Node)) + "proto") {
 		return
 	}
 	meta := map[string]any{
@@ -239,7 +240,8 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		basetypes.MetaPrototype:  true,
 		basetypes.MetaVisibility: cFunctionVisibility(def.Node, src),
 	}
-	nodeAuto157 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
+	cStampDeclaration(meta, cDeclaratorIdentifier(declarator))
+	nodeAuto157 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: cPosition(cDeclaratorIdentifier(declarator)).Line, StartCol: cPosition(cDeclaratorIdentifier(declarator)).Column, EndLine: basetypes.SourceLineFromTreeSitterRow(def.Node.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: cCallableArgCount(def.Node, src)})
 	em.Result.AddNode(nodeAuto157)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto157.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto157.ID
@@ -250,17 +252,18 @@ func (h *CHandler) emitPrototype(m prequery.QueryResult, em *tsemitter.NodeEmitt
 func (h *CHandler) emitKindType(m prequery.QueryResult, prefix string, em *tsemitter.NodeEmitter, src []byte) string {
 	name := m.Captures[prefix+".name"].Text
 	def := m.Captures[prefix+".def"]
-	if !em.TryAdd(em.DupeKey(name)) {
-		return em.DupeKey(name)
+	if !em.TryAdd(prefix + ":" + cDeclarationKey(m.Captures[prefix+".name"].Node)) {
+		return ""
 	}
-	meta := map[string]any(nil)
+	meta := map[string]any{}
 	if prefix == "typedef" {
 		meta = map[string]any{basetypes.MetaTypeAlias: true}
 		if target := cTypedefUnderlyingType(def.Node, name, src); target != "" {
 			meta[basetypes.MetaFieldType] = target
 		}
 	}
-	nodeAuto168 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	cStampDeclaration(meta, m.Captures[prefix+".name"].Node)
+	nodeAuto168 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: cPosition(m.Captures[prefix+".name"].Node).Line, StartCol: cPosition(m.Captures[prefix+".name"].Node).Column, EndLine: basetypes.SourceLineFromTreeSitterRow(def.Node.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto168)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	if prefix == "typedef" {

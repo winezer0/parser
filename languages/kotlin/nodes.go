@@ -1,9 +1,11 @@
 package kotlin
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	ktdecl "github.com/winezer0/parser/languages/kotlin/declarations"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -13,7 +15,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	kind := basetypes.KindType
-	meta := map[string]any{basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
+	meta := map[string]any{basetypes.MetaVisibility: ktdecl.Visibility(def.Node, src)}
 	if kotlinNodeHasChildType(def.Node, "interface") {
 		kind = basetypes.KindInterface
 	}
@@ -27,10 +29,10 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	em.Result.AddNode(nodeAuto25)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto25.ID
-	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
-	h.emitKotlinTypeRelations(def.Node, src, id, em)
+	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
+	ktdecl.EmitTypeRelations(def.Node, src, id, em)
 	h.emitKotlinGenericParams(id, def.Node, src, em)
-	h.emitKotlinEnumMembers(def.Node, src, id, name, em)
+	ktdecl.EmitEnumMembers(def.Node, src, id, name, em)
 }
 
 // emitObject emits object nodes.
@@ -49,7 +51,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if name == "" {
 		return
 	}
-	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindObject, basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
+	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindObject, basetypes.MetaVisibility: ktdecl.Visibility(def.Node, src)}
 	owner := findEnclosingKotlinTypeOwner(def.Node)
 	if kotlinIsCompanionObject(def.Node, src) {
 		meta[basetypes.MetaKind] = basetypes.SubKindCompanionObject
@@ -68,7 +70,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddNode(nodeAuto52)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	id := nodeAuto52.ID
-	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
+	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
 		ownerID :=
 
@@ -108,11 +110,11 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		}
 	}
 	name := m.Captures["method.name"].Text
-	dedupKey := containerName + "." + name
+	dedupKey := containerName + "." + name + ":" + strconv.Itoa(def.StartLine) + ":" + strconv.Itoa(def.StartCol)
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: containerName, basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
+	meta := map[string]any{basetypes.MetaReceiver: containerName, basetypes.MetaVisibility: ktdecl.Visibility(def.Node, src)}
 	if kotlinIsCompanionObject(container, src) || container.Type() == "object_declaration" || strings.Contains(def.Node.Content(src), "@JvmStatic") {
 		meta[basetypes.MetaIsStatic] = true
 	}
@@ -134,7 +136,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	id := nodeAuto107.ID
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	h.emitKotlinGenericParams(id, def.Node, src, em)
-	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
+	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	ownerKind := basetypes.KindType
 	ownerNode := container
 	if kotlinNodeHasChildType(container, "interface") {
@@ -162,19 +164,19 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	em.Result.AddEdge(edge)
 }
 
-// emitFunction?
+// emitFunction preserves distinct source declarations for overloaded functions.
 func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
 	// class_body class_body function_declaration emitMethod KindMethod
-	if def.Node != nil && isInsideClassBody(def.Node) {
+	if def.Node != nil && ktdecl.IsMember(def.Node) {
 		return
 	}
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(name + ":" + strconv.Itoa(def.StartLine) + ":" + strconv.Itoa(def.StartCol))) {
 		return
 	}
 	params := kotlinParamNames(def.Node, src)
-	meta := map[string]any{basetypes.MetaVisibility: kotlinVisibility(def.Node, src)}
+	meta := map[string]any{basetypes.MetaVisibility: ktdecl.Visibility(def.Node, src)}
 	if len(params) > 0 {
 		meta[basetypes.MetaParams] = params
 	}
@@ -194,7 +196,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	id := nodeAuto155.ID
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
 	h.emitKotlinGenericParams(id, def.Node, src, em)
-	h.emitKotlinAnnotationEdges(def.Node, id, src, em, annotationSeen)
+	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 }
 
 // emitProperty Error?
@@ -221,11 +223,11 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		}
 	}
 	if _, ok := meta[basetypes.MetaFieldType]; !ok {
-		if typeName := kotlinPropertyType(def.Node, src); typeName != "" {
+		if typeName := ktdecl.PropertyType(def.Node, src); typeName != "" {
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	if kotlinPropertyIsConst(def.Node, src) {
+	if ktdecl.IsConst(def.Node, src) {
 		kind = basetypes.KindConstant
 	}
 	dedupKey := name
@@ -241,7 +243,7 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	id := nodeAuto198.ID
 	// ConstValues
 	if kind == basetypes.KindConstant {
-		if v, ok := kotlinConstLiteralValue(def.Node, src); ok {
+		if v, ok := ktdecl.ConstLiteralValue(def.Node, src); ok {
 			constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
 			em.Result.AddConstValue(constValue)
 		}

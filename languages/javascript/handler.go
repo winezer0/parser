@@ -7,6 +7,7 @@ import (
 	langjsts "github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -30,6 +31,7 @@ type jsExtractionState struct {
 	calls      []jsDeferredCall
 	vars       []jsDeferredVar
 	arrowNames map[string]bool
+	requires   []jsDeferredRequire
 }
 
 const jsCtxKey = "jsHandlerContext"
@@ -72,13 +74,22 @@ func (h *JSHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		h.handleJSQueryMatch(m, state, em, src)
 	})
+	if err := h.emitVisibleRequires(state.requires, em, src); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
+	em.Result.LexicalSnapshot = langjsts.BuildLexicalSnapshot(em.Root, src, em.FilePath, em.Result.ImportBindingFacts)
+	if err := lexical.Prepare(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
 	h.emitJSTopLevelVars(state, em)
 	langjsts.StampCallableExports(em.Root, src, em.Result.Nodes, true)
 	functionBodies := jsBuildFunctionBodies(em)
 	h.storeJSHandlerContext(state, src, ctx)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil {
 		hc.functionBodies = functionBodies
-		hc.typeIndex = jsBuildTypeEnv(em.Root, src)
+		hc.typeIndex = jsBuildTypeEnv(em.Root, src, em.Result.LexicalIndex)
 		hc.closureState = h.jsIndexCallableClosures(src, em, functionBodies, hc.typeIndex)
 		hc.closureFunctionIDs = hc.closureState.functionIDs
 	}
@@ -123,7 +134,9 @@ func (h *JSHandler) handleJSQueryMatch(m prequery.QueryResult, state *jsExtracti
 	case m.Captures["dynamic_import.def"] != nil:
 		h.emitDynamicImport(m, em)
 	case m.Captures["req.def"] != nil:
-		h.emitRequire(m, em, src)
+		if m.Captures["req.name"].Text == "require" {
+			state.requires = append(state.requires, jsDeferredRequire{definition: m.Captures["req.def"].Node, path: *m.Captures["req.path"]})
+		}
 	case m.Captures["callm.expr"] != nil:
 		state.calls = append(state.calls, jsMemberCallFromMatch(m))
 	case m.Captures["callx.expr"] != nil:

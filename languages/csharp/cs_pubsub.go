@@ -1,6 +1,7 @@
 package csharp
 
 import (
+	"github.com/winezer0/parser/languages/csharp/syntax"
 	"strconv"
 	"strings"
 
@@ -17,7 +18,7 @@ func (h *CSharpHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx
 	funcRanges := buildFuncRanges(em.Result)
 	owners := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
 	eventIDs := make(map[string]string)
-	walkCSharpNodes(em.Root, func(call *sitter.Node) bool {
+	syntax.Walk(em.Root, func(call *sitter.Node) bool {
 		if call.Type() != "invocation_expression" {
 			return true
 		}

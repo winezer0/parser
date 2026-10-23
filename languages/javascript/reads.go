@@ -3,6 +3,7 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -83,7 +84,7 @@ func jsPropertyAccessKinds(node *sitter.Node) []basetypes.EdgeKind {
 	return []basetypes.EdgeKind{basetypes.EdgeReads}
 }
 
-// jsCallableBodyOwner locates the innermost callable body using AST byte ranges.
+// jsCallableBodyOwner locates the innermost parameter/body evaluation owner using AST byte ranges.
 func jsCallableBodyOwner(bodies *functions.FunctionBodyIndex, use *sitter.Node) (string, *sitter.Node) {
 	if bodies == nil || use == nil {
 		return "", nil
@@ -94,7 +95,13 @@ func jsCallableBodyOwner(bodies *functions.FunctionBodyIndex, use *sitter.Node) 
 	for _, candidateID := range bodies.Order {
 		entry := bodies.ByID[candidateID]
 		body := entry.Body
-		if body == nil || position < body.StartByte() || position >= body.EndByte() {
+		start := body
+		if entry.Declaration != nil {
+			if params := entry.Declaration.ChildByFieldName("parameters"); params != nil {
+				start = params
+			}
+		}
+		if body == nil || start == nil || position < start.StartByte() || position >= body.EndByte() {
 			continue
 		}
 		if closest == nil || body.EndByte()-body.StartByte() < closest.EndByte()-closest.StartByte() {
@@ -102,7 +109,7 @@ func jsCallableBodyOwner(bodies *functions.FunctionBodyIndex, use *sitter.Node) 
 		}
 	}
 	for parent := use.Parent(); parent != nil; parent = parent.Parent() {
-		if jsTypeCallable(parent) {
+		if jsts.CallableOwnsEvaluation(parent, use) {
 			if declaration == nil || !parent.Equal(declaration) {
 				return "", nil
 			}

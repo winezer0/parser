@@ -82,10 +82,7 @@ func TestCSharpUsingEvidenceRequiresNamespaceBoundary(t *testing.T) {
 			t.Errorf("incomplete using=%+v", got)
 		}
 	}
-	if csharpImportLeafName(" ") != "" || resolveCSharpTypeReference(" ", nil) != "" {
+	if csharpImportLeafName(" ") != "" {
 		t.Fatal("empty import produced type evidence")
-	}
-	if got := resolveCSharpTypeReference("Alias<Item>", csharpAliasMap{"Alias": "Domain.Factory"}); got != "Domain.Factory" {
-		t.Fatalf("generic alias=%s", got)
 	}
 }

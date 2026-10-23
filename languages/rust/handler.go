@@ -6,6 +6,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
+	rustlexical "github.com/winezer0/parser/languages/rust/lexical"
+	sharedlexical "github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -14,10 +16,7 @@ import (
 
 // rustHandlerContext Shared extraction state across methods
 type rustHandlerContext struct {
-	tenv           typeEnv
-	localTypes     []rustLocalType
-	aliases        rustAliasMap
-	dynamicSymbols map[string]string
+	expressions    rustExpressionContext
 	calls          []rustDeferredCall
 	reads          []rustDeferredRead
 	writes         []rustDeferredWrite
@@ -63,23 +62,24 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	// TODO In the future, derive crate name from Cargo.toml instead of file path inference
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.Result.LexicalSnapshot = rustlexical.Build(em.Root, src)
+	if err := sharedlexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 
 	hc := newRustHandlerContext()
 	hc.hasAxumImport = strings.Contains(string(src), "use axum")
 	h.collectRustMatches(src, em, hc)
 
-	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_item", "function_signature_item")
-	rustCollectParameterTypes(hc, src)
+	hc.functionBodies = rustCallableBodies(em, src)
+	hc.expressions = newRustExpressionContext(src, em.Result, em.Root)
+	hc.expressions.stampDeclarations(em.Root)
 
 	ctx.Set(rustCtxKey, hc)
 }
 
 func newRustHandlerContext() *rustHandlerContext {
-	return &rustHandlerContext{
-		tenv:           make(typeEnv),
-		aliases:        make(rustAliasMap),
-		dynamicSymbols: make(map[string]string),
-	}
+	return &rustHandlerContext{}
 }
 
 func (h *RustHandler) collectRustMatches(src []byte, em *tsemitter.NodeEmitter, hc *rustHandlerContext) {
@@ -132,23 +132,10 @@ func (h *RustHandler) handleRustNodeMatch(m prequery.QueryResult, em *tsemitter.
 func (h *RustHandler) handleRustImportOrTypeMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, hc *rustHandlerContext) bool {
 	switch {
 	case m.Captures["use.def"] != nil:
-		h.emitUse(m, em, src, hc.aliases)
+		h.emitUse(m, em, src)
 	case m.Captures["mod.def"] != nil:
 		h.emitExternalModule(m, em)
 	case m.Captures["lvar.def"] != nil:
-		if t, ok := m.Captures["lvar.type"]; ok {
-			name := m.Captures["lvar.name"].Text
-			typeName := resolveRustTypeForMembers(resolveRustTypeAlias(t.Text, hc.aliases))
-			hc.tenv[name] = typeName
-			def := m.Captures["lvar.def"]
-			endLine, endCol := rustBindingScopeEnd(def.Node)
-			hc.localTypes = append(hc.localTypes, rustLocalType{name: name, typeName: typeName, line: def.StartLine + 1, col: def.StartCol, scopeEndLine: endLine, scopeEndCol: endCol})
-		}
-		if value, ok := m.Captures["lvar.value"]; ok && value.Node != nil {
-			if key, found := rustDynamicSymbolKey(value.Node.Content(src)); found {
-				hc.dynamicSymbols[m.Captures["lvar.name"].Text] = key
-			}
-		}
 	default:
 		return false
 	}
@@ -162,11 +149,6 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 	switch {
 	case m.Captures["callm.expr"] != nil:
 		call := rustSelectorCall(m)
-		if key := hc.dynamicSymbols[call.receiver]; key != "" {
-			call.isDynamic = true
-			call.dynamicKey = key
-			call.dynamicExpression = m.Captures["callm.expr"].Node.Content(src)
-		}
 		hc.calls = append(hc.calls, call)
 	case m.Captures["callp.expr"] != nil:
 		hc.calls = append(hc.calls, rustPathCall(m, src))
@@ -224,6 +206,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 		}
 		expr := m.Captures["read.expr"]
 		hc.reads = append(hc.reads, rustDeferredRead{
+			node:     m.Captures["read.receiver"].Node,
 			receiver: m.Captures["read.receiver"].Text,
 			field:    m.Captures["read.field"].Text,
 			line:     expr.StartLine + 1,
@@ -232,6 +215,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 	case m.Captures["write.expr"] != nil:
 		expr := m.Captures["write.expr"]
 		hc.writes = append(hc.writes, rustDeferredWrite{
+			node:     m.Captures["write.receiver"].Node,
 			receiver: m.Captures["write.receiver"].Text,
 			field:    m.Captures["write.field"].Text,
 			line:     expr.StartLine + 1,
@@ -266,7 +250,7 @@ func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerC
 	expr := m.Captures["tracing.expr"]
 	macroName := m.Captures["tracing.name"].Text
 	if isRustConsoleMacro(macroName) {
-		hc.calls = append(hc.calls, rustDeferredCall{name: macroName, line: expr.StartLine + 1, isConsole: true})
+		hc.calls = append(hc.calls, rustDeferredCall{name: macroName, line: expr.StartLine + 1, isConsole: true, node: expr.Node})
 		return true
 	}
 	hc.tracingMatches = append(hc.tracingMatches, tracingMatch{
@@ -384,13 +368,9 @@ func (h *RustHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ct
 
 // ProcessClosures Emits Rust closure nodes (closure_expression -> KindClosure)
 func (h *RustHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.rustFunctionBodies(em, ctx)
-	for _, fr := range h.buildRustFuncRanges(em.Result).Ranges() {
-		entry, ok := functionBodies.ByID[fr.ID]
-		if !ok || entry.Body == nil {
-			continue
-		}
-		h.emitRustClosureNodes(fr.ID, entry.Body, src, em)
+	hc, ok := basetypes.GetTyped[rustHandlerContext](ctx, rustCtxKey)
+	if ok {
+		emitRustCaptures(hc.expressions, hc.functionBodies, em)
 	}
 }
 

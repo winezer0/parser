@@ -9,8 +9,10 @@ import (
 )
 
 type kotlinBranchContext struct {
-	aliases kotlinAliasMap
-	src     []byte
+	aliases     kotlinAliasMap
+	src         []byte
+	query       basetypes.LexicalQuery
+	declaration basetypes.LexicalPosition
 }
 
 // kotlinAssignedFieldID resolves a member assignment against declared file fields.
@@ -19,7 +21,7 @@ func (w *ktFlowWalker) kotlinAssignedFieldID(receiver *sitter.Node, fieldName st
 		return ""
 	}
 	name := receiver.Content(w.src)
-	receiverType := kotlinReceiverTypeForCall(receiver, name, nil, w.src)
+	receiverType := kotlinReceiverTypeForCall(receiver, name, nil, w.src, w.em.Result.LexicalIndex)
 	if receiverType == "" && receiver.Type() != "simple_identifier" {
 		receiverType = w.resolveKotlinExprType(receiver)
 	}
@@ -60,13 +62,7 @@ func kotlinJoinReceiverBranches(node *sitter.Node, receiver, incoming string, fo
 			continue
 		}
 		branchType, branchFound := incoming, found
-		if kotlinBranchShadowsReceiver(branch, receiver, context.src) {
-			if kotlinBranchWritesReceiver(branch, receiver, context.src) {
-				branchType, branchFound = "", true
-			}
-		} else {
-			branchType, branchFound = kotlinBranchReceiverState(branch, receiver, incoming, found, context)
-		}
+		branchType, branchFound = kotlinBranchReceiverState(branch, receiver, incoming, found, context)
 		anyFound = anyFound || branchFound
 		if reachable == 0 {
 			joined = branchType
@@ -102,15 +98,15 @@ func kotlinWhenElseEntry(entry *sitter.Node, src []byte) bool {
 }
 
 // kotlinBranchWritesReceiver detects assignments that may target an outer binding.
-func kotlinBranchWritesReceiver(node *sitter.Node, receiver string, src []byte) bool {
+func kotlinBranchWritesReceiver(node *sitter.Node, receiver string, context kotlinBranchContext) bool {
 	if node == nil || node.Type() == "function_declaration" || node.Type() == "lambda_literal" || node.Type() == "anonymous_function" {
 		return false
 	}
-	if node.Type() == "assignment" && kotlinAssignedName(node, src) == receiver {
+	if node.Type() == "assignment" && kotlinAssignmentMatches(node, receiver, context) {
 		return true
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
-		if kotlinBranchWritesReceiver(node.NamedChild(i), receiver, src) {
+		if kotlinBranchWritesReceiver(node.NamedChild(i), receiver, context) {
 			return true
 		}
 	}
@@ -138,7 +134,7 @@ func kotlinBranchReceiverState(node *sitter.Node, receiver, incoming string, fou
 		return kotlinJoinReceiverBranches(node, receiver, incoming, found, context)
 	}
 	if node.Type() == "for_statement" || node.Type() == "while_statement" || node.Type() == "do_while_statement" || node.Type() == "try_expression" {
-		if kotlinBranchWritesReceiver(node, receiver, context.src) {
+		if kotlinBranchWritesReceiver(node, receiver, context) {
 			return "", true
 		}
 		return incoming, found
@@ -146,38 +142,17 @@ func kotlinBranchReceiverState(node *sitter.Node, receiver, incoming string, fou
 	if node.Type() == "function_declaration" || node.Type() == "lambda_literal" || node.Type() == "anonymous_function" {
 		return incoming, found
 	}
-	if node.Type() == "assignment" && kotlinAssignedName(node, context.src) == receiver {
+	if node.Type() == "assignment" && kotlinAssignmentMatches(node, receiver, context) {
 		right := node.NamedChild(1)
-		typeName := resolveKotlinTypeName(kotlinConstructorType(right, context.src), context.aliases)
-		if typeName == "" && right != nil && right.Type() == "simple_identifier" {
-			if right.Content(context.src) == receiver {
-				return incoming, true
-			}
-			typeName = kotlinReceiverTypeForCall(right, right.Content(context.src), context.aliases, context.src)
+		if right != nil && right.Type() == "simple_identifier" && right.Content(context.src) == receiver {
+			return incoming, true
 		}
-		return typeName, true
+		return kotlinReceiverValueType(right, context), true
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		incoming, found = kotlinBranchReceiverState(node.NamedChild(i), receiver, incoming, found, context)
 	}
 	return incoming, found
-}
-
-// kotlinBranchShadowsReceiver rejects branch-local declarations of the receiver.
-func kotlinBranchShadowsReceiver(node *sitter.Node, receiver string, src []byte) bool {
-	if node == nil || node.Type() == "function_declaration" || node.Type() == "lambda_literal" || node.Type() == "anonymous_function" {
-		return false
-	}
-	if node.Type() == "property_declaration" {
-		name, _ := kotlinLocalDeclaration(node, nil, src)
-		return name == receiver
-	}
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		if kotlinBranchShadowsReceiver(node.NamedChild(i), receiver, src) {
-			return true
-		}
-	}
-	return false
 }
 
 // kotlinReceiverRootType resolves an explicit type qualifier's leading name.
@@ -203,7 +178,7 @@ func (w *ktFlowWalker) emitKotlinMemberRead(node *sitter.Node, line int) {
 	if receiverText == "" {
 		return
 	}
-	receiverType := kotlinReceiverTypeForCall(node, receiverText, nil, w.src)
+	receiverType := kotlinReceiverTypeForCall(node, receiverText, nil, w.src, w.em.Result.LexicalIndex)
 	if receiverType == "" && receiverNode.Type() != "simple_identifier" {
 		receiverType = w.resolveKotlinExprType(receiverNode)
 	}
@@ -226,7 +201,7 @@ func (w *ktFlowWalker) emitKotlinMemberWrite(receiver *sitter.Node, fieldName st
 	if receiverText == "" || fieldName == "" {
 		return
 	}
-	receiverType := kotlinReceiverTypeForCall(receiver, receiverText, nil, w.src)
+	receiverType := kotlinReceiverTypeForCall(receiver, receiverText, nil, w.src, w.em.Result.LexicalIndex)
 	if receiverType == "" && receiver.Type() != "simple_identifier" {
 		receiverType = w.resolveKotlinExprType(receiver)
 	}

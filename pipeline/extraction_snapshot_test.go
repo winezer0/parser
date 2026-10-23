@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -22,6 +23,7 @@ import (
 	"github.com/winezer0/parser/languages/rust"
 	"github.com/winezer0/parser/languages/typescript"
 	"github.com/winezer0/parser/modelutils/edgededup"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/pipeline"
 )
 
@@ -35,18 +37,22 @@ type snapshotFixture struct {
 // TestRepeatedExtractionPreservesNodeAndEdgeSnapshot verifies deterministic semantic output after index reuse.
 func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 	fixtures := []snapshotFixture{
-		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "e3bed5985e4903d1ee4895c1cc551773c11dccb61d90f43ba398eb264bc1ec26", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
-		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "9cd870eb55076ecc1a55739ee6a4334f63d5070ab0d6e4c36bfe0852a6148265", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
-		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "a3332ba1d5419812870fdb818f0d761202ae1776a17fa8051e75b8ca6ba67f33", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "142777b92df19755ae96f26fddaeefaefe8328d1b75a7a6de3145126cf95a962", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8b0788c7d98fcafe1aba584419f9a09fd399d5ebb3686d04e7fe93967fec2a6c", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "edeff6aede31ffa11d8d25542a83292490bcc67fa8c0b90208e66200ea2caace", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		// Kotlin calls stay deferred while retaining actual argument counts for later binding.
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "b70ffc54988cf3b32e13056b319d573924aaeb5092d73eadacdbf706af022da2", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
-		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "db1ae69657f1447d2e2862373962e7dc2cbeb133f2c5ab92b32709146ad45528", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "9fc37f1c5ff7c0852875adc4cf97f9377146a9786a0a9514d280ed0e9e7d7477", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "aeae7ef08f3aa073f4cd206cd6e01d54f24c5740329127552dce0798306fc0d3", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "a4b411d36dbe1625b7a01bada6dbb665e528e98e89bcaa6d84c61cf34976ce47", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		// C persists independent ordinary/tag/label/member facts and exact declaration identities.
+		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "a78b0bb45a8c10de5fd15aae0a0afdd71f32cade987e51199953f826c44d0d69", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
+		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "e062e84816a106c8fb502ca0c5c3dee34d486114851ba451ee0e79da2872067f", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "25e613db0c419db936f96a2359ba52c010c82b5e2ee061e3587b7b37bef874a9", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		// Digests retain wire 5 as an independent semantic baseline.
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "b7f18216437689d0a0f54be838d71b90a4981072591ce12319de18ba6b043361", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "0df331ed75dc79fefa36b9ac53d845bb17de98984cd87d132ec2a832499fe1e9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "6f16053908f5156ab143e16785916e3be33322b42c5d2cc4c43b67b2fc3e036a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		// Kotlin persists lexical facts and shares bare-call identity with value flow.
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "a6d1b07f8c83c1173c9cd90911d96f1e380c3eff5798a0747b8799cc2eadbe8c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		// PHP persists independent namespaces and canonical declaration identities.
+		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "4fd26bdd79ceaae53ceb5b56acbb6fd2c0e5d4ecf5f8af77beffd92b99c65bc5", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "6d64b34b063e91a3ed4ee68bdbee7eff8f32a2bf740008dc09a322cafc641571", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		// Rust now persists authoritative declarations and separates macro lookup.
+		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "e22c47d513c107eb80eb39e2b100f621c0079d8da2bdb829f89b0f82daaf3a48", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "141ca0b2c7ecb161ca1e8578abc76804c7ac441dbb23055a01aa9461d5f83203", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 
 	for _, fixture := range fixtures {
@@ -66,10 +72,71 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			if left, right := extractionSnapshot(first), extractionSnapshot(second); !reflect.DeepEqual(left, right) {
 				t.Fatalf("repeated extraction changed snapshot:\nfirst=%v\nsecond=%v", left, right)
 			}
+			// Compare semantic baselines independently from the shared wire-version bump.
+			for _, node := range first.Nodes {
+				if wire, ok := node.Meta[basetypes.MetaLexicalSnapshot].(string); ok {
+					current := fmt.Sprintf(`"version":%d`, basetypes.LexicalVersion)
+					node.Meta[basetypes.MetaLexicalSnapshot] = strings.Replace(wire, current, `"version":5`, 1)
+				}
+			}
 			if got := snapshotDigest(extractionSnapshot(first)); got != fixture.expectedDigest {
 				t.Fatalf("snapshot digest = %s, want %s", got, fixture.expectedDigest)
 			}
 		})
+	}
+}
+
+// TestCSharpLexicalMetadataRoundTrip checks persistence and exact declaration adapters independently.
+func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
+	result, err := csharp.NewCSharpExtractor().Extract("Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.LexicalIndex == nil || result.LexicalSnapshot == nil || !result.LexicalSnapshot.Complete {
+		t.Fatal("missing complete C# lexical facts")
+	}
+	at := basetypes.LexicalPosition{Line: 1, Column: 59}
+	want := result.LexicalIndex.Lookup("value", at)
+	if want.State != basetypes.LexicalBound || want.Binding.Declaration != (basetypes.LexicalPosition{Line: 1, Column: 41}) {
+		t.Fatalf("unexpected source-local declaration: %+v", want)
+	}
+	foundFile := false
+	declarations := map[string]string{"Program": "1:7", "Main": "1:28", "value": "1:41"}
+	checked := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "Main" && (node.StartCol != 17 || node.EndCol != 67) {
+			t.Fatalf("Main declaration span = %d:%d, want 17:67", node.StartCol, node.EndCol)
+		}
+		if node.Kind == basetypes.KindType && node.Name == "Program" && (node.StartCol != 1 || node.EndCol != 69) {
+			t.Fatalf("Program declaration span = %d:%d, want 1:69", node.StartCol, node.EndCol)
+		}
+		if want, ok := declarations[node.Name]; ok && node.Kind != basetypes.KindFile {
+			if node.Meta[basetypes.MetaLexicalDeclaration] != want {
+				t.Fatalf("%s declaration = %v, want %s", node.Name, node.Meta[basetypes.MetaLexicalDeclaration], want)
+			}
+			checked[node.Name] = true
+		}
+		if node.Kind == basetypes.KindFile {
+			foundFile = true
+			decoded, err := lexical.Decode(node)
+			if err != nil || decoded == nil {
+				t.Fatalf("missing persisted C# lexical query: %v", err)
+			}
+			if got := decoded.Lookup("value", at); !reflect.DeepEqual(want, got) {
+				t.Fatalf("persisted declaration changed: %+v", got)
+			}
+		}
+		delete(node.Meta, basetypes.MetaLexicalSnapshot)
+		delete(node.Meta, basetypes.MetaLexicalDeclaration)
+	}
+	if !foundFile {
+		t.Fatal("missing C# file node")
+	}
+	if len(checked) != len(declarations) {
+		t.Fatalf("checked %d exact declarations, want %d", len(checked), len(declarations))
+	}
+	if got := snapshotDigest(extractionSnapshot(result)); got != "c723dd1de72a9d6d912b8026b04b648b6c630053899be1c64c18b7f452179abb" {
+		t.Fatalf("C# graph with exact declaration spans changed: %s", got)
 	}
 }
 

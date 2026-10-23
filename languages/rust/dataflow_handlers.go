@@ -17,16 +17,17 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		return
 	}
 	name := strings.TrimSpace(pattern.Content(w.src))
+	key := w.bindingKey(pattern, true)
 	if name == "" || name == "_" {
 		return
 	}
 	line := int(pattern.StartPoint().Row) + 1
 	valueNode := node.ChildByFieldName("value")
+	localID := w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(pattern.StartPoint().Column))
 	if valueNode == nil {
-		w.scope.bindings[name] = nil
+		w.scope.bindings[key] = nil
 		return
 	}
-	localID := w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(pattern.StartPoint().Column))
 	sources := w.flowSources(valueNode)
 	for _, srcID := range sources {
 		w.emitRsAssignment(srcID, localID, line)
@@ -34,7 +35,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 	if w.mode == rsFlowBase {
 		w.recordRsCallResult(valueNode, localID, line)
 	}
-	w.scope.bindings[name] = []string{localID}
+	w.scope.bindings[key] = []string{localID}
 }
 
 func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
@@ -48,15 +49,23 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 	}
 	if left.Type() == "identifier" {
 		name := strings.TrimSpace(left.Content(w.src))
+		key := w.bindingKey(left, false)
+		if key == "" {
+			return
+		}
 		if name == "" || name == "_" {
 			return
 		}
 		line := int(left.StartPoint().Row) + 1
 		var localID string
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
+		if ids, ok := w.scope.bindings[key]; ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
-			localID = w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+			lookup := w.expressions.lookup(name, "", left)
+			localID = w.expressions.graphDeclaration(lookup.Binding)
+			if localID == "" {
+				return
+			}
 		}
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
@@ -65,7 +74,7 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 		if w.mode == rsFlowBase {
 			w.recordRsCallResult(right, localID, line)
 		}
-		w.scope.bindings[name] = []string{localID}
+		w.scope.bindings[key] = []string{localID}
 		return
 	}
 }
@@ -81,32 +90,36 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 	// Semantic classification
 	fn := node.ChildByFieldName("function")
 	cs := classifyRustCall(fn, w.src)
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
+	calleeNode := w.flowCallTarget(node)
+	calleeTo := w.em.ToNodeID(calleeNode)
 	line := int(node.StartPoint().Row) + 1
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == rsFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeTo, line, col) {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
 	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
+		position := basetypes.ParameterIndexFromZeroBased(i)
+		if fn.Type() == "field_expression" {
+			position++
+		}
 		arg := args.NamedChild(i)
 		if arg == nil {
 			continue
 		}
 		sources := w.flowSources(arg)
 		for _, srcID := range sources {
-			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}
+			meta := map[string]any{basetypes.MetaArgIndex: position, basetypes.MetaCallerCallable: w.ownerID}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
 			if w.mode == rsFlowBase {
 				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
+					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: position, Meta: meta}}})
 				}
 				continue
 			}
@@ -172,6 +185,20 @@ func rustTailExpression(body *sitter.Node, src []byte) *sitter.Node {
 
 // emitRsReturnSources records sources for explicit and implicit returns.
 func (w *rsFlowWalker) emitRsReturnSources(expr *sitter.Node, line int) {
+	if call := rsUnderlyingCallExpression(expr); call != nil && w.mode == rsFlowBase && w.facts != nil {
+		w.recordRsCallResult(call, w.ownerID, line)
+		return
+	}
+	if call := rsUnderlyingCallExpression(expr); call != nil {
+		target := w.flowCallTarget(call)
+		id := w.em.ToNodeID(target)
+		if w.facts != nil && w.facts.Collected && w.facts.HasBaseCompleteCallAt(w.ownerID, id, rustPosition(call).Line, rustPosition(call).Column) {
+			return
+		}
+		meta := map[string]any{basetypes.MetaReturnsToCall: true, basetypes.MetaCalleeTarget: id, basetypes.MetaCallerCallable: w.ownerID}
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true}, Kind: basetypes.EdgeReturnsTo, Line: rustPosition(call).Line, SourceNode: call, Meta: meta}))
+		return
+	}
 	sources := w.returnSources(expr)
 	kind := basetypes.EdgeValueFlow
 	if rsUnderlyingCallExpression(expr) != nil {

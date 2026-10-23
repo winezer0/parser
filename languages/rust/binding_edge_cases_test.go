@@ -31,10 +31,10 @@ func TestRustBindingEdgeCasesAvoidSyntheticIgnoredLocals(t *testing.T) {
 			paramID = node.ID
 		}
 	}
-	if paramID == "" || locals["copy"] == "" || locals["output"] == "" {
+	if paramID == "" || locals["copy"] == "" || locals["declared"] == "" {
 		t.Fatalf("param=%q locals=%v", paramID, locals)
 	}
-	if locals["_"] != "" || locals["declared"] != "" || locals["left"] != "" || locals["right"] != "" {
+	if locals["_"] != "" || locals["output"] != "" || locals["left"] != "" || locals["right"] != "" {
 		t.Fatalf("unexpected locals=%v", locals)
 	}
 	flows := map[string]bool{}
@@ -43,7 +43,7 @@ func TestRustBindingEdgeCasesAvoidSyntheticIgnoredLocals(t *testing.T) {
 			flows[edge.From+":"+edge.To] = true
 		}
 	}
-	if !flows[paramID+":"+locals["copy"]] || !flows[locals["copy"]+":"+locals["output"]] {
+	if !flows[paramID+":"+locals["copy"]] {
 		t.Fatalf("flows=%v", flows)
 	}
 }

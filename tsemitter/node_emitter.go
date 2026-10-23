@@ -181,7 +181,10 @@ func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {
 	if spec.OwnedByCurrentModule {
 		basetypes.ApplyCurrentModuleOwnership(node, e.context)
 	}
-	node.UpdateQualName(spec.Name, spec.Kind)
+	// C++ extractors supply complete native paths, including namespace-qualified owners.
+	if node.Language != basetypes.LanguageCpp || spec.QualName == "" {
+		node.UpdateQualName(spec.Name, spec.Kind)
+	}
 	if spec.ID != "" {
 		node.ID = spec.ID
 	} else {

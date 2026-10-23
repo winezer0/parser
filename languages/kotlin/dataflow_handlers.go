@@ -68,7 +68,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 			return
 		}
 		if w.ownerReceiver != "" {
-			if field, ok := w.fieldIndex[w.ownerReceiver+"::"+name]; ok && !kotlinLocalShadowsField(left, name, w.src) {
+			if field, ok := w.fieldIndex[w.ownerReceiver+"::"+name]; ok && !kotlinLocalShadowsField(left, name, w.em.Result.LexicalIndex) {
 				ownerID := kotlinFieldOwnerAt(left, w.em.Result, w.ownerID)
 				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), Meta: map[string]any{basetypes.MetaReceiverType: w.ownerReceiver}}))
 				for _, source := range w.flowSources(right) {

@@ -83,191 +83,46 @@ func emitPHPClosureOwnership(ownerID, closureID string, sourceNode *sitter.Node,
 	em.Result.AddEdge(em.Edge(spec))
 }
 
-// emitPhpClosureCaptures emits capture edges for explicit anonymous-function
-// use clauses and implicit arrow-function captures.
-func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
-	if closure == nil || closureID == "" {
+// emitPhpClosureCaptures projects capture facts through the shared query and exact graph declarations.
+func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.Node, expressions *phpExpressionContext, em *tsemitter.NodeEmitter) {
+	if closure == nil || expressions == nil {
 		return
 	}
-	var captured []string
-	if closure.Type() == "anonymous_function" {
-		captured, _ = phpClosureUseNames(closure, src)
-	} else {
-		captured = phpArrowCaptureNames(closure, src)
-	}
-	seen := make(map[string]bool, len(captured))
-	for _, name := range captured {
-		name = strings.TrimPrefix(strings.TrimSpace(name), "$")
-		// An explicit use clause is authoritative. A captured variable may also
-		// be assigned in the closure body (especially with use (&$name)), so it
-		// must not be discarded as a local assignment.
-		if name == "" || name == "this" || seen[name] {
-			continue
+	var scopeID int
+	for _, scope := range em.Result.LexicalSnapshot.Scopes {
+		if scope.Kind == basetypes.LexicalFunction && scope.Start == phpPosition(closure) {
+			scopeID = scope.ID
+			break
 		}
-		seen[name] = true
-		target :=
-
-			em.ToNodeID(basetypes.ToNode{
-				NodeKind: basetypes.KindVariable, Name: name, Language: basetypes.LanguagePHP, IsResolved: false,
-			})
-
-		edge := em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeCaptures, Line: int(closure.StartPoint().Row) + 1, Meta: map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}, Origin: basetypes.OriginASTInferred})
-
-		em.Result.AddEdge(edge)
 	}
-}
-
-// phpArrowCaptureNames finds direct and nested by-value arrow captures.
-func phpArrowCaptureNames(closure *sitter.Node, src []byte) []string {
-	if closure == nil || closure.Type() != "arrow_function" {
-		return nil
+	if scopeID == 0 {
+		return
 	}
+	seen := map[string]bool{}
 	body := closure.ChildByFieldName("body")
 	if body == nil {
-		body = closure
+		return
 	}
-	excluded := map[string]bool{}
-	for _, name := range phpClosureParamNames(closure, src) {
-		excluded[name] = true
+	for _, fact := range em.Result.LexicalSnapshot.Bindings {
+		if fact.ScopeID != scopeID || fact.Implicit || fact.Declaration.Line == 0 || !strings.HasPrefix(fact.Name, "$") {
+			continue
+		}
+		declaration := expressions.sites[fact.Declaration]
+		if declaration == nil || declaration.StartByte() >= closure.StartByte() {
+			continue
+		}
+		selected := expressions.lookup(fact.Name, "", body)
+		if selected.Binding.Declaration != fact.Declaration {
+			continue
+		}
+		target := expressions.graphDeclaration(selected.Binding)
+		if target == "" || seen[target] {
+			continue
+		}
+		seen[target] = true
+		name := strings.TrimPrefix(fact.Name, "$")
+		meta := map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}
+		phpStampDeclaration(meta, fact.Declaration)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeCaptures, Line: phpPosition(closure).Line, Meta: meta, Origin: basetypes.OriginASTResolved}))
 	}
-	for _, name := range phpClosureLocalNames(body, src) {
-		excluded[name] = true
-	}
-	names := phpClosureBodyVariables(body, src, excluded)
-	walkPhpNodes(body, func(node *sitter.Node) bool {
-		if node == closure {
-			return true
-		}
-		var nested []string
-		switch node.Type() {
-		case "arrow_function":
-			nested = phpArrowCaptureNames(node, src)
-		case "anonymous_function":
-			nested, _ = phpClosureUseNames(node, src)
-		default:
-			return true
-		}
-		for _, name := range nested {
-			name = strings.TrimPrefix(name, "$")
-			if !excluded[name] && name != "this" {
-				names = append(names, name)
-			}
-		}
-		return false
-	})
-	return names
-}
-
-// phpClosureUseNames reads only this closure's explicit use clause.
-func phpClosureUseNames(closure *sitter.Node, src []byte) ([]string, bool) {
-	if clause := phpClosureUseClause(closure); clause != nil {
-		return phpVariableNames(clause, src), true
-	}
-	return nil, false
-}
-
-// phpClosureValueUseNames excludes by-reference captures from fixed type evidence.
-func phpClosureValueUseNames(closure *sitter.Node, src []byte) []string {
-	clause := phpClosureUseClause(closure)
-	if clause == nil {
-		return nil
-	}
-	var names []string
-	for i := 0; i < int(clause.NamedChildCount()); i++ {
-		child := clause.NamedChild(i)
-		if child != nil && child.Type() == "variable_name" {
-			names = append(names, child.Content(src))
-		}
-	}
-	return names
-}
-
-// phpClosureUseClause returns the direct use clause of an anonymous function.
-func phpClosureUseClause(closure *sitter.Node) *sitter.Node {
-	if closure == nil || closure.Type() != "anonymous_function" {
-		return nil
-	}
-	for i := 0; i < int(closure.NamedChildCount()); i++ {
-		child := closure.NamedChild(i)
-		if child != nil && child.Type() == "anonymous_function_use_clause" {
-			return child
-		}
-	}
-	return nil
-}
-
-func phpVariableNames(root *sitter.Node, src []byte) []string {
-	if root == nil {
-		return nil
-	}
-	var names []string
-	walkPhpNodes(root, func(node *sitter.Node) bool {
-		if node.Type() == "variable_name" {
-			name := strings.TrimSpace(node.Content(src))
-			if name != "" {
-				names = append(names, name)
-			}
-		}
-		return true
-	})
-	return names
-}
-
-func phpClosureParamNames(closure *sitter.Node, src []byte) []string {
-	params := closure.ChildByFieldName("parameters")
-	var names []string
-	for _, raw := range phpVariableNames(params, src) {
-		names = append(names, strings.TrimPrefix(raw, "$"))
-	}
-	return names
-}
-
-func phpClosureLocalNames(body *sitter.Node, src []byte) []string {
-	if body == nil || body.Type() == "arrow_function" || body.Type() == "anonymous_function" {
-		return nil
-	}
-	var names []string
-	walkPhpNodes(body, func(node *sitter.Node) bool {
-		if node != body && (node.Type() == "anonymous_function" || node.Type() == "arrow_function") {
-			return false
-		}
-		if node.Type() != "assignment_expression" {
-			return true
-		}
-		left := node.ChildByFieldName("left")
-		if left != nil && (left.Type() == "variable_name" || left.Type() == "variable") {
-			name := strings.TrimPrefix(strings.TrimSpace(left.Content(src)), "$")
-			if name != "" {
-				names = append(names, name)
-			}
-		}
-		return true
-	})
-	return names
-}
-
-func phpClosureBodyVariables(body *sitter.Node, src []byte, excluded map[string]bool) []string {
-	if body == nil || body.Type() == "arrow_function" || body.Type() == "anonymous_function" {
-		return nil
-	}
-	var names []string
-	walkPhpNodes(body, func(node *sitter.Node) bool {
-		if node != body && (node.Type() == "anonymous_function" || node.Type() == "arrow_function") {
-			return false
-		}
-		if node.Type() != "variable_name" {
-			return true
-		}
-		name := strings.TrimPrefix(strings.TrimSpace(node.Content(src)), "$")
-		if name == "" || excluded[name] || name == "this" {
-			return true
-		}
-		parent := node.Parent()
-		if parent != nil && parent.Type() == "assignment_expression" && parent.ChildByFieldName("left") != nil && parent.ChildByFieldName("left").Equal(node) {
-			return true
-		}
-		names = append(names, name)
-		return true
-	})
-	return names
 }

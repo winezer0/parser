@@ -9,6 +9,8 @@ import (
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
+	pylexical "github.com/winezer0/parser/languages/python/lexical"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -182,6 +184,11 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 	})
 
+	em.Result.LexicalSnapshot = pylexical.Build(em.Root, src, em.Result.ImportBindingFacts)
+	if err := lexical.Prepare(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
 	ctx.Set(pyCtxKey, hc)
 	hc.functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition")
 	for _, ownerID := range hc.functionBodies.Order {

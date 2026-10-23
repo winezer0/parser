@@ -25,7 +25,7 @@ class Holder {
 			continue
 		}
 		if _, ok := want[node.Name]; ok {
-			if node.Meta[basetypes.MetaFieldType] != "Service" {
+			if node.Meta[basetypes.MetaFieldType] != "service" {
 				t.Errorf("%s type=%#v", node.Name, node.Meta)
 			}
 			want[node.Name] = true
@@ -43,7 +43,7 @@ class Holder {
 		}
 		target := basetypes.ToNodeFromID(edge.To)
 		if target.Method == "execute" || target.Name == "execute" {
-			if target.TypeName != "Service" {
+			if target.TypeName != "service" {
 				t.Errorf("receiver=%#v", target)
 			}
 			count++

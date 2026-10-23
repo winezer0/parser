@@ -125,9 +125,10 @@ func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line
 	if callee == "" {
 		return
 	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
+	calleeNode := w.flowCallTarget(call)
 	calleeID := w.em.ToNodeID(calleeNode)
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}})
+	line = rustPosition(call).Line
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: rustPosition(call).Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true}}}})
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -150,8 +151,23 @@ func (w *rsFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
 
 // exprSourcesIdentifier Returns identifier binding sources
 func (w *rsFlowWalker) exprSourcesIdentifier(node *sitter.Node) []string {
-	name := strings.TrimSpace(node.Content(w.src))
-	return append([]string(nil), w.scope.bindings[name]...)
+	key := w.bindingKey(node, false)
+	if key == "" {
+		return nil
+	}
+	if sources := w.scope.bindings[key]; len(sources) > 0 {
+		return append([]string(nil), sources...)
+	}
+	if w.em != nil && w.em.Result.LexicalIndex != nil {
+		lookup := w.expressions.lookup(node.Content(w.src), "", node)
+		if lookup.State != basetypes.LexicalBound {
+			return nil
+		}
+		if id := w.expressions.graphDeclaration(lookup.Binding); id != "" {
+			return []string{id}
+		}
+	}
+	return nil
 }
 
 // exprSourcesCall Returns function source nodes for call expressions
@@ -160,7 +176,7 @@ func (w *rsFlowWalker) exprSourcesCall(node *sitter.Node) []string {
 	if callee == "" {
 		return nil
 	}
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
+	return []string{w.em.ToNodeID(w.flowCallTarget(node))}
 }
 
 // rsUnderlyingCallExpression returns the call that provides the value of a

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -120,7 +121,7 @@ func (h *JavaHandler) isInvokerMethod(name string) bool {
 
 // emitJavaTemporalInvoker identifies Temporal dispatch via configured invokers
 // Returns true if stub edge was emitted (caller should skip generic call edge)
-func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, tenv typeEnv, valueFields map[string]string, src []byte, em *tsemitter.NodeEmitter) bool {
+func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID string, valueFields map[string]string, src []byte, em *tsemitter.NodeEmitter) bool {
 	filePath := em.FilePath
 	result := em.Result
 	if len(h.javaInvokers) == 0 || !c.isSelector || c.callNode == nil {
@@ -129,7 +130,7 @@ func (h *JavaHandler) emitJavaTemporalInvoker(c javaDeferredCall, callerID strin
 	if !h.isInvokerMethod(c.name) {
 		return false
 	}
-	recvType, ok := tenv[c.receiver]
+	recvType, ok := javaLexicalReceiverType(em.Result, c.callNode, c.receiver)
 	if !ok || !h.javaInvokers[simpleJavaTypeName(recvType)] {
 		return false
 	}
@@ -182,7 +183,7 @@ func javaInvokerDispatchName(arg *sitter.Node, valueFields map[string]string, sr
 	}
 	switch arg.Type() {
 	case "string_literal":
-		if v := javaStringLiteralText(arg, src); v != "" {
+		if v := javasyntax.StringLiteralText(arg, src); v != "" {
 			return v, "exact", "", true
 		}
 	case "field_access":
@@ -240,7 +241,7 @@ func javaFieldValueDefault(fieldDecl *sitter.Node, src []byte) (string, bool) {
 			if found || c == nil || c.Type() != "string_literal" {
 				return
 			}
-			if d, ok := javaSpelDefault(javaStringLiteralText(c, src)); ok {
+			if d, ok := javaSpelDefault(javasyntax.StringLiteralText(c, src)); ok {
 				def, found = d, true
 			}
 		})
@@ -300,7 +301,7 @@ func javaStringArgAt(args *sitter.Node, pos int, src []byte) string {
 	if a == nil || a.Type() != "string_literal" {
 		return ""
 	}
-	return javaStringLiteralText(a, src)
+	return javasyntax.StringLiteralText(a, src)
 }
 
 // isJavaConstName checks if an identifier follows Java ALL_CAPS constant naming convention

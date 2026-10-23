@@ -67,7 +67,7 @@ namespace Z {
 			continue
 		}
 		found = true
-		if !target.IsResolved || target.QualName != "X.A.ping" || target.PkgName != "X" {
+		if !target.IsResolved || target.QualName != `x\a.ping` || target.PkgName != "X" {
 			t.Errorf("qualified receiver resolved to wrong class: %#v", target)
 		}
 	}

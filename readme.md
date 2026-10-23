@@ -2,6 +2,10 @@
 
 ## 概述
 
+Java、C#、Rust、PHP、C、C++ 已完成词法 producer、消费者、resolver、双存储及最终四 module 完整工作区验收。当前 lexical wire 8、parser contract 44、resolver rule 47，旧索引需重建。全量测试、vet 及语言覆盖率门禁通过，详见[六语言实施方案](../codeindex/TODO/[已实施]Java及其余五语言词法绑定实施方案.md)和[C++ 验收记录](../codeindex/TODO/Cpp词法绑定实施记录.md)。
+
+Go、Python、JavaScript、TypeScript、Kotlin 已接入统一文件词法事实及查询。Kotlin 扩大回归问题已修复，相关证据见[Kotlin 验收记录](../codeindex/TODO/Kotlin词法绑定验收记录.md)和[修复记录](../codeindex/TODO/Kotlin扩大回归修复验收记录.md)。缺乏类型、导入、宏或依赖证据的复杂派发保留 unknown，词法占用不替代可调用性和重载判断。
+
 `parser` 是**多语言代码解析与语义图提取引擎**，基于 Tree-sitter 语法分析器，当前提供 12 种内置语义提取器，将源代码解析为由**节点（Node）
 ** 和**边（Edge）** 构成的语义代码图。
 

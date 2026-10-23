@@ -8,7 +8,7 @@ import (
 )
 
 // cEmitFieldAccess emits canonical field read and write edges in one structural pass.
-func (h *CHandler) cEmitFieldAccess(exprs []cDeferredFieldExpr, bodies *functions.FunctionBodyIndex, tenv *cTypeEnv, em *tsemitter.NodeEmitter) {
+func (h *CHandler) cEmitFieldAccess(exprs []cDeferredFieldExpr, bodies *functions.FunctionBodyIndex, tenv *cDeclarationContext, em *tsemitter.NodeEmitter) {
 	for _, expr := range exprs {
 		callerID := cOwnerAtNode(bodies, expr.node)
 		if callerID == "" {
@@ -19,11 +19,14 @@ func (h *CHandler) cEmitFieldAccess(exprs []cDeferredFieldExpr, bodies *function
 		if resolvedID := h.cResolveFieldID(receiverType, expr.name, em.Result); resolvedID != "" {
 			toNode = basetypes.ToNodeFromID(resolvedID)
 		} else {
-			toNode = basetypes.ToNode{Name: receiverType + "." + expr.name, Language: basetypes.LanguageC, NodeKind: basetypes.KindField, IsResolved: false}
+			toNode = basetypes.ToNode{Name: expr.name, TypeName: receiverType, Language: basetypes.LanguageC, NodeKind: basetypes.KindField, IsResolved: false}
+			if receiverType == "" {
+				toNode.Name = "." + expr.name
+			}
 		}
-		meta := map[string]any(nil)
+		meta := map[string]any{basetypes.MetaLexicalName: expr.argName, basetypes.MetaLexicalNamespace: ""}
 		if receiverType != "" {
-			meta = map[string]any{basetypes.MetaReceiverType: receiverType}
+			meta[basetypes.MetaReceiverType] = receiverType
 		}
 		kind := basetypes.EdgeReads
 		if expr.isWrite {
@@ -50,7 +53,7 @@ func cIsFieldExprWrite(node *sitter.Node) bool {
 }
 
 // cResolveReceiver infers the receiver's base type from named locals and parameters.
-func (h *CHandler) cResolveReceiver(varName, callerID string, use *sitter.Node, tenv *cTypeEnv) string {
+func (h *CHandler) cResolveReceiver(varName, callerID string, use *sitter.Node, tenv *cDeclarationContext) string {
 	if use == nil || use.Type() != "identifier" {
 		return ""
 	}
@@ -62,24 +65,31 @@ func (h *CHandler) cResolveReceiver(varName, callerID string, use *sitter.Node, 
 
 // cResolveFieldID looks up a field by receiver type and field name.
 func (h *CHandler) cResolveFieldID(receiverType, fieldName string, result *basetypes.ExtractionResult) string {
-	if result == nil {
+	if result == nil || receiverType == "" {
 		return ""
 	}
-	if result.FileFactIndex != nil {
-		for _, node := range result.FileFactIndex.Fields(receiverType, fieldName) {
-			if node != nil && node.Kind == basetypes.KindField {
-				return node.ID
-			}
+	owners := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node != nil && node.Kind == basetypes.KindType && node.Name == receiverType && node.Meta[basetypes.MetaTypeAlias] != true {
+			owners[node.ID] = true
 		}
+	}
+	if len(owners) > 1 {
 		return ""
 	}
-	for _, n := range result.Nodes {
-		if n == nil || n.Kind != basetypes.KindField || n.Name != fieldName {
+	nodes := result.Nodes
+	if result.FileFactIndex != nil {
+		nodes = result.FileFactIndex.Fields(receiverType, fieldName)
+	}
+	selected := ""
+	for _, node := range nodes {
+		if node == nil || node.Kind != basetypes.KindField || node.Name != fieldName || node.Meta[basetypes.MetaReceiver] != receiverType {
 			continue
 		}
-		if n.Meta[basetypes.MetaReceiver] == receiverType {
-			return n.ID
+		if selected != "" && selected != node.ID {
+			return ""
 		}
+		selected = node.ID
 	}
-	return ""
+	return selected
 }

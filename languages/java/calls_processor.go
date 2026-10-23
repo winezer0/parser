@@ -2,6 +2,7 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -15,7 +16,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		return
 	}
 	methodOwners := javaMethodASTOwners(em.Root, em.Result)
-	receiverCtx := javaCallReceiverContext{src: src, tenv: hc.tenv, result: em.Result, declarations: javaLocalDeclarationIndex(em.Root), owners: methodOwners}
+	receiverCtx := javaCallReceiverContext{src: src, result: em.Result, owners: methodOwners}
 	for _, c := range hc.calls {
 		callerID := javaCallableOwner(c.callNode, methodOwners, hc.closureIDs)
 		if callerID == "" {
@@ -27,13 +28,14 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		if h.emitJavaReflectionCall(c, callerID, src, em) {
 			continue
 		}
-		if h.emitJavaTemporalInvoker(c, callerID, hc.tenv, hc.valueFields, src, em) {
+		if h.emitJavaTemporalInvoker(c, callerID, hc.valueFields, src, em) {
 			continue
 		}
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.name, PkgName: "*", Language: basetypes.LanguageJava, IsResolved: false}
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{}
+		javaStampCallLexical(meta, c, em, src)
 		if c.isSelector {
 			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, receiverCtx); recvType != "" {
 				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, evidence)
@@ -67,7 +69,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 
 			em.Result.AddEdge(startEdge)
 		}
-		if c.tempSignalKind != "" && hc.tenv[c.receiver] == "WorkflowStub" {
+		if recvType, _ := javaLexicalReceiverType(em.Result, c.callNode, c.receiver); c.tempSignalKind != "" && recvType == "WorkflowStub" {
 			via := basetypes.ViaTemporalSignalSend
 			if c.tempSignalKind == "query" {
 				via = basetypes.ViaTemporalQueryCall
@@ -94,7 +96,7 @@ func javaCallableOwner(node *sitter.Node, methods, closures map[uintptr]string) 
 		if parent.Type() == "lambda_expression" {
 			return closures[parent.Id()]
 		}
-		if isJavaFunctionDeclaration(parent) {
+		if javasyntax.IsFunctionDeclaration(parent) {
 			return methods[parent.Id()]
 		}
 	}

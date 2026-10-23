@@ -35,7 +35,7 @@ namespace Z {
 				continue
 			}
 			found = true
-			if !target.IsResolved || target.QualName != "X.A.ping" {
+			if !target.IsResolved || target.QualName != `x\a.ping` {
 				t.Errorf("constructor property resolved to wrong class: %#v", target)
 			}
 		}

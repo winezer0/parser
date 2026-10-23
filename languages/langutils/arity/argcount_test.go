@@ -34,6 +34,28 @@ func TestCountParameterRangeVariadicBounds(t *testing.T) {
 	}
 }
 
+// TestCountGoParameters covers grouped names, unnamed inputs and nested signatures.
+func TestCountGoParameters(t *testing.T) {
+	for _, tc := range []struct{ signature, want string }{
+		{"a, b string", "2"}, {"_, _ string", "2"}, {"a, b string, rest ...int", "2..*"},
+		{"string, int", "2"}, {"...int", "0..*"}, {"callback func(...int)", "1"},
+		{"callback func(a, b string), value string", "2"}, {"", "0"},
+		{"a /* grouped */ , b string", "2"},
+	} {
+		t.Run(tc.signature, func(t *testing.T) {
+			src := []byte("package sample\nfunc f(" + tc.signature + ") {}\n")
+			decl := namedChildOfType(parseTree(t, golang.GetLanguage(), src).RootNode(), "function_declaration")
+			got := CountGoParameters(decl.ChildByFieldName("parameters"))
+			if got == nil || got.String() != tc.want {
+				t.Fatalf("arity=%v, want %s", got, tc.want)
+			}
+		})
+	}
+	if CountGoParameters(nil) != nil {
+		t.Fatal("nil parameters must remain unknown")
+	}
+}
+
 func TestCountFieldArgumentsRejectsSpread(t *testing.T) {
 	src := []byte("f(...args)\n")
 	tree := parseTree(t, javascript.GetLanguage(), src)

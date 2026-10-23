@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
@@ -40,7 +41,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		}
 
 		if c.isMember {
-			if binding, ok := jsImportBindingFor(em.Result, c.receiver); ok {
+			if binding, ok := jsImportBindingAt(em.Result, c.receiver, c.expr); ok {
 				toNode := basetypes.ToNode{TypeName: jsImportedReceiverType(binding), Method: c.name, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindMethod, IsResolved: false, ArgCount: c.argCount}
 				classification, meta := jsImportCallSpec(c.receiver, binding.ImportPath)
 				edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
@@ -60,7 +61,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			// import and inheritance binding after all files are indexed.
 			toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
 			toNode.ArgCount = c.argCount
-			binding, imported := jsImportBindingFor(em.Result, c.name)
+			binding, imported := jsImportBindingAt(em.Result, c.name, c.expr)
 			if imported {
 				toNode.Name = binding.ImportedName
 				toNode.PkgName = binding.ImportPath
@@ -80,7 +81,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		toNode := basetypes.ToNode{Name: c.name, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindFunction, IsResolved: false, ArgCount: c.argCount}
 		classification := basetypes.TargetClassification{}
 		var meta map[string]any
-		if binding, ok := jsImportBindingFor(em.Result, c.name); ok {
+		if binding, ok := jsImportBindingAt(em.Result, c.name, c.expr); ok {
 			targetName := binding.ImportedName
 			if targetName == "" || targetName == "*" {
 				targetName = c.name
@@ -96,7 +97,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 // jsFileLevelCall excludes unindexed callable bodies from the file caller.
 func jsFileLevelCall(call *sitter.Node) bool {
 	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
-		if jsTypeCallable(parent) {
+		if jsts.CallableOwnsEvaluation(parent, call) {
 			return false
 		}
 	}
@@ -140,7 +141,7 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 	if key == "" {
 		toNode.Method = "*"
 	}
-	binding, importedReceiver := jsImportBindingFor(em.Result, call.receiver)
+	binding, importedReceiver := jsImportBindingAt(em.Result, call.receiver, call.expr)
 	if importedReceiver {
 		toNode.PkgName = binding.ImportPath
 		toNode.ImportType = basetypes.ImportTypeModule
@@ -175,6 +176,14 @@ func boundedJSExpression(node *sitter.Node, src []byte) string {
 		return value[:512]
 	}
 	return value
+}
+
+// jsImportBindingAt admits an import only when the shared query selects its runtime slot.
+func jsImportBindingAt(result *basetypes.ExtractionResult, name string, call *sitter.Node) (basetypes.ImportBindingFact, bool) {
+	if !jsts.LexicalImportVisible(result.LexicalIndex, call, name) {
+		return basetypes.ImportBindingFact{}, false
+	}
+	return jsImportBindingFor(result, name)
 }
 
 func jsImportBindingFor(result *basetypes.ExtractionResult, localName string) (basetypes.ImportBindingFact, bool) {

@@ -1,53 +1,28 @@
 # C 语言解析器
 
-C 语言代码图解析器，基于 tree-sitter 从 C 源文件中提取语义图节点和边。
+基于 Tree-sitter 提取 C 函数、原型、类型、字段、导入、调用及基础/完整值流，入口由统一 pipeline 调度。
 
-## Architecture
+## 词法绑定
 
-- Implements `basetypes.NodeHandler` interface
-- Driven by `basetypes.ExtractPipeline` (implements `basetypes.Extractor`)
-- Implements `StructuralProcessor` + `BaseValueFlowProcessor` + `FullValueFlowProcessor` optional interfaces
+入口调用 `lexical.Build` 与共享 `Prepare`，所有名字选择经过 extraction-local `LexicalIndex`。默认空名字空间包含函数、变量、typedef 与枚举常量；tag、label、member 独立。精确 declarator 声明点、参数原型作用域与顺序遮蔽由事实表达。
 
-## Features
+根包的 declaration projection 仅关联查询选中的精确 token 与 C 类型语法，不维护第二套最近声明选择器。函数原型和定义保持不同节点；函数、参数、类型、字段和局部节点保存精确声明身份。调用及参数/结果边保存统一 caller 与 callsite 行列。
 
-### P0 (Completed)
+## 主要职责
 
-- 函数定义和函数原型提取
-- 结构体、枚举、typedef 类型定义提取
-- 函数指针 typedef 提取
-- #include 预处理指令导入提取
-- #define 宏定义和函数宏提取
-- 全局变量和 const 常量提取
-- field 表达式采集（延迟处理）
-- 调用表达式采集（延迟处理）
+| 位置 | 职责 |
+| --- | --- |
+| `lexical/` | 作用域、名字空间和声明事实生产 |
+| `handler.go` / `callable_identity.go` | 入口、节点及精确 callable 关联 |
+| `declaration_projection.go` | 选中 declaration 的 declarator 类型投影 |
+| `call_bindings.go` | 共享词法权威下的调用目标适配 |
+| `function_shape.go` / `fields.go` | C 类型与参数/成员图谱 |
+| `field_access.go` | 精确 receiver 声明与无歧义字段派发 |
+| `dataflow*.go` | 声明身份驱动的基础和完整值流 |
+| `dynamic_calls.go` | 动态符号查询证据 |
 
-### P1 (Completed)
+## 边界与验证
 
-- const 检测：区分 const 和非 const 全局变量
+宏、条件编译、不能证明的函数指针目标和复杂派发保持 unknown / unresolved，不回退同名源函数。生产器不执行预处理器；头文件、链接与跨文件实现证明由索引器负责。详见 [implementation-notes.md](implementation-notes.md)。
 
-### P2 (Completed)
-
-- 数据流边发射（EdgeValueFlow）
-- 调用边解析和发射
-- 字段读取/写入边发射
-- 类型环境构建（局部变量→类型）
-
-## Files
-
-| File                   | Description                        |
-|:-----------------------|:-----------------------------------|
-| `handler.go`           | NodeHandler + staged flow 实现 |
-| `extractor.go`         | Pipeline 转发器（Extractor 接口）         |
-| `nodes.go`             | 节点发射逻辑                             |
-| `dataflow.go`          | 数据流遍历入口                            |
-| `dataflow_expr.go`     | 表达式级数据流处理                          |
-| `dataflow_handlers.go` | 数据流处理回调                            |
-| `writes.go`            | 写入边发射                              |
-| `reads.go`             | 读取边发射                              |
-| `fields.go`            | 结构体字段遍历                            |
-| `function_shape.go`    | 函数签名结构化                            |
-| `type_env.go`          | 类型环境构建                             |
-| `types.go`             | 类型定义                               |
-| `tonode_helpers.go`    | ToNode 辅助函数                        |
-| `helpers.go`           | 辅助函数                               |
-| `queries.go`           | tree-sitter 查询定义                   |
+运行完整语言测试：`go test ./parser/languages/c_lang/...`。单元测试使用孤立内联语法，跨文件 fixture 位于 `vulndemo/others/builtin-binding/c/lifecycle`。

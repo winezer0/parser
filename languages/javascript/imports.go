@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -254,4 +256,27 @@ func jsImportSource(path string) basetypes.ModuleClass {
 		return basetypes.ModuleLocalProject
 	}
 	return basetypes.ModuleDependency
+}
+
+type jsDeferredRequire struct {
+	definition *sitter.Node
+	path       prequery.CapturedNode
+}
+
+// emitVisibleRequires validates the require binding before publishing CommonJS import identities.
+func (h *JSHandler) emitVisibleRequires(matches []jsDeferredRequire, em *tsemitter.NodeEmitter, src []byte) error {
+	if len(matches) == 0 {
+		return nil
+	}
+	query, err := lexical.New(jsts.BuildLexicalSnapshot(em.Root, src, em.FilePath, em.Result.ImportBindingFacts))
+	if err != nil {
+		return err
+	}
+	for _, match := range matches {
+		if jsts.LexicalAt(query, match.definition, "require").State == basetypes.LexicalAbsent {
+			capture := prequery.QueryResult{Captures: map[string]*prequery.CapturedNode{"req.def": {Node: match.definition}, "req.path": &match.path}}
+			h.emitRequire(capture, em, src)
+		}
+	}
+	return nil
 }

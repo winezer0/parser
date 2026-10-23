@@ -51,7 +51,7 @@ function subject() {
  $p->ping();
 }
 `
-	want := map[int]string{8: "A", 10: "", 18: "B", 24: "", 26: "", 33: "B", 38: "B", 40: "B"}
+	want := map[int]string{8: "a", 10: "", 18: "b", 24: "", 26: "", 33: "b", 38: "b", 40: "b"}
 	fullOnly := pipeline.FullValueFlowOptions()
 	fullOnly.DisabledStages = map[pipeline.StageID]bool{pipeline.StageBaseValueFlow: true}
 	for _, mode := range []struct {
@@ -142,14 +142,14 @@ function run($v) {
 				}
 				seen[edge.Line]++
 				field := basetypes.ToNodeFromID(edge.To)
-				wantKind, wantCol, wantType := basetypes.EdgeWrites, 15, "A"
+				wantKind, wantCol, wantType := basetypes.EdgeWrites, 15, "a"
 				if edge.Line == 10 {
 					wantKind, wantCol, wantType = basetypes.EdgeReads, 2, "$p"
 				}
 				if edge.Kind != wantKind || edge.From != ownerID || edge.SourceFile != "match_field.php" || edge.SourceCol != wantCol || field.NodeKind != basetypes.KindField || field.Name != "x" || field.TypeName != wantType {
 					t.Errorf("line %d field fact=%#v target=%#v", edge.Line, edge, field)
 				}
-				if wantType == "A" && edge.Meta[basetypes.MetaReceiverType] != "A" || wantType == "$p" && edge.Meta[basetypes.MetaReceiverType] != nil {
+				if wantType == "a" && edge.Meta[basetypes.MetaReceiverType] != "a" || wantType == "$p" && edge.Meta[basetypes.MetaReceiverType] != nil {
 					t.Errorf("line %d receiver meta=%#v", edge.Line, edge.Meta)
 				}
 			}

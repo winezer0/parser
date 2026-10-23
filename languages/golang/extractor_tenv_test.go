@@ -389,7 +389,7 @@ func TestGoArgumentTypeHintsPreserveOnlyProvenSyntax(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			node, src := exprInFunc(t, test.expression)
-			if got := goArgumentTypeHint(node, test.tenv, src); got != test.want {
+			if got := goArgumentTypeHint(node, test.tenv, src, nil); got != test.want {
 				t.Fatalf("goArgumentTypeHint(%q) = %q, want %q", test.expression, got, test.want)
 			}
 		})

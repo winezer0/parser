@@ -1,6 +1,9 @@
 package csharp
 
-import "testing"
+import (
+	"github.com/winezer0/parser/languages/csharp/framework"
+	"testing"
+)
 
 // TestCSharpRoutePathRequiresLiteral rejects dynamic expressions and preserves punctuation inside literals.
 func TestCSharpRoutePathRequiresLiteral(t *testing.T) {
@@ -11,7 +14,7 @@ func TestCSharpRoutePathRequiresLiteral(t *testing.T) {
 	} {
 		t.Run(tc.args, func(t *testing.T) {
 			node, src := csharpContractSyntax(t, "class Test { [HttpGet"+tc.args+"] void Run(){} }", "attribute")
-			if got := extractCSharpAttrRoutePath(node, src); got != tc.want {
+			if got := framework.AttributeRoutePath(node, src); got != tc.want {
 				t.Errorf("path=%q want=%q", got, tc.want)
 			}
 		})

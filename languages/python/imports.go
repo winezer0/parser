@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	pylexical "github.com/winezer0/parser/languages/python/lexical"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -166,100 +168,63 @@ func pyImportFromBindings(stmt *sitter.Node, src []byte) []pyImportBinding {
 	return bindings
 }
 
-// pyModuleShadowsImport compares module writes against the latest preceding import evidence.
-func pyModuleShadowsImport(scope, call *sitter.Node, name string, src []byte, bindings []basetypes.ImportBindingFact) bool {
-	shadowed := false
-	var walk func(*sitter.Node)
-	walk = func(node *sitter.Node) {
-		if node == nil || node.StartByte() >= call.StartByte() {
-			return
-		}
-		kind := node.Type()
-		if _, ok := pyDirectImportBinding(node, bindings, name); ok && node.Parent().Type() == "module" {
-			shadowed = false
-		}
-		definition := kind == "function_definition" || kind == "class_definition" || kind == "lambda"
-		var target *sitter.Node
-		if definition {
-			target = node.ChildByFieldName("name")
-		}
-		if kind == "assignment" {
-			target = node.ChildByFieldName("left")
-		}
-		if target != nil && target.Type() == "identifier" && target.Content(src) == name {
-			shadowed = true
-		}
-		if definition {
-			return
-		}
-		for i := 0; i < int(node.NamedChildCount()); i++ {
-			walk(node.NamedChild(i))
-		}
+// lookupPyImport selects the exact authoritative import occurrence chosen by lexical lookup.
+func lookupPyImport(name string, call *sitter.Node, result *basetypes.ExtractionResult) (string, string, bool) {
+	selected := pyLexicalAt(call, name, result.LexicalIndex)
+	if selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalImport {
+		return "", "", false
 	}
-	walk(scope)
-	return shadowed
+	for _, binding := range result.ImportBindingFacts {
+		if binding.LocalName != name || binding.StartLine != selected.Binding.Declaration.Line || binding.StartCol != selected.Binding.Declaration.Column {
+			continue
+		}
+		symbol := binding.ImportedName
+		if symbol == "" {
+			symbol = name
+		}
+		return binding.ImportPath, symbol, true
+	}
+	return "", "", false
 }
 
-// pyDirectImportBinding matches import evidence to its AST occurrence.
-func pyDirectImportBinding(node *sitter.Node, bindings []basetypes.ImportBindingFact, name string) (basetypes.ImportBindingFact, bool) {
-	if (node.Type() != "import_statement" && node.Type() != "import_from_statement") || node.Parent() == nil {
-		return basetypes.ImportBindingFact{}, false
+// pyLexicalAt queries a prepared index without deriving visibility from graph ownership.
+func pyLexicalAt(node *sitter.Node, name string, query basetypes.LexicalQuery) basetypes.LexicalLookup {
+	if node == nil || query == nil {
+		return basetypes.LexicalLookup{State: basetypes.LexicalUnknown}
 	}
-	start, end := node.StartPoint(), node.EndPoint()
-	startLine, endLine := basetypes.SourceLineFromTreeSitterRow(start.Row), basetypes.SourceLineFromTreeSitterRow(end.Row)
-	for _, binding := range bindings {
-		if binding.LocalName != name || binding.StartLine < startLine || binding.StartLine > endLine {
-			continue
-		}
-		if binding.StartLine == startLine && binding.StartCol < basetypes.SourceColumnFromTreeSitterColumn(start.Column) {
-			continue
-		}
-		if binding.StartLine == endLine && binding.StartCol >= basetypes.SourceColumnFromTreeSitterColumn(end.Column) {
-			continue
-		}
-		return binding, true
-	}
-	return basetypes.ImportBindingFact{}, false
+	return query.Lookup(name, basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)})
 }
 
-// lookupPyImport selects the nearest preceding direct import and its original symbol together.
-func lookupPyImport(name string, call *sitter.Node, imports map[string]string, bindings []basetypes.ImportBindingFact) (string, string, bool) {
-	for scope := call; scope != nil; scope = scope.Parent() {
-		body := scope
-		if scope.Type() == "function_definition" {
-			body = scope.ChildByFieldName("body")
-		} else if scope.Type() != "module" {
-			continue
-		}
-		if body == nil {
-			continue
-		}
-		var latest basetypes.ImportBindingFact
-		found := false
-		for i := 0; i < int(body.NamedChildCount()); i++ {
-			child := body.NamedChild(i)
-			if child.EndByte() > call.StartByte() {
-				continue
-			}
-			if binding, ok := pyDirectImportBinding(child, bindings, name); ok {
-				latest, found = binding, true
-			}
-		}
-		if found {
-			symbol := latest.ImportedName
-			if symbol == "" {
-				symbol = name
-			}
-			return latest.ImportPath, symbol, true
+// pySyntaxQuery adapts standalone syntax consumers through the same fact builder.
+func pySyntaxQuery(node *sitter.Node, src []byte, bindings []basetypes.ImportBindingFact) basetypes.LexicalQuery {
+	if node == nil {
+		return nil
+	}
+	for node.Parent() != nil {
+		node = node.Parent()
+	}
+	query, err := lexical.New(pylexical.Build(node, src, bindings))
+	if err != nil {
+		return nil
+	}
+	return query
+}
+
+// pyDeclarationNode finds the syntax occurrence selected by a detached binding fact.
+func pyDeclarationNode(root *sitter.Node, at basetypes.LexicalPosition) *sitter.Node {
+	if root == nil {
+		return nil
+	}
+	start := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(root.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(root.StartPoint().Column)}
+	if start == at && root.Type() == "identifier" {
+		return root
+	}
+	for i := 0; i < int(root.NamedChildCount()); i++ {
+		if found := pyDeclarationNode(root.NamedChild(i), at); found != nil {
+			return found
 		}
 	}
-	importPath, ok := imports[name]
-	for _, binding := range bindings {
-		if ok && binding.LocalName == name && binding.ImportPath == importPath && binding.ImportedName != "" {
-			return importPath, binding.ImportedName, true
-		}
-	}
-	return importPath, name, ok
+	return nil
 }
 
 func _pyImportFromWalkChildren(

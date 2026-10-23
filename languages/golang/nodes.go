@@ -30,7 +30,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	var argCount *basetypes.ArityRange
 	if pc, ok := m.Captures["func.params"]; ok && pc != nil {
-		argCount = arity.CountParameterRange(pc.Node, src)
+		argCount = arity.CountGoParameters(pc.Node)
 		if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 			paramNamesByFunc[id] = names
 		}
@@ -155,7 +155,7 @@ func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesB
 	if !ok || pc == nil {
 		return nil
 	}
-	argCount := arity.CountParameterRange(pc.Node, src)
+	argCount := arity.CountGoParameters(pc.Node)
 	if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
 		paramNamesByFunc[id] = names
 	}

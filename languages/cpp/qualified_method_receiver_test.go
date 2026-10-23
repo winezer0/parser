@@ -84,7 +84,7 @@ int runOther(other::Client client) { return client.ping(); }
 		if node.Kind == basetypes.KindFunction && node.Name == "runOther" {
 			owner = node.ID
 		}
-		if node.Kind == basetypes.KindMethod && node.Name == "ping" && node.TypeName == "Client" && node.PkgName == "other" {
+		if node.Kind == basetypes.KindMethod && node.Name == "ping" && node.TypeName == "other::Client" && node.PkgName == "other" {
 			target = node.ID
 		}
 	}

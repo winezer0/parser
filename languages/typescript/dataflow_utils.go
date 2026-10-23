@@ -263,14 +263,6 @@ func tsConstructorTypeName(node *sitter.Node, src []byte) string {
 	return normalizeTypeName(constructor.Content(src))
 }
 
-// tsDeclaredOrConstructedTypeName shares direct receiver type evidence with value flow.
-func tsDeclaredOrConstructedTypeName(declaration *sitter.Node, src []byte) string {
-	if typeName := normalizeTypeName(tsParamTypeRaw(declaration, src)); typeName != "" {
-		return typeName
-	}
-	return tsConstructorTypeName(declaration.ChildByFieldName("value"), src)
-}
-
 func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if node == nil {
 		return basetypes.ToNode{}

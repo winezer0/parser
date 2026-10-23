@@ -14,6 +14,9 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 		return ResolveDecision{Status: ResolveShadowed}
 	}
 	name := target.Name
+	if IsLanguageConstructCall(target, edge) {
+		name = strings.ToLower(name)
+	}
 	if target.Method != "" {
 		name = target.Method
 	}
@@ -26,6 +29,12 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 		}
 		if value, _ := edge.Meta[basetypes.MetaReceiverType].(string); value != "" {
 			receiver = value
+		}
+	}
+	if edge != nil && !member {
+		state, _ := edge.Meta[basetypes.MetaLexicalState].(string)
+		if state != "" && state != basetypes.LexicalAbsent && !IsLanguageConstructCall(target, edge) {
+			return ResolveDecision{Status: ResolveShadowed}
 		}
 	}
 	if target.PkgName != "" && target.PkgName != "*" || name == "" {
@@ -53,4 +62,26 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 	return ResolveDecision{Status: ResolveResolved, Result: ResolveResult{
 		Name: name, Kind: kind, ReceiverType: receiver, Layer: basetypes.SystemLayerBuiltin, Evidence: EvidenceBuiltin,
 	}}
+}
+
+// IsLanguageConstructCall identifies bare PHP constructs that cannot be shadowed by included functions.
+func IsLanguageConstructCall(target basetypes.ToNode, edge *basetypes.Edge) bool {
+	if target.Language != basetypes.LanguagePHP || target.NodeKind != basetypes.KindFunction || target.Method != "" || target.TypeName != "" || target.PkgName != "" {
+		return false
+	}
+	name := strings.ToLower(target.Name)
+	if name != "isset" && name != "empty" || target.QualName != "" && !strings.EqualFold(target.QualName, target.Name) {
+		return false
+	}
+	if edge != nil {
+		if edge.Kind != basetypes.EdgeCalls {
+			return false
+		}
+		for _, key := range []string{basetypes.MetaReceiver, basetypes.MetaReceiverPath, basetypes.MetaReceiverType, basetypes.MetaLookupQualifiedName} {
+			if value, _ := edge.Meta[key].(string); value != "" {
+				return false
+			}
+		}
+	}
+	return true
 }

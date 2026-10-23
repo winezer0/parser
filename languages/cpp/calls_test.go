@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
+	"github.com/winezer0/parser/tsitter"
 	"github.com/winezer0/parser/tsitter/cpp"
 )
 
@@ -78,7 +79,7 @@ public:
 void User::ping() {}
 
 void run() {
-    User* ptr;
+    User* ptr = new User;
     ptr->ping();
 }
 `)
@@ -200,15 +201,17 @@ void run() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	funcRanges := buildFuncRanges(result)
-	tenv := buildCppLocalTypeEnvs(root, src, funcRanges)
-	runID := findCppFuncNodeID(result, "run")
-	if tenv[runID]["user"] != "User" {
-		t.Fatalf("expected type env user=User, got %#v", tenv[runID])
-	}
-	if tenv[runID]["ptr"] != "User" {
-		t.Fatalf("expected type env ptr=User, got %#v", tenv[runID])
-	}
+	context := newCppDeclarationContext(root, src, result)
+	walkCppFieldExpressions(root, func(node *tsitter.Node) {
+		receiver := cppFieldExpressionReceiverNode(node)
+		want := ""
+		if receiver.Content(src) == "user" {
+			want = "User"
+		}
+		if got := context.valueType(receiver, 0); got != want {
+			t.Fatalf("receiver %s type=%q want=%q", receiver.Content(src), got, want)
+		}
+	})
 }
 
 func TestExtractResolvedMethodCallEdgePrefersMatchingArity(t *testing.T) {

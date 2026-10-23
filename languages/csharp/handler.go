@@ -2,8 +2,11 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/csharp/framework"
+	csharplexical "github.com/winezer0/parser/languages/csharp/lexical"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/packages"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -20,20 +23,15 @@ type csharpDeferredCall struct {
 	argCount *basetypes.ArityRange
 }
 
-// typeEnv type environment
-type typeEnv = map[string]string
-
 // csharpHandlerContext Fetch state shared across methods
 type csharpHandlerContext struct {
 	calls           []csharpDeferredCall
 	events          []csharpEventDecl
 	indexers        []csharpIndexerDecl
-	tenv            typeEnv
-	aliases         csharpAliasMap
+	expressions     csharpExpressionContext
 	methodIndex     csharpMethodIndex
 	methodInfoIndex csharpMethodInfoIndex
 	functionBodies  csharpFunctionBodyIndex
-	parameterTypes  csharpParameterTypeIndex
 }
 
 const csharpCtxKey = "csharpHandlerContext"
@@ -68,20 +66,21 @@ func (h *CSharpHandler) Extensions() []string { return []string{".cs"} }
 func (h *CSharpHandler) Grammar() *tsitter.Language { return csharp.GetLanguage() }
 
 // ExtractNodes extracts graph nodes and edges from C# source files
-// EachMatch runs once; local-variable captures are retained as node pointers for deferred type inference.
+// EachMatch collects graph declarations and syntax; lexical facts select names.
 func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.Result.LexicalSnapshot = csharplexical.Build(em.Root, src)
+	if err := lexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 	if hasCSharpTopLevelStatements(em.Root) {
 		em.SetFileMeta(basetypes.MetaTopLevelStatements, true)
 	}
 
 	seenCalls := make(map[string]bool)
-	tenv := make(typeEnv)
-	aliases := make(csharpAliasMap)
 	var calls []csharpDeferredCall
 	var events []csharpEventDecl
 	var indexers []csharpIndexerDecl
-	var localVarNodes []*tsitter.Node
 
 	// Pass 1: Node extraction + call acquisition
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
@@ -115,10 +114,9 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 				indexers = append(indexers, captureCSharpIndexer(m, src))
 			}
 		case m.Captures["using.def"] != nil:
-			h.emitUsing(m, em, src, aliases)
+			h.emitUsing(m, em, src)
 		case m.Captures["lvar.def"] != nil:
 			h.emitLocalVariable(m, em)
-			localVarNodes = append(localVarNodes, m.Captures["lvar.def"].Node)
 		case m.Captures["call.expr"] != nil:
 			expr := m.Captures["call.expr"]
 			call := buildCSharpDeferredCall(expr.Node, src)
@@ -141,27 +139,18 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 	methodIndex := buildCSharpMethodIndex(em.Result)
 	methodInfoIndex := buildCSharpMethodInfoIndex(em.Result)
 	functionBodies := buildCSharpFunctionBodyIndex(em.Root, funcRanges, em.Result, src)
-	parameterTypes := buildCSharpParameterTypeIndex(functionBodies, src, aliases)
-	for _, localVarNode := range localVarNodes {
-		callerID := csharpOwnerIDAt(localVarNode, functionBodies, funcRanges)
-		if callerID == "" {
-			continue
-		}
-		if name, inferredType := inferCSharpLocalType(localVarNode, src, callerID, em.Result, tenv, methodInfoIndex, aliases); name != "" && inferredType != "" {
-			tenv[name] = inferredType
-		}
-	}
+	h.addNestedCallables(src, em, functionBodies)
+	expressions := newCSharpExpressionContext(src, em.Result, em.Root)
+	expressions.owners = functionBodies
 
 	ctx.Set(csharpCtxKey, &csharpHandlerContext{
 		calls:           calls,
 		events:          events,
 		indexers:        indexers,
-		tenv:            tenv,
-		aliases:         aliases,
+		expressions:     expressions,
 		methodIndex:     methodIndex,
 		methodInfoIndex: methodInfoIndex,
 		functionBodies:  functionBodies,
-		parameterTypes:  parameterTypes,
 	})
 }
 
@@ -198,10 +187,10 @@ func (h *CSharpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmi
 		return
 	}
 	index := ctx.GetSyntaxFacts(em.Root)
-	h.emitCSharpReads(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
-	h.emitCSharpWrites(em.FilePath, src, em.Result, hc.tenv, hc.aliases, em, index)
-	h.emitCSharpEvents(em, hc.events)
-	h.emitCSharpIndexers(em, hc.indexers)
+	h.emitCSharpReads(hc.expressions, em, index)
+	h.emitCSharpWrites(hc.expressions, em, index)
+	h.emitCSharpEvents(em, hc.events, src)
+	h.emitCSharpIndexers(em, hc.indexers, src)
 }
 
 // ProcessFullValueFlow emits complex C# value propagation.
@@ -230,26 +219,21 @@ func (h *CSharpHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitt
 // ProcessFramework emits C# framework semantic edges (AspNet/EFCore)
 func (h *CSharpHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
-	h.emitAzureFunctionRoutes(em, src)
-	h.emitAspNetEdges(em, src, ctx)
-	h.emitAspNetMinimalRoutes(src, em)
-	h.emitEFCoreEdgesWithIndex(index, src, em)
+	bodies := h.csharpFunctionBodies(em, ctx, src)
+	frameworkHandler := framework.Handler{
+		OwnerAt:     func(node *tsitter.Node) string { return csharpOwnerIDAt(node, bodies, nil) },
+		OwnerAtByte: func(offset uint32) string { return csharpOwnerIDAtByte(offset, bodies) },
+		Container:   findEnclosingCSharpContainerNode,
+	}
+	frameworkHandler.EmitAzureRoutes(em, src)
+	frameworkHandler.EmitAspNet(index, src, em)
+	frameworkHandler.EmitMinimalRoutes(src, em)
+	frameworkHandler.EmitEFCore(index, src, em)
 }
 
-// ProcessClosures emits C# closure nodes (lambda_expression → KindClosure)
+// ProcessClosures emits captures after callable owners are established during extraction.
 func (h *CSharpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	functionBodies := h.csharpFunctionBodies(em, ctx, nil)
-	for _, functionRange := range buildFuncRanges(em.Result).Ranges() {
-		ownerID := functionRange.ID
-		entry, ok := functionBodies[ownerID]
-		if !ok {
-			continue
-		}
-		if entry.body == nil {
-			continue
-		}
-		h.emitCSharpClosureNodes(ownerID, entry.startLine, entry.body, src, em)
-	}
+	h.emitLexicalCaptures(src, em, h.csharpFunctionBodies(em, ctx, src))
 }
 
 // csharpFunctionBodies returns the handler's one-pass body index and falls back for direct helper tests.

@@ -67,7 +67,7 @@ const tsQAll = `
       name: (identifier) @var.name)) @var.def
 
   (method_definition
-    name: (property_identifier) @method.name
+    name: [(property_identifier) (computed_property_name)] @method.name
     type_parameters: (_)? @method.type_params) @method.def
 
   (public_field_definition

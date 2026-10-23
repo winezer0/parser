@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
@@ -31,18 +32,14 @@ func pyCallArgCount(callNode *sitter.Node) *basetypes.ArityRange {
 
 func (h *PyHandler) resolveCallEdges(
 	calls []pyDeferredCall, em *tsemitter.NodeEmitter,
-	imports map[string]string, tenv typeEnv,
+	imports map[string]string, tenv typeEnv, bodies *functions.FunctionBodyIndex,
 ) {
 	filePath := em.FilePath
 	result := em.Result
-	funcRangeIndex := basetypes.BuildFuncRangeIndex(result)
 	for _, c := range calls {
-		callerID := funcRangeIndex.FindEnclosingFunc(c.line)
-		if closureID := pyLambdaBodyOwner(c.expr, result); closureID != "" {
-			callerID = closureID
-		}
+		callerID := pythonCallableBodyOwnerAt(bodies, c.expr, result)
 		if callerID == "" {
-			continue
+			callerID = em.FileID
 		}
 		switch {
 		case c.isDynamic:
@@ -130,7 +127,7 @@ func (h *PyHandler) resolveAttrCall(
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
 ) {
-	if importPath, _, ok := lookupPyImport(c.receiver, c.expr, imports, result.ImportBindingFacts); ok && !pyCallShadowsImport(c.expr, c.receiver, c.src, result.ImportBindingFacts) {
+	if importPath, _, ok := lookupPyImport(c.receiver, c.expr, result); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		classification, meta := pyImportCallSpec(c.receiver, importPath)
 		meta = pyReturnUsageMeta(meta, c.expr, c.src)
@@ -230,7 +227,7 @@ func (h *PyHandler) resolvePlainCall(
 	imports map[string]string,
 	result *basetypes.ExtractionResult,
 ) {
-	if importPath, importedName, ok := lookupPyImport(c.name, c.expr, imports, result.ImportBindingFacts); ok && !pyCallShadowsImport(c.expr, c.name, c.src, result.ImportBindingFacts) {
+	if importPath, importedName, ok := lookupPyImport(c.name, c.expr, result); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, importedName, importPath)
 		classification, meta := pyImportCallSpec(c.name, importPath)
 		meta = pyReturnUsageMeta(meta, c.expr, c.src)
@@ -253,29 +250,9 @@ func pyFastAPIModule(importPath string) bool {
 }
 
 // pyCallShadowsImport checks callable bindings and preceding module rebindings.
-func pyCallShadowsImport(call *sitter.Node, name string, src []byte, bindings []basetypes.ImportBindingFact) bool {
-	for scope := call; scope != nil; scope = scope.Parent() {
-		if scope.Type() == "module" {
-			return pyModuleShadowsImport(scope, call, name, src, bindings)
-		}
-		if scope.Type() != "function_definition" && scope.Type() != "lambda" {
-			continue
-		}
-		if _, bound := pyAssignedReceiverType(scope, src, name, call.StartByte()); bound {
-			return true
-		}
-		for _, param := range collectPyParamNames(scope, src) {
-			if param == name {
-				return true
-			}
-		}
-		for _, local := range collectPyLocalAssigns(scope.ChildByFieldName("body"), src) {
-			if local == name {
-				return true
-			}
-		}
-	}
-	return false
+func pyCallShadowsImport(call *sitter.Node, name string, result *basetypes.ExtractionResult) bool {
+	selected := pyLexicalAt(call, name, result.LexicalIndex)
+	return selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalImport
 }
 
 // pyCallCandidate constructs a location-scoped unresolved Python call target.
@@ -372,4 +349,35 @@ func pyReturnUsageMeta(meta map[string]any, callNode *sitter.Node, src []byte) m
 	}
 	meta[basetypes.MetaReturnUsage] = usage
 	return meta
+}
+
+// pyRemoveRouteRegistrationCalls removes only the outer decorator call at a proven route site.
+func pyRemoveRouteRegistrationCalls(result *basetypes.ExtractionResult, syntax *basetypes.SyntaxFacts) {
+	lines := make(map[int]bool)
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			lines[node.StartLine] = true
+		}
+	}
+	sites := make(map[basetypes.LexicalPosition]bool)
+	for _, decorator := range syntax.Nodes("decorator") {
+		call := decorator.NamedChild(0)
+		if call == nil || call.Type() != "call" {
+			continue
+		}
+		at := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
+		if lines[at.Line] {
+			sites[at] = true
+		}
+	}
+	kept := make([]*basetypes.Edge, 0, len(result.Edges))
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && sites[basetypes.LexicalPosition{Line: edge.Line, Column: edge.SourceCol}] {
+			continue
+		}
+		kept = append(kept, edge)
+	}
+	if len(kept) != len(result.Edges) {
+		result.ReplaceEdges(kept)
+	}
 }

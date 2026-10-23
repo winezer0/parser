@@ -12,8 +12,11 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 	}
 	switch node.Type() {
 	case "identifier":
-		name := node.Content(w.src)
-		return append([]string(nil), w.scope.bindings[name]...)
+		selected := w.declarations.lookup(node, node.Content(w.src), "")
+		if selected.State != basetypes.LexicalBound {
+			return nil
+		}
+		return append([]string(nil), w.scope.bindings[selected.Binding.Declaration]...)
 	case "field_expression":
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
@@ -102,36 +105,12 @@ func (w *cppFlowWalker) resolveFieldAccess(node *sitter.Node) (cppFieldInfo, str
 	return field, receiverType
 }
 
+// resolveExprType uses the same declaration adapter as structural facts.
 func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
-	if node == nil {
+	if w.declarations == nil {
 		return ""
 	}
-	switch node.Type() {
-	case "identifier":
-		name := node.Content(w.src)
-		if name == "" {
-			return ""
-		}
-		if typeName, scoped := cppDeclaredValueTypeAt(node, w.src, name); scoped {
-			return typeName
-		}
-		if typeName := w.scope.types[name]; typeName != "" {
-			return typeName
-		}
-		if w.localTypeEnv != nil {
-			if typeName := w.localTypeEnv[name]; typeName != "" {
-				return typeName
-			}
-		}
-		return name
-	case "field_expression", "subscript_expression":
-		field, _ := w.resolveFieldAccess(node)
-		return field.fieldType
-	case "this":
-		return w.ownerReceiver
-	default:
-		return ""
-	}
+	return w.declarations.valueType(node, 0)
 }
 
 func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
@@ -206,8 +185,11 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 		return
 	}
 	calleeID := w.em.ToNodeID(callee)
+	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-	meta := map[string]any{basetypes.MetaCalleeTarget: calleeID}
+	meta := w.callMetadata(call)
+	meta[basetypes.MetaCalleeTarget] = calleeID
+	meta[basetypes.MetaReturnsToCall] = true
 	if w.mode == cppFlowBase {
 		if w.facts != nil {
 			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: meta}}})
@@ -246,7 +228,28 @@ func (w *cppFlowWalker) cppFlowCallTarget(call *sitter.Node) basetypes.ToNode {
 	if target := w.callTargets[key]; target != "" {
 		return basetypes.ToNodeFromID(target)
 	}
-	return cppCallTarget(call.ChildByFieldName("function"), w.src)
+	return basetypes.ToNode{}
+}
+
+// callMetadata preserves the structural call's exact lexical and owner evidence.
+func (w *cppFlowWalker) callMetadata(call *sitter.Node) map[string]any {
+	meta := map[string]any{basetypes.MetaCallerCallable: w.ownerID}
+	if call == nil || w.em == nil {
+		return meta
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
+	column := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+	for _, edge := range w.em.Result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.From != w.ownerID || edge.Line != line || edge.SourceCol != column {
+			continue
+		}
+		for key, value := range edge.Meta {
+			meta[key] = value
+		}
+		meta[basetypes.MetaCalleeTarget] = edge.To
+		break
+	}
+	return meta
 }
 
 // cppCallTarget builds only structured callable targets supported by syntax evidence.

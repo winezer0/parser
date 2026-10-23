@@ -21,6 +21,7 @@ type rustDeferredCall struct {
 
 // rustDeferredRead Field read deferred for processing
 type rustDeferredRead struct {
+	node     *tsitter.Node
 	receiver string
 	field    string
 	line     int
@@ -29,14 +30,12 @@ type rustDeferredRead struct {
 
 // rustDeferredWrite Field write deferred for processing
 type rustDeferredWrite struct {
+	node     *tsitter.Node
 	receiver string
 	field    string
 	line     int
 	col      int
 }
-
-// typeEnv Type environment
-type typeEnv = map[string]string
 
 // NewRustExtractor Creates a new Rust extractor
 func NewRustExtractor() *pipeline.ExtractPipeline {

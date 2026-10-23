@@ -76,7 +76,7 @@ function conditionalExit($v, $flag) {
  $p->ping();
 }
 `
-	want := map[int]string{7: "B", 8: "A", 9: "A", 11: "", 18: "", 24: "", 25: "A", 27: "", 35: "B", 45: "", 46: "A", 48: "", 54: "A", 56: "", 62: "", 63: "A", 65: ""}
+	want := map[int]string{7: "b", 8: "a", 9: "a", 11: "", 18: "", 24: "", 25: "a", 27: "", 35: "b", 45: "", 46: "a", 48: "", 54: "a", 56: "", 62: "", 63: "a", 65: ""}
 	for _, mode := range []struct {
 		name    string
 		options pipeline.ExtractOptions
@@ -158,7 +158,7 @@ function returnCase($v) {
 				target := basetypes.ToNodeFromID(edge.To)
 				if target.Method == "ping" || target.Name == "ping" {
 					seen[edge.Line]++
-					if target.TypeName != "A" || edge.Meta[basetypes.MetaReceiverType] != "A" {
+					if target.TypeName != "a" || edge.Meta[basetypes.MetaReceiverType] != "a" {
 						t.Errorf("line %d: expected A receiver, got target=%#v meta=%#v", edge.Line, target, edge.Meta)
 					}
 				}
@@ -213,7 +213,7 @@ function throwCase($v) {
 					continue
 				}
 				seen[edge.Line]++
-				if target.TypeName != "A" || edge.Meta[basetypes.MetaReceiverType] != "A" {
+				if target.TypeName != "a" || edge.Meta[basetypes.MetaReceiverType] != "a" {
 					t.Errorf("line %d: expected A receiver, got target=%#v meta=%#v", edge.Line, target, edge.Meta)
 				}
 			}

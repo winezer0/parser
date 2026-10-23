@@ -1,0 +1,153 @@
+package pipeline_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/golang"
+	"github.com/winezer0/parser/languages/java"
+	"github.com/winezer0/parser/languages/javascript"
+	"github.com/winezer0/parser/languages/kotlin"
+	"github.com/winezer0/parser/languages/python"
+	"github.com/winezer0/parser/languages/typescript"
+	"github.com/winezer0/parser/modelutils/lexical"
+	"github.com/winezer0/parser/pipeline"
+)
+
+// TestJavaLexicalSnapshotContract independently attributes the new Java digest to authoritative metadata.
+func TestJavaLexicalSnapshotContract(t *testing.T) {
+	const source = "class Main { int run() { int value = 1; return value; } }\n"
+	result, err := java.NewJavaExtractor().Extract("Main.java", []byte(source), nil)
+	require.NoError(t, err)
+	require.True(t, result.LexicalSnapshot.Complete)
+	require.Empty(t, result.LexicalSnapshot.Diagnostics)
+	query, ok := result.LexicalIndex.(basetypes.LexicalNamespaceQuery)
+	require.True(t, ok)
+	at := basetypes.LexicalPosition{Line: 1, Column: 48}
+	for _, tc := range []struct {
+		name, namespace, kind string
+		column                int
+	}{
+		{"Main", basetypes.LexicalNamespaceType, basetypes.LexicalType, 7},
+		{"run", basetypes.LexicalNamespaceMethod, basetypes.LexicalFunction, 18},
+		{"value", basetypes.LexicalNamespaceValue, basetypes.LexicalVariable, 30},
+	} {
+		got := query.LookupNamespace(tc.name, tc.namespace, at)
+		require.Equal(t, basetypes.LexicalBound, got.State)
+		require.Equal(t, tc.kind, got.Binding.Kind)
+		require.Equal(t, basetypes.LexicalPosition{Line: 1, Column: tc.column}, got.Binding.Declaration)
+	}
+	require.Equal(t, basetypes.LexicalAbsent, query.LookupNamespace("run", basetypes.LexicalNamespaceValue, at).State)
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFile {
+			decoded, err := lexical.Decode(node)
+			require.NoError(t, err)
+			require.Equal(t, query.LookupNamespace("value", basetypes.LexicalNamespaceValue, at), decoded.LookupNamespace("value", basetypes.LexicalNamespaceValue, at))
+			delete(node.Meta, basetypes.MetaLexicalSnapshot)
+		}
+		if node.Kind == basetypes.KindMethod {
+			require.Equal(t, "1:18", node.Meta[basetypes.MetaLexicalDeclaration])
+		}
+		delete(node.Meta, basetypes.MetaLexicalDeclaration)
+	}
+	require.Equal(t, "8b0788c7d98fcafe1aba584419f9a09fd399d5ebb3686d04e7fe93967fec2a6c", snapshotDigest(extractionSnapshot(result)))
+}
+
+// TestNamespaceWireVersionMigration proves that existing graph snapshots change only in the wire version.
+func TestNamespaceWireVersionMigration(t *testing.T) {
+	for _, tc := range []snapshotFixture{
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "9e5577a4a08e40306181cc404aed018384caae9c5d7550e0f8f0ba734383a9de", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "751cdaa932eae7f02cbcef082799f96911d380bda3be265b95e5243356ac1d10", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "ed76ecb2946dd1de974a57b647272908bbce1dd136b222969141876544a595ec", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e3f9bcda3b1ecdd623a6416df518d0a9e34a68fe4f8612eaf6053021e1d74595", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "be1b827398a6a91653cbd10a043c9937ebf0dc656c16d3b14061808f0ba577a6", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+	} {
+		t.Run(tc.filePath, func(t *testing.T) {
+			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
+			require.NoError(t, err)
+			require.NotNil(t, result.LexicalSnapshot)
+			require.Equal(t, basetypes.LexicalVersion, result.LexicalSnapshot.Version)
+			found := false
+			for _, node := range result.Nodes {
+				if node.Kind != basetypes.KindFile {
+					continue
+				}
+				wire, ok := node.Meta[basetypes.MetaLexicalSnapshot].(string)
+				require.True(t, ok)
+				var facts basetypes.LexicalSnapshot
+				require.NoError(t, json.Unmarshal([]byte(wire), &facts))
+				require.Equal(t, basetypes.LexicalVersion, facts.Version)
+				require.NotContains(t, wire, `"namespace":`)
+				current := fmt.Sprintf(`"version":%d`, basetypes.LexicalVersion)
+				node.Meta[basetypes.MetaLexicalSnapshot] = strings.Replace(wire, current, `"version":4`, 1)
+				found = true
+			}
+			require.True(t, found)
+			require.Equal(t, tc.expectedDigest, snapshotDigest(extractionSnapshot(result)))
+		})
+	}
+}
+
+// TestLexicalSnapshotContractMigration attributes fixture digest changes to lexical metadata only.
+func TestLexicalSnapshotContractMigration(t *testing.T) {
+	for _, tc := range []snapshotFixture{
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "308c8a082986affe843f67beda23e8c5f767b020d9ccb8e86bfce9229afea9b1", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "edeff6aede31ffa11d8d25542a83292490bcc67fa8c0b90208e66200ea2caace", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "9fc37f1c5ff7c0852875adc4cf97f9377146a9786a0a9514d280ed0e9e7d7477", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "a4b411d36dbe1625b7a01bada6dbb665e528e98e89bcaa6d84c61cf34976ce47", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+	} {
+		t.Run(tc.filePath, func(t *testing.T) {
+			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
+			require.NoError(t, err)
+			for _, node := range result.Nodes {
+				if node.Kind != basetypes.KindFile {
+					continue
+				}
+				value, ok := node.Meta[basetypes.MetaLexicalSnapshot].(string)
+				require.True(t, ok)
+				if node.Language == basetypes.LanguageGo {
+					current := fmt.Sprintf(`"version":%d`, basetypes.LexicalVersion)
+					require.Contains(t, value, current)
+					node.Meta[basetypes.MetaLexicalSnapshot] = strings.Replace(value, current, `"version":1`, 1)
+				} else {
+					delete(node.Meta, basetypes.MetaLexicalSnapshot)
+				}
+			}
+			require.Equal(t, tc.expectedDigest, snapshotDigest(extractionSnapshot(result)))
+		})
+	}
+}
+
+// TestKotlinLexicalSnapshotContract verifies the intentional callable and persisted binding changes.
+func TestKotlinLexicalSnapshotContract(t *testing.T) {
+	result, err := kotlin.NewKotlinExtractor().Extract("Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), nil)
+	require.NoError(t, err)
+	var facts *lexical.Index
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFile {
+			facts, err = lexical.Decode(node)
+			require.NoError(t, err)
+		}
+	}
+	require.NotNil(t, facts)
+	at := basetypes.LexicalPosition{Line: 1, Column: 29}
+	value := facts.Lookup("value", at)
+	require.Equal(t, basetypes.LexicalBound, value.State)
+	require.Equal(t, basetypes.LexicalVariable, value.Binding.Kind)
+	require.Equal(t, basetypes.LexicalPosition{Line: 1, Column: 18}, value.Binding.Declaration)
+	require.Equal(t, basetypes.LexicalAbsent, facts.Lookup("println", at).State)
+	var targets []string
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls && edge.Kind != basetypes.EdgeArgOf {
+			continue
+		}
+		target := basetypes.ToNodeFromID(edge.To)
+		require.NotZero(t, edge.ResolutionEvidence&basetypes.EvidenceSystemCatalog)
+		targets = append(targets, fmt.Sprintf("%s|%s|%s|%s|%t|%d:%d", edge.Kind, target.NodeKind, target.Name, target.SystemLayer, target.IsResolved, edge.Line, edge.SourceCol))
+	}
+	require.Equal(t, []string{"calls|function|println|builtin|true|1:29", "arg_of|function|println|builtin|true|1:29"}, targets)
+}

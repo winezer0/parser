@@ -19,7 +19,7 @@ func TestGoArgumentPointerOperations(t *testing.T) {
 	} {
 		t.Run(tc.expression+tc.declared, func(t *testing.T) {
 			node, src := exprInFunc(t, tc.expression)
-			got := goArgumentTypeHint(node, typeEnv{"value": tc.declared}, src)
+			got := goArgumentTypeHint(node, typeEnv{"value": tc.declared}, src, nil)
 			if got != tc.want {
 				t.Fatalf("argument type=%q, want %q", got, tc.want)
 			}
@@ -31,7 +31,7 @@ func TestGoArgumentPointerOperations(t *testing.T) {
 func TestGoPointerArgumentCallFacts(t *testing.T) {
 	node, src := exprInFunc(t, "consume(&value, *value)")
 	spec := &tsemitter.EdgeSpec{}
-	stampGoArgumentTypes(spec, goDeferredCall{callNode: node}, typeEnv{"value": "*Item"}, src)
+	stampGoArgumentTypes(spec, goDeferredCall{callNode: node}, typeEnv{"value": "*Item"}, src, nil)
 	if got := spec.Meta[basetypes.MetaArgTypes]; !reflect.DeepEqual(got, []string{"**Item", "Item"}) {
 		t.Fatalf("argument types=%#v", got)
 	}

@@ -37,7 +37,7 @@ void run() { volatile const Box box{}; int n = box.value; }
 
 // TestCppAutoVariableShadowingTypeDoesNotResolveField rejects borrowed type names.
 func TestCppAutoVariableShadowingTypeDoesNotResolveField(t *testing.T) {
-const source = `class Box { public: int value; void ping(); };
+	const source = `class Box { public: int value; void ping(); };
 auto makeUnknown();
 void run() { auto Box = makeUnknown(); int n = Box.value; Box.ping(); }
 `

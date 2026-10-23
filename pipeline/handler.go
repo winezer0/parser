@@ -16,6 +16,7 @@ import (
 	callable2 "github.com/winezer0/parser/modelutils/callable"
 	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/modelutils/edgevalidation"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -343,6 +344,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	}
 	// Unified post-processing: first resolve in-file local binding endpoints, then fill empty
 	// PkgName/QualName (consistent with LightweightPipeline).
+	if err := lexical.Persist(result, fileNode); err != nil {
+		return finalizeFailure(err)
+	}
 	langendpoints.ResolveFileLocalBindings(em)
 	langendpoints.NormalizeEmptyKindEndpoints(em)
 	langendpoints.ResolveFileSymbolEndpoints(em)

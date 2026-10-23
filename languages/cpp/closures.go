@@ -1,8 +1,6 @@
 package cpp
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	langnaming "github.com/winezer0/parser/languages/langutils/closure"
 	"github.com/winezer0/parser/tsemitter"
@@ -19,12 +17,14 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 			return true
 		}
 		startLine := int(n.StartPoint().Row) + 1
+		meta := map[string]any{basetypes.MetaIsClosure: true}
+		cppDeclarationIdentity(meta, n)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 			EndCol:   basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
-			Language: basetypes.LanguageCpp, Meta: map[string]any{basetypes.MetaIsClosure: true},
+			Language: basetypes.LanguageCpp, Meta: meta,
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -38,24 +38,7 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 	})
 }
 
-// cppLambdaCapturesName checks whether a lambda captures a value from its parent scope.
-func cppLambdaCapturesName(lambda *sitter.Node, src []byte, name string) bool {
-	captures := lambda.ChildByFieldName("captures")
-	if captures == nil {
-		return false
-	}
-	text := strings.TrimSpace(captures.Content(src))
-	text = strings.TrimSuffix(strings.TrimPrefix(text, "["), "]")
-	for _, item := range strings.Split(text, ",") {
-		item = strings.TrimSpace(item)
-		if item == "&" || item == "=" || strings.TrimSpace(strings.TrimPrefix(item, "&")) == name {
-			return true
-		}
-	}
-	return false
-}
-
-// walkCppNodes traverses AST nodes, calls visit callback for each node
+// walkCppNodes traverses syntax in deterministic source order.
 func walkCppNodes(node *sitter.Node, visit func(*sitter.Node) bool) {
 	if node == nil {
 		return

@@ -3,55 +3,39 @@ package typescript
 import (
 	"strings"
 
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/modelutils/lexical"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // tsImportVisibleAtCall reports whether a file import remains the lexical
 // binding used by a call receiver. Declarations shadow their whole JavaScript
 // scope, including the temporal dead zone before let and const declarations.
-func tsImportVisibleAtCall(call *sitter.Node, name string, src []byte) bool {
-	if call == nil || name == "" {
-		return false
-	}
-	for scope := call.Parent(); scope != nil; scope = scope.Parent() {
-		switch scope.Type() {
-		case "class", "class_declaration":
-			if className := scope.ChildByFieldName("name"); className != nil && className.Content(src) == name {
-				return false
-			}
-		case "statement_block", "program", "switch_body":
-			if tsDirectScopeBinds(scope, name, src) {
-				return false
-			}
-		case "catch_clause":
-			if tsBindingContains(scope.ChildByFieldName("parameter"), name, src) {
-				return false
-			}
-		case "for_statement", "for_in_statement", "for_of_statement":
-			if tsForScopeBinds(scope, name, src) {
-				return false
-			}
-		}
-		if tsFunctionLike(scope) {
-			if tsFunctionBinds(scope, name, src) {
-				return false
-			}
-		}
-	}
-	return true
+func tsImportVisibleAtCall(call *sitter.Node, name string, src []byte, queries ...basetypes.LexicalQuery) bool {
+	selected := jsts.LexicalAt(tsLexicalQuery(call, src, queries), call, name)
+	return selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalImport
 }
 
-func tsFunctionLike(node *sitter.Node) bool {
+// tsLexicalQuery supplies standalone consumers with the same syntax adapter as extraction.
+func tsLexicalQuery(node *sitter.Node, src []byte, queries []basetypes.LexicalQuery) basetypes.LexicalQuery {
+	if len(queries) > 0 {
+		return queries[0]
+	}
 	if node == nil {
-		return false
+		return nil
 	}
-	switch node.Type() {
-	case "function_declaration", "generator_function_declaration", "function_expression",
-		"generator_function", "arrow_function", "method_definition":
-		return true
+	for node.Parent() != nil {
+		node = node.Parent()
 	}
-	return false
+	query, err := lexical.New(jsts.BuildLexicalSnapshot(node, src, "source.ts"))
+	if err != nil {
+		return nil
+	}
+	return query
 }
+
+func tsFunctionLike(node *sitter.Node) bool { return jsts.CallableSyntax(node) }
 
 func tsFunctionBinds(fn *sitter.Node, name string, src []byte) bool {
 	if (fn.Type() == "function_expression" || fn.Type() == "generator_function") &&
@@ -77,13 +61,9 @@ func tsFunctionBinds(fn *sitter.Node, name string, src []byte) bool {
 }
 
 // tsConstructorParamShadows reports a callable parameter hiding a class name.
-func tsConstructorParamShadows(node *sitter.Node, name string, src []byte) bool {
-	for scope := node.Parent(); scope != nil; scope = scope.Parent() {
-		if tsFunctionLike(scope) && (tsBindingContains(scope.ChildByFieldName("parameters"), name, src) || tsBindingContains(scope.ChildByFieldName("parameter"), name, src)) {
-			return true
-		}
-	}
-	return false
+func tsConstructorParamShadows(node *sitter.Node, name string, src []byte, queries ...basetypes.LexicalQuery) bool {
+	selected := jsts.LexicalAt(tsLexicalQuery(node, src, queries), node, name)
+	return selected.Binding.Kind == basetypes.LexicalParameter
 }
 
 func tsDirectScopeBinds(scope *sitter.Node, name string, src []byte) bool {
@@ -140,20 +120,8 @@ func tsDeclarationBinds(declaration *sitter.Node, name string, src []byte) bool 
 }
 
 func tsBindingContains(pattern *sitter.Node, name string, src []byte) bool {
-	if pattern == nil {
-		return false
-	}
-	if pattern.Type() == "required_parameter" || pattern.Type() == "optional_parameter" {
-		return tsBindingContains(pattern.ChildByFieldName("pattern"), name, src)
-	}
-	if pattern.Type() == "identifier" || pattern.Type() == "shorthand_property_identifier_pattern" {
-		return pattern.Content(src) == name
-	}
-	if pattern.Type() == "pair_pattern" {
-		return tsBindingContains(pattern.ChildByFieldName("value"), name, src)
-	}
-	for i := 0; i < int(pattern.NamedChildCount()); i++ {
-		if tsBindingContains(pattern.NamedChild(i), name, src) {
+	for _, identifier := range jsts.BindingIdentifiers(pattern) {
+		if identifier.Content(src) == name {
 			return true
 		}
 	}
@@ -389,4 +357,9 @@ func tsWriteTargetsShadowedBinding(write, access, body *sitter.Node, name string
 		}
 	}
 	return false
+}
+
+// tsRuntimeNameVisibleAtCall permits implicit runtime names only outside actual value bindings.
+func tsRuntimeNameVisibleAtCall(call *sitter.Node, name string, src []byte) bool {
+	return jsts.LexicalImportVisible(tsLexicalQuery(call, src, nil), call, name)
 }

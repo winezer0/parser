@@ -74,6 +74,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 	// Field writes are owned by StructuralFacts in both flow modes.
 }
 
+// handleCCall preserves the selected callee and exact callsite for each argument.
 func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 	if node.Type() != "call_expression" {
 		return
@@ -82,36 +83,35 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 	if callee == "" {
 		return
 	}
-	calleeTo := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})
-	if w.mode == cFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, int(node.StartPoint().Row)+1) {
-		return
-	}
-	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false}
+	calleeNode, selected := cCallBinding(w.em.Result, node, callee)
+	calleeID := w.em.ToNodeID(calleeNode)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
+	at := cPosition(node)
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
-		if arg == nil {
-			continue
-		}
-		sources := w.flowSources(arg)
-		for _, srcID := range sources {
-			if w.mode == cFlowBase {
-				if w.facts != nil {
-					w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}}}})
-				}
-				continue
+		for _, source := range w.flowSources(arg) {
+			meta := cFlowCallMeta(selected, w.ownerID, calleeID)
+			meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(i)
+			if w.mode == cFlowBase && w.facts != nil {
+				w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
+			} else {
+				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: calleeNode, Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, Meta: meta}))
 			}
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: calleeNode, Kind: basetypes.EdgeArgOf,
-				SourceFile: w.filePath, Line: line,
-				Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)},
-			}))
 		}
 	}
+}
+
+// cFlowCallMeta retains lexical authority and the exact caller across materialization.
+func cFlowCallMeta(selected map[string]any, owner, callee string) map[string]any {
+	meta := make(map[string]any, len(selected)+2)
+	for key, value := range selected {
+		meta[key] = value
+	}
+	meta[basetypes.MetaCallerCallable], meta[basetypes.MetaCalleeTarget] = owner, callee
+	return meta
 }
 
 func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
@@ -129,21 +129,17 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
+	if expr.Type() == "call_expression" {
+		w.recordCCallResult(expr, w.ownerID, cPosition(expr).Line)
+		return
+	}
 	line := int(node.StartPoint().Row) + 1
 	sources := w.flowSources(expr)
-	if w.mode == cFlowBase && len(sources) == 0 && expr.Type() == "call_expression" {
-		if callee := cCallTargetName(expr, w.src); callee != "" {
-			sources = []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee, IsResolved: false})}
-		}
-	}
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue
 		}
 		kind := basetypes.EdgeValueFlow
-		if expr.Type() == "call_expression" {
-			kind = basetypes.EdgeReturnsTo
-		}
 		if w.mode == cFlowBase && w.facts != nil {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
 			continue

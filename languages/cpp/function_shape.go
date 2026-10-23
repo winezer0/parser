@@ -1,9 +1,11 @@
 package cpp
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/declare"
 	"github.com/winezer0/parser/tsemitter"
@@ -12,7 +14,8 @@ import (
 
 // emitCppFunctionShapeSubGraph emits parameter and return type signature facts.
 // It operates independently from stampCppFunctionShape metadata emission.
-func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, filePath string, declLine int, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, declLine int, em *tsemitter.NodeEmitter) {
+	filePath, result := em.FilePath, em.Result
 	if declNode == nil {
 		return
 	}
@@ -38,17 +41,21 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			pos++
 			continue
 		}
-		startLine := int(p.StartPoint().Row) + 1
+		token := cpplexical.DeclaratorIdentifier(p.ChildByFieldName("declarator"))
+		if token == nil {
+			continue
+		}
+		startLine := basetypes.SourceLineFromTreeSitterRow(token.StartPoint().Row)
 		if startLine == 0 {
 			startLine = declLine
 		}
-		startCol := basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column)
+		startCol := basetypes.SourceColumnFromTreeSitterColumn(token.StartPoint().Column)
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
 		paramID := em.ToNodeID(basetypes.ToNode{
 			NodeKind: basetypes.KindParam, Name: name, PosIndex: publicPos,
 			FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false,
 		})
-		meta := map[string]any{basetypes.MetaPosition: publicPos}
+		meta := map[string]any{basetypes.MetaPosition: publicPos, basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", startLine, startCol)}
 		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
 			meta[basetypes.MetaFieldType] = declaredType
 		}
@@ -67,7 +74,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil {
 			ref := cppDeclaredTypeRef(cppParameterTypeText(p, src), typeNode.Content(src))
 			declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: node.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
-			emitCppCompositeTypeReferences(node.ID, ref, typeNode, src, em, startLine)
+			emitCppCompositeTypeReferences(node.ID, ref, typeNode, src, cppTypeProjection{em: em, line: startLine})
 		}
 		pos++
 	}
@@ -78,7 +85,15 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 	}
 }
 
-func emitCppCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, em *tsemitter.NodeEmitter, line int) {
+// cppTypeProjection carries output ownership for composite type references.
+type cppTypeProjection struct {
+	em   *tsemitter.NodeEmitter
+	line int
+}
+
+// emitCppCompositeTypeReferences emits component types without rebuilding callable ownership.
+func emitCppCompositeTypeReferences(from string, ref basetypes.DeclaredTypeRef, node *sitter.Node, src []byte, projection cppTypeProjection) {
+	em, line := projection.em, projection.line
 	if ref.Annotation != basetypes.TypeAnnotationComposite {
 		return
 	}

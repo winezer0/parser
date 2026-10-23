@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/csharp/framework"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -418,7 +419,11 @@ public class UsersController {
 	result := &basetypes.ExtractionResult{}
 	fileID := basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "UsersController.cs", FilePath: "UsersController.cs", IsResolved: true}.ToNodeID()
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: tree.RootNode(), FilePath: "UsersController.cs", FileID: fileID, Language: basetypes.LanguageCSharp, Result: result})
-	NewCSharpHandler().emitAspNetActionAttr(attrList, methodNode, src, em, csharpFunctionBodyIndex{})
+	frameworkHandler := framework.Handler{
+		OwnerAt:   func(*sitter.Node) string { return "" },
+		Container: findEnclosingCSharpContainerNode,
+	}
+	frameworkHandler.EmitAction(attrList, methodNode, src, em)
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeEmits {
 			t.Fatalf("route without an indexed method emitted EdgeEmits: %#v", edge)

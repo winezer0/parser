@@ -135,14 +135,14 @@ type goAdvancedCallCtx struct {
 // buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
 func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
 	imports := ctx.imports
-	if c.isSelector && goImportAliasShadowedAt(c.callNode, ctx.src, c.receiver) {
+	if c.isSelector && goImportAliasShadowedAt(c.callNode, ctx.em.Result.LexicalIndex, c.receiver) {
 		imports = nil
 	}
 	toNode := buildCallTarget(c, imports, ctx.em.ScopeID(), ctx.em.FilePath)
 	spec := tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)}
 	stampGoImportCallCandidate(&spec, c, imports)
 	applyGoReceiverName(&spec, c, imports)
-	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src)
+	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src, ctx.em.Result.LexicalIndex)
 	applyGoReceiverOwnership(&spec, c, ctx)
 	applyGoReceiverType(&spec, c, ctx)
 	if c.grpcRegService != "" {

@@ -36,13 +36,15 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			continue
 		}
 		startLine := int(param.StartPoint().Row) + 1
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
+		rustStampDeclaration(meta, rustParameterToken(param))
 		if startLine == 0 {
 			startLine = declLine
 		}
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: startLine, Language: basetypes.LanguageRust,
-			Meta:     map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
+			Meta:     meta,
 			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column) + len(name),
 		})
 		result.AddNode(node)
@@ -155,6 +157,9 @@ func rustParamNames(node *sitter.Node, src []byte) []string {
 func rustParamName(node *sitter.Node, src []byte) string {
 	if node == nil {
 		return ""
+	}
+	if token := rustParameterToken(node); token != nil {
+		return token.Content(src)
 	}
 	if nameNode := node.ChildByFieldName("pattern"); nameNode != nil {
 		return strings.TrimSpace(nameNode.Content(src))

@@ -33,7 +33,7 @@ const qPhpAll = `
   (include_once_expression) @require.expr
 
   (function_call_expression
-    function: (name) @call.name) @call.expr
+    function: (_) @call.name) @call.expr
 
   (member_call_expression
     object: (_) @callm.receiver

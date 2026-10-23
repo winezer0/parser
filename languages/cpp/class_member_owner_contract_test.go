@@ -20,7 +20,7 @@ func TestCppNestedClassMembersKeepOwner(t *testing.T) {
 		if node.Kind != basetypes.KindMethod && node.Kind != basetypes.KindField {
 			continue
 		}
-		if node.TypeName != "Inner" {
+		if node.TypeName != "Outer::Inner" {
 			t.Errorf("member %s has wrong owner %q", node.Name, node.TypeName)
 		}
 		seen[node.Name]++

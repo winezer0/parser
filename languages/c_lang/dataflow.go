@@ -6,7 +6,6 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/declare"
-	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -53,7 +52,7 @@ type cFlowWalker struct {
 	mode           cFlowMode
 	facts          *basetypes.FlowFactBuilder
 	fileIndex      *basetypes.FileFactIndex
-	tenv           *cTypeEnv
+	tenv           *cDeclarationContext
 }
 
 // emitCDataflow runs C's bounded or full value-flow pass against shared lexical bindings.
@@ -70,16 +69,11 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFl
 	}
 	functionBodies := h.cFunctionBodies(em, ctx)
 	if functionBodies == nil {
-		functionBodies = functions.BuildFunctionBodyIndexWithResolver(
-			em.Root,
-			buildFuncRanges(em.Result),
-			cFindFunctionBody,
-			"function_definition",
-		)
+		functionBodies = cBuildFunctionBodies(em.Root, em.Result)
 	}
-	tenv := h.cTypeEnv(ctx)
+	tenv := h.cDeclarationContext(ctx)
 	if tenv == nil {
-		tenv = cBuildTypeEnv(functionBodies, src)
+		tenv = cBuildDeclarationContext(functionBodies, src)
 	}
 	q := getQDataflow()
 	for _, ownerID := range functionBodies.Order {
@@ -122,8 +116,8 @@ func (h *CHandler) emitCDataflow(em *tsemitter.NodeEmitter, src []byte, mode cFl
 	}
 }
 
-// cTypeEnv returns the lexical binding index prepared during node extraction.
-func (h *CHandler) cTypeEnv(ctx *basetypes.HandlerCtx) *cTypeEnv {
+// cDeclarationContext returns the lexical binding index prepared during node extraction.
+func (h *CHandler) cDeclarationContext(ctx *basetypes.HandlerCtx) *cDeclarationContext {
 	if hc, ok := basetypes.GetTyped[cHandlerContext](ctx, cHandlerCtxKey); ok && hc != nil {
 		return hc.tenv
 	}
@@ -135,12 +129,15 @@ func (w *cFlowWalker) seedCLocals() {
 	if w.tenv == nil {
 		return
 	}
-	for _, binding := range w.tenv.byOwner[w.ownerID] {
+	for _, binding := range w.tenv.declarations[w.ownerID] {
 		if binding.isParam || binding.declarator == nil || binding.typeNode == nil {
 			continue
 		}
 		line := int(binding.declarator.StartPoint().Row) + 1
 		col := basetypes.SourceColumnFromTreeSitterColumn(binding.declarator.StartPoint().Column)
+		if token := cDeclaratorIdentifier(binding.declarator); token != nil {
+			line, col = cPosition(token).Line, cPosition(token).Column
+		}
 		localID := w.ensureCLocalNode(binding.name, line, col, binding.raw)
 		w.addCLocalDeclaredType(binding.raw, localID, binding.typeNode, binding.declarator, line)
 		w.scope.bindings[binding.key] = []string{localID}
@@ -188,48 +185,21 @@ func (w *cFlowWalker) seedCParams(fn *sitter.Node) {
 		if name == "" || name == "void" {
 			continue
 		}
-		// Find the param node that has been created by P0 emitCFunctionShapeSubGraph.
-		var paramID string
-		if w.fileIndex != nil {
-			params := w.fileIndex.Params(w.ownerID, name)
-			if len(params) > 0 && params[0] != nil {
-				paramID = params[0].ID
-			}
-		}
+		paramID := findCParamIDByDeclaration(w.em, cDeclarationKey(cDeclaratorIdentifier(p.ChildByFieldName("declarator"))), w.ownerID)
 		if paramID == "" {
-			paramID = findCParamIDByEdges(w.em, name, w.ownerID)
-		}
-		// If the node created by P0 is not found, create it here (cover the bottom line)
-		if paramID == "" {
-			paramID = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
-			startLine := int(p.StartPoint().Row) + 1
-			w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-				ID: paramID, Kind: basetypes.KindParam, Name: name,
-				FilePath: w.filePath, StartLine: startLine,
-				EndLine: int(p.EndPoint().Row) + 1, Language: basetypes.LanguageC,
-				StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),
-			}))
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: paramID, To: basetypes.ToNodeFromID(w.ownerID),
-				Kind: basetypes.EdgeParamOf, SourceFile: w.filePath, Line: startLine,
-			}))
-			if typeNode := p.ChildByFieldName("type"); typeNode != nil {
-				ref := cDeclaredTypeRef(cParameterTypeText(p, w.src), typeNode.Content(w.src))
-				declare.MustEmitDeclaredTypeEdge(w.em, declare.DeclaredTypeEdgeSpec{From: paramID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: w.filePath, SourceNode: typeNode, Line: startLine, Origin: basetypes.OriginASTInferred})
-				emitCCompositeTypeReferences(paramID, ref, p, w.em, startLine)
-			}
+			continue
 		}
 		w.scope.bindings[p.StartByte()] = []string{paramID}
 	}
 }
 
-// findCParamIDByEdges preserves the pre-index fallback for direct handler use.
-func findCParamIDByEdges(em *tsemitter.NodeEmitter, name, ownerID string) string {
+// findCParamIDByDeclaration requires the exact parameter token and its callable owner.
+func findCParamIDByDeclaration(em *tsemitter.NodeEmitter, key, ownerID string) string {
 	if em == nil || em.Result == nil {
 		return ""
 	}
 	for _, node := range em.Result.Nodes {
-		if node == nil || node.Kind != basetypes.KindParam || node.Name != name || node.ID == "" {
+		if node == nil || node.Kind != basetypes.KindParam || node.Meta[basetypes.MetaLexicalDeclaration] != key || node.ID == "" {
 			continue
 		}
 		for _, edge := range em.Result.Edges {

@@ -38,6 +38,8 @@ const qCppAll = `
   (call_expression
     function: (identifier) @call.name) @call.expr
 
+  (call_expression) @callany.expr
+
   (call_expression
     function: (qualified_identifier) @callq.method) @callq.expr
 

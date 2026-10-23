@@ -172,7 +172,7 @@ fun run(p: A) {
 // TestKotlinSameLineCallDoesNotSuppressPropertyRead keeps call and property sites distinct.
 func TestKotlinSameLineCallDoesNotSuppressPropertyRead(t *testing.T) {
 	src := []byte(`class Box(var value: Int)
-class Service { fun value(): Int = 1 }
+class Service { fun value(): Int = 1; }
 fun run(box: Box, svc: Service) {
     svc.value(); val copy = box.value
 }`)
@@ -189,6 +189,7 @@ fun run(box: Box, svc: Service) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			assertCompleteKotlinLexicalFacts(t, result)
 			reads := 0
 			for _, edge := range result.Edges {
 				if edge.Kind != basetypes.EdgeReads || edge.Line != 4 {
@@ -268,7 +269,9 @@ func TestKotlinBranchReceiverJoin(t *testing.T) {
 		{"reassign_after_join", "if (flag) { p = A() } else { p = B() }; p = B()", "B"},
 		{"unknown_assignment", "if (flag) { p = other() } else { p = B() }", ""},
 		{"branch_local_shadow", "if (flag) { val p = B(0) } else { val p = B(0) }", "Any"},
-		{"branch_shadow_after_write", "if (flag) { p = B(); val p = A(0) } else { p = B() }", ""},
+		{"branch_shadow_after_write", "if (flag) { p = B(); val p = A(0) } else { p = B() }", "B"},
+		{"branch_shadow_before_write", "if (flag) { var p = A(0); p = B() } else { p = B() }", ""},
+		{"both_branch_local_writes", "if (flag) { var p = A(0); p = B() } else { var p = A(0); p = B() }", "Any"},
 		{"loop_may_skip", "if (flag) { for (i in 0..n) { p = B() } } else { p = B() }", ""},
 	}
 	for _, tc := range cases {
@@ -281,11 +284,12 @@ func TestKotlinBranchReceiverJoin(t *testing.T) {
 			{"full", pipeline.FullValueFlowOptions()},
 		} {
 			t.Run(tc.name+"/"+mode.name, func(t *testing.T) {
-				src := []byte("class A(var x: Int) { fun touch() {} }\nclass B(var x: Int) { fun touch() {} }\nfun run(flag: Boolean, n: Int) {\n var p: Any = A(0)\n " + tc.branch + "\n p.x += 1\n p.touch()\n}\n")
+				src := []byte("class A(var x: Int) { fun touch() {}; }\nclass B(var x: Int) { fun touch() {}; }\nfun run(flag: Boolean, n: Int) {\n var p: Any = A(0)\n " + tc.branch + "\n p.x += 1\n p.touch()\n}\n")
 				result, err := NewKotlinExtractorWithOptions(mode.options).Extract("join.kt", src, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
+				assertCompleteKotlinLexicalFacts(t, result)
 				facts := map[basetypes.EdgeKind]int{}
 				calls := 0
 				for _, edge := range result.Edges {

@@ -39,7 +39,7 @@ const qCAll = `
     name: (identifier) @macrofn.name) @macrofn.def
 
   (call_expression
-    function: (identifier) @call.name) @call.expr
+    function: (_) @call.name) @call.expr
 
   (declaration
     declarator: (init_declarator

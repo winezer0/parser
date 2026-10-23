@@ -2,10 +2,15 @@ package java
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	javadeclarations "github.com/winezer0/parser/languages/java/declarations"
+	javaframework "github.com/winezer0/parser/languages/java/framework"
+	javalexical "github.com/winezer0/parser/languages/java/lexical"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/languages/langutils/returns"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -16,24 +21,21 @@ import (
 type javaHandlerContext struct {
 	calls          []javaDeferredCall
 	fieldAccesses  []javaDeferredFieldAccess
-	funcRanges     *funcRange
 	functionBodies javaFunctionBodyIndex
 	closureBodies  []javaClosureBody
 	closureIDs     map[uintptr]string
-	tenv           typeEnv
 	valueFields    map[string]string
 }
 
 const javaCtxKey = "javaHandlerContext"
 
 type javaExtractState struct {
-	annotationSeen map[string]bool
-	ifaceMethods   map[string][]string
-	importsByName  map[string]string
-	rnModules      map[string]string
-	calls          []javaDeferredCall
-	varBuf         []javaDeferredVar
-	fieldAccesses  []javaDeferredFieldAccess
+	ifaceMethods  map[string][]string
+	declarations  *javadeclarations.Context
+	rnModules     map[string]string
+	calls         []javaDeferredCall
+	varBuf        []javaDeferredVar
+	fieldAccesses []javaDeferredFieldAccess
 }
 
 // JavaHandler implements NodeHandler for Java language
@@ -80,12 +82,14 @@ func (h *JavaHandler) SetTemporalInvokers(invokers, methods []string) {
 // ExtractNodes extracts nodes, call edges, field reads/writes, and type environment from Java AST
 func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.Result.LexicalSnapshot = javalexical.Build(em.Root, src)
+	if err := lexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 
 	st := newJavaExtractState(em, src)
 	h.collectJavaMatches(src, em, st)
 	applyJavaInterfaceMethods(em, st.ifaceMethods)
-	tenv := buildJavaTypeEnv(st.varBuf, src)
-	funcRanges := buildFuncRanges(em.Result)
 	functionBodies := buildJavaFunctionBodyIndex(em.Root, em.Result)
 	registry := newJavaClosureRegistry()
 	for _, node := range em.Result.Nodes {
@@ -95,7 +99,8 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 			}
 		}
 	}
-	h.emitJavaFabricManagers(em, src, st.rnModules)
+	javaframework.EmitFabricManagers(em, src, st.rnModules)
+	stampJavaLexicalDeclarations(em)
 
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
@@ -108,27 +113,28 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	ctx.Set(javaCtxKey, &javaHandlerContext{
 		calls:          st.calls,
 		fieldAccesses:  st.fieldAccesses,
-		funcRanges:     funcRanges,
 		functionBodies: functionBodies,
 		closureBodies:  registry.orderedBodies(),
 		closureIDs:     registry.ids,
-		tenv:           tenv,
 		valueFields:    h.javaValueFields(st.varBuf, src),
 	})
 }
 
 func newJavaExtractState(em *tsemitter.NodeEmitter, src []byte) *javaExtractState {
+	methods := make(map[string][]string)
 	return &javaExtractState{
-		annotationSeen: make(map[string]bool),
-		ifaceMethods:   make(map[string][]string),
-		importsByName:  collectJavaImportMap(em.Root, src),
-		rnModules:      extractJavaRNModuleNames(src),
+		ifaceMethods: methods,
+		declarations: &javadeclarations.Context{Source: src, Emitter: em, AnnotationSeen: make(map[string]bool), InterfaceMethods: methods, ImportsByName: javasyntax.ImportMap(em.Root, src)},
+		rnModules:    javaframework.NativeModuleNames(src),
 	}
 }
 
 func (h *JavaHandler) collectJavaMatches(src []byte, em *tsemitter.NodeEmitter, st *javaExtractState) {
+	st.declarations.OnClass = func(node *tsitter.Node, id, name string) {
+		javaframework.EmitORM(node, src, id, name, em)
+	}
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
-		if h.handleJavaDefinitionMatch(m, em, src, st) {
+		if st.declarations.EmitDefinition(m) {
 			return
 		}
 		if h.handleJavaVariableOrImportMatch(m, em, src, st) {
@@ -144,35 +150,13 @@ func (h *JavaHandler) collectJavaMatches(src []byte, em *tsemitter.NodeEmitter, 
 	})
 }
 
-func (h *JavaHandler) handleJavaDefinitionMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *javaExtractState) bool {
-	switch {
-	case m.Captures["class.def"] != nil:
-		h.emitClass(m, em, src, st.annotationSeen, st.importsByName)
-	case m.Captures["iface.def"] != nil:
-		h.emitInterface(m, em, src, st.annotationSeen)
-	case m.Captures["enum.def"] != nil:
-		h.emitEnum(m, em, src, st.annotationSeen)
-	case m.Captures["anon.def"] != nil:
-		h.emitAnonymousClass(m, em, src)
-	case m.Captures["method.def"] != nil:
-		h.emitMethod(m, em, src, st.annotationSeen, st.ifaceMethods)
-	case m.Captures["ctor.def"] != nil:
-		h.emitConstructor(m, em, src, st.annotationSeen)
-	case m.Captures["enum_member.def"] != nil:
-		h.emitEnumMember(m, em, src)
-	default:
-		return false
-	}
-	return true
-}
-
 func (h *JavaHandler) handleJavaVariableOrImportMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, st *javaExtractState) bool {
 	switch {
 	case m.Captures["fvar.def"] != nil:
-		h.emitField(m, em, src)
+		st.declarations.EmitField(m)
 		st.varBuf = append(st.varBuf, javaVarFromCapture(m, "fvar", false))
 	case m.Captures["lvar.def"] != nil:
-		h.emitLocalVariable(m, em)
+		st.declarations.EmitLocalVariable(m)
 		st.varBuf = append(st.varBuf, javaVarFromCapture(m, "lvar", true))
 	case m.Captures["import.def"] != nil:
 		h.emitImport(m, em, src)
@@ -185,7 +169,7 @@ func (h *JavaHandler) handleJavaVariableOrImportMatch(m prequery.QueryResult, em
 func javaVarFromCapture(m prequery.QueryResult, prefix string, isLocal bool) javaDeferredVar {
 	return javaDeferredVar{
 		name:     m.Captures[prefix+".name"].Text,
-		explicit: normalizeJavaTypeName(m.Captures[prefix+".type"].Text),
+		explicit: javasyntax.NormalizeTypeName(m.Captures[prefix+".type"].Text),
 		defNode:  m.Captures[prefix+".def"].Node,
 		isLocal:  isLocal,
 	}
@@ -269,40 +253,6 @@ func (h *JavaHandler) javaValueFields(varBuf []javaDeferredVar, src []byte) map[
 	return javaCollectValueFields(varBuf, src)
 }
 
-func (h *JavaHandler) emitJavaFabricManagers(em *tsemitter.NodeEmitter, src []byte, rnModules map[string]string) {
-	for _, fm := range extractJavaFabricManagers(src, rnModules) {
-		h.emitJavaFabricManager(em, fm)
-	}
-}
-
-func (h *JavaHandler) emitJavaFabricManager(em *tsemitter.NodeEmitter, fm javaFabricManager) {
-	id :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       "fabric:" + fm.component,
-			NodeKind:   basetypes.KindType,
-			StartLine:  fm.line,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	if !em.TryAddID(id) {
-		return
-	}
-	meta := map[string]any{basetypes.MetaFabricComponent: fm.component, basetypes.MetaFabricNative: "java"}
-	if len(fm.props) > 0 {
-		meta[basetypes.MetaFabricProps] = fm.props
-	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindType, Name: fm.component,
-		FilePath: em.FilePath, StartLine: fm.line, EndLine: fm.line,
-		Language: basetypes.LanguageJava, Meta: meta,
-	}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: fm.line}))
-}
-
 // ProcessStructuralFacts emits Java field reads and writes from the P0 field-access stream.
 func (h *JavaHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	hc, ok := basetypes.GetTyped[javaHandlerContext](ctx, javaCtxKey)
@@ -346,7 +296,7 @@ func (h *JavaHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter
 
 // ProcessFramework emits Spring configuration read detection edges
 func (h *JavaHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	h.mineSpringConfigReads(src, em)
+	javaframework.EmitSpringConfigReads(src, em)
 }
 
 // ProcessClosures emits captures and field facts for P0-created Java closures.
@@ -365,4 +315,22 @@ func (h *JavaHandler) javaFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetyp
 		}
 	}
 	return buildJavaFunctionBodyIndex(em.Root, em.Result)
+}
+
+// ProcessRoutes emits Java route facts through the framework package.
+func (h *JavaHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	javaframework.EmitRoutes(src, em)
+}
+
+// ProcessPubSub supplies callable identities to the framework topic extractor.
+func (h *JavaHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	javaframework.EmitPubSub(src, em, javaMethodASTOwners(em.Root, em.Result))
+}
+
+// ProcessConfigKeys supplies callable ownership to the framework environment extractor.
+func (h *JavaHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	bodies := h.javaFunctionBodies(em, ctx)
+	javaframework.EmitConfigKeys(src, em, func(offset uint32) string {
+		return javaOwnerIDAtByte(offset, bodies)
+	})
 }

@@ -2,14 +2,19 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
+	"strings"
 )
 
 func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	className := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
+	meta := map[string]any{}
+	at := cppDeclarationIdentity(meta, m.Captures["class.name"].Node)
+	qualName := cppSourcePath(def.Node, src)
 	pkgName := cppNamespaceAt(def.Node, src)
 	if pkgName == "" {
 		pkgName = em.PkgName
@@ -20,8 +25,9 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			FilePath:   em.FilePath,
 			Name:       className,
 			NodeKind:   basetypes.KindType,
-			StartLine:  def.StartLine + 1,
-			StartCol:   def.StartCol,
+			StartLine:  at.Line,
+			StartCol:   at.Column,
+			QualName:   qualName,
 			PkgName:    pkgName,
 			IsResolved: true,
 		})
@@ -30,21 +36,22 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	em.Seen[classID] = true
-	meta := map[string]any{}
 	if friends := cppFriendOwners(def.Node, src); len(friends) > 0 {
 		meta[basetypes.MetaFriendOwners] = friends
 	}
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: classID, Kind: basetypes.KindType, Name: className, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
-		Language: basetypes.LanguageCpp, PkgName: pkgName, StartCol: def.StartCol, EndCol: def.EndCol, Meta: meta,
+		ID: classID, Kind: basetypes.KindType, Name: className, QualName: qualName, StartLine: at.Line, EndLine: def.EndLine + 1,
+		Language: basetypes.LanguageCpp, PkgName: pkgName, StartCol: at.Column, EndCol: def.EndCol, Meta: meta,
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
-	h.emitCppTemplateParams(def.Node, classID, src, em.FilePath, em.Result, em)
-	h.extractCppInheritance(def.Node, src, em.FilePath, classID, em.Result, em)
-	h.walkClassBody(def.Node, src, em.FilePath, em.FileID, className, classID, em.Seen, em.Result, em)
+	h.emitCppTemplateParams(def.Node, classID, src, em)
+	h.extractCppInheritance(def.Node, src, classID, em)
+	h.walkClassBody(def.Node, &cppClassProjection{source: src, em: em, name: cppSourcePath(def.Node, src), id: classID})
 }
-func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+
+// walkClassBody emits members within one exact source class identity.
+func (h *CppHandler) walkClassBody(classNode *sitter.Node, projection *cppClassProjection) {
 	var body *sitter.Node
 	for i := 0; i < int(classNode.NamedChildCount()); i++ {
 		child := classNode.NamedChild(i)
@@ -56,10 +63,12 @@ func (h *CppHandler) walkClassBody(classNode *sitter.Node, src []byte, filePath 
 	if body == nil {
 		return
 	}
-	h.walkNodeForFields(body, src, filePath, classID, className, seen, result, em)
-	h.walkNodeForMethods(body, src, filePath, fileID, className, classID, seen, result, em)
+	h.walkNodeForFields(body, projection)
+	h.walkNodeForMethods(body, projection)
 }
-func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+
+// walkNodeForMethods visits only members owned by the current class.
+func (h *CppHandler) walkNodeForMethods(node *sitter.Node, projection *cppClassProjection) {
 	if node == nil {
 		return
 	}
@@ -67,11 +76,11 @@ func (h *CppHandler) walkNodeForMethods(node *sitter.Node, src []byte, filePath 
 		return
 	}
 	if node.Type() == "function_definition" || node.Type() == "function_declaration" || isCppMethodFieldDeclaration(node) {
-		h.addMethodFromNode(node, src, filePath, fileID, className, classID, seen, result, em)
+		h.addMethodFromNode(node, projection)
 		return
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
-		h.walkNodeForMethods(node.NamedChild(i), src, filePath, fileID, className, classID, seen, result, em)
+		h.walkNodeForMethods(node.NamedChild(i), projection)
 	}
 }
 
@@ -94,7 +103,11 @@ func isCppMethodFieldDeclaration(node *sitter.Node) bool {
 	inner := declarator.ChildByFieldName("declarator")
 	return inner != nil && inner.Type() != "parenthesized_declarator"
 }
-func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePath string, fileID string, className, classID string, seen map[string]bool, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+
+// addMethodFromNode materializes a method with its precise name-token identity.
+func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, projection *cppClassProjection) {
+	src, em := projection.source, projection.em
+	filePath, fileID, className, classID, seen, result := em.FilePath, em.FileID, projection.name, projection.id, em.Seen, em.Result
 	methodName := extractFuncName(funcNode, src)
 	if methodName == "" {
 		return
@@ -103,14 +116,22 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	if pkgName == "" {
 		pkgName = em.PkgName
 	}
-	startLine := int(funcNode.StartPoint().Row) + 1
+	token := cpplexical.DeclaratorIdentifier(funcNode.ChildByFieldName("declarator"))
+	if token == nil {
+		return
+	}
+	meta := map[string]any{basetypes.MetaReceiver: className}
+	at := cppDeclarationIdentity(meta, token)
+	startLine := at.Line
 	endLine := int(funcNode.EndPoint().Row) + 1
 	id := em.ToNodeID(basetypes.ToNode{
 		FilePath:   filePath,
 		Name:       methodName,
 		NodeKind:   basetypes.KindMethod,
 		StartLine:  startLine,
-		StartCol:   basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column),
+		StartCol:   at.Column,
+		QualName:   className + "::" + methodName,
+		ArgCount:   cppCallableArgCount(funcNode, src),
 		TypeName:   className,
 		PkgName:    pkgName,
 		IsResolved: true,
@@ -119,20 +140,19 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 		return
 	}
 	seen[id] = true
-	meta := map[string]any{basetypes.MetaReceiver: className}
 	if visibility := cppMemberVisibility(funcNode, src); visibility != "" {
 		meta[basetypes.MetaVisibility] = visibility
 	}
 	if isCppStaticMethod(funcNode) {
 		meta[basetypes.MetaIsStatic] = true
 	}
-	h.emitCppTemplateParams(funcNode, id, src, filePath, result, em)
+	h.emitCppTemplateParams(funcNode, id, src, em)
 	stampCppFunctionShape(funcNode, src, meta)
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className,
+		ID: id, Kind: basetypes.KindMethod, Name: methodName, TypeName: className, QualName: className + "::" + methodName,
 		FilePath: filePath, PkgName: pkgName, StartLine: startLine, EndLine: endLine,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(funcNode, src), Meta: meta,
-		StartCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.EndPoint().Column),
+		StartCol: at.Column, EndCol: basetypes.SourceColumnFromTreeSitterColumn(funcNode.EndPoint().Column),
 	})
 	result.AddNode(node)
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
@@ -141,6 +161,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, src []byte, filePa
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: node.ID, To: basetypes.ToNode{ID: classID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine,
 	}))
+	h.emitCppFunctionShapeSubGraph(node.ID, funcNode, src, startLine, em)
 }
 func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["qfunc.name"].Text
@@ -149,14 +170,25 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	if className == "" {
 		return
 	}
+	if namespace := cppNamespaceAt(def.Node, src); namespace != "" && !strings.Contains(className, "::") {
+		className = namespace + "::" + className
+	}
+	token := cpplexical.DeclaratorIdentifier(def.Node.ChildByFieldName("declarator"))
+	if token == nil {
+		return
+	}
+	meta := map[string]any{basetypes.MetaReceiver: className}
+	at := cppDeclarationIdentity(meta, token)
 	id :=
 
 		em.ToNodeID(basetypes.ToNode{
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindMethod,
-			StartLine:  def.StartLine + 1,
-			StartCol:   def.StartCol,
+			StartLine:  at.Line,
+			StartCol:   at.Column,
+			QualName:   className + "::" + name,
+			ArgCount:   cppCallableArgCount(def.Node, src),
 			PkgName:    em.PkgName,
 			TypeName:   className,
 			IsResolved: true,
@@ -166,29 +198,33 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 		return
 	}
 	em.Seen[id] = true
-	meta := map[string]any{basetypes.MetaReceiver: className}
 	stampCppFunctionShape(def.Node, src, meta)
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className,
-		StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className, QualName: className + "::" + name,
+		StartLine: at.Line, EndLine: def.EndLine + 1,
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
-		StartCol: def.StartCol, EndCol: def.EndCol,
+		StartCol: at.Column, EndCol: def.EndCol,
 	})
 	em.Result.AddNode(node)
 	// An out-of-line definition does not emit its owning type node in this
 	// file. The declaration/header extraction supplies the canonical type and
 	// method identity; emitting a file-local member_of edge here would create a
 	// dangling persisted endpoint and cause codeindex to reject the whole file.
-	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, em.FilePath, def.StartLine+1, em.Result, em)
+	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, def.StartLine+1, em)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {
 	def := m.Captures["func.def"]
 	if def == nil || def.Node == nil {
 		return false
 	}
-	return def.Node.Parent() != nil && def.Node.Parent().Type() == "field_declaration_list"
+	parent := def.Node.Parent()
+	for parent != nil && parent.Type() == "template_declaration" {
+		parent = parent.Parent()
+	}
+	return parent != nil && parent.Type() == "field_declaration_list"
 }
-func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, filePath, classID string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) extractCppInheritance(classNode *sitter.Node, src []byte, classID string, em *tsemitter.NodeEmitter) {
+	result := em.Result
 	if classNode == nil {
 		return
 	}

@@ -4,10 +4,12 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	golexical "github.com/winezer0/parser/languages/golang/lexical"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/modelutils/callable"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -81,13 +83,18 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	imports := make(map[string]string)
 	collectGoImportAliases(em.Root, src, em, imports)
+	em.Result.LexicalSnapshot = golexical.Build(src, imports)
+	if err := lexical.Prepare(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
 	wfAlias := goWorkflowReceiverAlias(em.Root, src)
 	tenv := make(typeEnv)
 	paramsByFunc := map[string]typeEnv{}
 	paramNamesByFunc := map[string]map[string]bool{}
 	seenTypeName := map[string]bool{}
 
-	state := &goQueryState{grpcStubVars: make(map[string]string)}
+	state := &goQueryState{grpcStubVars: make(map[string]string), lexical: em.Result.LexicalIndex}
 	h.walkGoQuery(h.qAll, src, em, seenTypeName, paramsByFunc, paramNamesByFunc, imports, tenv, wfAlias, state)
 	collectGoRangeTypes(em.Root, src, tenv)
 	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
@@ -311,39 +318,6 @@ func goFullFlowCandidateSelected(node *basetypes.Node, candidates map[string]boo
 	}
 	identity := callable.CallableIdentity(node)
 	return identity != "" && candidates[identity]
-}
-
-// ProcessClosures closure capture post-processing: emit closure nodes, spawns edges, captures edges, and rewrite ORM table name coverage
-// Implement the ClosureProcessor interface
-func (h *GoHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	importsPtr, ok := basetypes.GetTyped[map[string]string](ctx, goImportsKey)
-	if !ok || importsPtr == nil {
-		return
-	}
-	imports := *importsPtr
-	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
-	if functionBodies == nil {
-		functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
-	}
-	functionNodes := em.Result.Nodes
-	if em.Result.FileFactIndex != nil {
-		functionNodes = em.Result.FileFactIndex.Functions()
-	}
-	for _, n := range functionNodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.FilePath != em.FilePath {
-			continue
-		}
-		entry, found := functionBodies.ByID[n.ID]
-		if !found || entry.Body == nil {
-			continue
-		}
-		h.emitGoClosureNodes(n.ID, n.Name, entry.StartLine, entry.Body, src, em, imports)
-	}
-
-	h.rewireORMTableNameOverrides(em.Root, src, em)
 }
 
 // ProcessFramework framework semantic detection (P2): Gin middleware chain

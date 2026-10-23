@@ -34,7 +34,7 @@ function hello() { return "world"; }
 	if funcNode.TypeName != "" {
 		t.Fatalf("expected TypeName empty for top-level function, got %q", funcNode.TypeName)
 	}
-	if funcNode.QualName != "App\\Models.hello" {
+	if funcNode.QualName != "app\\models\\hello" {
 		t.Fatalf("expected QualName 'App\\Models.hello', got %q", funcNode.QualName)
 	}
 }
@@ -63,13 +63,13 @@ class User {
 	if methodNode == nil {
 		t.Fatal("expected method node 'getName' not found")
 	}
-	if methodNode.TypeName != "User" {
+	if methodNode.TypeName != "app\\models\\user" {
 		t.Fatalf("expected TypeName 'User', got %q", methodNode.TypeName)
 	}
 	if methodNode.PkgName != "App\\Models" {
 		t.Fatalf("expected PkgName 'App\\Models', got %q", methodNode.PkgName)
 	}
-	if methodNode.QualName != "App\\Models.User.getName" {
+	if methodNode.QualName != "app\\models\\user.getname" {
 		t.Fatalf("expected QualName 'App\\Models.User.getName', got %q", methodNode.QualName)
 	}
 }
@@ -92,7 +92,7 @@ func TestPkgNameClassInterfaceField(t *testing.T) {
 			wantName:     "User",
 			wantPkgName:  "App\\Models",
 			wantTypeName: "",
-			wantQualName: "App\\Models.User",
+			wantQualName: "app\\models\\user",
 		},
 		{
 			name:         "interface",
@@ -101,7 +101,7 @@ func TestPkgNameClassInterfaceField(t *testing.T) {
 			wantName:     "Reader",
 			wantPkgName:  "App\\Models",
 			wantTypeName: "",
-			wantQualName: "App\\Models.Reader",
+			wantQualName: "app\\models\\reader",
 		},
 		{
 			name:         "field",
@@ -109,8 +109,8 @@ func TestPkgNameClassInterfaceField(t *testing.T) {
 			wantKind:     basetypes.KindField,
 			wantName:     "name",
 			wantPkgName:  "App\\Models",
-			wantTypeName: "User",
-			wantQualName: "App\\Models.User.name",
+			wantTypeName: "app\\models\\user",
+			wantQualName: "app\\models\\user.name",
 		},
 	}
 

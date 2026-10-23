@@ -11,7 +11,8 @@ import (
 
 // emitCppTemplateParams extracts template parameters from template_declaration and generates KindGenericParam nodes  template_declaration  KindGenericParam
 // Traverses upward through parent nodes to find the template_declaration containing the current declaration
-func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+func (h *CppHandler) emitCppTemplateParams(declNode *sitter.Node, ownerID string, src []byte, em *tsemitter.NodeEmitter) {
+	filePath, result := em.FilePath, em.Result
 	if declNode == nil {
 		return
 	}

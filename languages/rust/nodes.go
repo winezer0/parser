@@ -1,6 +1,7 @@
 package rust
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -18,7 +19,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 	if def.Node != nil && rustIsOwnedMethod(def.Node) {
 		return
 	}
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
 	meta, boundaries := rustCallableVisibilityMeta(def.Node, src)
@@ -36,7 +37,7 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 func (h *RustHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["struct.name"].Text
 	def := m.Captures["struct.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaKind: basetypes.SubKindStruct}
@@ -71,7 +72,7 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitt
 func (h *RustHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["enum.name"].Text
 	def := m.Captures["enum.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
 	nodeAuto70 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum}, ArgCount: nil})
@@ -82,7 +83,7 @@ func (h *RustHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter
 func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
 	name := m.Captures["trait.name"].Text
 	def := m.Captures["trait.def"]
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
 	nodeAuto79 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindInterface, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
@@ -328,7 +329,7 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *tsemitt
 		name = m.Captures["static.name"].Text
 		def = m.Captures["static.def"]
 	}
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
 	nodeKind := basetypes.KindConstant

@@ -27,13 +27,11 @@ func (h *PhpHandler) extractPhpExtends(classNode *sitter.Node, src []byte, fileP
 			}
 			if sub.Type() == "name" || sub.Type() == "qualified_name" {
 				parentName := strings.TrimSpace(sub.Content(src))
-				if idx := strings.LastIndex(parentName, "\\"); idx >= 0 {
-					parentName = parentName[idx+1:]
-				}
 				if parentName == "" {
 					return
 				}
-				toNode := basetypes.ToNode{Name: parentName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
+				canonical := (&phpExpressionContext{source: src, result: result}).typeReference(parentName, sub)
+				toNode := basetypes.ToNode{Name: parentName, QualName: canonical, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindType, IsResolved: false}
 				edge := em.Edge(tsemitter.EdgeSpec{From: classID, To: toNode, Kind: basetypes.EdgeExtends, Line: int(classNode.StartPoint().Row) + 1})
 				result.AddEdge(edge)
 				return
@@ -59,13 +57,11 @@ func (h *PhpHandler) extractPhpImplements(classNode *sitter.Node, src []byte, fi
 			}
 			if sub.Type() == "name" || sub.Type() == "qualified_name" {
 				ifaceName := strings.TrimSpace(sub.Content(src))
-				if idx := strings.LastIndex(ifaceName, "\\"); idx >= 0 {
-					ifaceName = ifaceName[idx+1:]
-				}
 				if ifaceName == "" {
 					continue
 				}
-				node := basetypes.ToNode{Name: ifaceName, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
+				canonical := (&phpExpressionContext{source: src, result: result}).typeReference(ifaceName, sub)
+				node := basetypes.ToNode{Name: ifaceName, QualName: canonical, Language: basetypes.LanguagePHP, NodeKind: basetypes.KindInterface, IsResolved: false}
 				edge := em.Edge(tsemitter.EdgeSpec{
 					From: classID, To: node, Kind: basetypes.EdgeImplements, Line: int(classNode.StartPoint().Row) + 1,
 					Meta: basetypes.RelationSubtypeMeta(basetypes.RelationSubtypeInterfaceImpl),
@@ -156,7 +152,7 @@ func (h *PhpHandler) extractProperty(node *sitter.Node, src []byte, em *tsemitte
 	if parent := node.Parent(); parent != nil {
 		container = parent.Parent()
 	}
-	propertyScope := phpBuildPropertyScope(container, src)
+	propertyScope := phpBuildPropertyScope(container, src, &phpExpressionContext{source: src, result: em.Result})
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		pe := node.NamedChild(i)
 		if pe == nil || pe.Type() != "property_element" {

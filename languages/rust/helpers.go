@@ -182,45 +182,6 @@ func findRustMethodNodeID(index rustMethodIndex, receiverType string, methodName
 	return index[receiverType+"::"+methodName]
 }
 
-func resolveRustTypeAlias(raw string, aliases rustAliasMap) string {
-	name := normalizeRustTypeName(raw)
-	if name == "" {
-		return ""
-	}
-	if aliases != nil {
-		if resolved := aliases[name]; resolved != "" {
-			return resolved
-		}
-		if idx := strings.LastIndex(name, "::"); idx >= 0 {
-			prefix := name[:idx]
-			suffix := name[idx:]
-			if resolved := aliases[prefix]; resolved != "" {
-				return resolved + suffix
-			}
-		}
-	}
-	return name
-}
-
-func rustArgCountByName(result *basetypes.ExtractionResult, name string) *basetypes.ArityRange {
-	if result == nil {
-		return nil
-	}
-	nodes := result.Nodes
-	if result.FileFactIndex != nil {
-		nodes = result.FileFactIndex.FunctionsNamed(name)
-	}
-	for _, node := range nodes {
-		if node == nil {
-			continue
-		}
-		if node.Name == name && (node.Kind == basetypes.KindFunction || node.Kind == basetypes.KindMethod) {
-			return node.ArgCount
-		}
-	}
-	return nil
-}
-
 func rustMethodArgCount(result *basetypes.ExtractionResult, id string) *basetypes.ArityRange {
 	if result == nil {
 		return nil

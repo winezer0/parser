@@ -1,10 +1,12 @@
 package php
 
 import (
+	"fmt"
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
-	langreferences "github.com/winezer0/parser/languages/langutils/references"
+	phplexical "github.com/winezer0/parser/languages/php/lexical"
+	sharedlexical "github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -17,7 +19,7 @@ type phpHandlerContext struct {
 	propExprs      []phpDeferredPropExpr
 	functionBodies *functions.FunctionBodyIndex
 	closureBodies  map[string]*tsitter.Node
-	typeEnv        *phpTypeEnv
+	expressions    *phpExpressionContext
 }
 
 const phpCtxKey = "phpHandlerContext"
@@ -52,6 +54,10 @@ func (h *PhpHandler) Grammar() *tsitter.Language { return php.GetLanguage() }
 
 // ExtractNodes extracts nodes and edges from the PHP AST (P0).
 func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
+	em.Result.LexicalSnapshot = phplexical.Build(em.Root, src)
+	if err := sharedlexical.Prepare(em.Result); err != nil {
+		panic(err)
+	}
 	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
 	var calls []phpDeferredCall
 	var propExprs []phpDeferredPropExpr
@@ -98,7 +104,7 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 		}
 	})
 
-	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
+	functionBodies := phpExactFunctionBodies(em.Root, em.Result)
 	closureBodies := make(map[string]*tsitter.Node)
 	h.emitPhpClosureDeclarations(em.FileID, em.Root, src, em, closureBodies)
 	for _, ownerID := range functionBodies.Order {
@@ -107,7 +113,13 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			h.emitPhpClosureDeclarations(ownerID, entry.Body, src, em, closureBodies)
 		}
 	}
-	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies})
+	expressions := newPHPExpressionContext(src, em.Result, em.Root)
+	expressions.stampDeclarations(em.Root)
+	basetypes.CanonicalizeNodeIDs(em.Result)
+	functionBodies = phpExactFunctionBodies(em.Root, em.Result)
+	closureBodies = phpCanonicalClosureBodies(closureBodies, em.Result)
+	expressions.materializeVariables(em, closureBodies)
+	ctx.Set(phpCtxKey, &phpHandlerContext{calls: calls, propExprs: propExprs, functionBodies: functionBodies, closureBodies: closureBodies, expressions: expressions})
 }
 
 func isPHPRouteRegistration(node *tsitter.Node, src []byte, imports []basetypes.ImportBindingFact) bool {
@@ -133,7 +145,7 @@ func (h *PhpHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitte
 	if !ok {
 		return
 	}
-	tenv := phpTypeEnvForContext(ctx, em.Root, src)
+	tenv := phpExpressionsForContext(ctx, em.Root, src)
 	h.phpEmitFieldReads(hc.propExprs, tenv, em, hc.closureBodies)
 	h.phpEmitFieldWrites(hc.propExprs, tenv, em, hc.closureBodies)
 }
@@ -172,9 +184,8 @@ func (h *PhpHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx 
 	closureBodies := h.phpClosureBodies(em, ctx)
 	for _, closureID := range phpOrderedClosureIDs(closureBodies) {
 		closure := closureBodies[closureID]
-		h.emitPhpClosureCaptures(closureID, closure, src, em)
+		h.emitPhpClosureCaptures(closureID, closure, phpExpressionsForContext(ctx, em.Root, src), em)
 	}
-	langreferences.ResolveFileCaptureEndpoints(em)
 }
 
 func (h *PhpHandler) phpClosureBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) map[string]*tsitter.Node {
@@ -188,12 +199,8 @@ func (h *PhpHandler) phpClosureBodies(em *tsemitter.NodeEmitter, ctx *basetypes.
 
 // phpFunctionBodies returns the handler's one-pass function body index.
 func (h *PhpHandler) phpFunctionBodies(em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) *functions.FunctionBodyIndex {
-	if ctx != nil {
-		if hc, ok := basetypes.GetTyped[phpHandlerContext](ctx, phpCtxKey); ok && hc != nil && hc.functionBodies != nil {
-			return hc.functionBodies
-		}
-	}
-	return functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_definition", "method_declaration")
+	// P0 identity normalization may replace IDs after the syntax index was built.
+	return phpExactFunctionBodies(em.Root, em.Result)
 }
 
 // extractClassQuery extracts classes using query captures instead of the old walkNode approach.
@@ -204,7 +211,7 @@ func (h *PhpHandler) extractClassQuery(m prequery.QueryResult, src []byte, em *t
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	meta := map[string]any{basetypes.MetaVisibility: basetypes.VisibilityPublic, basetypes.MetaKind: basetypes.SubKindClass}
@@ -232,7 +239,7 @@ func (h *PhpHandler) extractFunctionNode(node *tsitter.Node, src []byte, em *tse
 		return
 	}
 	name := nameNode.Content(src)
-	if !em.TryAdd(em.DupeKey(name)) {
+	if !em.TryAdd(em.DupeKey(fmt.Sprintf("%s:%d", name, node.StartByte()))) {
 		return
 	}
 	startLine := int(node.StartPoint().Row) + 1

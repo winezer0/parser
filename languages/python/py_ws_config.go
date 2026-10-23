@@ -225,7 +225,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		if node.Type() == "subscript" {
 			access = node.ChildByFieldName("value")
 		}
-		if access != nil && pyCallShadowsImport(node, strings.SplitN(access.Content(src), ".", 2)[0], src, em.Result.ImportBindingFacts) {
+		if access != nil && pyCallShadowsImport(node, strings.SplitN(access.Content(src), ".", 2)[0], em.Result) {
 			return
 		}
 		line := int(node.StartPoint().Row) + 1

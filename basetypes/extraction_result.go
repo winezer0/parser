@@ -12,6 +12,10 @@ import "encoding/json"
 type ExtractionResult struct {
 	Nodes []*Node // Parsed graph nodes.
 	Edges []*Edge // Relationship edges between nodes.
+	// LexicalSnapshot is encoded onto the file node before persistence.
+	LexicalSnapshot *LexicalSnapshot
+	// LexicalIndex is derived once per extraction and is never persisted.
+	LexicalIndex LexicalQuery
 	// PendingDataflowFacts are parser facts whose source identity is not yet
 	// known. They are resolver input, never persisted as Edge.From=UNRS.
 	PendingDataflowFacts []DataflowFact

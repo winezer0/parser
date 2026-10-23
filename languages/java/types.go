@@ -67,7 +67,5 @@ type javaDeferredVar struct {
 	isLocal  bool
 }
 
-type typeEnv = map[string]string
-
 // funcRange is the shared read-only function range index.
 type funcRange = basetypes.FuncRangeIndex

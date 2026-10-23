@@ -40,16 +40,6 @@ func TestRustHelperDefensiveContracts(t *testing.T) {
 			}
 		})
 	}
-	aliases := rustAliasMap{"api": "crate::service", "User": "crate::model::User"}
-	if got := resolveRustTypeAlias("api::Client", aliases); got != "crate::service::Client" {
-		t.Fatalf("qualified alias=%q", got)
-	}
-	if got := resolveRustTypeAlias("User", aliases); got != "crate::model::User" {
-		t.Fatalf("direct alias=%q", got)
-	}
-	if got := resolveRustTypeAlias("Unknown", aliases); got != "Unknown" {
-		t.Fatalf("unknown alias=%q", got)
-	}
 	if got := findEnclosingRustFunc(nil, 1); got != "" {
 		t.Fatalf("nil range owner=%q", got)
 	}

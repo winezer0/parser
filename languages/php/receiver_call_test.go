@@ -12,8 +12,8 @@ func TestPHPMemberCallReceiverSameLine(t *testing.T) {
 	const source = "<?php\nclass A { function ping() {} }\nclass B { function ping() {} }\nfunction first() { $p = new A(); $p->ping(); } function second() { $p = new B(); $p->ping(); }\nfunction temporal() { $p->ping(); $p = new B(); $p->ping(); $p = 42; $p->ping(); }\n"
 	type site struct{ line, col int }
 	want := map[site]struct{ owner, receiver string }{
-		{4, 34}: {"first", "A"}, {4, 82}: {"second", "B"},
-		{5, 23}: {"temporal", ""}, {5, 49}: {"temporal", "B"}, {5, 70}: {"temporal", ""},
+		{4, 34}: {"first", "a"}, {4, 82}: {"second", "b"},
+		{5, 23}: {"temporal", ""}, {5, 49}: {"temporal", "b"}, {5, 70}: {"temporal", ""},
 	}
 	for _, mode := range []struct {
 		name    string
@@ -87,7 +87,7 @@ function callChild($cmd) {
     return (new VulnChild())->run($cmd);
 }
 `),
-			receiverType: "VulnChild",
+			receiverType: "vulnchild",
 			line:         6,
 		},
 		{
@@ -101,7 +101,7 @@ function callImpl($cmd) {
     return $runner->run($cmd);
 }
 `),
-			receiverType: "InterfaceImpl",
+			receiverType: "interfaceimpl",
 			line:         7,
 		},
 		{
@@ -114,7 +114,7 @@ function callTyped(TypedRunner $runner) {
     $runner->run();
 }
 `),
-			receiverType: "TypedRunner",
+			receiverType: "typedrunner",
 			line:         6,
 		},
 	}
@@ -164,7 +164,7 @@ function third() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int]string{3: "Alpha", 6: "Beta", 10: "Gamma", 12: "Delta"}
+	want := map[int]string{3: "alpha", 6: "beta", 10: "gamma", 12: "delta"}
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta == nil {
 			continue

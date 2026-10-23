@@ -44,6 +44,7 @@ func newCSFlowScope() *csFlowScope {
 }
 
 type csFlowWalker struct {
+	expressions     csharpExpressionContext
 	ownerID         string
 	ownerStartLine  int
 	ownerReceiver   string
@@ -59,6 +60,13 @@ type csFlowWalker struct {
 }
 
 func (w *csFlowWalker) csFlowCallTarget(node *sitter.Node) basetypes.ToNode {
+	if context, production := w.lexicalContext(); production {
+		call := buildCSharpDeferredCall(node, w.src)
+		call.node = node
+		call.argCount = arity.CountFieldArguments(node, "arguments")
+		target, _, _ := context.callTarget(call)
+		return target
+	}
 	callee := csCallTarget(node, w.src)
 	if callee.Name == "" {
 		return basetypes.ToNode{}
@@ -90,13 +98,12 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 	if methodInfoIndex == nil {
 		methodInfoIndex = buildCSharpMethodInfoIndex(em.Result)
 	}
-	for _, r := range funcRanges.Ranges() {
-		entry, ok := functionBodies[r.ID]
+	for _, ownerID := range csharpBodyOwners(functionBodies) {
+		entry, ok := functionBodies[ownerID]
 		if !ok {
 			continue
 		}
-		ownerID := r.ID
-		startLine := r.StartLine
+		startLine := entry.startLine
 		if mode == csFlowFull && len(candidates) > 0 && !candidates[ownerID] {
 			continue
 		}
@@ -106,6 +113,7 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 		}
 		receiver := csharpCallerReceiverType(ownerID, em.Result)
 		walker := &csFlowWalker{
+			expressions:     newCSharpExpressionContext(src, em.Result, em.Root),
 			ownerID:         ownerID,
 			ownerStartLine:  startLine,
 			ownerReceiver:   receiver,
@@ -149,7 +157,7 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		return
 	}
 	for _, p := range csharpParameterNodes(fn) {
-		nameNode := p.ChildByFieldName("name")
+		nameNode := csharpParameterName(p)
 		if nameNode == nil {
 			continue
 		}
@@ -160,7 +168,7 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		location := csharpParameterSource(p)
 		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(location.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column), IsResolved: false})
 		w.ensureParamNode(paramID, name, int(location.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column))
-		w.scope.bindings[name] = []string{paramID}
+		w.scope.bindings[w.declarationFlowKey(nameNode, name)] = []string{paramID}
 		typeName := csParamTypeName(p, w.src)
 		if typeName != "" {
 			w.scope.types[name] = typeName

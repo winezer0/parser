@@ -31,7 +31,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 
 	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
-	cs := classifyCall(fn, w.src, w.imports, w.receiverType)
+	cs := classifyCall(fn, w.src, w.imports, w.receiverType, w.em.Result.LexicalIndex)
 	// Query parameter accessor: extract key names in advance (cs is a value type and requires independent variables)
 	queryKey := ""
 	if cs.category == semanticFormValue || cs.category == semanticPathValue ||

@@ -4,12 +4,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap cppNamespaceMap, funcRanges *funcRange, localTypeEnvs map[string]cppTypeEnv) {
+func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, funcRanges *funcRange, declarations *cppDeclarationContext) {
 	result := em.Result
 	root := em.Root
 	if root == nil {
@@ -18,13 +17,8 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 	if funcRanges == nil {
 		funcRanges = buildFuncRanges(result)
 	}
-	if localTypeEnvs == nil {
-		localTypeEnvs = buildCppLocalTypeEnvs(root, src, funcRanges)
-	}
-	typeIndex := h.buildCppTypeIndex(result, nsMap)
-	methodIndex := h.buildCppMethodIndex(result)
 	fieldIndex := h.buildCppFieldIndex(result)
-	owners := functions.BuildFunctionBodyIndex(root, funcRanges, "function_definition")
+	owners := buildCppFunctionBodies(root, em.Result)
 	walkCppFieldExpressions(root, func(node *sitter.Node) {
 		if !cppIsReadableMemberAccess(node) {
 			return
@@ -38,8 +32,8 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 			return
 		}
 		receiverNode := cppFieldExpressionReceiverNode(node)
-		receiverType := cppStructuralReceiverType(receiverNode, cppStructuralReceiverContext{src, cppOwnerIDAt(node, owners), localTypeEnvs, typeIndex, methodIndex, fieldIndex})
-		targetReceiver, meta := cppFieldReceiverEvidence(receiverNode, src, receiverType)
+		receiverType := declarations.valueType(receiverNode, 0)
+		targetReceiver, meta := declarations.fieldEvidence(receiverNode, receiverType)
 		if targetReceiver == "" {
 			return
 		}
@@ -48,31 +42,6 @@ func (h *CppHandler) emitCppReads(em *tsemitter.NodeEmitter, src []byte, nsMap c
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, SourceNode: node, Meta: meta})
 		result.AddEdge(edge)
 	})
-}
-
-type cppStructuralReceiverContext struct {
-	src     []byte
-	ownerID string
-	envs    map[string]cppTypeEnv
-	types   map[string]bool
-	methods cppMethodIndex
-	fields  map[string]cppFieldInfo
-}
-
-// cppStructuralReceiverType follows declared field types across member chains.
-func cppStructuralReceiverType(node *sitter.Node, context cppStructuralReceiverContext) string {
-	if node == nil {
-		return ""
-	}
-	if node.Type() == "field_expression" {
-		parentType := cppStructuralReceiverType(cppFieldExpressionReceiverNode(node), context)
-		if parentType == "" {
-			return ""
-		}
-		fieldName := cppFieldExpressionFieldName(node, context.src)
-		return cppNormalizeTypeName(context.fields[parentType+"::"+fieldName].fieldType)
-	}
-	return resolveCppValueTypeFromNode(node, context.src, context.ownerID, context.envs, context.types, context.methods)
 }
 
 func cppIsReadableMemberAccess(node *sitter.Node) bool {

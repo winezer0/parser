@@ -86,7 +86,7 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 	if name == "" {
 		return basetypes.ToNode{}
 	}
-	if target, constructor := kotlinConstructorTarget(w.em.Result, name); constructor {
+	if target, constructor := kotlinConstructorTarget(w.em.Result, name); constructor && !kotlinCallableNameShadowed(node, name, w.em.Result.LexicalIndex) {
 		return target
 	}
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageKotlin, IsResolved: false}
@@ -101,7 +101,7 @@ func (w *ktFlowWalker) kotlinCallReceiverType(call, receiver *sitter.Node) strin
 	if name == "" {
 		return w.resolveKotlinExprType(receiver)
 	}
-	if typeName := kotlinReceiverTypeForCall(call, name, nil, w.src); typeName != "" {
+	if typeName := kotlinReceiverTypeForCall(call, name, nil, w.src, w.em.Result.LexicalIndex); typeName != "" {
 		return typeName
 	}
 	if kotlinLooksLikeTypeName(name) {

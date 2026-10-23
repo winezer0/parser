@@ -4,8 +4,10 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	ktlexical "github.com/winezer0/parser/languages/kotlin/lexical"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/packages"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -87,7 +89,6 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			calls = append(calls, kotlinDeferredCall{
 				name:              callName,
 				receiver:          receiver,
-				receiverType:      kotlinReceiverTypeForCall(expr.Node, receiver, aliases, src),
 				line:              expr.StartLine + 1,
 				isMember:          true,
 				isDynamic:         dynamicKey != "",
@@ -135,6 +136,16 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			}
 		}
 	})
+	em.Result.LexicalSnapshot = ktlexical.Build(em.Root, src, em.FilePath, em.Result.ImportBindingFacts)
+	if err := lexical.Prepare(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath})
+		return
+	}
+	for i := range calls {
+		if calls[i].isMember {
+			calls[i].receiverType = kotlinReceiverTypeForCall(calls[i].node, calls[i].receiver, aliases, src, em.Result.LexicalIndex)
+		}
+	}
 	functionBodies := functions.BuildFunctionBodyIndexWithResolver(em.Root, basetypes.BuildFuncRangeIndex(em.Result), findKotlinFunctionBody, "function_declaration")
 	h.emitKotlinLambdaFacts(em, src, functionBodies, false)
 
@@ -158,10 +169,10 @@ func (h *KtHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	hc.writes = append(hc.writes, navWrites...)
 	hc.reads = append(hc.reads, navReadsFromWalk...)
 	for i := range hc.reads {
-		hc.reads[i].receiverType = kotlinReceiverTypeForCall(hc.reads[i].node, hc.reads[i].receiver, hc.aliases, src)
+		hc.reads[i].receiverType = kotlinReceiverTypeForCall(hc.reads[i].node, hc.reads[i].receiver, hc.aliases, src, em.Result.LexicalIndex)
 	}
 	for i := range hc.writes {
-		hc.writes[i].receiverType = kotlinReceiverTypeForCall(hc.writes[i].node, hc.writes[i].receiver, hc.aliases, src)
+		hc.writes[i].receiverType = kotlinReceiverTypeForCall(hc.writes[i].node, hc.writes[i].receiver, hc.aliases, src, em.Result.LexicalIndex)
 	}
 	h.emitDeferredReads(em, hc.aliases, hc.reads)
 	h.emitDeferredWrites(em, hc.aliases, hc.writes)

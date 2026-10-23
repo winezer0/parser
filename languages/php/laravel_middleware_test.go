@@ -31,7 +31,7 @@ class UserController {
 			}
 			owners := map[string]string{}
 			for _, node := range result.Nodes {
-				if node.Kind == basetypes.KindMethod && node.TypeName == "UserController" {
+				if node.Kind == basetypes.KindMethod && node.TypeName == "usercontroller" {
 					owners[node.Name] = node.ID
 				}
 			}

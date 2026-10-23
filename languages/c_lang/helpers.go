@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	clexical "github.com/winezer0/parser/languages/c_lang/lexical"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -59,24 +60,7 @@ func cCallArgCount(node *sitter.Node) *basetypes.ArityRange {
 	return arity.CountArguments(args)
 }
 
-func cFindParameterList(node *sitter.Node) *sitter.Node {
-	if node == nil {
-		return nil
-	}
-	if node.Type() == "parameter_list" {
-		return node
-	}
-	for index := 0; index < int(node.NamedChildCount()); index++ {
-		child := node.NamedChild(index)
-		if child == nil {
-			continue
-		}
-		if found := cFindParameterList(child); found != nil {
-			return found
-		}
-	}
-	return nil
-}
+func cFindParameterList(node *sitter.Node) *sitter.Node { return clexical.DeclarationParameters(node) }
 
 func cParameterIsVoid(node *sitter.Node, src []byte) bool {
 	if node == nil {

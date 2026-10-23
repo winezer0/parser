@@ -117,7 +117,7 @@ func TestCUnrelatedSyntaxIsIgnored(t *testing.T) {
 	if got := cFunctionVisibility(root, source); got != basetypes.VisibilityPublic {
 		t.Errorf("translation unit visibility = %q", got)
 	}
-	if cParameterNames(root, source) != nil || (&CHandler{}).cTypeEnv(nil) != nil {
+	if cParameterNames(root, source) != nil || (&CHandler{}).cDeclarationContext(nil) != nil {
 		t.Error("unrelated syntax produced parameter or lexical bindings")
 	}
 	if got := cOwnerAtNode(&functions.FunctionBodyIndex{ByID: map[string]functions.FunctionBody{}}, root); got != "" {

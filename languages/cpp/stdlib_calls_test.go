@@ -81,7 +81,7 @@ namespace common {
 	var method bool
 	var call bool
 	for _, node := range result.Nodes {
-		if node != nil && node.Kind == basetypes.KindMethod && node.Name == "exec" && node.TypeName == "VulnParent" {
+		if node != nil && node.Kind == basetypes.KindMethod && node.Name == "exec" && node.TypeName == "common::VulnParent" {
 			method = true
 		}
 	}

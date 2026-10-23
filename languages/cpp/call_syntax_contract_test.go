@@ -48,7 +48,7 @@ func TestCppCallSyntaxPreservesQualifiedScope(t *testing.T) {
 		{"space::Box::run()", "run", "space::Box", true, 0},
 		{"::Box::run()", "run", "Box", true, 0},
 		{"run(args...)", "run", "", false, -1},
-		{"(*callback)(1)", "", "", false, 1},
+		{"(*callback)(1)", "callback", "", false, 1},
 		{"factory()(1)", "", "", false, 1},
 	} {
 		t.Run(tc.expr, func(t *testing.T) {

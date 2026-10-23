@@ -62,7 +62,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 			})
 			closureID := closureNode.ID
 			if captures {
-				h.emitKotlinClosureCaptures(closureID, node, src, filePath, result, em)
+				h.emitKotlinClosureCaptures(closureID, node, src, em)
 			} else {
 				result.AddNode(closureNode)
 				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
@@ -96,12 +96,11 @@ func kotlinFunctionLiteralBody(node *sitter.Node) *sitter.Node {
 }
 
 // emitKotlinClosureCaptures EdgeCaptures
-func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, filePath string, result *basetypes.ExtractionResult, em *tsemitter.NodeEmitter) {
+func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	if lambda == nil {
 		return
 	}
-	excluded := collectKotlinLambdaParams(lambda, src)
-	locals := make(map[string]bool)
+	filePath, result := em.FilePath, em.Result
 	body := lambda.ChildByFieldName("body")
 	if body == nil {
 		body = lambda
@@ -119,17 +118,9 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 				return
 			}
 		}
-		if t == "variable_declaration" {
-			for i := 0; i < int(node.NamedChildCount()); i++ {
-				child := node.NamedChild(i)
-				if child != nil && child.Type() == "simple_identifier" {
-					locals[strings.TrimSpace(child.Content(src))] = true
-				}
-			}
-		}
 		if t == "simple_identifier" {
 			name := strings.TrimSpace(node.Content(src))
-			if name == "" || excluded[name] || locals[name] || isKotlinBuiltinName(name) {
+			if !kotlinCapturedBinding(node, lambda, name, result) {
 				return
 			}
 			if seen[name] {
@@ -150,45 +141,25 @@ func (h *KtHandler) emitKotlinClosureCaptures(closureID string, lambda *sitter.N
 	walk(body)
 }
 
-// collectKotlinLambdaParams lambda lambda
-func collectKotlinLambdaParams(lambda *sitter.Node, src []byte) map[string]bool {
-	excluded := map[string]bool{"it": true}
-	if lambda == nil {
-		return excluded
-	}
-	params := lambda.ChildByFieldName("parameters")
-	if params == nil {
-		params = kotlinFindChild(lambda, "function_value_parameters")
-	}
-	if params == nil {
-		params = kotlinFindChild(lambda, "lambda_parameters")
-	}
-	if params == nil {
-		return excluded
-	}
-	for index := 0; index < int(params.NamedChildCount()); index++ {
-		child := params.NamedChild(index)
-		if child == nil {
-			continue
-		}
-		name := strings.TrimSpace(child.Content(src))
-		if idx := strings.Index(name, ":"); idx >= 0 {
-			name = name[:idx]
-		}
-		name = strings.TrimSpace(name)
-		if name != "" {
-			excluded[name] = true
-		}
-	}
-	return excluded
-}
-
-func isKotlinBuiltinName(name string) bool {
-	switch name {
-	case "it", "this", "super", "null", "true", "false", "println", "print",
-		"listOf", "mutableListOf", "setOf", "mapOf":
-		return true
-	default:
+// kotlinCapturedBinding selects outer values through the shared lexical identity authority.
+func kotlinCapturedBinding(node, lambda *sitter.Node, name string, result *basetypes.ExtractionResult) bool {
+	if node == nil || lambda == nil || name == "" || result == nil || result.LexicalIndex == nil {
 		return false
 	}
+	if parent := node.Parent(); parent != nil {
+		switch parent.Type() {
+		case "navigation_suffix", "variable_declaration", "parameter", "parameter_with_optional_type", "class_parameter":
+			return false
+		}
+	}
+	selected := result.LexicalIndex.Lookup(name, kotlinSourcePosition(node))
+	binding := selected.Binding
+	if binding.Kind != basetypes.LexicalVariable && binding.Kind != basetypes.LexicalParameter && binding.Kind != basetypes.LexicalField {
+		return false
+	}
+	if binding.Implicit || binding.Declaration.Line == 0 {
+		return false
+	}
+	start := kotlinSourcePosition(lambda)
+	return binding.Declaration.Line < start.Line || binding.Declaration.Line == start.Line && binding.Declaration.Column < start.Column
 }

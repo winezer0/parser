@@ -36,6 +36,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 		}
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(declaration.ordinal)}
+		phpStampDeclaration(meta, phpPosition(findPHPParamName(param)))
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value
 		}

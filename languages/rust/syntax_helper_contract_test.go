@@ -33,15 +33,11 @@ func TestRustSyntaxHelpersPreserveDeclarationAndIndexParts(t *testing.T) {
 	if got := rustArgCount(function); got == nil || !got.IsExact() || got.Min != 2 {
 		t.Fatalf("function arity=%v", got)
 	}
-	if line, col := rustBindingScopeEnd(declaration); line != 1 || col <= 0 {
-		t.Fatalf("binding scope=%d:%d", line, col)
-	}
 	value, key := rustIndexParts(index)
 	if value == nil || key == nil || value.Content([]byte(source)) != "values" || key.Content([]byte(source)) != "0" {
 		t.Fatalf("index parts value=%v key=%v", value, key)
 	}
-	nilLine, nilCol := rustBindingScopeEnd(nil)
-	if rustArgCount(nil) != nil || nilLine != 0 || nilCol != 0 {
+	if rustArgCount(nil) != nil {
 		t.Fatal("nil syntax helpers produced facts")
 	}
 	if value, key := rustIndexParts(nil); value != nil || key != nil {

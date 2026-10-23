@@ -40,7 +40,7 @@ function run() {
 			continue
 		}
 		// After parsing $u = new User(), the type of $u is User, so the field endpoint can resolve to a real Field node.
-		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if phpFieldEndpointMatches(result, e.To, "name", "user") && e.Meta[basetypes.MetaReceiverType] == "user" {
 			foundRead = true
 			break
 		}
@@ -84,7 +84,7 @@ function run() {
 			continue
 		}
 		// After parsing $u = new User(), the type of $u is User, so the field endpoint can resolve to a real Field node.
-		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if phpFieldEndpointMatches(result, e.To, "name", "user") && e.Meta[basetypes.MetaReceiverType] == "user" {
 			foundWrite = true
 			break
 		}
@@ -127,8 +127,8 @@ function run() {
 		if e.Kind != basetypes.EdgeReads || e.From != runFunc.ID {
 			continue
 		}
-		// $u = new User() => tenv["$u"] = "User" => the field endpoint can resolve to a real Field node.
-		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
+		// $u = new User() => tenv["$u"] = "user" => the field endpoint can resolve to a real Field node.
+		if phpFieldEndpointMatches(result, e.To, "name", "user") && e.Meta[basetypes.MetaReceiverType] == "user" {
 			foundRead = true
 			break
 		}
@@ -171,7 +171,7 @@ function run() {
 		if e.Kind != basetypes.EdgeWrites || e.From != runFunc.ID {
 			continue
 		}
-		if phpFieldEndpointMatches(result, e.To, "name", "User") && e.Meta[basetypes.MetaReceiverType] == "User" {
+		if phpFieldEndpointMatches(result, e.To, "name", "user") && e.Meta[basetypes.MetaReceiverType] == "user" {
 			foundWrite = true
 			break
 		}
@@ -257,10 +257,10 @@ function run() {
 		if e.From != runFunc.ID {
 			continue
 		}
-		if e.Kind == basetypes.EdgeWrites && phpFieldEndpointMatches(result, e.To, "name", "User") {
+		if e.Kind == basetypes.EdgeWrites && phpFieldEndpointMatches(result, e.To, "name", "user") {
 			foundWrite = true
 		}
-		if e.Kind == basetypes.EdgeReads && phpFieldEndpointMatches(result, e.To, "name", "User") {
+		if e.Kind == basetypes.EdgeReads && phpFieldEndpointMatches(result, e.To, "name", "user") {
 			foundRead = true
 		}
 	}

@@ -35,7 +35,7 @@ func (h *PyHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	if !ok {
 		return
 	}
-	h.resolveCallEdges(hc.calls, em, hc.imports, hc.tenv)
+	h.resolveCallEdges(hc.calls, em, hc.imports, hc.tenv, h.pyFunctionBodies(em, ctx))
 }
 
 // ProcessSQL emits SQL call-site edges.
@@ -81,5 +81,6 @@ func (h *PyHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	index := ctx.GetSyntaxFacts(em.Root)
 	h.minePyFlaskRoutes(src, em, index)
 	h.minePyFastAPIRoutes(src, em, index)
+	pyRemoveRouteRegistrationCalls(em.Result, index)
 	h.minePyDjangoRoutes(src, em, index)
 }

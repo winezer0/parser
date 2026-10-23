@@ -199,22 +199,3 @@ func tsSwitchLexicalNames(body *sitter.Node, src []byte) map[string]bool {
 	}
 	return names
 }
-
-// tsSwitchCallBindingType keeps case declarations in the shared switch scope.
-func tsSwitchCallBindingType(scope, call *sitter.Node, name string, src []byte) (string, bool) {
-	for i := 0; i < int(scope.NamedChildCount()); i++ {
-		arm := scope.NamedChild(i)
-		if arm == nil || (arm.Type() != "switch_case" && arm.Type() != "switch_default") {
-			continue
-		}
-		typeName, found := tsScopeCallBindingType(arm, call, name, src)
-		if !found {
-			continue
-		}
-		if call.StartByte() >= arm.StartByte() && call.StartByte() < arm.EndByte() {
-			return typeName, true
-		}
-		return "", true
-	}
-	return "", tsDirectLexicalScopeBinds(scope, name, src)
-}

@@ -3,6 +3,8 @@ package basetypes
 // Symbol and node property metadata keys.
 // These describe what a code symbol IS: its visibility, type, structure, modifiers, and classification.
 const (
+	MetaNamespace           = "namespace"             // Canonical language namespace at a declaration or call site.
+	MetaLookupQualifiedName = "lookup_qualified_name" // Explicit lookup path retained independently from a resolved target's qualified name.
 	// Allowed constants for MetaVisibility are defined in basetypes/const_visibility.go.
 	MetaVisibility   = "visibility"    // Symbol visibility marker; values: public/private/protected.
 	MetaFriendOwners = "friend_owners" // Type identities granted member access by the declaration owner.

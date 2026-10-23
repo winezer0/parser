@@ -4,13 +4,15 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	javaframework "github.com/winezer0/parser/languages/java/framework"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 	typeName := ""
 	if ty := node.ChildByFieldName("type"); ty != nil {
-		typeName = normalizeJavaTypeName(ty.Content(w.src))
+		typeName = javasyntax.NormalizeTypeName(ty.Content(w.src))
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		d := node.NamedChild(i)
@@ -43,22 +45,27 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 	}
 }
 
-// handleJavaScopedLocalDecl seeds a catch parameter or try resource as a local.
+// handleJavaScopedLocalDecl consumes the producer's declaration type for catch and resources.
 func (w *javaFlowWalker) handleJavaScopedLocalDecl(node *sitter.Node) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
 	}
 	name := nameNode.Content(w.src)
-	if name == "" || name == "_" {
+	var fact *basetypes.LexicalBindingFact
+	for i := range w.em.Result.LexicalSnapshot.Bindings {
+		candidate := &w.em.Result.LexicalSnapshot.Bindings[i]
+		if candidate.Name == name && candidate.Declaration == javaSourcePosition(nameNode) {
+			fact = candidate
+			break
+		}
+	}
+	if fact == nil {
 		return
 	}
-	site, typeName, found := javaLexicalDeclaration(node, name, node.EndByte(), w.src)
-	if !found {
-		return
-	}
-	line := int(site.StartPoint().Row) + 1
-	id := w.javaEnsureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(site.StartPoint().Column), typeName)
+	typeName := javasyntax.NormalizeTypeName(fact.TypeName)
+	line := basetypes.SourceLineFromTreeSitterRow(nameNode.StartPoint().Row)
+	id := w.javaEnsureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column), typeName)
 	w.scope.declare(name, id, typeName)
 	value := node.ChildByFieldName("value")
 	if value == nil {
@@ -80,8 +87,10 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 	sources := w.flowSources(right)
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
-			targetID := ids[0]
+		selected := javaLexicalLookup(w.em.Result, left, name, basetypes.LexicalNamespaceValue)
+		binding := javaSelectedBinding(w.em, left, selected.Binding)
+		if binding.id != "" && (selected.State == basetypes.LexicalBound || selected.State == basetypes.LexicalUninitialized) {
+			targetID := binding.id
 			for _, source := range sources {
 				w.emitJavaAssignment(source, targetID, line)
 			}
@@ -90,16 +99,21 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 				return
 			}
 			w.recordJavaCallResult(right, targetID, line)
-			for _, s := range sources {
-				if s != "" {
-					w.scope.bindings[name] = append(w.scope.bindings[name], s)
-				}
-			}
+			w.appendJavaValueSources(name, sources)
 		}
 	} else if left.Type() == "field_access" {
 		fieldID := w.javaResolveFieldAccess(left)
 		if fieldID != "" {
 			w.emitJavaValueFlow(sources, fieldID, line)
+		}
+	}
+}
+
+// appendJavaValueSources retains nonempty propagation sources for the selected slot.
+func (w *javaFlowWalker) appendJavaValueSources(name string, sources []string) {
+	for _, source := range sources {
+		if source != "" {
+			w.scope.bindings[name] = append(w.scope.bindings[name], source)
 		}
 	}
 }
@@ -118,9 +132,9 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	if fn == nil {
 		fn = node
 	}
-	cs := classifyJavaCall(fn, w.src, w.em.Result.ImportBindingFacts, w.javaHTTPReceiverType(fn))
+	cs := javaframework.ClassifyCall(fn, w.src, w.em.Result.ImportBindingFacts, w.javaHTTPReceiverType(fn))
 	if w.javaImportedResponseTypeIsShadowed(fn) {
-		cs = javaCallSemantics{}
+		cs = basetypes.FlowSemanticFact{}
 	}
 	lineNum := int(node.StartPoint().Row) + 1
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
@@ -130,7 +144,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 		return
 	}
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: lineNum, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
-	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper}
+	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.Category, Helper: cs.Helper}
 	argIndex := 0
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
@@ -147,9 +161,9 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 			for key, value := range sourceMeta {
 				meta[key] = value
 			}
-			if cs.category != "" {
-				meta[basetypes.MetaSemanticCategory] = cs.category
-				meta[basetypes.MetaHelper] = cs.helper
+			if cs.Category != "" {
+				meta[basetypes.MetaSemanticCategory] = cs.Category
+				meta[basetypes.MetaHelper] = cs.Helper
 			}
 			if w.mode == javaFlowBase {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: basetypes.ParameterIndexFromZeroBased(argIndex), Meta: meta})
@@ -167,29 +181,26 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	}
 }
 
-// javaHTTPReceiverType uses the current lexical binding or exact field declaration.
+// javaHTTPReceiverType uses the authoritative receiver declaration before framework classification.
 func (w *javaFlowWalker) javaHTTPReceiverType(fn *sitter.Node) string {
 	if fn == nil {
 		return ""
 	}
-	obj := fn.ChildByFieldName("object")
-	if obj == nil {
+	object := fn.ChildByFieldName("object")
+	if object == nil {
 		return ""
 	}
-	if constructed := javaConstructedReceiverType(obj, w.src); constructed != "" {
+	if constructed := javasyntax.ConstructedReceiverType(object, w.src); constructed != "" {
 		return constructed
 	}
-	name := strings.TrimSpace(obj.Content(w.src))
-	if obj.Type() != "identifier" {
+	if object.Type() != "identifier" {
 		return ""
 	}
-	if typed, found := w.scope.types[name]; found {
-		return typed
-	}
-	return javaEnclosingFieldType(fn, name, w.src)
+	typed, _ := javaLexicalReceiverType(w.em.Result, fn, object.Content(w.src))
+	return typed
 }
 
-// javaImportedResponseTypeIsShadowed rejects an imported type hidden by a value binding.
+// javaImportedResponseTypeIsShadowed keeps unknown occupancy from becoming a framework type.
 func (w *javaFlowWalker) javaImportedResponseTypeIsShadowed(fn *sitter.Node) bool {
 	if fn == nil {
 		return false
@@ -202,11 +213,8 @@ func (w *javaFlowWalker) javaImportedResponseTypeIsShadowed(fn *sitter.Node) boo
 	if receiver != "ResponseEntity" && !strings.HasPrefix(receiver, "ResponseEntity.") {
 		return false
 	}
-	if _, found := w.scope.bindings["ResponseEntity"]; found {
-		return true
-	}
-	_, found := javaDirectClassFieldID(fn, "ResponseEntity", w.src, w.em.Result)
-	return found
+	selected := javaLexicalLookup(w.em.Result, fn, "ResponseEntity", basetypes.LexicalNamespaceValue)
+	return selected.State != basetypes.LexicalAbsent
 }
 
 // skipJavaBaseCallResult reports whether BaseValueFlow already owns a direct call result.

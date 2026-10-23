@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsitter"
 	javaGrammar "github.com/winezer0/parser/tsitter/java"
@@ -361,7 +362,7 @@ func TestJavaLoopBindingGrammar(t *testing.T) {
 	}
 	defer tree.Close()
 	seen := map[string]bool{}
-	walkJavaNodes(tree.RootNode(), func(node *tsitter.Node) bool {
+	javasyntax.Walk(tree.RootNode(), func(node *tsitter.Node) bool {
 		switch node.Type() {
 		case "for_statement":
 			for i := 0; i < int(node.NamedChildCount()); i++ {

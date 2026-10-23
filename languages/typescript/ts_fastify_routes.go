@@ -243,7 +243,7 @@ func tsFastifyPluginNode(node *sitter.Node, src []byte) string {
 	fn := node.ChildByFieldName("function")
 	args := node.ChildByFieldName("arguments")
 	if fn == nil || fn.Type() != "identifier" || fn.Content(src) != "require" ||
-		!tsImportVisibleAtCall(node, "require", src) || args == nil || args.NamedChildCount() != 1 {
+		!tsRuntimeNameVisibleAtCall(node, "require", src) || args == nil || args.NamedChildCount() != 1 {
 		return ""
 	}
 	path := tsWSStaticPath(args.NamedChild(0), src)

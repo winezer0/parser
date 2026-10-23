@@ -52,9 +52,9 @@ function outer() {
 				owner, receiver string
 				col             int
 			}{
-				7:  {closureID, "A", 3},
-				10: {closureID, "B", 3},
-				12: {outerID, "A", 2},
+				7:  {closureID, "a", 3},
+				10: {closureID, "b", 3},
+				12: {outerID, "a", 2},
 			}
 			seen := map[int]int{}
 			calls, captures := 0, 0
@@ -69,7 +69,7 @@ function outer() {
 				}
 				if edge.Kind == basetypes.EdgeCalls && edge.Line == 8 && edge.From == closureID {
 					calls++
-					if edge.Meta[basetypes.MetaReceiverType] != "A" {
+					if edge.Meta[basetypes.MetaReceiverType] != "a" {
 						t.Errorf("captured call receiver=%#v, want A", edge.Meta)
 					}
 				}
@@ -94,7 +94,7 @@ func TestPHPClosureNestedAndReferenceCapture(t *testing.T) {
 	cases := []struct {
 		name, useClause, want string
 	}{
-		{"nested_explicit", "use ($p)", "A"},
+		{"nested_explicit", "use ($p)", "a"},
 		{"nested_implicit", "", ""},
 		{"nested_by_reference", "use (&$p)", ""},
 	}
@@ -149,7 +149,7 @@ function outer() {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[int]string{6: "A", 9: "B", 10: "B"}
+			want := map[int]string{6: "a", 9: "b", 10: "b"}
 			seen := map[int]int{}
 			for _, edge := range result.Edges {
 				if edge == nil || edge.Kind != basetypes.EdgeReads {

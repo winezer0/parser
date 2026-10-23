@@ -7,6 +7,14 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
+// phpCallReceiverTarget expresses the expected unresolved receiver boundary in flow assertions.
+func phpCallReceiverTarget(receiverType string) string {
+	if receiverType != "" {
+		return receiverType
+	}
+	return "*"
+}
+
 func TestPHPMemberValueFlowTargetFollowsReceiverJoin(t *testing.T) {
 	const source = `<?php
 class A { function ping($x) { return $x; } }
@@ -34,7 +42,7 @@ function run($flag) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[int]string{6: "B", 7: "A", 8: "", 9: ""}
+			want := map[int]string{6: "b", 7: "a", 8: "", 9: ""}
 			calls := map[int]string{}
 			callCols := map[int]int{}
 			arguments := map[int]int{}

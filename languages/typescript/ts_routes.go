@@ -133,7 +133,7 @@ func tsExpressReceivers(root *sitter.Node, src []byte) (map[string]bool, map[uin
 		if fn.Type() == "call_expression" {
 			inner := fn.ChildByFieldName("function")
 			args := fn.ChildByFieldName("arguments")
-			if inner != nil && inner.Type() == "identifier" && inner.Content(src) == "require" && tsImportVisibleAtCall(fn, "require", src) && args != nil && args.NamedChildCount() == 1 && tsWSStaticPath(args.NamedChild(0), src) == "express" {
+			if inner != nil && inner.Type() == "identifier" && inner.Content(src) == "require" && tsRuntimeNameVisibleAtCall(fn, "require", src) && args != nil && args.NamedChildCount() == 1 && tsWSStaticPath(args.NamedChild(0), src) == "express" {
 				receivers[name.Content(src)] = true
 				proven[node.StartByte()] = true
 			}

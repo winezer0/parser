@@ -4,155 +4,62 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/callsutils"
+	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // --- Helper functions ---
 
-// findEnclosingJavaContainer finds the nearest enclosing container (class/interface/enum)
-func findEnclosingJavaContainer(node *sitter.Node, containerType string) *sitter.Node {
-	if node == nil {
-		return nil
-	}
-	for p := node.Parent(); p != nil; p = p.Parent() {
-		if p.Type() == containerType {
-			return p
-		}
-	}
-	return nil
-}
-
-// findEnclosingJavaContainerAny finds the nearest enclosing container matching any type
-func findEnclosingJavaContainerAny(n *sitter.Node, types ...string) *sitter.Node {
-	if n == nil {
-		return nil
-	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		pt := p.Type()
-		for _, t := range types {
-			if pt == t {
-				return p
-			}
-		}
-	}
-	return nil
-}
-
-// javaIdentifierName gets the name field content of a node
-func javaIdentifierName(declNode *sitter.Node, src []byte) string {
-	if declNode == nil {
-		return ""
-	}
-	nameNode := declNode.ChildByFieldName("name")
-	if nameNode == nil {
-		return ""
-	}
-	return nameNode.Content(src)
-}
-
-// normalizeJavaTypeName normalizes Java type names by removing generics and array markers
-func normalizeJavaTypeName(t string) string {
-	t = strings.TrimSpace(t)
-	// Remove array suffix
-	t = strings.TrimSuffix(t, "[]")
-	// Remove generics
-	if idx := strings.Index(t, "<"); idx > 0 {
-		t = t[:idx]
-	}
-	// Skip Java primitive types and common non-class types
-	switch t {
-	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void", "var", "String":
-		return ""
-	}
-	if t == "" || (t[0] >= 'a' && t[0] <= 'z') {
-		return "" // Skip lowercase type names (primitives)
-	}
-	return t
-}
-
 type javaCallReceiverContext struct {
-	src          []byte
-	tenv         typeEnv
-	result       *basetypes.ExtractionResult
-	declarations map[uintptr][]*sitter.Node
-	owners       map[uintptr]string
+	src    []byte
+	result *basetypes.ExtractionResult
+	owners map[uintptr]string
 }
 
+// resolveJavaCallReceiverType derives receiver evidence from authoritative name facts.
 func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sitter.Node, context javaCallReceiverContext) (string, string) {
+	baseType := func(base string) string {
+		if base == "this" || base == "super" {
+			return javaEnclosingReceiver(callNode, context.src)
+		}
+		typed, _ := javaLexicalReceiverType(context.result, callNode, base)
+		return typed
+	}
 	if callNode != nil {
-		if object := callNode.ChildByFieldName("object"); object != nil && (object.Type() == "field_access" || object.Type() == "method_invocation") {
-			chainType := javaChainedReceiverType(object, context.src, h.buildJavaFieldInfoIndex(context.result), func(base string) string {
-				if base == "this" && context.result.FileFactIndex != nil {
-					for parent := callNode.Parent(); parent != nil; parent = parent.Parent() {
-						if isJavaFunctionDeclaration(parent) {
-							return context.result.FileFactIndex.Receiver(context.owners[parent.Id()])
-						}
-					}
-				}
-				if t, found := javaScopedLocalType(callNode, base, context.src, context.declarations); found {
-					return t
-				}
-				if t, found := javaScopedParameterType(callNode, base, context.src, context.owners, context.result); found {
-					return t
-				}
-				return javaEnclosingFieldType(callNode, base, context.src)
-			})
-			if chainType != "" {
-				return chainType, basetypes.ReceiverEvidenceTyped
+		object := callNode.ChildByFieldName("object")
+		if typed := javasyntax.ConstructedReceiverType(object, context.src); typed != "" {
+			return typed, basetypes.ReceiverEvidenceTyped
+		}
+		if object != nil && (object.Type() == "field_access" || object.Type() == "method_invocation") {
+			typed := javaChainedReceiverType(object, context.src, h.buildJavaFieldInfoIndex(context.result), baseType)
+			if typed != "" {
+				return typed, basetypes.ReceiverEvidenceTyped
 			}
-			if object.Type() == "method_invocation" {
-				if chainType := callsutils.ResolveChainType(receiver, context.tenv, context.result); chainType != "" {
-					return chainType, basetypes.ReceiverEvidenceNone
-				}
+			root := strings.SplitN(receiver, ".", 2)[0]
+			if object.Type() == "method_invocation" && javaLexicalLookup(context.result, callNode, root, basetypes.LexicalNamespaceValue).State == basetypes.LexicalAbsent {
 				return javaReceiverRootType(receiver), basetypes.ReceiverEvidenceExplicit
 			}
 			return "", basetypes.ReceiverEvidenceNone
 		}
 	}
-	if recvType, found := javaScopedLocalType(callNode, receiver, context.src, context.declarations); found {
-		return recvType, basetypes.ReceiverEvidenceTyped
+	if receiver == "this" || receiver == "super" {
+		return baseType(receiver), basetypes.ReceiverEvidenceTyped
 	}
-	if recvType, found := javaScopedParameterType(callNode, receiver, context.src, context.owners, context.result); found {
-		return recvType, basetypes.ReceiverEvidenceTyped
-	}
-	if recvType := javaEnclosingFieldType(callNode, receiver, context.src); recvType != "" {
-		return recvType, basetypes.ReceiverEvidenceTyped
-	}
-	if recvType, ok := context.tenv[receiver]; ok {
-		return recvType, basetypes.ReceiverEvidenceTyped
-	}
-	if recvType := javaCallParameterType(receiver, callNode, context.src); recvType != "" {
-		return recvType, basetypes.ReceiverEvidenceTyped
-	}
-	if strings.Contains(receiver, ".") || strings.Contains(receiver, "(") {
-		if chainType := callsutils.ResolveChainType(receiver, context.tenv, context.result); chainType != "" {
-			return chainType, basetypes.ReceiverEvidenceNone
+	if typed, occupied := javaLexicalReceiverType(context.result, callNode, receiver); occupied {
+		if javaLexicalLookup(context.result, callNode, receiver, basetypes.LexicalNamespaceValue).State == basetypes.LexicalAbsent {
+			return typed, basetypes.ReceiverEvidenceExplicit
 		}
+		return typed, basetypes.ReceiverEvidenceTyped
 	}
 	return javaReceiverRootType(receiver), basetypes.ReceiverEvidenceExplicit
 }
 
-// javaCallParameterType resolves a receiver from the enclosing method signature.
-func javaCallParameterType(receiver string, callNode *sitter.Node, src []byte) string {
-	for node := callNode; node != nil; node = node.Parent() {
-		if node.Type() != "method_declaration" && node.Type() != "constructor_declaration" {
-			continue
+// javaEnclosingReceiver returns the exact lexical class for this and member lookup.
+func javaEnclosingReceiver(node *sitter.Node, src []byte) string {
+	for current := node; current != nil; current = current.Parent() {
+		if current.Type() == "class_declaration" || current.Type() == "interface_declaration" || current.Type() == "enum_declaration" || current.Type() == "record_declaration" {
+			return javasyntax.IdentifierName(current, src)
 		}
-		params := javaFormalParameters(node)
-		if params == nil {
-			return ""
-		}
-		for i := 0; i < int(params.NamedChildCount()); i++ {
-			param := params.NamedChild(i)
-			if param == nil || (param.Type() != "formal_parameter" && param.Type() != "spread_parameter") {
-				continue
-			}
-			if javaParamName(param, src) == receiver {
-				return javaParamTypeName(param, src)
-			}
-		}
-		return ""
 	}
 	return ""
 }
@@ -168,7 +75,7 @@ func javaReceiverRootType(receiver string) string {
 	if idx := strings.Index(receiver, "."); idx >= 0 {
 		receiver = receiver[:idx]
 	}
-	return normalizeJavaTypeName(receiver)
+	return javasyntax.NormalizeTypeName(receiver)
 }
 
 func javaNewReceiverType(receiver string) string {
@@ -176,79 +83,7 @@ func javaNewReceiverType(receiver string) string {
 	if idx := strings.Index(receiver, "("); idx >= 0 {
 		receiver = receiver[:idx]
 	}
-	return normalizeJavaTypeName(receiver)
-}
-
-// extractJavaVisibility extracts Java access modifiers
-func extractJavaVisibility(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return "package"
-	}
-	for i := 0; i < int(node.ChildCount()); i++ {
-		c := node.Child(i)
-		if c == nil || c.Type() != "modifiers" {
-			continue
-		}
-		for j := 0; j < int(c.ChildCount()); j++ {
-			tok := c.Child(j)
-			if tok == nil {
-				continue
-			}
-			switch tok.Type() {
-			case "public":
-				return "public"
-			case "private":
-				return "private"
-			case "protected":
-				return "protected"
-			}
-		}
-	}
-	return "package"
-}
-
-// extractJavaDoc extracts Java documentation comments
-func extractJavaDoc(node *sitter.Node, src []byte) string {
-	if node == nil {
-		return ""
-	}
-	// Tree-sitter may attach comments as extras rather than sibling nodes.
-	prev := node.PrevSibling()
-	if prev != nil && prev.Type() == "comment" && strings.HasPrefix(prev.Content(src), "/**") {
-		return prev.Content(src)
-	}
-	start := int(node.StartByte())
-	if start <= 0 || start > len(src) {
-		return ""
-	}
-	prefix := strings.TrimSpace(string(src[:start]))
-	if !strings.HasSuffix(prefix, "*/") {
-		return ""
-	}
-	open := strings.LastIndex(prefix, "/**")
-	if open >= 0 && !strings.Contains(prefix[open+3:len(prefix)-2], "*/") {
-		return prefix[open:]
-	}
-	return ""
-}
-
-// canonicalizeJavaTypeRef normalizes a Java type reference
-func canonicalizeJavaTypeRef(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
-	}
-	// Remove generic parameters
-	if idx := strings.Index(raw, "<"); idx > 0 {
-		raw = raw[:idx]
-	}
-	// Remove array markers
-	raw = strings.TrimSuffix(raw, "[]")
-	// Extract simple class name (remove package prefix)
-	if idx := strings.LastIndex(raw, "."); idx > 0 {
-		raw = raw[idx+1:]
-	}
-	return raw
+	return javasyntax.NormalizeTypeName(receiver)
 }
 
 // toLowerableSet creates a string set with optional lowercase conversion
@@ -276,14 +111,6 @@ func buildFuncRanges(result *basetypes.ExtractionResult) *funcRange {
 	return basetypes.BuildFuncRangeIndex(result)
 }
 
-// findEnclosingFunc finds the function containing the given line number.
-func findEnclosingFunc(ranges *funcRange, line int) string {
-	if ranges == nil {
-		return ""
-	}
-	return ranges.FindEnclosingFunc(line)
-}
-
 func stampScopePkg(result *basetypes.ExtractionResult, pkg string) {
 	if pkg == "" {
 		return
@@ -301,31 +128,4 @@ func stampScopePkg(result *basetypes.ExtractionResult, pkg string) {
 			n.Meta[basetypes.MetaScopePkg] = pkg
 		}
 	}
-}
-
-func collectJavaImportMap(root *sitter.Node, src []byte) map[string]string {
-	imports := make(map[string]string)
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		c := root.NamedChild(i)
-		if c == nil || c.Type() != "import_declaration" {
-			continue
-		}
-		for j := 0; j < int(c.NamedChildCount()); j++ {
-			id := c.NamedChild(j)
-			if id == nil {
-				continue
-			}
-			if id.Type() == "scoped_identifier" {
-				fullPath := strings.TrimSpace(id.Content(src))
-				parts := strings.Split(fullPath, ".")
-				if len(parts) > 0 {
-					simpleName := parts[len(parts)-1]
-					if simpleName != "*" {
-						imports[simpleName] = fullPath
-					}
-				}
-			}
-		}
-	}
-	return imports
 }

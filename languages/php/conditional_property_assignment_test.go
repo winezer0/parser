@@ -81,7 +81,7 @@ class Holder {
 				continue
 			}
 			found = true
-			if target.TypeName != "B" {
+			if target.TypeName != "b" {
 				t.Errorf("definite receiver=%#v", target)
 			}
 		}

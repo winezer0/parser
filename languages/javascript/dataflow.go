@@ -61,7 +61,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	}
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
-	typeIndex := jsBuildTypeEnv(root, src)
+	typeIndex := jsBuildTypeEnv(root, src, em.Result.LexicalIndex)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil && hc.typeIndex != nil {
 		typeIndex = hc.typeIndex
 	}

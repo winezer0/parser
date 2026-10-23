@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	ktdecl "github.com/winezer0/parser/languages/kotlin/declarations"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -301,7 +302,7 @@ func (h *KtHandler) emitSpringInjectEdge(ann *sitter.Node, src []byte, em *tsemi
 		return
 	}
 	ownerName := kotlinContainerName(owner, src)
-	dependency := kotlinPropertyType(property, src)
+	dependency := ktdecl.PropertyType(property, src)
 	if ownerName == "" || dependency == "" {
 		return
 	}

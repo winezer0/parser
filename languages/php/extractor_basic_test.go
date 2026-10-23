@@ -327,7 +327,7 @@ function run() {
 			continue
 		}
 		toNode := basetypes.ToNodeFromID(e.To)
-		if toNode.Name == "User" && e.ArgCount != nil && e.ArgCount.Contains(2) {
+		if toNode.Name == "user" && e.ArgCount != nil && e.ArgCount.Contains(2) {
 			foundCall = true
 			break
 		}

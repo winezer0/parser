@@ -2,6 +2,7 @@ package csharp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/graphcopy"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -16,20 +17,30 @@ func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		}
 	}
 	for _, fact := range facts.Returns {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, Meta: graphcopy.CloneMeta(fact.Meta)}))
 	}
 	for _, fact := range facts.Calls {
 		for _, arg := range fact.ArgumentFacts {
-			meta := arg.Meta
+			meta := graphcopy.CloneMeta(arg.Meta)
 			if meta == nil {
 				meta = map[string]any{}
 			}
 			meta[basetypes.MetaArgIndex] = arg.Position
+			meta[basetypes.MetaCallerCallable] = fact.Caller
 			edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: result.Meta})
+			meta := graphcopy.CloneMeta(result.Meta)
+			if meta == nil {
+				meta = make(map[string]any)
+			}
+			meta[basetypes.MetaReturnsToCall] = true
+			meta[basetypes.MetaCalleeTarget] = fact.Callee
+			meta[basetypes.MetaCallerCallable] = fact.Caller
+			meta[basetypes.MetaCallLine] = fact.CallLine
+			meta[basetypes.MetaReturnPosition] = result.Position
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 			em.Result.AddEdge(edge)
 		}
 	}

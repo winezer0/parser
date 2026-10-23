@@ -39,123 +39,103 @@ func resolveKotlinTypeName(raw string, aliases kotlinAliasMap) string {
 }
 
 // kotlinReceiverTypeForCall resolves a member-call receiver from file and function scope.
-func kotlinReceiverTypeForCall(callNode *sitter.Node, receiver string, aliases kotlinAliasMap, src []byte) string {
+func kotlinReceiverTypeForCall(callNode *sitter.Node, receiver string, aliases kotlinAliasMap, src []byte, query basetypes.LexicalQuery) string {
 	if receiver == "this" {
 		return kotlinThisReceiverType(callNode, src)
+	}
+	if callNode == nil || query == nil {
+		return ""
 	}
 	if receiverNode := kotlinCallReceiverNode(callNode); receiverNode != nil && receiverNode.Content(src) == receiver {
 		if name := kotlinSimpleReceiverName(receiverNode, src); name != "" {
 			receiver = name
 		}
 	}
-	for node := callNode; node != nil; node = node.Parent() {
-		if typeName, found := kotlinControlReceiverType(node, receiver, aliases, src); found {
-			return typeName
-		}
-		if node.Type() != "function_declaration" {
-			continue
-		}
-		if typeName, found := kotlinLocalReceiverType(node, callNode, receiver, aliases, src); found {
-			return typeName
-		}
-		if typeName := kotlinParamType(node, receiver, src); typeName != "" {
-			return resolveKotlinTypeName(typeName, aliases)
-		}
+	at := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(callNode.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(callNode.StartPoint().Column)}
+	selected := query.Lookup(receiver, at)
+	if selected.Binding.Name == "" || selected.State == basetypes.LexicalUninitialized {
+		return ""
 	}
-	if callNode != nil {
-		root := callNode
-		for root.Parent() != nil {
-			root = root.Parent()
-		}
-		if typeName, found := kotlinLocalReceiverType(root, callNode, receiver, aliases, src); found {
-			return typeName
-		}
-	}
-	return ""
+	context := kotlinBranchContext{aliases: aliases, src: src, query: query, declaration: selected.Binding.Declaration}
+	return kotlinBindingReceiverType(callNode, receiver, selected.Binding.TypeName, context)
 }
 
-// kotlinControlReceiverType reads lambda and catch parameters at their lexical site.
-func kotlinControlReceiverType(node *sitter.Node, receiver string, aliases kotlinAliasMap, src []byte) (string, bool) {
-	if node == nil || receiver == "" {
-		return "", false
+// kotlinBindingReceiverType applies value-flow evidence only to the selected lexical declaration.
+func kotlinBindingReceiverType(callNode *sitter.Node, receiver, initial string, context kotlinBranchContext) string {
+	root := callNode
+	for root.Parent() != nil {
+		root = root.Parent()
 	}
-	if node.Type() == "catch_block" {
-		name := kotlinFindChild(node, "simple_identifier")
-		if name != nil && name.Content(src) == receiver {
-			typeNode := kotlinFindChild(node, "user_type")
-			if typeNode != nil {
-				return resolveKotlinTypeName(typeNode.Content(src), aliases), true
-			}
-			return "", true
-		}
-	}
-	if node.Type() != "lambda_literal" {
-		return "", false
-	}
-	params := kotlinFindChild(node, "lambda_parameters")
-	if params == nil {
-		return "", false
-	}
-	for i := 0; i < int(params.NamedChildCount()); i++ {
-		param := params.NamedChild(i)
-		if param == nil || param.Type() != "variable_declaration" {
-			continue
-		}
-		name := kotlinFindChild(param, "simple_identifier")
-		if name == nil || name.Content(src) != receiver {
-			continue
-		}
-		for _, kind := range []string{"user_type", "nullable_type"} {
-			if typeNode := kotlinFindChild(param, kind); typeNode != nil {
-				return resolveKotlinTypeName(typeNode.Content(src), aliases), true
-			}
-		}
-		return "", true
-	}
-	return "", false
-}
-
-// kotlinLocalReceiverType resolves explicit and constructor-inferred locals before a call.
-func kotlinLocalReceiverType(functionNode, callNode *sitter.Node, receiver string, aliases kotlinAliasMap, src []byte) (string, bool) {
-	if functionNode == nil || callNode == nil || receiver == "" {
-		return "", false
-	}
-	typeName, found := "", false
+	typeName := resolveKotlinTypeName(initial, context.aliases)
+	found := typeName != ""
 	var walk func(*sitter.Node)
 	walk = func(node *sitter.Node) {
 		if node == nil || node.StartByte() > callNode.StartByte() {
 			return
 		}
-		if node != functionNode && (node.Type() == "function_declaration" || node.Type() == "lambda_literal" || node.Type() == "anonymous_function") && (functionNode.Type() == "source_file" || !kotlinNodeContains(node, callNode)) {
+		if (node.Type() == "function_declaration" || node.Type() == "lambda_literal" || node.Type() == "anonymous_function") && !kotlinNodeContains(node, callNode) {
 			return
 		}
-		if (node.Type() == "if_expression" || node.Type() == "when_expression") && node.EndByte() <= callNode.StartByte() && kotlinDeclarationVisible(node, callNode) {
-			typeName, found = kotlinJoinReceiverBranches(node, receiver, typeName, found, kotlinBranchContext{aliases: aliases, src: src})
-			return
+		if node.EndByte() <= callNode.StartByte() {
+			switch node.Type() {
+			case "if_expression", "when_expression":
+				typeName, found = kotlinJoinReceiverBranches(node, receiver, typeName, found, context)
+				return
+			case "for_statement", "while_statement", "do_while_statement", "try_expression":
+				return
+			}
 		}
 		switch node.Type() {
 		case "property_declaration":
-			name, declaredType := kotlinLocalDeclaration(node, aliases, src)
-			if name == receiver && node.EndByte() <= callNode.StartByte() && kotlinDeclarationVisible(node, callNode) {
-				typeName, found = declaredType, true
-			}
-		case "assignment":
-			name := kotlinAssignedName(node, src)
-			if name == receiver && node.EndByte() <= callNode.StartByte() && kotlinDeclarationVisible(node, callNode) {
-				right := node.NamedChild(1)
-				typeName = resolveKotlinTypeName(kotlinConstructorType(right, src), aliases)
-				if typeName == "" && right != nil && right.Type() == "simple_identifier" {
-					typeName = kotlinReceiverTypeForCall(right, right.Content(src), aliases, src)
+			decl := kotlinFindChild(node, "variable_declaration")
+			name := kotlinFindChild(decl, "simple_identifier")
+			if name != nil && kotlinSourcePosition(name) == context.declaration && node.EndByte() <= callNode.StartByte() {
+				typeName = resolveKotlinTypeName(initial, context.aliases)
+				if typeName == "" {
+					typeName = kotlinReceiverValueType(kotlinLocalDeclarationInit(node), context)
 				}
 				found = true
+			}
+		case "assignment":
+			if node.EndByte() <= callNode.StartByte() && kotlinAssignmentMatches(node, receiver, context) {
+				typeName, found = kotlinReceiverValueType(node.NamedChild(1), context), true
 			}
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			walk(node.NamedChild(i))
 		}
 	}
-	walk(functionNode)
-	return typeName, found
+	walk(root)
+	return typeName
+}
+
+// kotlinSourcePosition converts an identifier or expression location into the public contract.
+func kotlinSourcePosition(node *sitter.Node) basetypes.LexicalPosition {
+	return basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)}
+}
+
+// kotlinAssignmentMatches uses the shared query to reject assignments to sibling or shadowing slots.
+func kotlinAssignmentMatches(node *sitter.Node, receiver string, context kotlinBranchContext) bool {
+	if kotlinAssignedName(node, context.src) != receiver || context.query == nil || context.declaration == (basetypes.LexicalPosition{}) {
+		return false
+	}
+	selected := context.query.Lookup(receiver, kotlinSourcePosition(node.NamedChild(0)))
+	return selected.Binding.Name == receiver && selected.Binding.Declaration == context.declaration
+}
+
+// kotlinReceiverValueType preserves constructor and alias evidence after lexical selection.
+func kotlinReceiverValueType(node *sitter.Node, context kotlinBranchContext) string {
+	if node == nil {
+		return ""
+	}
+	if node.Type() == "simple_identifier" {
+		return kotlinReceiverTypeForCall(node, node.Content(context.src), context.aliases, context.src, context.query)
+	}
+	name := kotlinConstructorType(node, context.src)
+	if name == "" || kotlinCallableNameShadowed(node, name, context.query) {
+		return ""
+	}
+	return resolveKotlinTypeName(name, context.aliases)
 }
 
 // kotlinNodeContains reports whether one AST range encloses another.
@@ -163,101 +143,20 @@ func kotlinNodeContains(parent, child *sitter.Node) bool {
 	return parent != nil && child != nil && parent.StartByte() <= child.StartByte() && child.EndByte() <= parent.EndByte()
 }
 
-// kotlinDeclarationVisible rejects bindings from sibling blocks and lambdas.
-func kotlinDeclarationVisible(declaration, site *sitter.Node) bool {
-	for parent := declaration.Parent(); parent != nil; parent = parent.Parent() {
-		switch parent.Type() {
-		case "function_body", "statements", "control_structure_body", "lambda_literal", "anonymous_function", "function_declaration":
-			if !kotlinNodeContains(parent, site) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // kotlinCallableNameShadowed reports whether a visible local binding shadows a type-like call name.
-func kotlinCallableNameShadowed(callNode *sitter.Node, name string, src []byte) bool {
+func kotlinCallableNameShadowed(callNode *sitter.Node, name string, query basetypes.LexicalQuery) bool {
 	if callNode == nil || name == "" {
 		return false
 	}
-	var callable *sitter.Node
-	for parent := callNode.Parent(); parent != nil; parent = parent.Parent() {
-		if parent.Type() == "catch_block" {
-			if declared := kotlinFindChild(parent, "simple_identifier"); declared != nil && declared.Content(src) == name {
-				return true
-			}
-		}
-		if parent.Type() == "lambda_literal" || parent.Type() == "anonymous_function" {
-			parameters := kotlinFindChild(parent, "lambda_parameters")
-			if parameters != nil {
-				for index := 0; index < int(parameters.NamedChildCount()); index++ {
-					parameter := parameters.NamedChild(index)
-					if parameter == nil || parameter.Type() != "variable_declaration" {
-						continue
-					}
-					if declared := kotlinFindChild(parameter, "simple_identifier"); declared != nil && declared.Content(src) == name {
-						return true
-					}
-				}
-			}
-		}
-		if parent.Type() == "function_declaration" {
-			callable = parent
-			if kotlinParamType(parent, name, src) != "" {
-				return true
-			}
-			break
-		}
+	if query == nil {
+		return true
 	}
-	if callable == nil {
+	at := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(callNode.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(callNode.StartPoint().Column)}
+	selected := query.Lookup(name, at)
+	if selected.State == basetypes.LexicalAbsent {
 		return false
 	}
-	var walk func(*sitter.Node) bool
-	walk = func(node *sitter.Node) bool {
-		if node == nil || node.StartByte() >= callNode.StartByte() {
-			return false
-		}
-		if node.Type() == "property_declaration" && kotlinDeclarationVisible(node, callNode) {
-			declared, _ := kotlinLocalDeclaration(node, nil, src)
-			if declared == name {
-				return true
-			}
-		}
-		for index := 0; index < int(node.NamedChildCount()); index++ {
-			if walk(node.NamedChild(index)) {
-				return true
-			}
-		}
-		return false
-	}
-	return walk(callable)
-}
-
-// kotlinLocalDeclaration extracts a local variable type or constructor inference.
-func kotlinLocalDeclaration(node *sitter.Node, aliases kotlinAliasMap, src []byte) (string, string) {
-	decl := kotlinFindChild(node, "variable_declaration")
-	if decl == nil {
-		return "", ""
-	}
-	name := ""
-	for i := 0; i < int(decl.NamedChildCount()); i++ {
-		child := decl.NamedChild(i)
-		if child != nil && child.Type() == "simple_identifier" {
-			name = child.Content(src)
-			break
-		}
-	}
-	if name == "" {
-		return "", ""
-	}
-	if typeNode := kotlinFindChild(decl, "user_type"); typeNode != nil {
-		return name, resolveKotlinTypeName(typeNode.Content(src), aliases)
-	}
-	if typeNode := kotlinFindChild(decl, "nullable_type"); typeNode != nil {
-		return name, resolveKotlinTypeName(typeNode.Content(src), aliases)
-	}
-	return name, resolveKotlinTypeName(kotlinConstructorType(kotlinLocalDeclarationInit(node), src), aliases)
+	return selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalType && selected.Binding.Kind != basetypes.LexicalImport
 }
 
 // kotlinLocalDeclarationInit returns the initializer of a Kotlin property declaration.

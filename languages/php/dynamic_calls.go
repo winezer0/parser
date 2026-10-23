@@ -38,7 +38,8 @@ func phpDynamicFunctionCall(name, expression string) (string, basetypes.DynamicC
 	}
 }
 
-func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerID string, src []byte) bool {
+// emitPhpDynamicCall supplies lexical metadata when the dynamic edge is constructed.
+func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerID string, src []byte, meta map[string]any) bool {
 	if !call.isDynamic || (call.dynamicKey == "" && call.dynamicMechanism != basetypes.DynamicMechanismFunctionPointer) {
 		return false
 	}
@@ -52,7 +53,7 @@ func emitPhpDynamicCall(em *tsemitter.NodeEmitter, call phpDeferredCall, callerI
 		kind = basetypes.KindMethod
 		toNode = basetypes.ToNode{Name: name, Method: name, TypeName: "*", NodeKind: kind, Language: basetypes.LanguagePHP, IsResolved: false, ArgCount: call.argCount}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 	keyKind := call.dynamicKeyKind
 	if keyKind == "" {

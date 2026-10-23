@@ -30,7 +30,7 @@ Route::get('/users', [Users::class, 'index']);
 				t.Fatalf("aliased controller handlers=%#v", handlers)
 			}
 		}
-		if node.Kind == basetypes.KindMethod && node.TypeName == "OtherController" && node.Name == "index" {
+		if node.Kind == basetypes.KindMethod && node.TypeName == "othercontroller" && node.Name == "index" {
 			unrelatedID = node.ID
 		}
 	}

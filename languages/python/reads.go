@@ -104,7 +104,7 @@ func resolvePyReceiverType(expr pythonDeferredPropExpr, callerID string, tenv ty
 
 	}
 
-	if typeName, scoped := pyLocalReceiverTypeAt(expr.objNode, expr.src, receiver); scoped {
+	if typeName, scoped := pyLocalReceiverTypeAt(expr.objNode, expr.src, receiver, result.LexicalIndex); scoped {
 		return typeName
 	}
 	if t, ok := tenv[receiver]; ok {
@@ -118,26 +118,44 @@ func resolvePyReceiverType(expr pythonDeferredPropExpr, callerID string, tenv ty
 }
 
 // pyLocalReceiverTypeAt recovers only assignments preceding the access in its callable.
-func pyLocalReceiverTypeAt(node *sitter.Node, src []byte, name string) (string, bool) {
+func pyLocalReceiverTypeAt(node *sitter.Node, src []byte, name string, queries ...basetypes.LexicalQuery) (string, bool) {
 	if node == nil || node.Type() != "identifier" {
 		return "", false
 	}
-	limit := node.StartByte()
-	seenScope := false
-	for current := node.Parent(); current != nil; current = current.Parent() {
-		if current.Type() != "function_definition" && current.Type() != "lambda" && current.Type() != "module" {
-			continue
-		}
-		seenScope = true
-		if typeName, bound := pyAssignedReceiverType(current, src, name, limit); bound {
-			return typeName, true
-		}
-		if typeName, bound := pyParameterReceiverType(current, src, name); bound {
-			return typeName, true
-		}
-		limit = current.StartByte()
+	var query basetypes.LexicalQuery
+	if len(queries) > 0 {
+		query = queries[0]
+	} else {
+		query = pySyntaxQuery(node, src, nil)
 	}
-	return "", seenScope
+	selected := pyLexicalAt(node, name, query)
+	if selected.State == basetypes.LexicalAbsent {
+		return "", false
+	}
+	if selected.State != basetypes.LexicalBound && !(selected.State == basetypes.LexicalUnknown && selected.Deferred && !selected.Dynamic) {
+		return "", true
+	}
+	root := node
+	for root.Parent() != nil {
+		root = root.Parent()
+	}
+	declaration := pyDeclarationNode(root, selected.Binding.Declaration)
+	for current := declaration; current != nil; current = current.Parent() {
+		switch current.Type() {
+		case "assignment":
+			if selected.State == basetypes.LexicalUnknown && current.ChildByFieldName("type") == nil {
+				return "", true
+			}
+			return pyAssignmentReceiverType(current, src), true
+		case "typed_parameter", "typed_default_parameter":
+			if typ := current.ChildByFieldName("type"); typ != nil {
+				return normalizePyTypeName(typ.Content(src)), true
+			}
+		case "function_definition", "lambda", "class_definition", "module":
+			return "", true
+		}
+	}
+	return "", true
 }
 
 // pyAssignmentReceiverType extracts a declared or direct constructor type from one binding.
