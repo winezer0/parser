@@ -1,3 +1,9 @@
+## 2026-10-24 Real-project generic throws contract
+
+The subsequent frozen workspace passes the complete CountOne gate in 1443.76s, exit zero, including all-module compile/test/vet and language coverage. Java and basetypes complete race pass in 4.457s and 1.844s. UTF-16 BOM-aware recount of both historical and current logs gives 103/25/110/187 passing test packages (425 total); the earlier 102/25/109/186 totals omitted three first lines, not failed packages.
+
+Pinned Commons CLI 1.9.0 exposed a valid Converter<T, E extends Throwable> file rejected after its throws E endpoint selected the exact generic parameter. JLS 8.4.6 permits exception type variables. The shared throws contract now accepts GenericParam alongside Type and Interface, without allowing value endpoints. Independent interface and method generic tests verify complete declaration identity. Parser contract 45 and Java extractor 34 require old indexes to be rebuilt; resolver 47 and lexical wire 8 are unchanged. The earlier workspace acceptance below describes the previous frozen tree.
+
 ## 2026-10-24 Six-language workspace acceptance complete
 
 The final go-test-workspace.ps1 -CountOne run exits zero with WORKSPACE_TEST_RESULT=PASS in 1401.50s. All four modules pass compilation, complete tests and vet; architecture, diagnostics, coverage contracts and the full language coverage gate pass. Parser has 102 passing test packages. Exact six-language root coverage is Java 1495/1641, C# 1715/1899, Rust 1850/2050, PHP 2144/2379, C 912/1008 and C++ 1755/1949, all above 90%. Related producer, adapter, race and dual-store lifecycle gates also pass. Parser contract 44 and lexical wire 8 are final; existing indexes require a rebuild. The completed six-language plan is renamed with the required implemented prefix and references are updated.

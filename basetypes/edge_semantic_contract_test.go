@@ -5,6 +5,14 @@ import (
 	"testing"
 )
 
+// TestThrowsTypeEndpoints accepts declared type variables without allowing value endpoints.
+func TestThrowsTypeEndpoints(t *testing.T) {
+	contract, ok := EdgeSemanticContractFor(EdgeThrows)
+	if !ok || !slices.Equal(contract.To, []NodeKind{KindType, KindInterface, KindGenericParam}) {
+		t.Fatalf("unexpected throws target contract: %+v", contract)
+	}
+}
+
 // TestClosureCallFlowEndpoints keeps argument and result contracts aligned with calls.
 func TestClosureCallFlowEndpoints(t *testing.T) {
 	for _, kind := range []EdgeKind{EdgeCalls, EdgeArgOf, EdgeReturnsTo} {

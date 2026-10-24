@@ -29,7 +29,7 @@ var edgeSemanticContracts = map[EdgeKind]EdgeSemanticContract{
 	EdgeRecvs:                  {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindVariable, KindLocal, KindField, KindParam}},
 	EdgeCaptures:               {From: []NodeKind{KindClosure, KindFunction}, To: []NodeKind{KindLocal, KindVariable, KindField, KindParam}},
 	EdgeSpawns:                 {From: []NodeKind{KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindClosure, KindFunction, KindMethod}},
-	EdgeThrows:                 {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface}},
+	EdgeThrows:                 {From: []NodeKind{KindFunction, KindMethod}, To: []NodeKind{KindType, KindInterface, KindGenericParam}},
 	EdgeEmits:                  {From: []NodeKind{KindFile, KindPackage, KindType, KindInterface, KindFunction, KindMethod, KindClosure}, To: []NodeKind{KindEvent, KindString, KindContract, KindFunction, KindMethod}},
 	EdgeRouteToHandler:         {From: []NodeKind{KindEvent, KindContract}, To: []NodeKind{KindFunction, KindMethod, KindClosure}},
 	EdgeMethodDispatchTo:       {From: []NodeKind{KindMethod}, To: []NodeKind{KindMethod}},
