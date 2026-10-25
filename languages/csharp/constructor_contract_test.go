@@ -3,6 +3,8 @@ package csharp
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/winezer0/parser/basetypes"
 )
 
@@ -31,4 +33,36 @@ func TestCSharpConstructorHasMethodAndOwner(t *testing.T) {
 		}
 	}
 	t.Fatal("constructor missing member_of owner")
+}
+
+// TestConstructorCallsRetainExactOwners checks same-line overloads and static constructor bodies.
+func TestConstructorCallsRetainExactOwners(t *testing.T) {
+	const source = `class Widget {
+    public Widget() { Touch(); } public Widget(int size) { Touch(); }
+    static Widget() { Touch(); }
+    static void Touch() { }
+}`
+	result, err := NewCSharpExtractor().Extract("Widget.cs", []byte(source), nil)
+	require.NoError(t, err)
+	var constructors []*basetypes.Node
+	var target *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod && node.Name == "Touch" {
+			target = node
+		}
+		if node.Kind == basetypes.KindMethod && node.Meta[basetypes.MetaIsConstructor] == true {
+			constructors = append(constructors, node)
+		}
+	}
+	require.NotNil(t, target)
+	require.Len(t, constructors, 3)
+	for _, constructor := range constructors {
+		var actual []string
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeCalls && edge.From == constructor.ID {
+				actual = append(actual, edge.To)
+			}
+		}
+		require.Equal(t, []string{target.ID}, actual, "constructor %s", constructor.ID)
+	}
 }

@@ -4,7 +4,6 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/csharp/framework"
 	csharplexical "github.com/winezer0/parser/languages/csharp/lexical"
-	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/packages"
 	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/prequery"
@@ -125,7 +124,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 			}
 			call.node = expr.Node
 			call.line = expr.StartLine + 1
-			call.argCount = arity.CountFieldArguments(expr.Node, "arguments")
+			call.argCount = csharpArgumentArity(expr.Node)
 			key := buildCSharpCallKey(call)
 			if seenCalls[key] {
 				return

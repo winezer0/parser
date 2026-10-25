@@ -11,7 +11,7 @@ import (
 // rustCallFromNode preserves syntax classification for structural and value-flow callers.
 func rustCallFromNode(node *tsitter.Node, source []byte) rustDeferredCall {
 	call := rustDeferredCall{node: node, line: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)}
-	function := node.ChildByFieldName("function")
+	function := rustCallFunction(node)
 	if function == nil {
 		return call
 	}
@@ -24,13 +24,25 @@ func rustCallFromNode(node *tsitter.Node, source []byte) rustDeferredCall {
 		if receiver := function.ChildByFieldName("value"); receiver != nil {
 			call.receiver = receiver.Content(source)
 		}
-	case "scoped_identifier", "generic_function":
+	case "scoped_identifier":
 		call.path = function.Content(source)
 		_, call.name = splitRustPathReceiverAndMethod(call.path)
 	default:
 		call.name = function.Content(source)
 	}
 	return call
+}
+
+// rustCallFunction unwraps explicit type arguments without changing the callable expression.
+func rustCallFunction(node *tsitter.Node) *tsitter.Node {
+	if node == nil {
+		return nil
+	}
+	function := node.ChildByFieldName("function")
+	for function != nil && function.Type() == "generic_function" {
+		function = function.ChildByFieldName("function")
+	}
+	return function
 }
 
 // rustBaseReference finds the actual root token rather than a dotted expression spelling.
@@ -76,7 +88,7 @@ func (context rustExpressionContext) callTarget(call rustDeferredCall) (basetype
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 		return target, meta
 	}
-	function := call.node.ChildByFieldName("function")
+	function := rustCallFunction(call.node)
 	namespace := ""
 	if call.isConsole {
 		function = call.node.ChildByFieldName("macro")
@@ -128,7 +140,7 @@ func (context rustExpressionContext) memberCallTarget(call rustDeferredCall, tar
 	receiver := ""
 	if call.isSelector {
 		target.NodeKind, target.Name, target.Method = basetypes.KindMethod, "", call.name
-		receiver = context.valueType(call.node.ChildByFieldName("function").ChildByFieldName("value"))
+		receiver = context.valueType(rustCallFunction(call.node).ChildByFieldName("value"))
 	}
 	if call.path != "" {
 		raw, _ := splitRustPathReceiverAndMethod(call.path)
@@ -180,7 +192,7 @@ func (context rustExpressionContext) dynamicCall(call rustDeferredCall) rustDefe
 	if !call.isSelector || call.node == nil {
 		return call
 	}
-	function := call.node.ChildByFieldName("function")
+	function := rustCallFunction(call.node)
 	if function == nil {
 		return call
 	}

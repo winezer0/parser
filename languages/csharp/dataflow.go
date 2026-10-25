@@ -4,7 +4,6 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -63,7 +62,7 @@ func (w *csFlowWalker) csFlowCallTarget(node *sitter.Node) basetypes.ToNode {
 	if context, production := w.lexicalContext(); production {
 		call := buildCSharpDeferredCall(node, w.src)
 		call.node = node
-		call.argCount = arity.CountFieldArguments(node, "arguments")
+		call.argCount = csharpArgumentArity(node)
 		target, _, _ := context.callTarget(call)
 		return target
 	}
@@ -71,7 +70,7 @@ func (w *csFlowWalker) csFlowCallTarget(node *sitter.Node) basetypes.ToNode {
 	if callee.Name == "" {
 		return basetypes.ToNode{}
 	}
-	callArity := arity.CountFieldArguments(node, "arguments")
+	callArity := csharpArgumentArity(node)
 	function := node.ChildByFieldName("function")
 	if receiverNode, _ := csharpCallMemberParts(function); receiverNode != nil {
 		receiverType := w.resolveExprType(receiverNode)

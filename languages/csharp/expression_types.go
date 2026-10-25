@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -77,7 +76,7 @@ func (context csharpExpressionContext) invocationType(node *tsitter.Node) string
 			return ""
 		}
 		receiverType = csharpCallerReceiverType(context.callerID, context.result)
-		selected = context.selectedCallableID(lookup.Binding, arity.CountFieldArguments(node, "arguments"))
+		selected = context.selectedCallableID(lookup.Binding, csharpArgumentArity(node))
 	}
 	if receiverType == "" {
 		return ""
@@ -87,7 +86,7 @@ func (context csharpExpressionContext) invocationType(node *tsitter.Node) string
 	}
 	id := selected
 	if receiver != nil {
-		id = findCSharpMethodNodeIDForArity(context.result, receiverType, call.name, arity.CountFieldArguments(node, "arguments"))
+		id = findCSharpMethodNodeIDForArity(context.result, receiverType, call.name, csharpArgumentArity(node))
 	}
 	for _, candidate := range context.result.Nodes {
 		if candidate.ID == id {

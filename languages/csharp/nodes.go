@@ -1,11 +1,10 @@
 package csharp
 
 import (
-	"github.com/winezer0/parser/languages/csharp/declarations"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-
+	"github.com/winezer0/parser/languages/csharp/declarations"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -138,6 +137,7 @@ func (h *CSharpHandler) emitConstructor(m prequery.QueryResult, em *tsemitter.No
 		return
 	}
 	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaIsConstructor: true, basetypes.MetaVisibility: declarations.MemberVisibility(def.Node, container, src)}
+	stampCSharpDeclaration(meta, m.Captures["ctor.name"].Node)
 	stampCSharpFunctionShape(def.Node, src, meta)
 	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindMethod, declaration: def.Node, argCount: csharpParameterArity(def.Node, src), meta: meta, typeName: className})
 	if id == "" {
@@ -289,11 +289,11 @@ func (h *CSharpHandler) emitContainerTypeRelations(node *sitter.Node, src []byte
 	}
 	for index, name := range names {
 		edgeKind := basetypes.EdgeImplements
-		if kind != "iface" && index == 0 {
+		if kind == "iface" || index == 0 {
 			edgeKind = basetypes.EdgeExtends
 		}
 		toKind := basetypes.KindType
-		if edgeKind == basetypes.EdgeImplements {
+		if kind == "iface" || edgeKind == basetypes.EdgeImplements {
 			toKind = basetypes.KindInterface
 		}
 		toNode := basetypes.ToNode{Name: name, Language: basetypes.LanguageCSharp, NodeKind: toKind, IsResolved: false}

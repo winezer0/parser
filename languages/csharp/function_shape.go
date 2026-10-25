@@ -19,6 +19,18 @@ type csharpMethodInfo struct {
 
 type csharpMethodInfoIndex map[string]csharpMethodInfo
 
+// csharpArgumentArity rejects recovered argument syntax as exact overload evidence.
+func csharpArgumentArity(node *sitter.Node) *basetypes.ArityRange {
+	if node == nil {
+		return nil
+	}
+	arguments := node.ChildByFieldName("arguments")
+	if arguments == nil || arguments.HasError() {
+		return nil
+	}
+	return arity.CountArguments(arguments)
+}
+
 // csharpParameterNodes includes the terminal params entry stored directly on parameter_list.
 func csharpParameterNodes(declaration *sitter.Node) []*sitter.Node {
 	list := declaration.ChildByFieldName("parameters")

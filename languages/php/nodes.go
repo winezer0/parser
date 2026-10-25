@@ -59,6 +59,9 @@ func (h *PhpHandler) extractTrait(node *sitter.Node, src []byte, em *tsemitter.N
 	nodeAuto49 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: int(node.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), EndLine: int(node.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto49)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto49.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
+	if body := h.findChildByType(node, "declaration_list"); body != nil {
+		h.extractPhpMembers(body, src, em, name, nodeAuto49.ID)
+	}
 }
 
 // extractEnum extracts an enum.

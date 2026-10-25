@@ -26,6 +26,24 @@ const qCppAll = `
       declarator: (qualified_identifier
         name: (identifier) @qfunc.name))) @qfunc.def
 
+  (function_definition
+    declarator: [(pointer_declarator
+      declarator: (function_declarator
+        declarator: (identifier) @func.name))
+      (reference_declarator
+        (function_declarator
+          declarator: (identifier) @func.name))]) @func.def
+
+  (function_definition
+    declarator: [(pointer_declarator
+      declarator: (function_declarator
+        declarator: (qualified_identifier
+          name: (identifier) @qfunc.name)))
+      (reference_declarator
+        (function_declarator
+          declarator: (qualified_identifier
+            name: (identifier) @qfunc.name)))]) @qfunc.def
+
   (preproc_include
     path: (_) @include.path) @include.def
 

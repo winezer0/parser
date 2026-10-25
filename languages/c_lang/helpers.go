@@ -66,6 +66,9 @@ func cParameterIsVoid(node *sitter.Node, src []byte) bool {
 	if node == nil {
 		return false
 	}
+	if node.ChildByFieldName("declarator") != nil {
+		return false
+	}
 	typeNode := node.ChildByFieldName("type")
 	if typeNode != nil {
 		if typeNode.Type() == "primitive_type" {

@@ -15,7 +15,7 @@ type declarationInput struct {
 
 // DeclaratorIdentifier follows only the owning declarator, excluding nested arguments and parameters.
 func DeclaratorIdentifier(node *tsitter.Node) *tsitter.Node {
-	if node == nil {
+	if node == nil || node.IsMissing() {
 		return nil
 	}
 	switch node.Type() {

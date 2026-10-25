@@ -57,6 +57,9 @@ const qRustAll = `
       value: (_) @callm.receiver
       field: (field_identifier) @callm.method)) @callm.expr
 
+  (call_expression
+    function: (generic_function)) @callg.expr
+
   (field_expression
     value: (_) @read.receiver
     field: (field_identifier) @read.field) @read.expr

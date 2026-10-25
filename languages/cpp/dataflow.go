@@ -143,6 +143,9 @@ func cppStructuralCallTargets(result *basetypes.ExtractionResult) map[cppCallSit
 // walkCppLambdaFlows processes nested lambdas using their own callable identities.
 func walkCppLambdaFlows(parent *cppFlowWalker, body *sitter.Node, owners *functions.FunctionBodyIndex, candidates map[string]bool) {
 	walkCppNodes(body, func(lambda *sitter.Node) bool {
+		if lambda.Type() == "function_definition" {
+			return false
+		}
 		if lambda.Type() != "lambda_expression" {
 			return true
 		}
@@ -176,7 +179,7 @@ func walkCppLambdaFlows(parent *cppFlowWalker, body *sitter.Node, owners *functi
 func walkCppFlowBody(walker *cppFlowWalker, body, callable *sitter.Node) {
 	prequery.EachMatch(getCppQDataflow(), body, walker.src, func(m prequery.QueryResult) {
 		for _, capture := range m.Captures {
-			if capture != nil && cppInsideNestedLambda(capture.Node, callable) {
+			if capture != nil && cppInsideNestedCallable(capture.Node, callable) {
 				return
 			}
 		}
@@ -197,13 +200,13 @@ func walkCppFlowBody(walker *cppFlowWalker, body, callable *sitter.Node) {
 	})
 }
 
-// cppInsideNestedLambda reports when a fact belongs to a nested lambda.
-func cppInsideNestedLambda(node, callable *sitter.Node) bool {
+// cppInsideNestedCallable reports when a fact belongs to a nested callable.
+func cppInsideNestedCallable(node, callable *sitter.Node) bool {
 	for current := node; current != nil; current = current.Parent() {
 		if current.Equal(callable) {
 			return false
 		}
-		if current.Type() == "lambda_expression" {
+		if current.Type() == "lambda_expression" || current.Type() == "function_definition" {
 			return true
 		}
 	}

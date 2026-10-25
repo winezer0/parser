@@ -147,6 +147,8 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 		return true
 	}
 	switch {
+	case m.Captures["callg.expr"] != nil:
+		hc.calls = append(hc.calls, rustCallFromNode(m.Captures["callg.expr"].Node, src))
 	case m.Captures["callm.expr"] != nil:
 		call := rustSelectorCall(m)
 		hc.calls = append(hc.calls, call)
