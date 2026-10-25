@@ -67,3 +67,9 @@ const (
 	MetaFabricProps  = "fabric_props"  // Fabric property mapping.
 	MetaFabricEvents = "fabric_events" // Fabric event list.
 )
+
+// C# declaration facts used by cross-file callable matching.
+const (
+	MetaCSharpExtensionReceiver = "csharp_extension_receiver" // Declared this-parameter type of a static extension method.
+	MetaCSharpPartialType       = "csharp_partial_type"       // Nongeneric top-level partial declaration marker.
+)

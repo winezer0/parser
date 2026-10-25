@@ -39,7 +39,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 	fixtures := []snapshotFixture{
 		// C persists independent ordinary/tag/label/member facts and exact declaration identities.
 		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "a78b0bb45a8c10de5fd15aae0a0afdd71f32cade987e51199953f826c44d0d69", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
-		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "e062e84816a106c8fb502ca0c5c3dee34d486114851ba451ee0e79da2872067f", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
+		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "3d8e999d43406bf2dfe9ee03d621e92f33b747da0269b668c79a6a9d4378adfd", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
 		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "25e613db0c419db936f96a2359ba52c010c82b5e2ee061e3587b7b37bef874a9", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		// Digests retain wire 5 as an independent semantic baseline.
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "b7f18216437689d0a0f54be838d71b90a4981072591ce12319de18ba6b043361", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
@@ -81,6 +81,22 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			}
 			if got := snapshotDigest(extractionSnapshot(first)); got != fixture.expectedDigest {
 				t.Fatalf("snapshot digest = %s, want %s", got, fixture.expectedDigest)
+			}
+			if fixture.filePath == "main.cpp" {
+				// The previous graph identity is unchanged after removing only the new language facts.
+				for _, node := range first.Nodes {
+					if node.Kind == basetypes.KindFunction && node.Name == "main" {
+						if node.Meta[basetypes.MetaCPPCallableIdentity] != `["","int"]` || node.Meta[basetypes.MetaCPPDefinition] != true {
+							t.Fatalf("unexpected C++ callable facts: %v", node.Meta)
+						}
+					}
+					delete(node.Meta, basetypes.MetaCPPCallableIdentity)
+					delete(node.Meta, basetypes.MetaCPPDefinition)
+					delete(node.Meta, basetypes.MetaCPPOutOfLine)
+				}
+				if got := snapshotDigest(extractionSnapshot(first)); got != "e062e84816a106c8fb502ca0c5c3dee34d486114851ba451ee0e79da2872067f" {
+					t.Fatalf("C++ legacy graph changed beyond redeclaration facts: %s", got)
+				}
 			}
 		})
 	}

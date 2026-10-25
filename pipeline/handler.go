@@ -81,6 +81,12 @@ type GrammarRouter interface {
 	GrammarFor(filePath string) *tsitter.Language
 }
 
+// SyntaxNormalizer optionally masks proven syntax-only tokens after the initial parse.
+// Returned bytes must preserve every source offset and newline; extraction still reads the original source.
+type SyntaxNormalizer interface {
+	NormalizeSyntax(root *tsitter.Node, src []byte) []byte
+}
+
 // ClosureProcessor is the P2 closure capture interface.
 // Responsible for emitting KindClosure nodes and EdgeMemberOf/EdgeCaptures/EdgeSpawns edges.
 type ClosureProcessor interface {
@@ -242,6 +248,14 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	}
 	parseStarted := time.Now()
 	tree, err := prequery.ParseFile(src, lang)
+	if err == nil && tree != nil {
+		if normalizer, ok := p.handler.(SyntaxNormalizer); ok {
+			if normalized := normalizer.NormalizeSyntax(tree.RootNode(), src); normalized != nil {
+				tree.Close()
+				tree, err = prequery.ParseFile(normalized, lang)
+			}
+		}
+	}
 	if err != nil {
 		if tree != nil {
 			tree.Close()

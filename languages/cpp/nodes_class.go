@@ -199,6 +199,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	}
 	em.Seen[id] = true
 	stampCppFunctionShape(def.Node, src, meta)
+	meta[basetypes.MetaCPPOutOfLine] = true
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className, QualName: className + "::" + name,
 		StartLine: at.Line, EndLine: def.EndLine + 1,

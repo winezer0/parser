@@ -19,6 +19,32 @@ type csharpMethodInfo struct {
 
 type csharpMethodInfoIndex map[string]csharpMethodInfo
 
+// hasCSharpModifier checks direct declaration modifiers without scanning nested bodies.
+func hasCSharpModifier(node *sitter.Node, src []byte, modifier string) bool {
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		child := node.NamedChild(i)
+		if child.Type() == "modifier" && strings.TrimSpace(child.Content(src)) == modifier {
+			return true
+		}
+	}
+	return false
+}
+
+// stampCSharpExtensionReceiver preserves the implicit receiver separately from source arity.
+func stampCSharpExtensionReceiver(node *sitter.Node, src []byte, meta map[string]any) {
+	parameters := csharpParameterNodes(node)
+	if len(parameters) == 0 {
+		return
+	}
+	first := parameters[0]
+	modifiers := strings.Fields(first.Content(src))
+	if len(modifiers) > 0 && modifiers[0] == "this" {
+		if typed := first.ChildByFieldName("type"); typed != nil && !typed.HasError() {
+			meta[basetypes.MetaCSharpExtensionReceiver] = strings.TrimSpace(typed.Content(src))
+		}
+	}
+}
+
 // csharpArgumentArity rejects recovered argument syntax as exact overload evidence.
 func csharpArgumentArity(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {

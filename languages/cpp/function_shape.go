@@ -167,6 +167,7 @@ func stampCppFunctionShape(node *sitter.Node, src []byte, meta map[string]any) {
 	if node == nil || meta == nil {
 		return
 	}
+	stampCppCallableIdentity(node, src, meta)
 	if declarator := node.ChildByFieldName("declarator"); declarator != nil {
 		if parameters := cppFindParametersNode(declarator); parameters != nil {
 			types := make([]string, 0, parameters.NamedChildCount())

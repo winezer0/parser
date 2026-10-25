@@ -82,6 +82,9 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	meta := map[string]any{basetypes.MetaKind: kind}
 	stampCSharpDeclaration(meta, nameCap.Node)
 	meta[basetypes.MetaVisibility] = declarations.Visibility(def.Node, src, basetypes.VisibilityInternal)
+	if findEnclosingCSharpContainerNode(def.Node) == nil && def.Node.ChildByFieldName("type_parameters") == nil && hasCSharpModifier(def.Node, src, "partial") {
+		meta[basetypes.MetaCSharpPartialType] = true
+	}
 	elems := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: nodeKind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
 		StartCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(def.Node.EndPoint().Column),
@@ -92,6 +95,10 @@ func (h *CSharpHandler) emitContainer(m prequery.QueryResult, kind string, nodeK
 	}
 
 	em.Result.AddNode(elems)
+	if parent := findEnclosingCSharpContainerNode(def.Node); parent != nil {
+		parentID := csharpContainerID(em.FilePath, parent, src, em.PkgName, em)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: parentID, To: basetypes.ToNode{ID: elems.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: elems.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
 	emitCSharpGenericParams(elems.ID, def.Node, src, em)
 	h.emitContainerTypeRelations(def.Node, src, elems.ID, kind, em)
@@ -112,6 +119,7 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	stampCSharpDeclaration(meta, m.Captures["method.name"].Node)
 	if isStaticMember(def.Node, src) {
 		meta[basetypes.MetaIsStatic] = true
+		stampCSharpExtensionReceiver(def.Node, src, meta)
 	}
 	stampCSharpDeclaration(meta, def.Node.ChildByFieldName("name"))
 	stampCSharpFunctionShape(def.Node, src, meta)

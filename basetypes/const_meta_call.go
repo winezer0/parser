@@ -26,11 +26,16 @@ const (
 	MetaArgTypes           = "arg_types"           // Best-effort call argument type hints.
 
 	// C++ specific parameter metadata.
-	MetaCPPParamTypes  = "cpp_param_types"  // C++ parameter type signature.
-	MetaCPPParamShapes = "cpp_param_shapes" // C++ parameter shape signature.
-	MetaCPPSig         = "cpp_sig"          // C++ function signature.
-	MetaCPPVariadic    = "cpp_variadic"     // C++ variadic marker.
-	MetaCPPReqParams   = "cpp_req_params"   // Number of required C++ parameters.
+	MetaCPPParamTypes         = "cpp_param_types"          // C++ parameter type signature.
+	MetaCPPParamShapes        = "cpp_param_shapes"         // C++ parameter shape signature.
+	MetaCPPSig                = "cpp_sig"                  // C++ function signature.
+	MetaCPPVariadic           = "cpp_variadic"             // C++ variadic marker.
+	MetaCPPReqParams          = "cpp_req_params"           // Number of required C++ parameters.
+	MetaCPPCallableIdentity   = "cpp_callable_identity"    // Strict supported C++ redeclaration shape.
+	MetaCPPDefinition         = "cpp_definition"           // Whether the callable has a source body.
+	MetaCPPOutOfLine          = "cpp_out_of_line"          // Explicit qualified out-of-class definition.
+	MetaCPPNominalTypes       = "cpp_nominal_types"        // Namespace class names referenced by the callable identity.
+	MetaCPPNominalTypesProven = "cpp_nominal_types_proven" // All nominal names have local, unconditional declarations.
 
 	// Dynamic access metadata.
 	MetaDynKey   = "dyn_key"   // Dynamic key.
