@@ -256,6 +256,8 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 			Nodes:                resp.Nodes,
 			Edges:                resp.Edges,
 			PendingDataflowFacts: resp.PendingDataflowFacts,
+			ConstValues:          resp.ConstValues,
+			ImportBindingFacts:   resp.ImportBindingFacts,
 			Timing:               resp.Timing,
 			FullValueFlow:        resp.FullValueFlow,
 			Quality:              resp.Quality,

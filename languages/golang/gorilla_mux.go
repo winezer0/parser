@@ -53,7 +53,7 @@ func (h *GoHandler) emitGoGorillaRoutes(src []byte, imports map[string]string, b
 		path = joinGoRouterPrefix(prefixes[receiverMatch[1]], path)
 		line := srcutils.LineAt(src, callStart)
 		for _, method := range methods {
-			events = append(events, goGinEvent{method: method, path: path, line: line, offset: uint32(callStart), handlers: handlers, framework: basetypes.FrameworkGorillaMux, router: receiverMatch[1]})
+			events = append(events, goGinEvent{col: basetypes.SourceColumnFromTreeSitterColumn(uint32(srcutils.ColumnAt(src, callStart))), method: method, path: path, line: line, offset: uint32(callStart), handlers: handlers, framework: basetypes.FrameworkGorillaMux, router: receiverMatch[1]})
 		}
 	}
 	h.emitGoGinRoutes(events, func(offset uint32) string { return bodies.FindEnclosingFuncAtByte(offset) }, em)

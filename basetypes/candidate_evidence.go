@@ -257,7 +257,7 @@ func decodeCandidateEvidenceItem(value any) (CandidateEvidence, error) {
 	if !ok {
 		return CandidateEvidence{}, fmt.Errorf("candidate evidence item has unsupported type %T", value)
 	}
-	result := CandidateEvidence{CandidateID: candidateString(item["candidate_id"])}
+	result := CandidateEvidence{CandidateID: candidateString(item[MetaCandidateID])}
 	rawSupports, ok := item["supports"]
 	if !ok {
 		return CandidateEvidence{}, fmt.Errorf("candidate %q is missing supports", result.CandidateID)

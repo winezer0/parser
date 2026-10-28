@@ -21,6 +21,7 @@ var goGinRouteMethods = map[string]bool{
 type goGinEvent struct {
 	method      string
 	path        string
+	col         int
 	line        int
 	offset      uint32
 	handlers    []string
@@ -54,10 +55,11 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offse
 
 		// Use ToNode standardized encoding to construct the node ID, and the Method field carries the HTTP method
 		routeToNode := basetypes.ToNode{
-			NodeKind:   basetypes.KindEvent,
-			Name:       canonical,
-			Method:     e.method,
-			FilePath:   em.FilePath,
+			NodeKind:  basetypes.KindEvent,
+			Name:      canonical,
+			Method:    e.method,
+			FilePath:  em.FilePath,
+			StartLine: e.line, StartCol: e.col,
 			IsResolved: true,
 		}
 		routeID := em.ToNodeID(routeToNode)
@@ -89,7 +91,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offse
 				OwnedByCurrentModule: true,
 				ID:                   routeID, Kind: basetypes.KindEvent, Name: canonical,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo,
-				StartLine: e.line, EndLine: e.line, Meta: meta,
+				StartLine: e.line, StartCol: e.col, EndLine: e.line, Meta: meta,
 			}))
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{

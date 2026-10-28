@@ -74,3 +74,21 @@ func setup(r *mux.Router) { r.HandleFunc("/health", handler).Methods("GET") }`)
 	}
 	t.Fatal("missing typed Gorilla mux route")
 }
+
+// TestGoGorillaSameLineRegistrationsKeepColumns protects regex-backed route source positions.
+func TestGoGorillaSameLineRegistrationsKeepColumns(t *testing.T) {
+	source := []byte("package p\nimport \"github.com/gorilla/mux\"\nfunc setup() { r := mux.NewRouter(); r.HandleFunc(\"/items\", first); r.HandleFunc(\"/items\", second) }\n")
+	result, err := NewGoExtractor().Extract("routes.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns := map[int]bool{}
+	for _, node := range result.Nodes {
+		if node.Meta[basetypes.MetaFramework] == basetypes.FrameworkGorillaMux && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			columns[node.StartCol] = true
+		}
+	}
+	if len(columns) != 2 || !columns[38] || !columns[69] {
+		t.Fatalf("route columns=%v, want 38 and 69", columns)
+	}
+}

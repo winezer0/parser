@@ -23,3 +23,14 @@ func TestCloneEdgeDeepCopiesMutableValues(t *testing.T) {
 		t.Fatalf("clone aliases source: source=%#v clone=%#v", edge, cloned)
 	}
 }
+
+// TestCloneMetaIsolatesTypedReferenceContainers verifies rollback staging cannot alias source evidence.
+func TestCloneMetaIsolatesTypedReferenceContainers(t *testing.T) {
+	meta := map[string]any{"maps": []map[string]any{{"ref": "before"}}, basetypes.MetaCandidateEvidence: []basetypes.CandidateEvidence{{CandidateID: "before", Supports: []basetypes.CandidateSupport{{Reason: "before"}}}}}
+	copy := CloneMeta(meta)
+	copy["maps"].([]map[string]any)[0]["ref"] = "after"
+	copy[basetypes.MetaCandidateEvidence].([]basetypes.CandidateEvidence)[0].Supports[0].Reason = "after"
+	if meta["maps"].([]map[string]any)[0]["ref"] != "before" || meta[basetypes.MetaCandidateEvidence].([]basetypes.CandidateEvidence)[0].Supports[0].Reason != "before" {
+		t.Fatal("typed reference containers alias the source")
+	}
+}

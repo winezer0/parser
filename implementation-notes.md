@@ -1829,3 +1829,16 @@ C++ records an explicit body flag, qualified out-of-line definition flag and a s
 - Both indexing and syntax queries reuse ExtractPipeline.parseSource for GrammarRouter and offset-preserving SyntaxNormalizer behavior.
 - Oversized operations preserve available smaller facts and return ErrSourceOperationBudget; absent descriptors return ErrSourceOperationUnavailable. Syntax ranges are source anchors, never propagation proof.
 - Registry integration covers Go, Python, JavaScript, TypeScript, C, C++, C#, Java, Kotlin, PHP and Rust using their actual grammars. Complete audit support is not implied by this parser-level test.
+
+
+## 2026-10-28: Crashpool sidecars and shared route registration identity
+
+- Isolated extraction now carries ConstValues and ImportBindingFacts through worker response, public Result and pool submission without altering parser-owned source positions. A real subprocess parity test asserts the complete collections against direct extraction; malformed transport and clean EOF have in-process coverage.
+- Added graphrelations RouteSiteKey/RouteIdentityKey/RouteMethod/RoutePath as the shared codeindex RouteMap, resolver and query registration contract. Identity keeps scope/project/language/file/line plus normalized path/method; unlocated facts retain their IDs. The shared RouterDiagnosticMetadataConflict constant describes conflicting duplicate-route evidence.
+- Changes are confined to existing crashpool, graphrelations and basetypes responsibilities. No grammar, language extractor, external dependency or additional package layer is introduced. Race regression coverage passed; crashpool package coverage is 82.2% and graphrelations is 91.0% in the final targeted profile.
+
+## 2026-10-28：路由位置证据与引用快照
+
+- 路由身份增加源码列或 authoritative 注册身份；缺少定位证据的事实使用自身 ID，防止同一行多次注册被猜测合并。方法和路径同时读取根级及嵌套契约元数据，契约名称回退遵守同一路径规范化规则。
+- Go Gin 与 Gorilla Mux 路由将真实行列写入节点及 ID；CodeIndex 的契约投影保留列号，新增同一行同方法同路径的不同注册回归。未改动语法定义，Go 提取规则修订为 60，整体解析契约为 52。
+- `MetaCandidateID` 统一结构化候选中的节点引用字段；图元数据复制支持类型化候选证据和映射列表，防止原子归并准备阶段修改原图。回归检查说明文本与候选原因不会因内容恰好等于旧节点 ID 而改变。

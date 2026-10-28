@@ -1,9 +1,11 @@
 package crashpool
 
 import (
+	"bytes"
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -16,6 +18,12 @@ import (
 )
 
 const testWorkerEnv = "GORTEX_CRASHPOOL_TESTWORKER"
+
+// TestWorkerRejectsMalformedTransport verifies clean EOF and malformed request handling in process.
+func TestWorkerRejectsMalformedTransport(t *testing.T) {
+	require.NoError(t, RunWorker(bytes.NewReader(nil), io.Discard))
+	require.Error(t, RunWorker(strings.NewReader("invalid gob"), io.Discard))
+}
 
 // TestMain lets the test binary re-execute itself as a worker
 // subprocess: a Pool spawned with Argv={os.Args[0]} and the env var set
@@ -170,6 +178,28 @@ func TestPool_NormalExtraction(t *testing.T) {
 	require.NotEmpty(t, res.Quality.StageReports)
 	require.GreaterOrEqual(t, res.PoolWait, time.Duration(0))
 	require.GreaterOrEqual(t, res.IPC, time.Duration(0))
+}
+
+// TestPoolPreservesSidecarFacts compares direct extraction with the actual subprocess transport.
+func TestPoolPreservesSidecarFacts(t *testing.T) {
+	pool := newTestPool(t, "real", Config{Workers: 1})
+	reg := tsmgr.NewRegistry()
+	reg.RegisterAll()
+	defer reg.Close()
+	source := []byte("package app\nimport \"fmt\"\nconst Route = \"/items\"\nfunc Run() { fmt.Println(Route) }\n")
+	ext, ok := reg.GetByLanguage(basetypes.LanguageGo)
+	require.True(t, ok)
+	direct, err := ext.Extract("routes.go", source, nil)
+	require.NoError(t, err)
+	if direct.Tree != nil {
+		defer direct.Tree.Release()
+	}
+	isolated := pool.Submit("routes.go", basetypes.LanguageGo, source, nil)
+	require.False(t, isolated.Bad(), isolated.Err)
+	require.NotEmpty(t, direct.ConstValues)
+	require.NotEmpty(t, direct.ImportBindingFacts)
+	require.Equal(t, direct.ConstValues, isolated.ConstValues)
+	require.Equal(t, direct.ImportBindingFacts, isolated.ImportBindingFacts)
 }
 
 func TestServeOne_AppliesStageOptions(t *testing.T) {

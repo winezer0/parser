@@ -23,6 +23,7 @@ const (
 
 	MetaCandidateCount                     = "candidate_count"                       // Number of candidates actually persisted.
 	MetaCandidateSource                    = "candidate_source"                      // Candidate source description.
+	MetaCandidateID                        = "candidate_id"                          // Graph node reference inside structured candidate evidence.
 	MetaCandidateEvidence                  = "candidate_evidence"                    // Structured resolver candidate evidence.
 	MetaResolutionSupports                 = "resolution_supports"                   // Structured evidence retained for a confirmed target.
 	MetaCandidateExclusions                = "candidate_exclusions"                  // Explicit candidate conflicts observed during filtering.

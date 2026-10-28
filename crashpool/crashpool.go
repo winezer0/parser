@@ -50,6 +50,8 @@ type extractResponse struct {
 	Nodes                []*basetypes.Node
 	Edges                []*basetypes.Edge
 	PendingDataflowFacts []basetypes.DataflowFact
+	ConstValues          []*basetypes.ConstValue
+	ImportBindingFacts   []basetypes.ImportBindingFact
 	Timing               basetypes.ExtractionTiming
 	FullValueFlow        basetypes.FullValueFlowStats
 	Quality              basetypes.FileQualitySummary
@@ -67,6 +69,8 @@ type Result struct {
 	Nodes                []*basetypes.Node
 	Edges                []*basetypes.Edge
 	PendingDataflowFacts []basetypes.DataflowFact
+	ConstValues          []*basetypes.ConstValue
+	ImportBindingFacts   []basetypes.ImportBindingFact
 	Timing               basetypes.ExtractionTiming
 	FullValueFlow        basetypes.FullValueFlowStats
 	Quality              basetypes.FileQualitySummary

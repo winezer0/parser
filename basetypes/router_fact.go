@@ -22,6 +22,7 @@ const (
 const (
 	RouterDiagnosticUnresolvedHandler = "unresolved_handler"
 	RouterDiagnosticAmbiguousHandler  = "ambiguous_handler"
+	RouterDiagnosticMetadataConflict  = "route_metadata_conflict"
 	RouterDiagnosticDynamicPath       = "dynamic_path"
 	RouterDiagnosticUnresolvedRouter  = "unresolved_router"
 	RouterDiagnosticContextCycle      = "router_context_cycle"

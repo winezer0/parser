@@ -1,10 +1,33 @@
 package golang
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
 )
+
+// TestGoGinSameLineRegistrationsKeepDistinctLocations verifies source columns participate in route IDs.
+func TestGoGinSameLineRegistrationsKeepDistinctLocations(t *testing.T) {
+	source := []byte("package sample\nimport \"github.com/gin-gonic/gin\"\nfunc Setup(r *gin.Engine) { r.GET(\"/items\", first); r.GET(\"/items\", second) }\n")
+	result, err := NewGoExtractor().Extract("routes.go", source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var routes []*basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindEvent && node.Meta[basetypes.MetaEventKind] == basetypes.EventKindRoute {
+			routes = append(routes, node)
+		}
+	}
+	if len(routes) != 2 {
+		t.Fatalf("routes=%d, want two registrations", len(routes))
+	}
+	sort.Slice(routes, func(i, j int) bool { return routes[i].StartCol < routes[j].StartCol })
+	if routes[0].StartCol != 29 || routes[1].StartCol != 53 || routes[0].ID == routes[1].ID {
+		t.Fatalf("route locations: (%d,%d), IDs equal=%v", routes[0].StartCol, routes[1].StartCol, routes[0].ID == routes[1].ID)
+	}
+}
 
 func TestGoGin_RouteDetection(t *testing.T) {
 	src := []byte(`package foo

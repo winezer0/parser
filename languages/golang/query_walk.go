@@ -285,7 +285,7 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 	if path, httpMethod, framework, ok := detectGoFrameworkRoute(expr.Node, receiver, method, src, imports); ok {
 		handlers, middlewares := goRouteParticipants(expr.Node, src, framework)
 		state.ginEvents = append(state.ginEvents, goGinEvent{
-			method: httpMethod, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(), framework: framework, router: receiver,
+			col: basetypes.SourceColumnFromTreeSitterColumn(expr.Node.StartPoint().Column), method: httpMethod, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(), framework: framework, router: receiver,
 			handlers: handlers, middlewares: middlewares,
 		})
 	}

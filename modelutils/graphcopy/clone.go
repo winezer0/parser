@@ -44,6 +44,18 @@ func cloneMetaValue(value any) any {
 			cloned[index] = cloneMetaValue(child)
 		}
 		return cloned
+	case []map[string]any:
+		cloned := make([]map[string]any, len(typed))
+		for index, child := range typed {
+			cloned[index] = CloneMeta(child)
+		}
+		return cloned
+	case []basetypes.CandidateEvidence:
+		cloned := append([]basetypes.CandidateEvidence(nil), typed...)
+		for index := range cloned {
+			cloned[index].Supports = append([]basetypes.CandidateSupport(nil), typed[index].Supports...)
+		}
+		return cloned
 	case []string:
 		return append([]string(nil), typed...)
 	case map[string]string:

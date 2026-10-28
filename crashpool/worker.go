@@ -84,6 +84,8 @@ func serveOne(reg *tsmgr.Registry, req extractRequest) (resp extractResponse) {
 		resp.Nodes = result.Nodes
 		resp.Edges = result.Edges
 		resp.PendingDataflowFacts = result.PendingDataflowFacts
+		resp.ConstValues = result.ConstValues
+		resp.ImportBindingFacts = result.ImportBindingFacts
 		resp.Timing = result.Timing
 		resp.FullValueFlow = result.FullValueFlow
 		resp.Quality = result.Quality
