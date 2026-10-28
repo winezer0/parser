@@ -17,7 +17,6 @@ import (
 	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/modelutils/edgevalidation"
 	"github.com/winezer0/parser/modelutils/lexical"
-	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -239,23 +238,11 @@ func (p *ExtractPipeline) supportsStage(stage StageID) bool {
 func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
 	filePath = basetypes.NormalizePhysicalPath(filePath)
 	started := time.Now()
-	lang := p.handler.Grammar()
-	if gr, ok := p.handler.(GrammarRouter); ok {
-		lang = gr.GrammarFor(filePath)
-	}
 	result := &basetypes.ExtractionResult{
 		Quality: basetypes.NewFileQualitySummary(filePath, p.handler.Language()),
 	}
 	parseStarted := time.Now()
-	tree, err := prequery.ParseFile(src, lang)
-	if err == nil && tree != nil {
-		if normalizer, ok := p.handler.(SyntaxNormalizer); ok {
-			if normalized := normalizer.NormalizeSyntax(tree.RootNode(), src); normalized != nil {
-				tree.Close()
-				tree, err = prequery.ParseFile(normalized, lang)
-			}
-		}
-	}
+	tree, err := p.parseSource(filePath, src)
 	if err != nil {
 		if tree != nil {
 			tree.Close()

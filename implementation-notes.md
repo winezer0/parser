@@ -1816,3 +1816,16 @@ C# emits explicit outer-type defines edges for nested declarations, a nongeneric
 ## 2026-10-25 Conservative C++ redeclaration facts
 
 C++ records an explicit body flag, qualified out-of-line definition flag and a strict supported callable shape. The first equivalence domain uses builtin parameter/return types, preserving pointer/reference and member cv/ref qualifiers. Templates, aliases and custom parameter types, compound declarators, variadics, damaged declarations, anonymous namespaces and conditional branches do not claim equivalence. A file-level empty ifndef/define include guard is recognized separately from build conditions. Source node identity, locations and arity remain unchanged. Cross-file matching belongs exclusively to codeindex. Parser contract 50 and C++ extractor 25 require graph rebuilds.
+# Read-only operation anchors (2026-10-27)
+
+- `pipeline.SourceOperationSpans` reuses each registered handler's grammar and GrammarRouter. It returns parser-owned syntax ranges and does not infer reachability or propagation.
+- Candidate operations are expression, assignment, variable-binding and return grammar categories. Operations containing compound scopes are excluded. Ranges are bounded to 32 line transitions and 8,000 bytes; syntax errors fail explicitly.
+- Grammar names, category fragments and diagnostic text are named constants owned by the syntax capability. No language, framework, import alias or API name is selected in the verifier.
+- Real grammar unit regressions cover Go, Python, JavaScript and TypeScript. This does not claim end-to-end audit coverage for all registered languages.
+
+## Source operation syntax ownership (2026-10-27)
+
+- Optional pipeline.SourceOperationSyntaxProvider declares exact grammar operation/scope identities in each language handler. There is no generic substring-based language fallback.
+- Both indexing and syntax queries reuse ExtractPipeline.parseSource for GrammarRouter and offset-preserving SyntaxNormalizer behavior.
+- Oversized operations preserve available smaller facts and return ErrSourceOperationBudget; absent descriptors return ErrSourceOperationUnavailable. Syntax ranges are source anchors, never propagation proof.
+- Registry integration covers Go, Python, JavaScript, TypeScript, C, C++, C#, Java, Kotlin, PHP and Rust using their actual grammars. Complete audit support is not implied by this parser-level test.
