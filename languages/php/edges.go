@@ -122,8 +122,9 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 
 func phpMethodMeta(node *sitter.Node, src []byte, ownerName, name string) map[string]any {
 	meta := map[string]any{
-		basetypes.MetaReceiver:   ownerName,
-		basetypes.MetaVisibility: basetypes.VisibilityPublic,
+		basetypes.MetaReceiverBinding: basetypes.CallReceiverNone,
+		basetypes.MetaReceiver:        ownerName,
+		basetypes.MetaVisibility:      basetypes.VisibilityPublic,
 	}
 	if visibility := phpVisibility(node, src); visibility != "" {
 		meta[basetypes.MetaVisibility] = visibility

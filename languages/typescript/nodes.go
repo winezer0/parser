@@ -215,6 +215,7 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return ""
 	}
 	meta := tsMethodMeta(def.Node, src, className)
+	meta[basetypes.MetaReceiverBinding] = basetypes.CallReceiverNone
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)}))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
 	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)

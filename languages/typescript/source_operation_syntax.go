@@ -1,6 +1,30 @@
 package typescript
 
-import "github.com/winezer0/parser/pipeline"
+import (
+	"github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/pipeline"
+)
+
+// SourceBindingSyntax reuses the shared direct JS/TS grammar without erasing TypeScript declarations.
+func (*TSHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
+	syntax := jsts.SourceBindingSyntax()
+	syntax.TransparentValue = sourceTypedValue
+	return syntax
+}
+
+const (
+	operationCallableKind0 = "function_declaration"
+	operationCallableKind1 = "function_expression"
+	operationCallableKind2 = "arrow_function"
+	operationCallableKind3 = "method_definition"
+	operationCallableKind4 = "generator_function_declaration"
+	operationCallableKind5 = "generator_function"
+)
+
+// SourceCallableSyntax declares callable ownership boundaries for source occurrences.
+func (*TSHandler) SourceCallableSyntax() []string {
+	return []string{operationCallableKind0, operationCallableKind1, operationCallableKind2, operationCallableKind3, operationCallableKind4, operationCallableKind5}
+}
 
 const (
 	operationSyntaxVariableDeclarator            = "variable_declarator"

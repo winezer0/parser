@@ -333,8 +333,8 @@ fn run() {
 			if edge.Meta[basetypes.MetaReceiverType] != "Processor" {
 				t.Fatalf("expected receiver_type Processor, got %#v", edge.Meta[basetypes.MetaReceiverType])
 			}
-			if edge.ArgCount == nil || !edge.ArgCount.Contains(2) {
-				t.Fatalf("expected call arg count 2 (self + v), got %#v", edge.ArgCount)
+			if edge.ArgCount == nil || !edge.ArgCount.IsExact() || edge.ArgCount.Min != 1 || edge.Meta[basetypes.MetaCallReceiverMode] != basetypes.CallReceiverBound {
+				t.Fatalf("expected one ordinary argument and a bound receiver, got %#v", edge)
 			}
 		}
 	}

@@ -136,7 +136,7 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 		if param == nil {
 			continue
 		}
-		name := jsParamName(param, w.src)
+		name := jsParameterBindingName(jsParamName(param, w.src))
 		if name == "" {
 			continue
 		}

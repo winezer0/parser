@@ -40,6 +40,7 @@ type DataflowFact struct {
 	ReturnUsage        string
 	ReturnsToCall      bool
 	ReceiverType       string
+	CallReceiverMode   string
 	ReceiverEvidence   string
 	ReceiverCallSite   string
 	ReceiverFieldPath  string
@@ -82,6 +83,7 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
 	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
+	fact.CallReceiverMode, _ = edge.Meta[MetaCallReceiverMode].(string)
 	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
 	fact.ReceiverCallSite, _ = edge.Meta[MetaReceiverCallSite].(string)
 	fact.ReceiverFieldPath, _ = edge.Meta[MetaReceiverFieldPath].(string)
@@ -185,6 +187,9 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	if fact.ReturnsToCall {
 		meta[MetaReturnsToCall] = true
+	}
+	if fact.CallReceiverMode != "" {
+		meta[MetaCallReceiverMode] = fact.CallReceiverMode
 	}
 	if fact.ReceiverType != "" {
 		meta[MetaReceiverType] = fact.ReceiverType

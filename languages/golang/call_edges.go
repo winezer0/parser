@@ -142,6 +142,7 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	spec := tsemitter.EdgeSpec{From: ctx.callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: goCallTargetClassification(c, imports)}
 	stampGoImportCallCandidate(&spec, c, imports)
 	applyGoReceiverName(&spec, c, imports)
+	stampGoCallReceiverMode(&spec, c, ctx.em.Result.LexicalIndex, ctx.src)
 	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src, ctx.em.Result.LexicalIndex)
 	applyGoReceiverOwnership(&spec, c, ctx)
 	applyGoReceiverType(&spec, c, ctx)

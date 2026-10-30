@@ -53,9 +53,10 @@ func (h *PyHandler) emitMethodNode(
 ) string {
 	returnType := pyReturnTypeRaw(defNode, src)
 	meta := map[string]any{
-		basetypes.MetaReceiver:   className,
-		basetypes.MetaSignature:  "def " + name + "(...)",
-		basetypes.MetaVisibility: visibility,
+		basetypes.MetaReceiver:        className,
+		basetypes.MetaReceiverBinding: pyMethodReceiverBinding(defNode, src),
+		basetypes.MetaSignature:       "def " + name + "(...)",
+		basetypes.MetaVisibility:      visibility,
 	}
 	if returnType != "" {
 		meta[basetypes.MetaReturnType] = returnType

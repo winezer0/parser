@@ -1,3 +1,96 @@
+## 2026-10-29 AST 存储目标、引用模式与目标级缺口（待验证）
+
+- SourceResultSyntaxFact 增加目标类别；SourceAccessSyntaxFact 增加递归稳定基对象事实；BindingGapFacts 将 Kotlin/C++ 解构缺口关联到具体目标。括号包装实参先向语言回调提供透明内层语法。
+- C# `ref readonly` 识别为只读；C++ 使用既有 LexicalQuery 解析明确可见的指针/引用别名；C typedef 的现有词法事实不足以恢复声明器方向，因此有别名时保守标为 unknown。
+- ParserContractRevision=63；C/C++/C#/Go/Java/JS/Kotlin/PHP/Python/Rust/TS extractor 各递增 1。`go build ./...` 通过；未运行测试，功能及缓存失效仍待回归确认。
+
+## 2026-10-29 Java receiver-use Parser→CodeIndex 回归
+
+- Reused `vulndemo/others/ast-binding/ReceiverJava.java`; the real indexer call edge selects `receiverTarget()` over the same-name one-argument overload. CodeIndex SourceOperations preserves the caller's `value` receiver and the selected callee's exact `this` syntax range, while the static caller has no `this` use.
+- This joins source evidence through the indexed call target and callable range only; caller-to-callee receiver value binding and report persistence remain in the final mgsast phase. Java Parser/tsmgr and CodeIndex queryserv/indexer focused tests passed; mgsast tests were not run.
+
+## 2026-10-29 JavaScript/TypeScript 实例 receiver 语法事实
+
+- Shared JSTS source-binding syntax records `this` only for a non-static `method_definition` directly owned by a class body. It does not infer ownership for object-literal methods, top-level functions, nested functions, or arrow captures; those need distinct receiver semantics and remain unbound.
+- The fact retains the original syntax range and does not create a synthetic formal parameter. JavaScript and TypeScript parser tests compare the complete receiver fact for the positive instance-method case and reject the listed dynamic/static cases.
+- JavaScript and TypeScript extractor revisions advance from 21/108 to 22/109 so old indexes are rejected; the ParserContract and query DTO shape are unchanged.
+- Parser package tests and the CodeIndex SourceOperations query regression passed. Caller-to-callee receiver-use binding and report persistence remain in the final mgsast cross-layer phase.
+
+## 2026-10-29 实例接收者与引用方向
+
+- SourceOperationFact 新增 ReceiverUses、BindingGaps，实参及声明参数提供 ReferenceMode。接收者必须来自真实语法节点及实例方法归属；不伪造 this 参数。Kotlin componentN、C++ 自定义分解缺少独立执行事实时明确保留缺口。
+- Rust match 分支值支持尾返回及显式 return match；排除 guard、scrutinee、分号终止与后续语句。C++ void* 和函数指针参数不再被误当成空 void 参数列表。
+- Parser 62；Java 39/C# 44/PHP 43/Kotlin 25/Rust 50/C 11/C++ 32。全量测试、相关 race 通过，七个修改语言包覆盖率均至少 90%。引用方向只描述权限，不构成效果或别名证明。
+
+## 2026-10-29 固定值投影与存储出现位置
+
+- 在既有 basetypes/pipeline/语言描述器内新增 ProjectedReturns、Results.ValuePath、Accesses。容器元素路径与 callable 返回槽位分别保存；不将 Python 元组或 JS 数组的元素伪装成多个返回值。
+- Python（含无括号元组）、JS/TS、C#、PHP、Rust 支持完整固定序列及解构；嵌套路径有深度和数量预算。空洞、rest/default、动态展开、带键 PHP 数组、Rust 重复数组不产生部分投影。TS 仅解开 as/satisfies/类型断言/非空断言等擦除包装，组合运算仍保留整体。
+- 11 语言保留成员、索引、解引用的真实表达式、基对象、选择器及赋值写入位置；完整解构的成员/索引叶子也标为写入，嵌套基对象不冒充写入。Java/C#/PHP/C++ 补齐显式调用 receiver 事实，不制造隐式 this 形参。
+- 修复公共赋值字段读取把空字段名匹配为匿名子节点的问题，恢复 Kotlin 普通接收的唯一槽位。Go 回归补充多行、同一行不同出现位置及动态调用语法；动态目标解析仍须独立索引事实。
+- Parser 61；Go/Python/JS/TS/Java/C#/PHP/Kotlin/Rust/C/C++ extractor 为 67/56/20/107/38/43/42/24/49/10/31。旧索引须重建。基础类型、管线、tsmgr race 通过；11 语言包覆盖率均达到 90%。mgsast 测试及跨层验收仍暂停。
+
+
+## 2026-10-29 Go 多返回转发事实
+
+- 复用 basetypes、公共 pipeline 及 Go 语言包，不新增业务包。SourceBindingSyntax.ReturnArity 由语言声明最近 callable 的结果数；仅单个直接调用（允许纯括号）且声明多结果时生成 ForwardedReturns。
+- 新事实保存真实调用位置及外层声明结果数；不推断被调函数的返回数，不生成虚拟表达式或逐槽值传播。该调用不再进入标量 Returns/TransparentReturns，原文仍保留在操作及 Expressions 中，避免把整个多结果调用当成返回槽 0。
+- 分组/匿名结果、方法、注释及嵌套函数边界均由 Go AST 确认；普通单结果、显式多表达式返回和裸返回保持原路径。跨调用转发的逐槽传播尚未接入 Rule，维持能力缺口，不视作整项功能完成。
+- Parser/Go 契约为 60/66。本轮不运行 mgsast 测试；Parser basetypes/pipeline/golang/tsmgr 和 CodeIndex toolscontract/analysiscontract 的非 short 完整测试、race、vet 通过，Go 包语句覆盖率 90.1%，三仓 diff --check 通过。
+
+## 2026-10-29 固定序列、引用类别与返回归属
+
+- 统一语言覆盖率门禁曾因新增语法逻辑仅在外包跨层测试执行而失败。补充语言包内边界断言：Go 方法/闭包结果声明和遮蔽，Kotlin 最近可调用返回，Python 静态键与运行时解码拒绝，Rust 尾块/分支/条件/语句归属。四包完整及 race 通过，覆盖率分别为 90.1%/90.2%/90.3%/90.2%；不降低阈值，不修改生产语义或版本。
+- 公共 SourceBindingSyntax 描述器补充序列分隔符、元素包装及返回归属回调，复用唯一 pipeline。JS/TS 固定数组与 PHP 无键数组展开保留真实元素范围；空洞、键值元素、嵌套未知展开及动态 iterable 整组保留 Expanded。
+- PHP/C#/C++ 声明识别 by_reference 参数类别，复用原 metadata，不新增 DTO 或存储字段。函数指针的内部形参不污染外层形参类别及序号。
+- Kotlin 返回归属检查最近可调用边界，lambda 非局部/标签返回不作为自身结果；Rust 仅沿无分号尾块和完整 if/else 分支确认尾值。复杂控制流、标签目标和宏未求解。
+- Parser 59；JS/TS/PHP/C#/Kotlin/Rust/C++ extractor 为 19/106/41/42/23/48/30。旧索引必须重建。相关 2360 项 race 通过，新增生产函数语句覆盖率 80%–100%。
+
+## 2026-10-29 Python 固定字典关键字展开
+
+- 在既有 SourceBindingSyntax 增加 MappingExpansion 描述器，公共 pipeline 负责完整映射和字典内最后键覆盖；Python 注册语法提供静态字符串键解码，不新增解析入口或事实字段。实参 Name 取静态键，Position 保持 0，Expression 保留值的真实字节范围。
+- 支持无前缀、无转义、无插值的单/双/三引号键及纯括号包装、空字典和固定序列混合展开。不同展开及显式关键字之间的重名保留为冲突；未知映射、动态键、推导式、嵌套未知展开或无法完整解码时整组保留 Expanded，不部分确认。
+- 带前缀、转义、插值、拼接及空键仍为能力边界；没有以 Go 字符串解码器代替 Python 语义。复用现有 SourceArgumentSyntaxFact，因此无需增加 DTO、持久化字段或 Rule 分支。
+
+## 2026-10-29 纯括号包装的显式返回值
+
+- 复用 SourceBindingSyntax.TransparentValues 和唯一的 syntaxTransparentValue，在既有显式返回槽位提取处解开纯括号。不新增包或解析入口；source_binding_paths.go 负责语法路径投影，source_operation_bindings.go 保留编排职责。
+- Returns 保留原始外层表达式，TransparentReturns 单独保存内部真实表达式及零基槽位，Expressions 保留两者。原有完整包装表达式和新增内部值都可精确选择；不修改源码，不通过文本去括号判断。直接替换 Returns 会使旧有合法选择失效，因此采用显式映射而非覆盖原事实。
+- 返回槽位个数与顺序不变；元组、类型转换、二元组合仍是整体表达式，不能将其内部元素当成直接返回槽位。包装不能唯一解开时整组返回关系不确认，避免删掉一个槽位后发生错位。
+- 已用 Python 注册语法复现旧行为，并覆盖 11 语言的直接、嵌套和组合值，以及 Python/Rust 单元素元组、Go 多返回及注释。
+
+## 2026-10-29 Go 具名结果裸返回
+
+- SourceOperationFact 增加 NamedReturns，保存真实结果声明及零基返回槽位，不把声明伪装成 return 行的表达式。共享 pipeline 仅调用可选语言 Provider，Go 实现在原 golang 包，复用既有词法绑定。
+- 仅接纳最近函数的裸 return；覆盖分组声明、注释、空白结果槽位与嵌套函数。显式返回不重复生成具名事实；结果名被遮蔽时不确认绑定。
+- 注册语法回归及深拷贝回归通过。Parser 契约为 56，Go extractor 为 64；旧索引要求重建。
+
+## 2026-10-29 纯括号包装的返回接收
+
+- 在既有 SourceBindingSyntax 增加 TransparentValues 描述器，只声明对应语法的纯括号节点；pipeline 沿唯一非注释子节点解开包装，保留真实内部调用的原文和字节范围。不修改 SourceOperationFact，不新增解析器、图模型或包。
+- Go、Python、JavaScript、TypeScript、Java、C#、PHP、Kotlin、Rust、C、C++ 已接入。结果接收仍只接受直接调用，算术组合、转换及多子节点包装不能冒充内部调用的直接接收关系。
+- 注册语法回归先复现缺陷，再覆盖直接调用、嵌套括号和组合表达式；Go 另覆盖括号内注释及类型转换。共享实现拒绝空包装、竞争子节点和 nil 输入。
+- 本项只补直接结果接收，不宣称完成复杂解构、标签返回、引用参数或复杂尾返回。所有语言 extractor 修订递增，旧分析索引要求重建。
+
+## 2026-10-29 逐语言调用槽位补齐（实施中）
+
+- 沿已有语言 Handler → pipeline → SourceOperationFact → CodeIndex → Rule 链路扩展，不新增包、解析器或图遍历。语言语法声明仍只描述直接语法；调用约定由已有词法声明查询判定，不能用名字大小写猜类型。
+- Go 补充独立 receiver 参数（类别 receiver、位置 0，不占普通形参序号），调用边保存 bound/explicit receiver 约定；Rule 根据调用点约定处理方法表达式的首个实际接收者，接收者本身也可绑定。未知约定仍拒绝确定绑定。
+- Go `value...` 是传入可变参数切片的确定语法，与 Python 未知解包分开；只允许准确匹配 variadic 形参。声明赋值的 name/value 字段通过现有描述器覆盖，不增加语言特判。
+- Python 补充实例、未绑定实例、类方法、静态方法及静态别名的接收者约定；自定义、叠加或遮蔽装饰器仍保留缺口。单次直接类声明沿既有词法 finish 规则标记为跨函数稳定绑定，多次或条件重绑定不能据此确认为类型。固定列表/元组解包由语言描述器声明后展开精确范围，未知、嵌套解包与推导式保持 Expanded；具名参数不消耗普通位置。
+- JavaScript 接入直接实参、声明赋值和单返回接收关系。rest 参数的节点名与词法值流统一使用实际标识符，省略号单独由 Variadic/ParameterKind 表达。方法普通形参不占隐式 this 槽位；this 值传播、未知 spread 和解构投影仍不能当作确定绑定。
+- TypeScript 复用 jsts 的直接槽位描述器；Java/C#/PHP/Kotlin/C/C++ 按各自真实语法声明字段和包装节点。声明式字段、唯一直系路径与显式参数包装由 pipeline 唯一实现；C/C++ 的字段数据分别归属各自语法，不复制提取算法。C# by-reference 参数和 PHP 未知解包保留不确定标记。
+- PHP ParameterSourceName 保留 `$` 源码标识符，Name 仍用于规范化符号和具名绑定。Kotlin vararg modifier 的分类由签名 arity 和参数事实共用；vararg 后参数仅可具名绑定。
+- Rust receiver 参数位置为 0，不占普通参数 arity；typed self 与 shorthand self 使用同一 AST token 判定。调用边保留 bound/explicit 约定，关联函数仍按普通参数处理。基础隐式返回只接纳可调用体末尾的声明式表达式种类，不将带分号语句、嵌套块或复杂控制流猜作返回。
+- 正在补充真实跨层回归、持久化与契约修订，未将局部通过视为全语言完成。
+
+## 2026-10-28 表达式出现位置与直接调用槽位
+
+- 复用 `SourceOperationSpans`、注册语言 Handler 和原有 `parseSource`；`basetypes.SourceOperationFact` 保存原始字节、行列、最近函数边界及不同出现位置。评论不可选，字面量整体可选而内部文本不能冒充代码；重复文本保留不同范围。
+- 槽位只描述显式语法关系，不建立另一套值流分析。首批 Go/Python 提取直接实参、具名参数、展开标记、直接赋值接收及 return 表达式；其他语法通过 `BindingsAvailable=false` 保留能力缺口。参数位置 1-based，返回槽位沿既有 0-based 契约。
+- 注释不参与实参和返回编号；`CloneSourceOperationFact` 统一深拷贝，CodeIndex 和证据层复用。Go 形参节点补齐已有 `MetaVariadic` 标记，实际调用第三参数可关联第二个 variadic 形参；未知展开仍拒绝唯一绑定。跨层 fixture 位于 `vulndemo/others/ast-binding`；11 种真实语法已有操作回归，不能据此宣称各语言完整调用槽位支持。
+- 定向回归及新增提取函数覆盖率检查通过；完整工作区门禁仍在执行，最终结果见根 TODO 实施记录。
+
 ## 2026-10-25 C++ nominal redeclaration signatures
 
 The existing callable identity emitter now preserves simple pointer/reference returns and cv qualifiers, excluding override/final from identity. nominal_identity.go owns namespace class spellings and local declaration evidence. Aliases, using directives, conflicting nested/template/conditional names and unknown inherited scopes refuse equivalence. No production package or public API is added. Parser/C++/resolver revisions are 51/26/50. Final CountOne non-short workspace acceptance passes in 2122.69s: 425 packages, four-module vet/compile, frontend build, architecture/contracts and all coverage gates. C++ coverage is 1982/2186 (90.66788655%). See codeindex/TODO/[已实施]Cpp自定义类型声明定义关联实施方案.md.
@@ -1842,3 +1935,8 @@ C++ records an explicit body flag, qualified out-of-line definition flag and a s
 - 路由身份增加源码列或 authoritative 注册身份；缺少定位证据的事实使用自身 ID，防止同一行多次注册被猜测合并。方法和路径同时读取根级及嵌套契约元数据，契约名称回退遵守同一路径规范化规则。
 - Go Gin 与 Gorilla Mux 路由将真实行列写入节点及 ID；CodeIndex 的契约投影保留列号，新增同一行同方法同路径的不同注册回归。未改动语法定义，Go 提取规则修订为 60，整体解析契约为 52。
 - `MetaCandidateID` 统一结构化候选中的节点引用字段；图元数据复制支持类型化候选证据和映射列表，防止原子归并准备阶段修改原图。回归检查说明文本与候选原因不会因内容恰好等于旧节点 ID 而改变。
+
+## 2026-10-29 Python 固定序列解构缺口
+
+- Python 已知固定嵌套序列继续输出精确投影路径；含星号展开的 return 与解构 target 现在输出 `SourceGapSequenceProjection`，并将 gap 绑定到实际 `*other` / `*rest` 语法节点，不生成部分投影路径。
+- `RequireTarget` 仅由 Python 描述器启用，保留 Kotlin/C++ 既有 gap 语义。`go test ./tsmgr ./languages/python -count=1` 通过。

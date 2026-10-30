@@ -3,7 +3,35 @@ package java
 import "github.com/winezer0/parser/pipeline"
 
 const (
+	operationCallableKind0  = "method_declaration"
+	operationCallableKind1  = "constructor_declaration"
+	operationCallableKind2  = "lambda_expression"
+	operationArgumentsField = "arguments"
+	operationLeftField      = "left"
+	operationRightField     = "right"
+	operationNameField      = "name"
+	operationValueField     = "value"
+)
+
+// SourceBindingSyntax declares direct Java call, assignment and return slots.
+func (*JavaHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
+	return pipeline.SourceBindingSyntax{Receiver: sourceReceiverSyntax(), Accesses: sourceAccessSyntax(), DirectTargets: []string{"identifier"},
+		Calls: []string{operationSyntaxMethodInvocation}, CallReceiverField: sourceAccessObject, ArgumentsField: operationArgumentsField,
+		Assignments: []string{operationSyntaxVariableDeclarator, operationSyntaxAssignmentExpression}, LeftField: operationLeftField, RightField: operationRightField,
+		AssignmentFields:  []pipeline.SourceAssignmentFields{{Kind: operationSyntaxVariableDeclarator, Left: operationNameField, Right: operationValueField}},
+		Returns:           []string{operationSyntaxReturnStatement},
+		TransparentValues: []string{operationSyntaxParenthesizedValue},
+	}
+}
+
+// SourceCallableSyntax declares callable ownership boundaries for source occurrences.
+func (*JavaHandler) SourceCallableSyntax() []string {
+	return []string{operationCallableKind0, operationCallableKind1, operationCallableKind2}
+}
+
+const (
 	operationSyntaxVariableDeclarator   = "variable_declarator"
+	operationSyntaxParenthesizedValue   = "parenthesized_expression"
 	operationSyntaxAssignmentExpression = "assignment_expression"
 	operationSyntaxMethodInvocation     = "method_invocation"
 	operationSyntaxReturnStatement      = "return_statement"

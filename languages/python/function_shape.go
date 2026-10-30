@@ -35,11 +35,16 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 			continue
 		}
 		name := extractPyParamName(param, src)
-		if name == "" || pyImplicitReceiver(paramList.Parent(), param, src) {
+		if name == "" {
 			continue
 		}
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		meta[basetypes.MetaParameterKind] = pyParameterKind(paramList, i, src)
+		receiver := pyImplicitReceiver(paramList.Parent(), param, src)
+		if receiver {
+			meta[basetypes.MetaPosition] = 0
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterReceiver
+		}
 		// Variadic marker: *args / **kwargs.
 		if strings.HasPrefix(name, "*") {
 			meta[basetypes.MetaVariadic] = true
@@ -58,7 +63,9 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: line}))
 		h.emitPyParamTypeEdge(node.ID, param, src, em, line)
-		pos++
+		if !receiver {
+			pos++
+		}
 	}
 }
 

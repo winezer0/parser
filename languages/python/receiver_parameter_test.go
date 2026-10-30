@@ -34,7 +34,7 @@ func TestPythonReceiverParameterRoles(t *testing.T) {
 					got = append(got, fmt.Sprintf("arg:%d:%s:%v", e.Line, basetypes.ToNodeFromID(e.From).Name, e.Meta[basetypes.MetaArgIndex]))
 				}
 			}
-			want := []string{"arity:plain:3", "arity:static:2", "arity:alias:2", "arity:instance:1", "arity:factory:1", "param:1:self:1", "param:1:cls:2", "param:1:_:3", "param:6:self:1", "param:6:cls:2", "param:9:self:1", "param:9:cls:2", "param:11:value:1", "param:14:value:1", "arg:2:self:1", "arg:2:cls:2", "arg:2:_:3", "arg:7:self:1", "arg:7:cls:2", "arg:10:self:1", "arg:10:cls:2", "arg:12:value:1", "arg:15:value:1"}
+			want := []string{"arity:plain:3", "arity:static:2", "arity:alias:2", "arity:instance:1", "arity:factory:1", "param:1:self:1", "param:1:cls:2", "param:1:_:3", "param:6:self:1", "param:6:cls:2", "param:9:self:1", "param:9:cls:2", "param:11:receiver:0", "param:11:value:1", "param:14:owner:0", "param:14:value:1", "arg:2:self:1", "arg:2:cls:2", "arg:2:_:3", "arg:7:self:1", "arg:7:cls:2", "arg:10:self:1", "arg:10:cls:2", "arg:12:value:1", "arg:15:value:1"}
 			slices.Sort(got)
 			slices.Sort(want)
 			if !slices.Equal(got, want) {
@@ -322,6 +322,7 @@ func TestPythonClassmethodAliasReceiver(t *testing.T) {
 					}
 					var gotArity string
 					var gotParams []string
+					receiver := ""
 					for _, node := range result.Nodes {
 						if node.Name == "factory" && (node.Kind == basetypes.KindMethod || node.Kind == basetypes.KindFunction) {
 							if node.ArgCount != nil {
@@ -329,10 +330,21 @@ func TestPythonClassmethodAliasReceiver(t *testing.T) {
 							}
 						}
 						if node.Kind == basetypes.KindParam && node.StartLine == test.paramLine {
-							gotParams = append(gotParams, fmt.Sprintf("%s:%v", node.Name, node.Meta[basetypes.MetaPosition]))
+							if node.Meta[basetypes.MetaParameterKind] == basetypes.ParameterReceiver {
+								receiver = fmt.Sprintf("%s:%v", node.Name, node.Meta[basetypes.MetaPosition])
+							} else {
+								gotParams = append(gotParams, fmt.Sprintf("%s:%v", node.Name, node.Meta[basetypes.MetaPosition]))
+							}
 						}
 					}
 					slices.Sort(gotParams)
+					wantReceiver := ""
+					if test.wantArity == "1" {
+						wantReceiver = "owner:0"
+					}
+					if receiver != wantReceiver {
+						t.Fatalf("receiver=%q want=%q", receiver, wantReceiver)
+					}
 					slices.Sort(test.wantParams)
 					if gotArity != test.wantArity || !slices.Equal(gotParams, test.wantParams) {
 						t.Fatalf("arity=%s params=%v want arity=%s params=%v", gotArity, gotParams, test.wantArity, test.wantParams)

@@ -269,7 +269,7 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
 			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
-			Language: basetypes.LanguageCSharp, Meta: csharpParameterMeta(nameNode, publicPos),
+			Language: basetypes.LanguageCSharp, Meta: csharpParameterMeta(nameNode, param, publicPos, src),
 		}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,

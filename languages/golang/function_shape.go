@@ -11,6 +11,7 @@ import (
 
 // emitGoFunctionShape emit function signature structured edge
 func (h *GoHandler) emitGoFunctionShape(ownerID string, declNode *sitter.Node, paramsCap, resultCap *prequery.CapturedNode, src []byte, em *tsemitter.NodeEmitter, line int, imports map[string]string) {
+	h.emitGoReceiverParameter(ownerID, declNode, src, em)
 	if paramsCap != nil && paramsCap.Node != nil {
 		h.emitGoParamNodes(ownerID, paramsCap.Node, src, em, line, imports)
 	}
@@ -43,6 +44,7 @@ type goParamEmitCtx struct {
 	ownerLine int
 	nextPos   int
 	imports   map[string]string
+	receiver  bool
 }
 
 // emitSingleParam emits a single parameter node
@@ -68,6 +70,13 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 		line := int(c.StartPoint().Row) + 1
 		col := basetypes.SourceColumnFromTreeSitterColumn(c.StartPoint().Column)
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(position)}
+		if ctx.receiver {
+			meta[basetypes.MetaPosition] = 0
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterReceiver
+		}
+		if decl.Type() == operationSyntaxVariadicParameter {
+			meta[basetypes.MetaVariadic] = true
+		}
 		if typeNode != nil {
 			if declaredType := strings.TrimSpace(typeNode.Content(ctx.src)); declaredType != "" {
 				meta[basetypes.MetaDeclaredType] = declaredType

@@ -269,9 +269,12 @@ func TestJSDefaultAndRestParametersFlowToCalls(t *testing.T) {
 		for _, node := range result.Nodes {
 			if node.Kind == basetypes.KindParam {
 				params[node.Name] = node.ID
+				if node.Name == "rest" && (node.Meta[basetypes.MetaVariadic] != true || node.Meta[basetypes.MetaParameterKind] != basetypes.ParameterVarPositional || node.Meta[basetypes.MetaPosition] != 2) {
+					t.Fatalf("rest parameter lost its declaration slot: %+v", node.Meta)
+				}
 			}
 		}
-		if params["value"] == "" || params["...rest"] == "" {
+		if params["value"] == "" || params["rest"] == "" {
 			t.Fatalf("missing default/rest parameters: %#v", params)
 		}
 		seen := map[string]int{}
@@ -282,7 +285,7 @@ func TestJSDefaultAndRestParametersFlowToCalls(t *testing.T) {
 			if edge.From == params["value"] {
 				seen["value"]++
 			}
-			if edge.From == params["...rest"] {
+			if edge.From == params["rest"] {
 				seen["rest"]++
 			}
 		}

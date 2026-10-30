@@ -37,6 +37,14 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 		}
 		startLine := int(param.StartPoint().Row) + 1
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
+		if mode := sourceReferenceMode(param, src); mode != "" {
+			meta[basetypes.MetaReferenceMode] = mode
+		}
+		receiver := rustIsReceiverParameter(param)
+		if receiver {
+			meta[basetypes.MetaPosition] = 0
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterReceiver
+		}
 		rustStampDeclaration(meta, rustParameterToken(param))
 		if startLine == 0 {
 			startLine = declLine
@@ -61,7 +69,9 @@ func (h *RustHandler) emitRustFunctionShapeSubGraph(ownerID string, declNode *si
 			})
 			emitRustCompositeTypeReferences(node.ID, ref, typeNode, src, em, startLine)
 		}
-		pos++
+		if !receiver {
+			pos++
+		}
 	}
 	// Emit return type edge
 	if retNode := declNode.ChildByFieldName("return_type"); retNode != nil {
@@ -192,5 +202,17 @@ func rustArgCount(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}
-	return arity.CountFieldNamedChildren(node, "parameters")
+	return arity.CountFieldParameters(node, "parameters", nil, func(parameter *sitter.Node, _ []byte) arity.ParameterKind {
+		if rustIsReceiverParameter(parameter) {
+			return arity.ParameterIgnored
+		}
+		switch parameter.Type() {
+		case rustParameterKind:
+			return arity.ParameterRequired
+		case rustVariadicParameterKind:
+			return arity.ParameterVariadic
+		default:
+			return arity.ParameterIgnored
+		}
+	})
 }

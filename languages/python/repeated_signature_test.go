@@ -65,6 +65,9 @@ def make(second: B, extra: C) -> Second:
 				if line == 4 || line == 8 {
 					wantParams = 2
 				}
+				if line == 2 || line == 4 {
+					wantParams++
+				}
 				if seen[line] != 1 || returns[line] != 1 || calls[line] != 1 || params[line] != wantParams {
 					t.Errorf("line=%d nodes=%d returns=%d calls=%d params=%d", line, seen[line], returns[line], calls[line], params[line])
 				}

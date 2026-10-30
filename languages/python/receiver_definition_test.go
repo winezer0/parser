@@ -43,8 +43,15 @@ func TestPythonReceiverDefinitionRebinding(t *testing.T) {
 						want = "Service"
 					}
 					got, _ := edge.Meta[basetypes.MetaReceiverType].(string)
-					if got != want {
-						t.Errorf("receiver=%q want=%q", got, want)
+					wantReceiver := want
+					if name == "class" {
+						wantReceiver = "service"
+						if edge.Meta[basetypes.MetaCallReceiverMode] != basetypes.CallReceiverExplicit {
+							t.Fatal("class rebinding lost its explicit receiver convention")
+						}
+					}
+					if got != wantReceiver {
+						t.Errorf("receiver=%q want=%q", got, wantReceiver)
 					}
 					if chain, _ := edge.Meta[basetypes.MetaChainType].(string); chain != want {
 						t.Errorf("chain=%q want=%q", chain, want)

@@ -140,6 +140,7 @@ func (h *PyHandler) resolveAttrCall(
 	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindMethod, c.name, "")
 	meta := map[string]any{}
+	pyStampCallReceiverMode(meta, c, result)
 	recvType, chainType := pyScopedCallTypes(c, tenv, result)
 	if recvType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, recvType, basetypes.ReceiverEvidenceTyped)

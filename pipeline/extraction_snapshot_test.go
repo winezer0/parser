@@ -40,10 +40,10 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		// C persists independent ordinary/tag/label/member facts and exact declaration identities.
 		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "a78b0bb45a8c10de5fd15aae0a0afdd71f32cade987e51199953f826c44d0d69", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
 		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "3d8e999d43406bf2dfe9ee03d621e92f33b747da0269b668c79a6a9d4378adfd", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
-		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "25e613db0c419db936f96a2359ba52c010c82b5e2ee061e3587b7b37bef874a9", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "791d96a67905ce8914b2becf0023136ca99c430a9606576b68c60b6e29dfe0fd", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		// Digests retain wire 5 as an independent semantic baseline.
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "b7f18216437689d0a0f54be838d71b90a4981072591ce12319de18ba6b043361", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "0df331ed75dc79fefa36b9ac53d845bb17de98984cd87d132ec2a832499fe1e9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8a0ce645c32545a007ef1b24eda8e3d31deff8d73b9e112d7f3d9ad68ea022d9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "6f16053908f5156ab143e16785916e3be33322b42c5d2cc4c43b67b2fc3e036a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		// Kotlin persists lexical facts and shares bare-call identity with value flow.
 		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "a6d1b07f8c83c1173c9cd90911d96f1e380c3eff5798a0747b8799cc2eadbe8c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
@@ -120,6 +120,12 @@ func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
 	declarations := map[string]string{"Program": "1:7", "Main": "1:28", "value": "1:41"}
 	checked := map[string]bool{}
 	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindMethod {
+			if node.Meta[basetypes.MetaReceiverBinding] != basetypes.CallReceiverNone {
+				t.Fatalf("unexpected C# receiver declaration: %v", node.Meta)
+			}
+			delete(node.Meta, basetypes.MetaReceiverBinding)
+		}
 		if node.Kind == basetypes.KindMethod && node.Name == "Main" && (node.StartCol != 17 || node.EndCol != 67) {
 			t.Fatalf("Main declaration span = %d:%d, want 17:67", node.StartCol, node.EndCol)
 		}

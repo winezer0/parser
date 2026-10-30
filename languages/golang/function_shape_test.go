@@ -6,6 +6,19 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+// TestGoVariadicParameterMetadata preserves the declaration category used by slot consumers.
+func TestGoVariadicParameterMetadata(t *testing.T) {
+	result, err := NewGoExtractor().Extract("variadic.go", []byte("package p\nfunc target(first string, values ...string) {}\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := findGoParamNode(result.Nodes, "values")
+	first := findGoParamNode(result.Nodes, "first")
+	if values == nil || first == nil || values.Meta[basetypes.MetaVariadic] != true || values.Meta[basetypes.MetaPosition] != 2 || first.Meta[basetypes.MetaVariadic] != nil {
+		t.Fatal("variadic declaration metadata lost")
+	}
+}
+
 func TestGoParamNodesUseIdentifierColumns(t *testing.T) {
 	src := []byte(`package main
 

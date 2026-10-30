@@ -30,8 +30,8 @@ impl User {
 	if methodNode == nil {
 		t.Fatal("expected impl method node 'name' not found")
 	}
-	if methodNode.ArgCount == nil || !methodNode.ArgCount.Contains(1) {
-		t.Fatalf("expected method arg count 1, got %#v", methodNode.ArgCount)
+	if methodNode.ArgCount == nil || !methodNode.ArgCount.IsExact() || methodNode.ArgCount.Min != 0 || methodNode.Meta[basetypes.MetaReceiverBinding] != basetypes.CallReceiverBound {
+		t.Fatalf("expected zero ordinary arguments and a bound receiver, got %#v", methodNode)
 	}
 	params, ok := methodNode.Meta[basetypes.MetaParams].([]string)
 	if !ok || len(params) != 1 || params[0] != "self" {

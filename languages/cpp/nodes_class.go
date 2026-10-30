@@ -120,7 +120,7 @@ func (h *CppHandler) addMethodFromNode(funcNode *sitter.Node, projection *cppCla
 	if token == nil {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaReceiverBinding: basetypes.CallReceiverNone}
 	at := cppDeclarationIdentity(meta, token)
 	startLine := at.Line
 	endLine := int(funcNode.EndPoint().Row) + 1
@@ -177,7 +177,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	if token == nil {
 		return
 	}
-	meta := map[string]any{basetypes.MetaReceiver: className}
+	meta := map[string]any{basetypes.MetaReceiver: className, basetypes.MetaReceiverBinding: basetypes.CallReceiverNone}
 	at := cppDeclarationIdentity(meta, token)
 	id :=
 

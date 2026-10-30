@@ -36,6 +36,15 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 			typeRef = phpDeclaredTypeRef(typeNode.Content(src), basetypes.TypeEvidenceDeclared, basetypes.TypeEvidenceSourceASTAnnotation)
 		}
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(declaration.ordinal)}
+		meta[basetypes.MetaParameterSourceName] = findPHPParamName(param).Content(src)
+		meta[basetypes.MetaParameterKind] = basetypes.ParameterPositionalOrKeyword
+		if param.ChildByFieldName(operationReference) != nil || phpFindNamedChild(param, operationReference) != nil {
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterByReference
+			meta[basetypes.MetaReferenceMode] = basetypes.ReferenceReadWrite
+		}
+		if param.Type() == operationVariadicParameter {
+			meta[basetypes.MetaVariadic] = true
+		}
 		phpStampDeclaration(meta, phpPosition(findPHPParamName(param)))
 		for key, value := range declare.DeclaredTypeMetadata(typeRef) {
 			meta[key] = value

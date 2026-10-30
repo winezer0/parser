@@ -49,9 +49,10 @@ func (ctx *Context) emitClassMethod(m prequery.QueryResult, enclosing *sitter.No
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaReceiver:   className,
-		basetypes.MetaScopeClass: className,
-		basetypes.MetaVisibility: javasyntax.Visibility(def.Node, src),
+		basetypes.MetaReceiver:        className,
+		basetypes.MetaReceiverBinding: basetypes.CallReceiverNone,
+		basetypes.MetaScopeClass:      className,
+		basetypes.MetaVisibility:      javasyntax.Visibility(def.Node, src),
 	}
 	if javasyntax.MethodIsStatic(def.Node, src) {
 		meta[basetypes.MetaIsStatic] = true
@@ -111,11 +112,12 @@ func (ctx *Context) emitInterfaceMethod(m prequery.QueryResult, enclosing *sitte
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaReceiver:    ifaceName,
-		basetypes.MetaScopeIface:  ifaceName,
-		basetypes.MetaVisibility:  basetypes.VisibilityPublic,
-		basetypes.MetaIsAbstract:  true,
-		basetypes.MetaIsInterface: true,
+		basetypes.MetaReceiver:        ifaceName,
+		basetypes.MetaReceiverBinding: basetypes.CallReceiverNone,
+		basetypes.MetaScopeIface:      ifaceName,
+		basetypes.MetaVisibility:      basetypes.VisibilityPublic,
+		basetypes.MetaIsAbstract:      true,
+		basetypes.MetaIsInterface:     true,
 	}
 	if rt := javasyntax.ReturnTypeRaw(def.Node, src); rt != "" {
 		meta[basetypes.MetaReturnType] = rt
@@ -166,9 +168,10 @@ func (ctx *Context) emitConstructor(m prequery.QueryResult) {
 		return
 	}
 	meta := map[string]any{
-		basetypes.MetaReceiver:      className,
-		basetypes.MetaVisibility:    javasyntax.Visibility(def.Node, src),
-		basetypes.MetaIsConstructor: true,
+		basetypes.MetaReceiver:        className,
+		basetypes.MetaReceiverBinding: basetypes.CallReceiverNone,
+		basetypes.MetaVisibility:      javasyntax.Visibility(def.Node, src),
+		basetypes.MetaIsConstructor:   true,
 	}
 	argCount := arity.CountFieldParameterRange(def.Node, "parameters", src)
 	nodeAuto150 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: argCount})

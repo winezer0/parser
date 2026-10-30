@@ -3,7 +3,45 @@ package rust
 import "github.com/winezer0/parser/pipeline"
 
 const (
+	operationCallableKind0    = "function_item"
+	operationCallableKind1    = "closure_expression"
+	operationArgumentsField   = "arguments"
+	operationFunctionField    = "function"
+	operationValueField       = "value"
+	operationPatternField     = "pattern"
+	operationLeftField        = "left"
+	operationRightField       = "right"
+	rustSelfParameterKind     = "self_parameter"
+	rustSelfToken             = "self"
+	rustParameterKind         = "parameter"
+	rustVariadicParameterKind = "variadic_parameter"
+	rustIdentifierKind        = "identifier"
+	rustReferenceKind         = "reference_expression"
+	rustTupleKind             = "tuple_expression"
+)
+
+// SourceBindingSyntax preserves Rust direct values and explicit returns without flattening tuples.
+func (*RustHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
+	return pipeline.SourceBindingSyntax{ArgumentReferenceMode: sourceReferenceMode, Accesses: sourceAccessSyntax(), Projections: sourceProjectionSyntax(),
+		Calls: []string{operationSyntaxCallExpression}, ArgumentsField: operationArgumentsField,
+		Assignments: []string{operationSyntaxLetDeclaration, operationSyntaxAssignmentExpression}, LeftField: operationLeftField, RightField: operationRightField,
+		AssignmentFields: []pipeline.SourceAssignmentFields{{Kind: operationSyntaxLetDeclaration, Left: operationPatternField, Right: operationValueField}},
+		Returns:          []string{operationSyntaxReturnExpression}, FunctionField: operationFunctionField, MemberCalls: []string{operationSyntaxFieldExpression}, ReceiverField: operationValueField,
+		ImplicitReturnBlocks: []string{operationSyntaxBlock}, ImplicitReturnOwners: []string{operationCallableKind0, operationCallableKind1},
+		ImplicitReturnValues:    []string{rustIdentifierKind, operationSyntaxCallExpression, operationSyntaxFieldExpression, rustReferenceKind, rustTupleKind, operationSyntaxBinaryExpression, operationSyntaxParenthesizedValue},
+		ImplicitReturnPredicate: rustTailReturnValue,
+		TransparentValues:       []string{operationSyntaxParenthesizedValue},
+	}
+}
+
+// SourceCallableSyntax declares callable ownership boundaries for source occurrences.
+func (*RustHandler) SourceCallableSyntax() []string {
+	return []string{operationCallableKind0, operationCallableKind1}
+}
+
+const (
 	operationSyntaxLetDeclaration       = "let_declaration"
+	operationSyntaxParenthesizedValue   = "parenthesized_expression"
 	operationSyntaxAssignmentExpression = "assignment_expression"
 	operationSyntaxCallExpression       = "call_expression"
 	operationSyntaxReturnExpression     = "return_expression"

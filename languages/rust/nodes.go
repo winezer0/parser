@@ -132,6 +132,7 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			continue
 		}
 		meta := map[string]any{basetypes.MetaReceiver: name, basetypes.MetaImplTrait: name, basetypes.MetaVisibility: basetypes.VisibilityPublic}
+		meta[basetypes.MetaReceiverBinding] = rustMethodReceiverBinding(child)
 		h.stampRustFunctionShape(child, src, meta)
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: methodName, StartLine: int(child.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(child.StartPoint().Column), EndLine: int(child.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(child.EndPoint().Column), TypeName: name, Meta: meta, ArgCount: ac}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNode{ID: traitID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(child.StartPoint().Row) + 1}))
@@ -200,6 +201,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		}
 		meta, boundaries := rustCallableVisibilityMeta(child, src)
 		meta[basetypes.MetaReceiver] = typeName
+		meta[basetypes.MetaReceiverBinding] = rustMethodReceiverBinding(child)
 		if traitName != "" {
 			meta[basetypes.MetaImplTrait] = traitName
 		}

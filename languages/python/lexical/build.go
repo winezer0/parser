@@ -97,7 +97,7 @@ func (b *builder) declare(name *sitter.Node, scope int, kind string) int {
 	return index
 }
 
-// finish marks only immutable direct function/import declarations as stable across callables.
+// finish marks single direct callable, class and import declarations as stable across callables.
 func (b *builder) finish() {
 	for i := range b.Snapshot.Bindings {
 		binding := &b.Snapshot.Bindings[i]
@@ -105,10 +105,11 @@ func (b *builder) finish() {
 			continue
 		}
 		event := binding.Events[0]
-		if event.Kind == basetypes.LexicalFunction || event.Kind == basetypes.LexicalImport {
+		stableKind := event.Kind == basetypes.LexicalFunction || event.Kind == basetypes.LexicalImport || event.Kind == basetypes.LexicalType
+		if stableKind {
 			binding.Kind = event.Kind
 			binding.Declaration = event.Declaration
 		}
-		binding.Stable = event.State == basetypes.LexicalBound && (event.Kind == basetypes.LexicalFunction || event.Kind == basetypes.LexicalImport)
+		binding.Stable = event.State == basetypes.LexicalBound && stableKind
 	}
 }

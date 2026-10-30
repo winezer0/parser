@@ -34,9 +34,14 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		if name == "" {
 			continue
 		}
+		name = jsParameterBindingName(name)
 		startLine := int(param.StartPoint().Row) + 1
 		paramID := jsParamNodeID(name, pos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
+		if param.Type() == jsRestPattern {
+			meta[basetypes.MetaVariadic] = true
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterVarPositional
+		}
 		for key, value := range declare.DeclaredTypeMetadata(basetypes.DeclaredTypeRef{
 			Annotation: basetypes.TypeAnnotationAbsent,
 			Evidence:   basetypes.TypeEvidence{Level: basetypes.TypeEvidenceUnavailable, Source: basetypes.TypeEvidenceSourceFallback, Language: basetypes.LanguageJavaScript},
@@ -65,6 +70,7 @@ func stampJSDeclarationMeta(node *sitter.Node, src []byte, shape *jsFunctionShap
 		shape.Meta = make(map[string]any)
 	}
 	if member {
+		shape.Meta[basetypes.MetaReceiverBinding] = basetypes.CallReceiverNone
 		visibility := basetypes.VisibilityPublic
 		if strings.HasPrefix(name, "#") {
 			visibility = basetypes.VisibilityPrivate
@@ -139,6 +145,11 @@ func jsParamNames(node *sitter.Node, src []byte) []string {
 		}
 	}
 	return params
+}
+
+// jsParameterBindingName separates the rest marker from the lexical identifier.
+func jsParameterBindingName(name string) string {
+	return strings.TrimPrefix(name, jsRestPrefix)
 }
 
 func extractJSParamName(node *sitter.Node, src []byte) string {

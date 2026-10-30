@@ -73,10 +73,29 @@ func csharpParameterName(parameter *tsitter.Node) *tsitter.Node {
 }
 
 // csharpParameterMeta retains ordinal and exact name-token identity together.
-func csharpParameterMeta(name *tsitter.Node, position int) map[string]any {
-	meta := map[string]any{basetypes.MetaPosition: position}
+func csharpParameterMeta(name, parameter *tsitter.Node, position int, source []byte) map[string]any {
+	meta := map[string]any{basetypes.MetaPosition: position, basetypes.MetaParameterKind: basetypes.ParameterPositionalOrKeyword}
+	if csharpReferenceParameter(parameter, source) {
+		meta[basetypes.MetaParameterKind] = basetypes.ParameterByReference
+		meta[basetypes.MetaReferenceMode] = sourceReferenceMode(parameter, source)
+	}
+	if parameter.Type() == csParameterListKind {
+		meta[basetypes.MetaVariadic] = true
+	}
 	stampCSharpDeclaration(meta, name)
 	return meta
+}
+
+// csharpReferenceParameter preserves declaration-side reference semantics even when a caller omits in.
+func csharpReferenceParameter(parameter *tsitter.Node, source []byte) bool {
+	for index := uint32(0); index < parameter.ChildCount(); index++ {
+		child := parameter.Child(int(index))
+		switch child.Content(source) {
+		case operationRef, operationOut, operationIn:
+			return true
+		}
+	}
+	return false
 }
 
 // emitLexicalCaptures emits only outer locals and parameters selected by lexical facts.

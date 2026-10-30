@@ -14,11 +14,17 @@ const (
 	MetaBinding     = "binding"      // Dependency injection binding type such as gorm, annotation, or decorator.
 
 	// Execution mode and call behavior.
-	MetaMode              = "mode"                // Async or sync execution mode of the relation; values: sync/async/goroutine.
-	MetaIsStaticAccess    = "is_static_access"    // Whether the edge targets static member access.
-	MetaReceiverType      = "receiver_type"       // Receiver type name matched by the edge.
-	MetaReceiverEvidence  = "receiver_evidence"   // Canonical receiver evidence: explicit/typed/none.
-	MetaReceiverMayVary   = "receiver_may_vary"   // Prior writes prevent a unique receiver type at this call site.
+	MetaMode              = "mode"               // Async or sync execution mode of the relation; values: sync/async/goroutine.
+	MetaIsStaticAccess    = "is_static_access"   // Whether the edge targets static member access.
+	MetaReceiverType      = "receiver_type"      // Receiver type name matched by the edge.
+	MetaReceiverEvidence  = "receiver_evidence"  // Canonical receiver evidence: explicit/typed/none.
+	MetaReceiverMayVary   = "receiver_may_vary"  // Prior writes prevent a unique receiver type at this call site.
+	MetaCallReceiverMode  = "call_receiver_mode" // Proven convention for the receiver at one invocation.
+	CallReceiverBound     = "bound_receiver"
+	CallReceiverExplicit  = "explicit_receiver"
+	CallReceiverNone      = "no_receiver"
+	CallReceiverClass     = "class_receiver"
+	MetaReceiverBinding   = "receiver_binding"    // Declaration descriptor convention, separate from invocation syntax.
 	MetaReceiverPath      = "receiver_path"       // Full receiver selector expression before the called member.
 	MetaReceiverCallSite  = "receiver_call_site"  // Exact invocation supplying a chained receiver.
 	MetaReceiverFieldPath = "receiver_field_path" // Field members between the invocation result and access.

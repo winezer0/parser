@@ -56,6 +56,16 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false,
 		})
 		meta := map[string]any{basetypes.MetaPosition: publicPos, basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", startLine, startCol)}
+		if cppReferenceParameter(p) {
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterByReference
+		}
+		mode := sourceReferenceMode(p, src)
+		if mode == "" {
+			mode = cppAliasReferenceMode(p, src, em.Result.LexicalIndex)
+		}
+		if mode != "" {
+			meta[basetypes.MetaReferenceMode] = mode
+		}
 		if declaredType := cppParameterTypeText(p, src); declaredType != "" {
 			meta[basetypes.MetaFieldType] = declaredType
 		}

@@ -51,6 +51,8 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 		}
 		if node.Kind == basetypes.KindMethod {
 			require.Equal(t, "1:18", node.Meta[basetypes.MetaLexicalDeclaration])
+			require.Equal(t, basetypes.CallReceiverNone, node.Meta[basetypes.MetaReceiverBinding])
+			delete(node.Meta, basetypes.MetaReceiverBinding)
 		}
 		delete(node.Meta, basetypes.MetaLexicalDeclaration)
 	}

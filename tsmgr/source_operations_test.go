@@ -37,7 +37,7 @@ func TestRegisteredSourceOperations(t *testing.T) {
 				t.Fatal("registered grammar unavailable")
 			}
 			port, ok := extractor.(interface {
-				SourceOperationSpans(string, []byte) ([]basetypes.SyntaxFact, error)
+				SourceOperationSpans(string, []byte) ([]basetypes.SourceOperationFact, error)
 			})
 			if !ok {
 				t.Fatal("syntax capability unavailable")
@@ -50,6 +50,9 @@ func TestRegisteredSourceOperations(t *testing.T) {
 			for _, fact := range facts {
 				if fact.Text == test.expected && fact.StartLine > 1 && fact.EndLine > fact.StartLine {
 					found = true
+					if fact.Owner.Type == "" || fact.Owner.StartLine < 1 || fact.Owner.StartByte > fact.StartByte || fact.Owner.EndByte < fact.EndByte || len(fact.Expressions) == 0 {
+						t.Fatalf("missing callable or occurrence identity: %+v", fact.Owner)
+					}
 				}
 				if strings.Contains(fact.Text, "sink(value)") && strings.Contains(fact.Text, "request()") {
 					t.Fatalf("compound body admitted: %q", fact.Text)

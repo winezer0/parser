@@ -15,7 +15,7 @@ func cppIsValueParameter(node *sitter.Node) bool {
 
 // cppParameterIsVoid checks whether a C-style parameter list contains only void.
 func cppParameterIsVoid(node *sitter.Node, src []byte) bool {
-	if node == nil {
+	if node == nil || node.ChildByFieldName(cppParameterDeclaratorField) != nil {
 		return false
 	}
 	typeNode := node.ChildByFieldName("type")

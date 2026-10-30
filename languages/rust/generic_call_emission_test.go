@@ -43,7 +43,7 @@ func TestGenericCallEmissionPreservesShape(t *testing.T) {
 			require.NotNil(t, calls[0].ArgCount)
 			want := 1
 			if test.name == "method" {
-				want++
+				require.Equal(t, basetypes.CallReceiverBound, calls[0].Meta[basetypes.MetaCallReceiverMode])
 			}
 			require.Equal(t, want, calls[0].ArgCount.Min)
 		})

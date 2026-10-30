@@ -123,6 +123,9 @@ func (h *CSharpHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmi
 	}
 	stampCSharpDeclaration(meta, def.Node.ChildByFieldName("name"))
 	stampCSharpFunctionShape(def.Node, src, meta)
+	if meta[basetypes.MetaCSharpExtensionReceiver] == nil {
+		meta[basetypes.MetaReceiverBinding] = basetypes.CallReceiverNone
+	}
 	id := csAddMemberNode(em, csharpMemberSpec{name: name, kind: basetypes.KindMethod, declaration: def.Node, argCount: csharpParameterArity(def.Node, src), meta: meta, typeName: className})
 	if id == "" {
 		return

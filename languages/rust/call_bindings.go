@@ -73,15 +73,6 @@ func (context rustExpressionContext) callTarget(call rustDeferredCall) (basetype
 	target := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, Language: basetypes.LanguageRust, IsResolved: false}
 	if call.node != nil {
 		target.ArgCount = arity.CountFieldArguments(call.node, "arguments")
-		if call.isSelector && target.ArgCount != nil {
-			copy := *target.ArgCount
-			copy.Min++
-			if copy.Max != nil {
-				max := *copy.Max + 1
-				copy.Max = &max
-			}
-			target.ArgCount = &copy
-		}
 	}
 	meta := map[string]any{}
 	if call.node == nil {
@@ -151,6 +142,11 @@ func (context rustExpressionContext) memberCallTarget(call rustDeferredCall, tar
 		return target, meta
 	}
 	basetypes.StampReceiverTypeEvidence(meta, context.result, receiver, basetypes.ReceiverEvidenceTyped)
+	if call.isSelector {
+		meta[basetypes.MetaCallReceiverMode] = basetypes.CallReceiverBound
+	} else {
+		meta[basetypes.MetaCallReceiverMode] = basetypes.CallReceiverExplicit
+	}
 	target.TypeName = receiver
 	index := (&RustHandler{}).buildRustMethodIndex(context.result)
 	if id := findRustMethodNodeID(index, receiver, call.name); id != "" {

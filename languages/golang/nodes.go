@@ -169,11 +169,12 @@ func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult,
 		StartLine: info.def.StartLine + 1, EndLine: info.def.EndLine + 1,
 		Language: basetypes.LanguageGo, ArgCount: info.argCount,
 		Meta: map[string]any{
-			basetypes.MetaReceiver:   info.recvType,
-			basetypes.MetaRecvName:   info.recvName,
-			basetypes.MetaSignature:  buildMethodSignature(info.recvTypeFull, info.name, m.Captures["method.params"], m.Captures["method.result"]),
-			basetypes.MetaVisibility: VisibilityByCase(info.name),
-			basetypes.MetaRecvIsPtr:  info.recvIsPtr,
+			basetypes.MetaReceiver:        info.recvType,
+			basetypes.MetaReceiverBinding: basetypes.CallReceiverBound,
+			basetypes.MetaRecvName:        info.recvName,
+			basetypes.MetaSignature:       buildMethodSignature(info.recvTypeFull, info.name, m.Captures["method.params"], m.Captures["method.result"]),
+			basetypes.MetaVisibility:      VisibilityByCase(info.name),
+			basetypes.MetaRecvIsPtr:       info.recvIsPtr,
 		},
 	})
 	enrichGoMethodNode(node, info, m, src)

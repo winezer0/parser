@@ -27,6 +27,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		return
 	}
 	pos := 0
+	keywordOnly := false
 	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
 		param := paramsNode.NamedChild(i)
 		if param == nil || param.Type() != "parameter" {
@@ -45,11 +46,19 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			startLine = declLine
 		}
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
+		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos), basetypes.MetaParameterKind: basetypes.ParameterPositionalOrKeyword}
+		if keywordOnly {
+			meta[basetypes.MetaParameterKind] = basetypes.ParameterKeywordOnly
+		}
+		if kotlinParameterIsVariadic(paramsNode, i) {
+			meta[basetypes.MetaVariadic] = true
+			keywordOnly = true
+		}
 		paramNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: startLine,
 			StartCol: startCol, EndLine: int(param.EndPoint().Row) + 1,
 			EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column), Language: basetypes.LanguageKotlin,
-			Meta: map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)},
+			Meta: meta,
 		})
 		result.AddNode(paramNode)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
@@ -265,22 +274,18 @@ func kotlinArgCount(node *sitter.Node, src []byte) *basetypes.ArityRange {
 	}
 	if paramsNode := kotlinFindChild(node, "function_value_parameters"); paramsNode != nil {
 		index := 0
-		variadicNext := false
 		return arity.CountParameters(paramsNode, src, func(param *sitter.Node, source []byte) arity.ParameterKind {
 			current := index
 			index++
 			if param != nil && param.Type() == "parameter_modifiers" {
-				variadicNext = strings.Contains(param.Content(source), "vararg")
 				return arity.ParameterIgnored
 			}
 			if param == nil || param.Type() != "parameter" {
 				return arity.ParameterIgnored
 			}
-			if variadicNext || strings.Contains(param.Content(source), "vararg") {
-				variadicNext = false
+			if kotlinParameterIsVariadic(paramsNode, current) {
 				return arity.ParameterVariadic
 			}
-			variadicNext = false
 			if kotlinParameterHasDefault(param, source) {
 				return arity.ParameterOptional
 			}

@@ -115,6 +115,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	meta := map[string]any{basetypes.MetaReceiver: containerName, basetypes.MetaVisibility: ktdecl.Visibility(def.Node, src)}
+	meta[basetypes.MetaReceiverBinding] = basetypes.CallReceiverNone
 	if kotlinIsCompanionObject(container, src) || container.Type() == "object_declaration" || strings.Contains(def.Node.Content(src), "@JvmStatic") {
 		meta[basetypes.MetaIsStatic] = true
 	}

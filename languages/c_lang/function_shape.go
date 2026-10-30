@@ -64,6 +64,13 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		if declaredType := cParameterTypeText(p, src); declaredType != "" {
 			nodeSpec.Meta[basetypes.MetaFieldType] = declaredType
 		}
+		mode := sourceReferenceMode(p, src)
+		if mode == "" {
+			mode = cAliasReferenceMode(p, src, em.Result.LexicalIndex)
+		}
+		if mode != "" {
+			nodeSpec.Meta[basetypes.MetaReferenceMode] = mode
+		}
 		cStampDeclaration(nodeSpec.Meta, cDeclaratorIdentifier(p.ChildByFieldName("declarator")))
 		node := em.Node(nodeSpec)
 		result.AddNode(node)
