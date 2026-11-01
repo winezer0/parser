@@ -67,3 +67,47 @@ func TestRegisteredSourceOperations(t *testing.T) {
 		})
 	}
 }
+
+// TestClosureSourceOperationsPreserveExecutableOccurrences checks closure bodies without exposing literal interiors.
+func TestClosureSourceOperationsPreserveExecutableOccurrences(t *testing.T) {
+	registry := NewRegistry()
+	if err := registry.RegisterAll(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := registry.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	extractor, ok := registry.GetByExtension(".go")
+	if !ok {
+		t.Fatal("Go grammar unavailable")
+	}
+	port := extractor.(interface {
+		SourceOperationSpans(string, []byte) ([]basetypes.SourceOperationFact, error)
+	})
+	const source = "package p\nfunc outer() {\n f := func(addr string) { sink(addr, `fake()` /* hidden() */) }\n _ = f\n}\n"
+	ops, err := port.SourceOperationSpans("sample.go", []byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range ops {
+		if op.Text != "sink(addr, `fake()` /* hidden() */)" {
+			continue
+		}
+		found := false
+		for _, expression := range op.Expressions {
+			if expression.Text == "addr" {
+				found = true
+			}
+			if expression.Text == "fake()" || expression.Text == "hidden()" {
+				t.Fatalf("opaque source exposed: %q", expression.Text)
+			}
+		}
+		if !found || op.Owner.StartLine != 3 {
+			t.Fatalf("callback occurrence or owner missing: %+v", op)
+		}
+		return
+	}
+	t.Fatal("callback operation missing")
+}

@@ -130,7 +130,7 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) 
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "express", Name: e.method + ":" + canonical, IsResolved: true})
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkExpress, Name: canonical, QualName: contractID, FilePath: em.FilePath, StartLine: e.line, StartCol: e.col, Language: basetypes.LanguageJavaScript, IsResolved: true})
 		if _, ok := seen[routeID]; ok {
 			continue
 		}

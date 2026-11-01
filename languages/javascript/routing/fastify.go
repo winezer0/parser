@@ -237,10 +237,11 @@ func emitJSFrameworkRoutes(events []expressRouteEvent, framework string, em *tse
 		canonical, params := graphrelations.NormalizeRoutePath(event.path)
 		method := strings.ToUpper(event.method)
 		contractID := graphrelations.BuildContractID("http", method, canonical)
-		if _, exists := seen[contractID]; exists {
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: framework, Name: canonical, QualName: contractID, FilePath: em.FilePath, StartLine: event.line, StartCol: event.col, Language: basetypes.LanguageJavaScript, IsResolved: true})
+		if _, exists := seen[routeID]; exists {
 			continue
 		}
-		seen[contractID] = struct{}{}
+		seen[routeID] = struct{}{}
 		meta := map[string]any{
 			basetypes.MetaEventKind: basetypes.EventKindRoute, basetypes.MetaPath: canonical,
 			basetypes.MetaHTTPMethod: method, basetypes.MetaFramework: framework,
@@ -255,7 +256,6 @@ func emitJSFrameworkRoutes(events []expressRouteEvent, framework string, em *tse
 		if len(params) > 0 {
 			meta[basetypes.MetaPathParams] = params
 		}
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: framework, Name: method + ":" + canonical, IsResolved: true})
 		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, ID: routeID, Kind: basetypes.KindEvent, Name: canonical, FilePath: em.FilePath, Language: basetypes.LanguageJavaScript, StartLine: event.line, StartCol: event.col, EndLine: event.line, Meta: meta}))
 	}
 }

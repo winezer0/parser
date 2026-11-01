@@ -1,3 +1,15 @@
+## 2026-11-01 Hono lexical binding and query closure
+
+- Reused shared LexicalQuery, parser import facts and unique-import selection for Hono constructors, local instances and value aliases. Shadowing, TDZ, writes and deferred uncertainty cannot become proven Hono identity. Dynamic/property forms remain conservative.
+- Shared hono-binding fixture and Memory/SQLite production route queries isolate independent same-path routers. JavaScript/routing ordinary and race: 256 checks passed; relevant vet passed. New binding file coverage 96.2%; JavaScript extractor revision is 24, parser contract remains 64.
+- Baseline and scope: ../mgsast/docs/根目录TODO四阶段收尾验收-20261101.md. No claim of complete TypeScript/dynamic framework or middleware support.
+
+## 2026-11-01 JavaScript route event occurrence identity
+
+- Express, Hono and Fastify route targets now use ToNode with file, line, column and canonical contract identity; Fastify deduplication keeps independent registrations. This fixes events disappearing before contract synthesis.
+- Reused the shared vulndemo/others/route-registration fixture through CodeIndex synthesis and both backend indexers. JavaScript routing, JavaScript and graphrelations tests and race each passed 298 checks. Complete Hono lexical receiver binding is outside this change.
+- CodeIndex parser contract is 64 and JavaScript extractor revision is 23; old graph rejection is tested.
+
 ## 2026-10-29 AST 存储目标、引用模式与目标级缺口（待验证）
 
 - SourceResultSyntaxFact 增加目标类别；SourceAccessSyntaxFact 增加递归稳定基对象事实；BindingGapFacts 将 Kotlin/C++ 解构缺口关联到具体目标。括号包装实参先向语言回调提供透明内层语法。
@@ -1940,3 +1952,6 @@ C++ records an explicit body flag, qualified out-of-line definition flag and a s
 
 - Python 已知固定嵌套序列继续输出精确投影路径；含星号展开的 return 与解构 target 现在输出 `SourceGapSequenceProjection`，并将 gap 绑定到实际 `*other` / `*rest` 语法节点，不生成部分投影路径。
 - `RequireTarget` 仅由 Python 描述器启用，保留 Kotlin/C++ 既有 gap 语义。`go test ./tsmgr ./languages/python -count=1` 通过。
+# Callable source-operation literal boundary (2026-10-30)
+
+- Exclude grammar-declared callable nodes from opaque value literals while extracting operation occurrences. Callable bodies remain scoped by the existing owner contract; string and comment interiors remain opaque. Real Go closure syntax regression passed.

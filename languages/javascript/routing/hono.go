@@ -1,7 +1,6 @@
 package routing
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -9,24 +8,14 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-var honoImportRe = regexp.MustCompile(`(?m)(?:from|require\s*\()\s*['"]hono(?:/[^'"]*)?['"]`)
-var honoConstructorRe = regexp.MustCompile(`(?m)\bnew\s+Hono\s*\(`)
-
-// hasHonoIdentity reports whether source contains explicit Hono framework evidence.
-func hasHonoIdentity(source string) bool {
-	return honoImportRe.MatchString(source) || honoConstructorRe.MatchString(source)
-}
-
 var honoRouteMethods = map[string]bool{
 	"get": true, "post": true, "put": true, "delete": true,
 	"patch": true, "options": true, "head": true, "all": true,
 	"on": true, "route": true,
 }
 
-func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRouteEvent {
-	if !hasHonoIdentity(string(src)) {
-		return nil
-	}
+func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte, result *basetypes.ExtractionResult) []expressRouteEvent {
+	bindings := newHonoBindings(index, src, result)
 	var events []expressRouteEvent
 	for _, n := range index.Nodes("call_expression") {
 		fn := n.ChildByFieldName("function")
@@ -45,8 +34,7 @@ func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRoute
 		if obj == nil {
 			continue
 		}
-		objText := obj.Content(src)
-		if objText != "app" && !strings.HasPrefix(objText, "app.") && objText != "router" && objText != "r" {
+		if !bindings.receiver(obj, 0) {
 			continue
 		}
 		args := n.ChildByFieldName("arguments")
@@ -69,8 +57,9 @@ func detectJSHonoRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRoute
 		}
 		events = append(events, expressRouteEvent{
 			method: method, path: path, handlers: jsRouteHandlers(n, src),
-			line: int(n.StartPoint().Row) + 1,
-			col:  basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			line:   int(n.StartPoint().Row) + 1,
+			col:    basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			router: obj.Content(src),
 		})
 	}
 	return events
@@ -84,17 +73,20 @@ func emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 	for _, e := range events {
 		canonical, paramNames := graphrelations.NormalizeRoutePath(e.path)
 		contractID := graphrelations.BuildContractID("http", e.method, canonical)
-		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: "hono", Name: e.method + ":" + canonical, IsResolved: true})
+		routeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: basetypes.FrameworkHono, Name: canonical, QualName: contractID, FilePath: em.FilePath, StartLine: e.line, StartCol: e.col, Language: basetypes.LanguageJavaScript, IsResolved: true})
 		if _, ok := seen[routeID]; ok {
 			continue
 		}
 		seen[routeID] = struct{}{}
 		meta := map[string]any{
-			basetypes.MetaEventKind:  basetypes.EventKindRoute,
-			basetypes.MetaPath:       canonical,
-			basetypes.MetaHTTPMethod: e.method,
-			basetypes.MetaFramework:  basetypes.FrameworkHono,
-			basetypes.MetaContractID: contractID,
+			basetypes.MetaEventKind:             basetypes.EventKindRoute,
+			basetypes.MetaPath:                  canonical,
+			basetypes.MetaHTTPMethod:            e.method,
+			basetypes.MetaFramework:             basetypes.FrameworkHono,
+			basetypes.MetaContractID:            contractID,
+			basetypes.MetaRouterSymbol:          e.router,
+			basetypes.MetaRouterScopeID:         em.FileID,
+			basetypes.MetaRouterResolutionState: basetypes.RouterResolutionResolved,
 		}
 		if len(e.handlers) > 0 {
 			meta[basetypes.MetaRouteHandlers] = e.handlers
@@ -114,6 +106,6 @@ func emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 }
 
 func mineJSHonoRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes.SyntaxFacts) {
-	events := detectJSHonoRoutes(index, src)
+	events := detectJSHonoRoutes(index, src, em.Result)
 	emitJSHonoRoutes(events, em)
 }

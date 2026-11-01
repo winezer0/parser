@@ -45,7 +45,7 @@ func (p *ExtractPipeline) SourceOperationSpans(filePath string, source []byte) (
 				return err
 			}
 		}
-		comments, literals := facts.Comments(), facts.Literals()
+		comments, literals := facts.Comments(), operationValueLiterals(facts.Literals(), syntax.Callables)
 		for _, node := range facts.All() {
 			if (!containsSyntaxKind(syntax.Operations, node.Type()) && !syntaxImplicitReturn(node, bindingSyntax)) || operationContainsScope(node, syntax) {
 				continue
@@ -69,6 +69,17 @@ func (p *ExtractPipeline) SourceOperationSpans(filePath string, source []byte) (
 		err = ErrSourceOperationBudget
 	}
 	return result, err
+}
+
+// operationValueLiterals excludes callable bodies from opaque value literals.
+func operationValueLiterals(literals []basetypes.SyntaxFact, callables []string) []basetypes.SyntaxFact {
+	result := make([]basetypes.SyntaxFact, 0, len(literals))
+	for _, literal := range literals {
+		if !containsSyntaxKind(callables, literal.Type) {
+			result = append(result, literal)
+		}
+	}
+	return result
 }
 
 // operationOwner retains the nearest grammar-declared callable without copying its source.
