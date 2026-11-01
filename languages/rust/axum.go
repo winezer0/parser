@@ -61,7 +61,8 @@ func (h *RustHandler) emitAxumRouteEdge(node *sitter.Node, src []byte, em *tsemi
 	canonical, _ := graphrelations.NormalizeRoutePath(path)
 	contractID := graphrelations.BuildContractID("http", httpMethod, canonical)
 	// Emit route event node; handler metadata drives the route Provides edge.
-	emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
+	route := emitRustRouteEvent(canonical, httpMethod, contractID, callerID, line, basetypes.FrameworkAxum, handler, em)
+	applyAxumLayers(route, node, src)
 }
 
 // rustAxumRoutingMethod confirms a static Axum routing wrapper.
@@ -97,7 +98,7 @@ func rustAxumRoutingMethod(node *sitter.Node, src []byte) string {
 }
 
 // emitRustRouteEvent Emits a Rust route event KindEvent node
-func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
+func emitRustRouteEvent(path, method, contractID, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) *basetypes.Node {
 	filePath := em.FilePath
 	result := em.Result
 	routeSpec := tsemitter.NodeSpec{OwnedByCurrentModule: true,
@@ -120,6 +121,7 @@ func emitRustRouteEvent(path, method, contractID, callerID string, line int, fra
 		From: callerID, To: basetypes.ToNode{ID: routeNode.ID, IsResolved: true},
 		Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
+	return routeNode
 }
 
 // extractRustStringArg Extracts a Rust string literal argument

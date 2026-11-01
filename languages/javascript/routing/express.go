@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -21,13 +22,14 @@ var jsExpressExportRe = regexp.MustCompile(`(?m)(?:module\.exports|exports\.defa
 var jsExpressMountRe = regexp.MustCompile(`(?m)\b([A-Za-z_$][\w$]*)\.use\s*\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_$][\w$]*)`)
 
 type expressRouteEvent struct {
-	method   string
-	path     string
-	rawPath  string
-	handlers []string
-	line     int
-	col      int
-	router   string
+	method       string
+	path         string
+	rawPath      string
+	handlers     []string
+	participants []basetypes.RouteParticipant
+	line         int
+	col          int
+	router       string
 }
 
 func detectJSRouteExpr(callExpr *sitter.Node, src []byte) (string, bool) {
@@ -101,12 +103,13 @@ func detectJSExpressRoutes(index *basetypes.SyntaxFacts, src []byte) []expressRo
 			continue
 		}
 		events = append(events, expressRouteEvent{
-			method:   method,
-			path:     path,
-			handlers: jsRouteHandlers(n, src),
-			line:     int(n.StartPoint().Row) + 1,
-			col:      basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
-			router:   router,
+			method:       method,
+			path:         path,
+			handlers:     jsRouteHandlers(n, src),
+			participants: jsRouteParticipants(n, src),
+			line:         int(n.StartPoint().Row) + 1,
+			col:          basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+			router:       router,
 		})
 	}
 	return events
@@ -151,6 +154,10 @@ func emitJSExpressRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) 
 		if len(e.handlers) > 0 {
 			meta[basetypes.MetaRouteHandlers] = e.handlers
 		}
+		if len(e.participants) > 0 {
+			meta[basetypes.MetaRouteParticipants] = e.participants
+			meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
+		}
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}
@@ -176,6 +183,12 @@ func mineJSExpressRoutes(src []byte, em *tsemitter.NodeEmitter, index *basetypes
 	events := detectJSExpressRoutes(index, src)
 	emitJSExpressRoutes(events, em)
 	emitJSExpressRouterFacts(string(src), em)
+	receivers := jsExpressReceivers(string(src))
+	for _, call := range index.Nodes("call_expression") {
+		if fact, ok := jsts.RouterMiddlewareFact(call, src, basetypes.FrameworkExpress); ok && receivers[fact.RouterSymbol] {
+			jsts.EmitRouterMiddlewareFact(fact, em, basetypes.LanguageJavaScript)
+		}
+	}
 }
 
 // emitJSExpressRouterFacts emits local export and mount facts for cross-file resolution.

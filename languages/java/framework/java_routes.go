@@ -192,6 +192,7 @@ func (r *routeEmitter) walk(node *sitter.Node, classPrefix string) {
 	if node == nil {
 		return
 	}
+	emitJavaInterceptor(node, src, em)
 	if node.Type() == "class_declaration" {
 		var known bool
 		classPrefix, known = javaClassRoutePrefix(node, src, em.Result.ImportBindingFacts)

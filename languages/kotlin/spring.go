@@ -124,7 +124,7 @@ func (h *KtHandler) emitSpringRouteEdge(ann *sitter.Node, annName string, src []
 }
 
 // emitKotlinRouteEvent emits a Kotlin routing event KindEvent node
-func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) {
+func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework, handler string, em *tsemitter.NodeEmitter) *basetypes.Node {
 	filePath := em.FilePath
 	result := em.Result
 	canonical, paramNames := graphrelations.NormalizeRoutePath(rawPath)
@@ -152,6 +152,7 @@ func emitKotlinRouteEvent(rawPath, method, callerID string, line int, framework,
 		From: callerID, To: basetypes.ToNode{ID: eventNode.ID, IsResolved: true},
 		Kind: basetypes.EdgeEmits, SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
+	return eventNode
 }
 
 // findSpringAnnotatedMethod finds the method node to which the annotation belongs

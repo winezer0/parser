@@ -41,6 +41,11 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		Language: basetypes.LanguageGo, ArgCount: argCount, Meta: make(map[string]any),
 	})
 	node.Meta[basetypes.MetaSignature] = buildFuncSignature(name, m.Captures["func.params"], m.Captures["func.result"])
+	nameNode := m.Captures["func.name"].Node
+	if nameNode != nil {
+		position := basetypes.LexicalPosition{Line: basetypes.SourceLineFromTreeSitterRow(nameNode.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column)}
+		node.Meta[basetypes.MetaLexicalDeclaration] = position.Identity()
+	}
 	if paramsCap, ok := m.Captures["func.params"]; ok && paramsCap != nil {
 		if scope := extractGoParamTypes(paramsCap.Node, src); len(scope) > 0 {
 			paramsByFunc[id] = scope

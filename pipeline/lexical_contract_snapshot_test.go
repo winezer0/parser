@@ -75,6 +75,11 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 			require.Equal(t, basetypes.LexicalVersion, result.LexicalSnapshot.Version)
 			found := false
 			for _, node := range result.Nodes {
+				if node.Language == basetypes.LanguageGo && node.Kind == basetypes.KindFunction {
+					// Keep the historical wire migration baseline independent of new callable metadata.
+					require.Equal(t, "2:6", node.Meta[basetypes.MetaLexicalDeclaration])
+					delete(node.Meta, basetypes.MetaLexicalDeclaration)
+				}
 				if node.Kind != basetypes.KindFile {
 					continue
 				}
@@ -106,6 +111,11 @@ func TestLexicalSnapshotContractMigration(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
 			for _, node := range result.Nodes {
+				if node.Language == basetypes.LanguageGo && node.Kind == basetypes.KindFunction {
+					// Keep the historical wire migration baseline independent of new callable metadata.
+					require.Equal(t, "2:6", node.Meta[basetypes.MetaLexicalDeclaration])
+					delete(node.Meta, basetypes.MetaLexicalDeclaration)
+				}
 				if node.Kind != basetypes.KindFile {
 					continue
 				}

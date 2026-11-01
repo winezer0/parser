@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -41,6 +42,10 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 	walkTSNodes(em.Root, func(node *sitter.Node) bool {
 		if node.Type() == "call_expression" {
 			callStarts[int(node.StartByte())] = node
+			fact, ok := jsts.RouterMiddlewareFact(node, src, basetypes.FrameworkExpress)
+			if ok && receivers[fact.RouterSymbol] && !tsFastifyBindingShadowed(node, fact.RouterSymbol, src, proven, false) {
+				jsts.EmitRouterMiddlewareFact(fact, em, basetypes.LanguageTypeScript)
+			}
 		}
 		return true
 	})
@@ -88,6 +93,8 @@ func (h *TSHandler) emitExpressRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		if handler := group(4); handler != "" {
 			meta[basetypes.MetaRouteHandlers] = []string{handler}
 		}
+		meta[basetypes.MetaRouteParticipants] = jsts.RouteArguments(call, src)
+		meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}

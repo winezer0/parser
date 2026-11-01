@@ -11,8 +11,9 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+// detectJSNextJSRoute supports both repository-relative and absolute app route paths.
 func detectJSNextJSRoute(index *basetypes.SyntaxFacts, src []byte, filePath string) []expressRouteEvent {
-	base := filepath.ToSlash(filePath)
+	base := "/" + strings.TrimPrefix(filepath.ToSlash(filePath), "/")
 	appIdx := strings.Index(base, "/app/")
 	if appIdx < 0 {
 		return nil

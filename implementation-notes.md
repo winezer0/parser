@@ -1,3 +1,14 @@
+## 2026-11-01 Shared query evidence vocabulary
+
+- basetypes owns QueryResolutionState and the access/value proof gap shared by parser consumers, CodeIndex policy and MGSAST graph contracts. Query states remain separate from persisted numeric ResolutionState. This removes the graphprov-to-CodeIndex dependency without copying validation rules or introducing a new package. Wire values and parser extraction semantics are unchanged, so the parser revision is unchanged. Both new public functions have 100% statement coverage. Isolated basetypes tests cover 70.1%; combined basetypes, language, emitter and pipeline tests cover 82.81% (2178/2630 statements), separately from the passing 11-language extraction coverage gate.
+
+## 2026-11-01 Route participant reference and composition phase (completed)
+
+- Extend the existing participant and RouterFact contracts with source registration provenance. Language parsers retain arguments only; cross-file binding remains CodeIndex-owned.
+- Reuse existing language capability packages; no additional parser package or call edges. Go use/with/group middleware facts keep occurrence identity, including repeated registration.
+- Shared JSTS extraction retains Express use and Fastify use/addHook arguments after existing receiver checks. Dynamic/spread expressions stay unknown. Go function declarations expose the exact lexical token identity; CodeIndex reuses lexical.ContainsDeclaration instead of owning a second matcher.
+- Parser contract 66; Go 71, JavaScript 26, TypeScript 111. Non-short targeted packages passed: Go 90.1%, JavaScript routing 91.9%, TypeScript 90.1%, JSTS 95.6%, lexical 97.9%; new lexical identity and declaration matching APIs have 100% statement coverage. Full parser tests and vet passed after independently attributing the Go snapshot change to the declaration token. The full 11-language coverage gate passed at 90.1%-91.9%; unsupported dynamic composition remains outside the proven facts.
+
 ## 2026-11-01 Hono lexical binding and query closure
 
 - Reused shared LexicalQuery, parser import facts and unique-import selection for Hono constructors, local instances and value aliases. Shadowing, TDZ, writes and deferred uncertainty cannot become proven Hono identity. Dynamic/property forms remain conservative.
@@ -1955,3 +1966,26 @@ C++ records an explicit body flag, qualified out-of-line definition flag and a s
 # Callable source-operation literal boundary (2026-10-30)
 
 - Exclude grammar-declared callable nodes from opaque value literals while extracting operation occurrences. Callable bodies remain scoped by the existing owner contract; string and comment interiors remain opaque. Real Go closure syntax regression passed.
+# 2026-11-01 Route participant registration facts (in progress)
+
+- Express, Hono and Fastify direct route events retain every syntactic argument after the path, including duplicates and dynamic expressions, with one-based source positions. Named expressions are syntax candidates, not resolved callable identities; other forms and roles remain unknown. The fact records registration syntax only and makes no middleware role or execution-order claim.
+- The shared `basetypes.RouteParticipant` contract belongs to parser facts; the language-specific extraction remains in JavaScript routing. CodeIndex projects partial facts and conflict states, but actual middleware roles, other frameworks, and complete end-to-end acceptance remain open. JavaScript extractor revision advances to 25.
+
+## Route participant contract expansion (2026-11-01)
+
+- Shared JS/TS registration syntax belongs in the existing `languages/langutils/jsts` capability package (12 production files), not a new per-framework query layer. Fastify hook properties preserve source field/array positions; these are not lifecycle execution ordering. Existing Go emitters retain raw syntax independently of legacy named-candidate extraction.
+- `graphrelations` projects existing framework candidates with position zero and partial state. It never manufactures order, complete middleware chains, call edges, or proof of protection. This common boundary applies to every existing route event; unsupported forms retain unknown state.
+- Typed and JSON-decoded participant metadata share one decoder in basetypes. Conflicting extractor observations are separately retained rather than dropped. Global parser revision 65 invalidates cross-language projection caches; Go/TypeScript extractor revisions advance to 70/110.
+- Next.js app routes now accept repository-relative paths, including a root `app/` directory, so real indexing retains the exported handler rather than relying on a text fallback.
+
+## Route participant acceptance closure (2026-11-01)
+
+- Supersedes the initial in-progress milestone: the bounded static-fact scope is complete. The full workspace driver passed frontend build, all-module compilation, architecture checks, complete tests and vet. The eleven-language coverage gate passed (12 packages, 90.1%–92.0%). Unsupported lifecycle/execution relationships remain unproven; no execution or protection claim is introduced.
+# 路由生命周期事实扩展
+
+- 公共注册事件发射统一至 `tsemitter.NodeEmitter.EmitRouterFact`；语言包只负责 AST/框架证据。`modelutils/lexical.Package` 提供共享包级聚合；`graphrelations.AppendRouteParticipants` 保留既有 handler 和冲突备选。
+- Python 在已有能力包增加 Flask 请求阶段和 FastAPI middleware/add_middleware；要求本地接收者构造器对应框架导入。Rust Axum 仅收集路由 AST 调用链上后续 layer/route_layer；后添加的路由不继承先前层。Ktor install 使用已导入的 application 扩展和实际词法 DSL 范围。
+- Java 使用 addInterceptors 的 InterceptorRegistry 参数和导入身份；C# 使用 ASP.NET 导入和显式 IApplicationBuilder/WebApplication 参数。部署容器不能证明时发射 global 候选，不生成普通 Calls 边或证明控制有效。
+- PHP Laravel 在已验证 Route facade 上提取路由局部及词法 group 链的 middleware，数组和动态表达式完整保留为候选，不猜中间件别名。
+- 新文件分别归属各框架既有职责包；未增加业务分层。跨语言/跨模块样例统一放在 `vulndemo/others/route-lifecycle`，孤立 AST 边界用单元片段。公共参与者补充范围、阶段、注册位置及适用性标注，缺失仍为未知。
+- 语义参考：[Flask 请求阶段](https://flask.palletsprojects.com/en/stable/reqcontext/)、[Spring 注册接口](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/config/annotation/InterceptorRegistration.html)、[ASP.NET 管线](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/middleware?view=aspnetcore-10.0)、[Axum route_layer](https://github.com/tokio-rs/axum/blob/main/axum/src/docs/routing/route_layer.md)。这里只存储语法候选，不把文档语义升级为当前程序的运行时证明。

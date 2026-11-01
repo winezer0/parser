@@ -81,6 +81,7 @@ func (h *PyHandler) ProcessRoutes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	index := ctx.GetSyntaxFacts(em.Root)
 	h.minePyFlaskRoutes(src, em, index)
 	h.minePyFastAPIRoutes(src, em, index)
+	emitPyLifecycleFacts(index, src, em)
 	pyRemoveRouteRegistrationCalls(em.Result, index)
 	h.minePyDjangoRoutes(src, em, index)
 }

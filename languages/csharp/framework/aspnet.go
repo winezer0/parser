@@ -39,6 +39,7 @@ func (h *Handler) EmitAspNet(index *basetypes.SyntaxFacts, src []byte, em *tsemi
 	if !hasAspNet {
 		return
 	}
+	emitAspNetMiddleware(index, src, em)
 
 	for _, n := range index.Nodes("attribute_list") {
 		parent := n.Parent()

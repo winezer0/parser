@@ -76,6 +76,7 @@ func normalizeColumnMetadata(node *basetypes.Node) {
 }
 
 func normalizeRouteMetadata(meta map[string]any) {
+	normalizeRouteParticipants(meta)
 	pathValue := stringMeta(meta, basetypes.MetaPath)
 	method := stringMeta(meta, basetypes.MetaHTTPMethod)
 	method = strings.ToUpper(method)

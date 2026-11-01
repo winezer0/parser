@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -21,6 +22,9 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 		receiver := tsCallReceiver(call, src)
 		if !receivers[receiver] || tsFastifyReceiverShadowed(call, receiver, src, proven) {
 			continue
+		}
+		if fact, ok := jsts.RouterMiddlewareFact(call, src, basetypes.FrameworkFastify); ok {
+			jsts.EmitRouterMiddlewareFact(fact, em, basetypes.LanguageTypeScript)
 		}
 		object := routeObjectArgument(call, src)
 		if object == nil {
@@ -55,6 +59,8 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 			if handler := tsRouteObjectField(object, src, "handler"); handler != nil && (handler.Type() == "identifier" || handler.Type() == "member_expression") {
 				meta[basetypes.MetaRouteHandlers] = []string{handler.Content(src)}
 			}
+			meta[basetypes.MetaRouteParticipants] = jsts.FastifyRouteParticipants(call, src)
+			meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
 			if len(paramNames) > 0 {
 				meta[basetypes.MetaPathParams] = paramNames
 			}
@@ -109,6 +115,8 @@ func (h *TSHandler) emitFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, 
 				meta[basetypes.MetaRouteHandlers] = []string{handler.Content(src)}
 			}
 		}
+		meta[basetypes.MetaRouteParticipants] = jsts.FastifyRouteParticipants(call, src)
+		meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
 		if len(paramNames) > 0 {
 			meta[basetypes.MetaPathParams] = paramNames
 		}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -33,6 +34,9 @@ func emitJSFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter
 	prefixes := jsFastifyRegisterPrefixes(text)
 	var events []expressRouteEvent
 	for _, call := range index.Nodes("call_expression") {
+		if fact, ok := jsts.RouterMiddlewareFact(call, src, basetypes.FrameworkFastify); ok && receivers[fact.RouterSymbol] {
+			jsts.EmitRouterMiddlewareFact(fact, em, basetypes.LanguageJavaScript)
+		}
 		function := call.ChildByFieldName("function")
 		if function == nil || function.Type() != "member_expression" {
 			continue
@@ -62,7 +66,7 @@ func emitJSFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter
 					}
 					for _, objectMethod := range jsFastifyObjectMethods(text) {
 						rawPath := urlMatch[1]
-						events = append(events, expressRouteEvent{method: objectMethod, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: handlers, line: int(call.StartPoint().Row) + 1, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), router: router})
+						events = append(events, expressRouteEvent{method: objectMethod, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: handlers, participants: jsts.FastifyRouteParticipants(call, src), line: int(call.StartPoint().Row) + 1, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), router: router})
 					}
 				}
 			}
@@ -73,7 +77,7 @@ func emitJSFastifyRoutes(index *basetypes.SyntaxFacts, src []byte, em *tsemitter
 		}
 		if path, ok := detectJSRouteExpr(call, src); ok {
 			rawPath := path
-			events = append(events, expressRouteEvent{method: method, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: jsRouteHandlers(call, src), line: int(call.StartPoint().Row) + 1, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), router: router})
+			events = append(events, expressRouteEvent{method: method, path: jsFastifyPathWithPrefix(prefixes[router], rawPath), rawPath: rawPath, handlers: jsRouteHandlers(call, src), participants: jsts.FastifyRouteParticipants(call, src), line: int(call.StartPoint().Row) + 1, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), router: router})
 		}
 	}
 	emitJSFrameworkRoutes(events, basetypes.FrameworkFastify, em)
@@ -252,6 +256,10 @@ func emitJSFrameworkRoutes(events []expressRouteEvent, framework string, em *tse
 		}
 		if len(event.handlers) > 0 {
 			meta[basetypes.MetaRouteHandlers] = event.handlers
+		}
+		if len(event.participants) > 0 {
+			meta[basetypes.MetaRouteParticipants] = event.participants
+			meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
 		}
 		if len(params) > 0 {
 			meta[basetypes.MetaPathParams] = params

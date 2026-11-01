@@ -1,9 +1,21 @@
 package basetypes
 
+import "fmt"
+
+const lexicalDeclarationFormat = "%d:%d"
+
 // LexicalPosition is a one-based source position; zero denotes unknown.
 type LexicalPosition struct {
 	Line   int `json:"line"`
 	Column int `json:"column"`
+}
+
+// Identity encodes an exact public source position; unknown positions have no identity.
+func (position LexicalPosition) Identity() string {
+	if position.Line <= 0 || position.Column <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(lexicalDeclarationFormat, position.Line, position.Column)
 }
 
 // LexicalScopeFact describes a half-open file-local scope and its parent.

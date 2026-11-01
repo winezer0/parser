@@ -19,15 +19,16 @@ var goGinRouteMethods = map[string]bool{
 
 // goGinEvent Delayed logging of Gin routing events
 type goGinEvent struct {
-	method      string
-	path        string
-	col         int
-	line        int
-	offset      uint32
-	handlers    []string
-	middlewares []string
-	framework   string
-	router      string
+	method       string
+	path         string
+	col          int
+	line         int
+	offset       uint32
+	handlers     []string
+	middlewares  []string
+	participants []basetypes.RouteParticipant
+	framework    string
+	router       string
 }
 
 // ginDispatchRe matches the Gin middleware chain dispatcher: handlers[i](c) pattern
@@ -80,6 +81,10 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offse
 			}
 			if len(e.handlers) > 0 {
 				meta[basetypes.MetaRouteHandlers] = e.handlers
+			}
+			if len(e.participants) > 0 {
+				meta[basetypes.MetaRouteParticipants] = e.participants
+				meta[basetypes.MetaRouteParticipantState] = basetypes.RouteParticipantStatePartial
 			}
 			if len(e.middlewares) > 0 {
 				meta[basetypes.MetaRouteMiddlewares] = e.middlewares

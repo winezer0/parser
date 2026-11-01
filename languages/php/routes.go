@@ -124,7 +124,8 @@ func (h *PhpHandler) phpEmitRouteEdges(node *sitter.Node, args *sitter.Node, src
 	routePath := phpExtractRoutePathAt(args, src, pathIndex)
 	for _, routeMethod := range methods {
 		if routePath != "" {
-			h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{handlerName}, em)
+			route := h.emitPhpRouteEvent(routeMethod, routePath, callerID, line, basetypes.FrameworkLaravel, []string{handlerName}, em)
+			applyLaravelRouteMiddleware(route, node, src, em.Result.ImportBindingFacts)
 		}
 	}
 }
@@ -178,7 +179,7 @@ func phpExtractRouteArrayHandler(array *sitter.Node, src []byte) string {
 }
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
-func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) {
+func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) *basetypes.Node {
 	ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerID)
 	if !ok {
 		ownerID = em.FileID
@@ -210,6 +211,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 		From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
+	return node
 }
 
 // phpExtractRoutePath extracts the path string from a route call.

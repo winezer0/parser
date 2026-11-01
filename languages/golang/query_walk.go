@@ -286,7 +286,7 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 		handlers, middlewares := goRouteParticipants(expr.Node, src, framework)
 		state.ginEvents = append(state.ginEvents, goGinEvent{
 			col: basetypes.SourceColumnFromTreeSitterColumn(expr.Node.StartPoint().Column), method: httpMethod, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(), framework: framework, router: receiver,
-			handlers: handlers, middlewares: middlewares,
+			handlers: handlers, middlewares: middlewares, participants: goRouteRegistrationArguments(expr.Node, src, framework, method),
 		})
 	}
 	// WebSocket detection

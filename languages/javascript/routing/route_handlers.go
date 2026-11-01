@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -37,6 +38,11 @@ func jsRouteHandlers(callExpr *sitter.Node, src []byte) []string {
 		}
 	}
 	return handlers
+}
+
+// jsRouteParticipants retains every syntactic argument, including unknown expressions.
+func jsRouteParticipants(callExpr *sitter.Node, src []byte) []basetypes.RouteParticipant {
+	return jsts.RouteArguments(callExpr, src)
 }
 
 // isJSNamedHandler reports whether a JavaScript route argument has a resolvable name.

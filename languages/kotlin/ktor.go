@@ -93,7 +93,8 @@ func (h *KtHandler) emitKtorRouteCall(node *sitter.Node, src []byte, em *tsemitt
 	// Emit a routing event. Inline Ktor DSL lambdas have no stable handler node;
 	// explicit function references are retained in route metadata for Provides derivation.
 	if hasRoutePath {
-		emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkKtor, handler, em)
+		route := emitKotlinRouteEvent(routePath, httpMethod, callerID, line, basetypes.FrameworkKtor, handler, em)
+		applyKtorInstallations(route, node, src, em.Root)
 	}
 }
 

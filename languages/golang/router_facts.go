@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -52,12 +53,19 @@ func detectGoRouterFact(selection goSelectorCallMatch, src []byte, imports map[s
 	}
 	if operation == basetypes.RouterOperationUse {
 		router = parent
+		parent = ""
+		path, state = "", basetypes.RouterResolutionResolved
 	}
+	if operation == basetypes.RouterOperationWith {
+		path, state = "", basetypes.RouterResolutionResolved
+	}
+	participants := goRouterMiddlewareArguments(selection.expr.Node, src, operation, framework)
 	return goRouterFactEvent{offset: selection.expr.Node.StartByte(), fact: basetypes.RouterFact{
 		Framework: framework, FrameworkProof: "import_receiver", RouterSymbol: router,
 		ParentRouter: parent, Operation: operation, RawPath: path, NormalizedPath: path,
 		Handlers: handlers, Middlewares: middlewares,
-		Line: selection.expr.StartLine + 1, Origin: routerFactOrigin(state), ResolutionState: state,
+		Participants: participants,
+		Line:         selection.expr.StartLine + 1, Origin: routerFactOrigin(state), ResolutionState: state,
 	}}, true
 }
 
@@ -192,9 +200,12 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 			ownerID = em.FileID
 		}
 		fact.ScopeID = ownerID
+		for index := range fact.Participants {
+			fact.Participants[index].SourceFile = em.FilePath
+		}
 		canonical, _ := graphrelations.NormalizeRoutePath(fact.NormalizedPath)
 		fact.NormalizedPath = canonical
-		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + canonical
+		name := basetypes.EventKindRouterFact + ":" + fact.Operation + ":" + fact.ParentRouter + ":" + fact.RouterSymbol + ":" + canonical + ":" + fmt.Sprint(event.offset)
 		id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: fact.Framework, Name: name, FilePath: em.FilePath, IsResolved: true})
 		if seen[id] {
 			continue
