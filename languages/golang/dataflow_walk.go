@@ -155,7 +155,9 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 	if len(rightItems) == 1 && (rightItems[0].Type() == "call_expression" || w.isGenericFunctionCall(rightItems[0])) {
 		callExpr := rightItems[0]
 		lhsLocals := make([]string, 0, len(leftItems))
+		candidateResults := make([]bool, 0, len(leftItems))
 		for _, lhs := range leftItems {
+			candidateResults = append(candidateResults, goContainsIndexedAccess(lhs))
 			id, ok := w.declareTarget(lhs, decl, line)
 			if !ok {
 				lhsLocals = append(lhsLocals, "")
@@ -163,14 +165,16 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 			}
 			lhsLocals = append(lhsLocals, id)
 		}
-		w.handleCall(callExpr, lhsLocals, false)
+		w.handleCall(callExpr, lhsLocals, false, candidateResults)
 		return
 	}
 
 	for i, lhs := range leftItems {
 		var rhsSources []string
+		candidate := goContainsIndexedAccess(lhs)
 		if i < len(rightItems) {
 			rhsSources = w.flowSources(rightItems[i])
+			candidate = candidate || goContainsIndexedAccess(rightItems[i])
 		}
 		lhsID, ok := w.declareTarget(lhs, decl, line)
 		if !ok {
@@ -181,10 +185,10 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: lhsID, Line: line})
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: lhsID, Line: line, Meta: goIndexedCandidateMeta(candidate)})
 				continue
 			}
-			w.emitValueFlow(src, lhsID, line)
+			w.emitValueFlow(src, lhsID, line, candidate)
 		}
 	}
 }
@@ -280,14 +284,19 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(e))})
 				continue
 			}
+			meta := goIndexedCandidateMeta(goContainsIndexedAccess(e))
+			if meta == nil {
+				meta = make(map[string]any)
+			}
+			meta[basetypes.MetaReturnPosition] = i
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: src, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
 				SourceFile: w.filePath, Line: int(e.StartPoint().Row) + 1,
 				Origin: basetypes.OriginASTResolved,
-				Meta:   map[string]any{basetypes.MetaReturnPosition: i},
+				Meta:   meta,
 			}))
 		}
 	}
@@ -316,10 +325,10 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: id, Line: line})
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: id, Line: line, Meta: goIndexedCandidateMeta(true)})
 				continue
 			}
-			w.emitValueFlow(src, id, line)
+			w.emitValueFlow(src, id, line, true)
 		}
 	}
 }

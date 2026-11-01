@@ -14,11 +14,15 @@ type goCallArgumentSite struct {
 	semantics      callSemantics
 	queryKey       string
 	statementCall  bool
+	candidate      bool
 }
 
 // emitCallArgument emits one argument edge for a complex-flow call.
 func (w *goFlowWalker) emitCallArgument(source string, site goCallArgumentSite) {
 	meta := goCallArgumentMeta(site.semantics, site.queryKey, site.statementCall)
+	if site.candidate {
+		meta[basetypes.MetaCandidate] = true
+	}
 	meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(site.position)
 	meta[basetypes.MetaCallerCallable] = w.ownerID
 	edge := w.em.Edge(tsemitter.EdgeSpec{

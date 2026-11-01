@@ -30,7 +30,7 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 		line := int(declarator.StartPoint().Row) + 1
 		sources := w.flowSources(valueNode)
 		for _, srcID := range sources {
-			w.emitCAssignment(srcID, localID, line)
+			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(valueNode, "subscript_expression"))
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(valueNode, localID, line)
@@ -64,7 +64,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 		localID := ids[0]
 		sources := w.flowSources(right)
 		for _, srcID := range sources {
-			w.emitCAssignment(srcID, localID, line)
+			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(right, "subscript_expression"))
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(right, localID, line)
@@ -94,6 +94,9 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		arg := args.NamedChild(i)
 		for _, source := range w.flowSources(arg) {
 			meta := cFlowCallMeta(selected, w.ownerID, calleeID)
+			if sitter.ContainsNamedType(arg, "subscript_expression") {
+				meta[basetypes.MetaCandidate] = true
+			}
 			meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(i)
 			if w.mode == cFlowBase && w.facts != nil {
 				w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
@@ -141,12 +144,12 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		}
 		kind := basetypes.EdgeValueFlow
 		if w.mode == cFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression"))})
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 			From: srcID, To: basetypes.ToNodeFromID(w.ownerID),
-			Kind: kind, SourceFile: w.filePath, Line: line,
+			Kind: kind, SourceFile: w.filePath, Line: line, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression")),
 		}))
 	}
 }

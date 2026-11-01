@@ -5,7 +5,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementCall bool) {
+func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementCall bool, resultCandidates ...[]bool) {
 	if n == nil {
 		return
 	}
@@ -58,7 +58,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall})
+					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg)})
 				}
 			}
 		}
@@ -71,9 +71,13 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 			for i, arg := range args {
 				if sources := w.simpleExprSources(arg); len(sources) > 0 {
 					for _, source := range sources {
+						meta := goCallArgumentMeta(cs, queryKey, statementCall)
+						if goContainsIndexedAccess(arg) {
+							meta[basetypes.MetaCandidate] = true
+						}
 						fact.Arguments = append(fact.Arguments, source)
 						fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{
-							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: goCallArgumentMeta(cs, queryKey, statementCall),
+							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta,
 						})
 					}
 				}
@@ -81,7 +85,8 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 			for i, lhs := range lhsLocals {
 				if lhs != "" {
 					fact.ResultTargets = append(fact.ResultTargets, lhs)
-					fact.ResultFacts = append(fact.ResultFacts, basetypes.CallResultFact{Target: lhs, Position: i})
+					candidate := len(resultCandidates) > 0 && i < len(resultCandidates[0]) && resultCandidates[0][i]
+					fact.ResultFacts = append(fact.ResultFacts, basetypes.CallResultFact{Target: lhs, Position: i, Meta: goIndexedCandidateMeta(candidate)})
 				}
 			}
 			w.facts.AddCall(fact)
@@ -91,6 +96,29 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 			w.walk(arg)
 		}
 	}
+}
+
+// goContainsIndexedAccess marks collapsed element relations as non-authoritative.
+func goContainsIndexedAccess(n *sitter.Node) bool {
+	if n == nil {
+		return false
+	}
+	if n.Type() == "index_expression" || n.Type() == "slice_expression" {
+		return true
+	}
+	for i := 0; i < int(n.NamedChildCount()); i++ {
+		if goContainsIndexedAccess(n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
+}
+
+func goIndexedCandidateMeta(candidate bool) map[string]any {
+	if candidate {
+		return map[string]any{basetypes.MetaCandidate: true}
+	}
+	return nil
 }
 
 // receiverType resolves a direct receiver identifier in the current callable scope.

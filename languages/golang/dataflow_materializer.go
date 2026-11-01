@@ -17,9 +17,8 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		if fact.Source == "" || fact.Target == "" {
 			continue
 		}
-		meta := map[string]any{
-			basetypes.MetaReturnPosition: fact.Position,
-		}
+		meta := cloneGoFactMeta(fact.Meta)
+		meta[basetypes.MetaReturnPosition] = fact.Position
 		if fact.Kind == basetypes.EdgeReturnsTo {
 			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, Meta: meta})
 			em.Result.AddEdge(edge)
@@ -60,13 +59,12 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 // emitGoReturnsTo emits a call result binding from a materialized fact.
 func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNodeFromID(result.Target)
-	meta := map[string]any{
-		basetypes.MetaReturnsToCall:  true,
-		basetypes.MetaCallLine:       fact.CallLine,
-		basetypes.MetaReturnPosition: result.Position,
-		basetypes.MetaCalleeTarget:   fact.Callee,
-		basetypes.MetaCallerCallable: fact.Caller,
-	}
+	meta := cloneGoFactMeta(result.Meta)
+	meta[basetypes.MetaReturnsToCall] = true
+	meta[basetypes.MetaCallLine] = fact.CallLine
+	meta[basetypes.MetaReturnPosition] = result.Position
+	meta[basetypes.MetaCalleeTarget] = fact.Callee
+	meta[basetypes.MetaCallerCallable] = fact.Caller
 	applyGoSemanticMeta(meta, fact.Semantic)
 	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})
 	em.Result.AddEdge(edge)

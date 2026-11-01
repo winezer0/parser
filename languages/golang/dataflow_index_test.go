@@ -33,6 +33,9 @@ func update(input string, values []string) {
 					continue
 				}
 				if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[values]::[") {
+					if edge.Meta[basetypes.MetaCandidate] != true {
+						t.Fatalf("indexed assignment is not marked candidate: %+v", edge)
+					}
 					return
 				}
 			}

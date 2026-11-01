@@ -13,7 +13,7 @@ func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 	}
 	for _, fact := range facts.Assignments {
 		if fact.Source != "" && fact.Target != "" {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line}))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: graphcopy.CloneMeta(fact.Meta)}))
 		}
 	}
 	for _, fact := range facts.Returns {
