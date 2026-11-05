@@ -31,7 +31,7 @@ class User {
 	want := map[int][]string{5: {basetypes.LexicalUninitialized, basetypes.LexicalBound}, 6: {basetypes.LexicalBound}, 7: {basetypes.LexicalBound}, 8: {basetypes.LexicalAbsent}}
 	seen := map[int]int{}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || edge.Line < 5 || edge.Line > 8 {
+		if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaIsConstructor] == true || edge.Line < 5 || edge.Line > 8 {
 			continue
 		}
 		index := seen[edge.Line]

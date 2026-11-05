@@ -49,6 +49,9 @@ func newCppFlowScope() *cppFlowScope {
 }
 
 type cppFlowWalker struct {
+	locations      *tsemitter.LocationValues
+	locationKinds  map[string]cppLocationKind
+	arrayObjects   map[string]bool
 	ownerID        string
 	ownerStartLine int
 	ownerReceiver  string
@@ -241,9 +244,10 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 			continue
 		}
 		at := cpplexical.Position(token)
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: w.filePath, StartLine: at.Line, StartCol: at.Column, IsResolved: false})
+		position := basetypes.ParameterIndexFromZeroBased(pos)
+		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: position, FilePath: w.filePath, StartLine: at.Line, StartCol: at.Column, IsResolved: false})
 		pos++
-		w.ensureParamNode(paramID, name, at.Line, at.Column)
+		w.ensureParamNode(paramID, name, at.Line, at.Column, position)
 		w.scope.bindings[at] = []string{paramID}
 	}
 }

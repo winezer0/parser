@@ -1,0 +1,26 @@
+schema_version: 1
+types:
+    - {package: RestSharp, name: RestClient}
+    - {package: RestSharp, name: RestRequest}
+    - {package: RestSharp, name: RestResponse}
+fields:
+    - {package: RestSharp, receiver: RestResponse, name: Content, type: System.String}
+globals:
+    - {package: RestSharp, name: RestClient, kind: type, visibility: imported}
+    - {package: RestSharp, name: RestRequest, kind: type, visibility: imported}
+    - {package: RestSharp, name: RestResponse, kind: type, visibility: imported}
+symbols:
+    - package: RestSharp
+      receiver: RestClient
+      name: ExecuteAsync
+      kind: method
+      return_type: Task
+      awaited_return_type: RestResponse
+      return_types: ['Task<RestResponse>']
+      arity: {min: 1, max: 2}
+      content_model:
+        id: csharp.restsharp.fields
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: Content}

@@ -98,6 +98,13 @@ func bindingState(binding basetypes.LexicalBindingFact, at basetypes.LexicalPosi
 			break
 		}
 		result.State = event.State
+		result.Binding.CallableDeclaration = nil
+		result.Binding.CallableAt = nil
+		if event.State == basetypes.LexicalBound && known(event.CallableDeclaration) {
+			declaration, callableAt := event.CallableDeclaration, event.At
+			result.Binding.CallableDeclaration = &declaration
+			result.Binding.CallableAt = &callableAt
+		}
 		if event.Kind != "" {
 			result.Binding.Kind = event.Kind
 		}

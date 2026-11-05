@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -16,8 +17,11 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 	switch node.Type() {
 	case "identifier":
 		name := strings.TrimSpace(node.Content(w.src))
-		return w.selectedFlowSources(node, name)
+		return append(w.selectedFlowSources(node, name), w.csOpaqueContentReads(node)...)
 	case "member_access_expression":
+		if access, ok := w.memberLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
+		}
 		id, _ := w.resolveFieldAccess(node)
 		if id != "" {
 			return []string{id}
@@ -40,7 +44,10 @@ func (w *csFlowWalker) exprSources(node *sitter.Node) []string {
 		if typeNode != nil {
 			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindType, Name: normalizeCSharpTypeName(typeNode.Content(w.src)), TypeName: normalizeCSharpTypeName(typeNode.Content(w.src)), IsResolved: false})}
 		}
-	case "element_access_expression":
+	case operationSyntaxElementAccessExpression:
+		if access, ok := w.memberLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.csOpaqueContentReads(node.ChildByFieldName("expression"))...)
+		}
 		expr := node.ChildByFieldName("expression")
 		if expr != nil {
 			return w.exprSources(expr)
@@ -120,11 +127,14 @@ func (w *csFlowWalker) simpleExprSources(node *sitter.Node) []string {
 
 // flowSources returns sources owned by the active value-flow stage.
 func (w *csFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && (node.Type() == csLocationLambda || node.Type() == csLocationAnonymous) {
+		return nil
+	}
 	if w.mode == csFlowBase {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == csFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(node)) > 0 {
-		return nil
+		return w.csOpaqueContentReads(node)
 	}
 	return w.exprSources(node)
 }
@@ -147,22 +157,46 @@ func csIndexedCandidateMeta(candidate bool) map[string]any {
 	return nil
 }
 
+const csAwaitExpression = "await_expression"
+const csParenthesizedExpression = "parenthesized_expression"
+
+// csUnderlyingCallExpression selects the actual invocation behind transparent wrappers.
+func csUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
+	for node != nil {
+		switch node.Type() {
+		case csLocationInvocation:
+			return node
+		case csAwaitExpression, csParenthesizedExpression:
+			node = node.NamedChild(0)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
 // recordCSCallResult records a direct C# call-result binding.
 func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line int) {
+	if w.recordCSConstruction(node, target) {
+		return
+	}
 	if node == nil || target == "" {
 		return
 	}
-	call := node
-	if call.Type() != "invocation_expression" {
+	call := csUnderlyingCallExpression(node)
+	if call == nil {
 		return
 	}
+	w.refineCSCallReceiver(call)
 	calleeNode := w.csFlowCallTarget(call)
 	if calleeNode.Name == "" && calleeNode.ID == "" && calleeNode.Method == "" {
 		return
 	}
 	calleeID := w.em.ToNodeID(calleeNode)
+	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	meta := map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line, basetypes.MetaReturnPosition: 0}
+	meta[basetypes.MetaCallResultAwaited] = endpoints.CallResultAwaited(call)
 	if w.mode != csFlowBase {
 		if w.facts == nil || !w.facts.Collected {
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
@@ -175,6 +209,9 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: meta}}}
 	if args := call.ChildByFieldName("arguments"); args != nil {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
+			if w.uncertainStorageArgument(csArgumentExpression(args.NamedChild(i))) != "" {
+				fact.BaseComplete = false
+			}
 			for _, source := range w.flowSources(csArgumentExpression(args.NamedChild(i))) {
 				fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}})
 			}

@@ -23,7 +23,7 @@ func ValidateRouteEdgeContracts(result *basetypes.ExtractionResult) error {
 		}
 		if _, valid := NormalizeRouteOwnerID(edge.From); !valid {
 			fromKind := basetypes.ToNodeFromID(edge.From).NodeKind
-			return fmt.Errorf("edge[%d]: route EdgeEmits from kind %q is not a valid file/function/method scope", index, fromKind)
+			return fmt.Errorf("edge[%d]: route EdgeEmits from kind %q is not a valid file/callable scope", index, fromKind)
 		}
 	}
 	return nil

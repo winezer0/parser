@@ -15,7 +15,7 @@ func phpUnderlyingCall(node *tsitter.Node) *tsitter.Node {
 		switch node.Type() {
 		case "parenthesized_expression":
 			node = node.NamedChild(0)
-		case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+		case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression", phpObjectCreationExpression:
 			return node
 		default:
 			return nil
@@ -37,20 +37,32 @@ func (context *phpExpressionContext) materializeVariables(em *tsemitter.NodeEmit
 			continue
 		}
 		owner := phpAccessOwnerAt(site, context.result, closures)
+		fileScope := owner == "" || basetypes.ToNodeFromID(owner).NodeKind == basetypes.KindFile
 		kind := basetypes.KindLocal
-		if owner == "" {
+		if fileScope {
 			kind = basetypes.KindVariable
 		}
 		meta := map[string]any{}
 		phpStampDeclaration(meta, fact.Declaration)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: strings.TrimPrefix(fact.Name, "$"), StartLine: fact.Declaration.Line, StartCol: fact.Declaration.Column, EndLine: fact.Declaration.Line, EndCol: fact.Declaration.Column + len(fact.Name), Meta: meta})
 		context.result.AddNode(node)
-		if owner != "" {
-			context.result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: site}))
-		} else {
-			context.result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines, SourceNode: site}))
-		}
+		phpAddVariableOwnership(em, node.ID, owner, site)
 	}
+}
+
+// phpAddVariableOwnership records callable-local ownership, or file definition
+// for top-level variables whose lexical scope is the file itself.
+func phpAddVariableOwnership(em *tsemitter.NodeEmitter, nodeID, ownerID string, site *tsitter.Node) {
+	owner := basetypes.ToNodeFromID(ownerID)
+	if ownerID == "" || owner.NodeKind == basetypes.KindFile {
+		fileID := em.FileID
+		if owner.NodeKind == basetypes.KindFile {
+			fileID = ownerID
+		}
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fileID, To: basetypes.ToNodeFromID(nodeID), Kind: basetypes.EdgeDefines, SourceNode: site}))
+		return
+	}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: nodeID, To: owner, Kind: basetypes.EdgeMemberOf, SourceNode: site}))
 }
 
 // bindingAt selects a slot at a read or immediately after an assignment has completed.
@@ -82,7 +94,7 @@ func (w *phpFlowWalker) bindingKey(node *tsitter.Node, write bool) string {
 func (w *phpFlowWalker) selectedSources(node *tsitter.Node) []string {
 	key := w.bindingKey(node, false)
 	if key == "" {
-		return nil
+		return w.phpDynamicRead(node)
 	}
 	if sources := w.scope.bindings[key]; len(sources) > 0 {
 		return append([]string(nil), sources...)
@@ -92,4 +104,15 @@ func (w *phpFlowWalker) selectedSources(node *tsitter.Node) []string {
 		return []string{target}
 	}
 	return nil
+}
+
+// phpWriteVersion separates sequential writes while retaining actual lexical slot selection.
+func (w *phpFlowWalker) phpWriteVersion(site *tsitter.Node, name string) string {
+	line := basetypes.SourceLineFromTreeSitterRow(site.StartPoint().Row)
+	column := basetypes.SourceColumnFromTreeSitterColumn(site.StartPoint().Column)
+	node := w.em.Node(tsemitter.NodeSpec{Kind: basetypes.KindLocal, Name: name, OwnedByCurrentModule: true,
+		StartLine: line, StartCol: column, EndLine: line, EndCol: column + len(site.Content(w.src))})
+	w.em.Result.AddNode(node)
+	phpAddVariableOwnership(w.em, node.ID, w.ownerID, site)
+	return node.ID
 }

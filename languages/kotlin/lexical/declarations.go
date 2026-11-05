@@ -104,10 +104,23 @@ func (b *builder) propertyPattern(target, declaration *tsitter.Node, env environ
 	first := len(b.Snapshot.Bindings)
 	b.pattern(target, env, b.visibility(declaration, env), kind)
 	initialized := position(declaration, true)
+	literal := child(declaration, kotlinCallableLiteral)
+	pattern := child(declaration, kotlinBindingPattern)
+	immutableCallable := literal != nil && pattern != nil && pattern.Content(b.source) == kotlinImmutableBinding
 	for i := first; i < len(b.Snapshot.Bindings); i++ {
 		b.Snapshot.Bindings[i].InitializedAt = &initialized
+		if immutableCallable {
+			b.Snapshot.Bindings[i].Stable = true
+			b.AddEvent(i, basetypes.LexicalBindingEvent{At: initialized, State: basetypes.LexicalBound, CallableDeclaration: position(literal, false)})
+		}
 	}
 }
+
+const (
+	kotlinCallableLiteral  = "lambda_literal"
+	kotlinBindingPattern   = "binding_pattern_kind"
+	kotlinImmutableBinding = "val"
+)
 
 // pattern reads Kotlin declaration targets without binding identifiers in their types.
 func (b *builder) pattern(node *tsitter.Node, env environment, visible basetypes.LexicalPosition, kind string) {

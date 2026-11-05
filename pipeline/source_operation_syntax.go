@@ -73,6 +73,7 @@ type SourceBindingSyntax struct {
 	ImplicitReturnBlocks    []string
 	ImplicitReturnOwners    []string
 	ImplicitReturnValues    []string
+	ImplicitReturnField     string
 	ImplicitReturnPredicate func(*tsitter.Node) bool
 	TransparentValues       []string
 	TransparentValue        func(*tsitter.Node) *tsitter.Node

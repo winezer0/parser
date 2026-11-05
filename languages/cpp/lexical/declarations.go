@@ -260,6 +260,11 @@ func (b *builder) function(node *tsitter.Node, parent int) {
 	b.add(fact)
 	b.addQualified(fact, parent)
 	own := b.scope(node, parent, basetypes.LexicalFunction)
+	if enclosing := node.Parent(); enclosing != nil && enclosing.Type() == cppTemplateDeclaration {
+		// Direct parameter and local slots remain known; dependent outer lookup stays dynamic.
+		outer := b.Snapshot.Scopes[parent-1].ParentID
+		b.Snapshot.Scopes[own-1].Dynamic = b.Snapshot.Scopes[outer-1].Dynamic
+	}
 	b.thisParameter(node, name, parent, own)
 	if b.classes[parent] {
 		b.completions[parent] = append(b.completions[parent], own)

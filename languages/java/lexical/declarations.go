@@ -182,6 +182,7 @@ func (b *builder) variables(node *tsitter.Node, env environment) {
 			spec.typeName = syntax.ConstructedReceiverType(value, b.source)
 		}
 		b.bind(name, env, spec)
+		b.callableInitializer(name, value, env)
 		b.visit(value, env)
 	}
 }

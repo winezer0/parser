@@ -12,6 +12,8 @@ const (
 	bindingName                         = "name"
 	bindingValue                        = "value"
 	bindingReturn                       = "return_statement"
+	bindingIdentifier                   = "identifier"
+	bindingBody                         = "body"
 	bindingSpread                       = "spread_element"
 	bindingFunction                     = "function"
 	bindingMember                       = "member_expression"
@@ -37,6 +39,8 @@ func SourceBindingSyntax() pipeline.SourceBindingSyntax {
 		Assignments: []string{bindingDeclaration, bindingAssignment}, LeftField: bindingLeft, RightField: bindingRight,
 		AssignmentFields: []pipeline.SourceAssignmentFields{{Kind: bindingDeclaration, Left: bindingName, Right: bindingValue}},
 		Returns:          []string{bindingReturn}, ExpandedArguments: []string{bindingSpread},
+		DirectTargets: []string{bindingIdentifier}, ImplicitReturnOwners: []string{bindingArrow},
+		ImplicitReturnValues: []string{bindingIdentifier}, ImplicitReturnField: bindingBody,
 		SequenceExpansions: []string{bindingSpread}, ExpansionSequences: []string{bindingArray}, SequenceSeparator: bindingComma,
 		FunctionField: bindingFunction, MemberCalls: []string{bindingMember}, ReceiverField: bindingObject,
 		TransparentValues: []string{bindingParentheses},

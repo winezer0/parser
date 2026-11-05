@@ -344,6 +344,9 @@ func catalogResultAt(returnTypes []string, primary string, position int) string 
 // normalizeGoCatalogBindingType preserves container shape and normalizes named receiver types.
 func normalizeGoCatalogBindingType(raw string) string {
 	raw = strings.TrimSpace(raw)
+	if strings.Contains(raw, "/") || strings.HasPrefix(raw, "*") {
+		return raw
+	}
 	if raw == "error" || strings.HasPrefix(raw, "[]") || strings.HasPrefix(raw, "[") || strings.HasPrefix(raw, "map[") || strings.HasPrefix(raw, "chan ") {
 		return raw
 	}
@@ -360,10 +363,7 @@ func compositeLiteralType(lit *sitter.Node, src []byte) string {
 	case "type_identifier":
 		return t.Content(src)
 	case "qualified_type":
-		nameNode := t.ChildByFieldName("name")
-		if nameNode != nil {
-			return nameNode.Content(src)
-		}
+		return strings.TrimSpace(t.Content(src))
 	case "generic_type":
 		raw := strings.TrimSpace(t.Content(src))
 		if dot := strings.IndexByte(raw, '.'); dot > 0 {

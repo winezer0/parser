@@ -168,7 +168,15 @@ func (b *lexicalBuilder) event(index int, node *sitter.Node, kind string, state 
 	if node.Type() == "for_in_statement" || node.Type() == "for_of_statement" {
 		at = lexicalPosition(node.ChildByFieldName("body"), false)
 	}
-	b.AddEvent(index, basetypes.LexicalBindingEvent{At: at, State: basetypes.LexicalBound, Kind: kind})
+	event := basetypes.LexicalBindingEvent{At: at, State: basetypes.LexicalBound, Kind: kind}
+	value := node.ChildByFieldName(bindingValue)
+	if value == nil {
+		value = node.ChildByFieldName(bindingRight)
+	}
+	if value != nil && CallableSyntax(value) {
+		event.CallableDeclaration = lexicalPosition(value, false)
+	}
+	b.AddEvent(index, event)
 	for _, join := range state.joins {
 		b.AddEvent(index, basetypes.LexicalBindingEvent{At: lexicalPosition(join, true), State: basetypes.LexicalUnknown})
 	}

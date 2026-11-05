@@ -18,11 +18,59 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
+// TestCallableEventWireIdentity preserves nonempty callable identities through persisted facts.
+func TestCallableEventWireIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		file, source string
+		column       int
+		newPipe      func() *pipeline.ExtractPipeline
+	}{
+		{"main.js", "const fn = (x) => x;\n", 12, javascript.NewJavaScriptExtractor},
+		{"main.ts", "const fn = (x) => x;\n", 12, typescript.NewTypeScriptExtractor},
+		{"main.py", "fn = lambda x: x\n", 6, python.NewPythonExtractor},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			result, err := tc.newPipe().Extract(tc.file, []byte(tc.source), nil)
+			require.NoError(t, err)
+			require.NotNil(t, result.LexicalSnapshot)
+			assertCallableEventPosition(t, result.LexicalSnapshot, tc.column)
+			for _, node := range result.Nodes {
+				if node.Kind != basetypes.KindFile {
+					continue
+				}
+				wire, ok := node.Meta[basetypes.MetaLexicalSnapshot].(string)
+				require.True(t, ok)
+				var reopened basetypes.LexicalSnapshot
+				require.NoError(t, json.Unmarshal([]byte(wire), &reopened))
+				assertCallableEventPosition(t, &reopened, tc.column)
+			}
+		})
+	}
+}
+
+// assertCallableEventPosition pins the exact lambda declaration in a binding write event.
+func assertCallableEventPosition(t *testing.T, snapshot *basetypes.LexicalSnapshot, column int) {
+	t.Helper()
+	var positions []basetypes.LexicalPosition
+	for _, binding := range snapshot.Bindings {
+		if binding.Name != "fn" {
+			continue
+		}
+		for _, event := range binding.Events {
+			if event.CallableDeclaration.Identity() != "" {
+				positions = append(positions, event.CallableDeclaration)
+			}
+		}
+	}
+	require.Equal(t, []basetypes.LexicalPosition{{Line: 1, Column: column}}, positions)
+}
+
 // TestJavaLexicalSnapshotContract independently attributes the new Java digest to authoritative metadata.
 func TestJavaLexicalSnapshotContract(t *testing.T) {
 	const source = "class Main { int run() { int value = 1; return value; } }\n"
 	result, err := java.NewJavaExtractor().Extract("Main.java", []byte(source), nil)
 	require.NoError(t, err)
+	removeValueBindingExtensions(t, result)
 	require.True(t, result.LexicalSnapshot.Complete)
 	require.Empty(t, result.LexicalSnapshot.Diagnostics)
 	query, ok := result.LexicalIndex.(basetypes.LexicalNamespaceQuery)
@@ -71,6 +119,7 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
+			removeValueBindingExtensions(t, result)
 			require.NotNil(t, result.LexicalSnapshot)
 			require.Equal(t, basetypes.LexicalVersion, result.LexicalSnapshot.Version)
 			found := false
@@ -110,6 +159,7 @@ func TestLexicalSnapshotContractMigration(t *testing.T) {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
+			removeValueBindingExtensions(t, result)
 			for _, node := range result.Nodes {
 				if node.Language == basetypes.LanguageGo && node.Kind == basetypes.KindFunction {
 					// Keep the historical wire migration baseline independent of new callable metadata.

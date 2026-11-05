@@ -10,6 +10,10 @@ import (
 func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
+		if child != nil && child.Type() == cppLocationArray {
+			w.bindUninitializedArray(child)
+			continue
+		}
 		if child == nil || child.Type() != "init_declarator" {
 			continue
 		}
@@ -18,7 +22,9 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 			continue
 		}
 		valueNode := child.ChildByFieldName("value")
-		if declarator.Type() != "identifier" {
+		storageDeclarator := declarator
+		declarator = cpplexical.DeclaratorIdentifier(declarator)
+		if declarator == nil {
 			continue
 		}
 		name := declarator.Content(w.src)
@@ -27,7 +33,11 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 		}
 		line := int(declarator.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(declarator.StartPoint().Column))
+		w.bindLocationDeclaration(localID, storageDeclarator, valueNode)
 		sources := w.flowSources(valueNode)
+		if cppUnderlyingCallExpression(valueNode) != nil {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
 		}
@@ -42,6 +52,10 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	line := int(left.StartPoint().Row) + 1
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
@@ -54,7 +68,11 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		at := selected.Binding.Declaration
 		localID := w.ensureLocalNode(name, at.Line, at.Column)
+		w.assignLocationObject(localID, right)
 		sources := w.flowSources(right)
+		if cppUnderlyingCallExpression(right) != nil {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCppAssignment(srcID, localID, line)
 		}
@@ -82,6 +100,7 @@ func (w *cppFlowWalker) handleCall(node *sitter.Node) {
 	if args == nil {
 		return
 	}
+	defer w.recordCppCallEffects(node, callee)
 	line := int(node.StartPoint().Row) + 1
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	calleeID := w.em.ToNodeID(callee)

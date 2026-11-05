@@ -19,8 +19,10 @@ func TestJSSingleArrowParameterHasSignatureAndFlow(t *testing.T) {
 		}
 		var owner, param string
 		for _, node := range result.Nodes {
-			if node.Kind == basetypes.KindFunction && node.Name == "run" {
+			if node.Kind == basetypes.KindClosure {
 				owner = node.ID
+			}
+			if node.Kind == basetypes.KindFunction && node.Name == "run" {
 				if node.ArgCount == nil || !node.ArgCount.Contains(1) {
 					t.Errorf("run arity = %#v, want one", node.ArgCount)
 				}

@@ -13,7 +13,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 2
+const CatalogVersion = 17
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -44,12 +44,17 @@ func CatalogFingerprint() string {
 
 // Function describes an exact standard-library function.
 type Function struct {
-	Language    string
-	PackagePath string
-	Name        string
-	Kind        basetypes.NodeKind
-	ArgCount    *basetypes.ArityRange
-	ReturnTypes []string
+	ContentModel                  *basetypes.ContentModel
+	AsyncDeferredCallbackArgument int
+	AsyncCommunication            basetypes.AsyncCommunicationProtocol
+	AsyncCallbackArgument         int
+	AsyncPayloadArgument          int
+	Language                      string
+	PackagePath                   string
+	Name                          string
+	Kind                          basetypes.NodeKind
+	ArgCount                      *basetypes.ArityRange
+	ReturnTypes                   []string
 }
 
 // Type describes an exact exported standard-library type.
@@ -62,20 +67,33 @@ type Type struct {
 // Factory describes an exact standard-library function and its receiver return type.
 type Factory struct {
 	Function
-	ReturnType string
+	AwaitedReturnType     string
+	ReturnPackage         string
+	ReturnType            string
+	ElementsFromArguments bool
 }
 
 // Method describes an exact standard-library receiver method.
 type Method struct {
-	Language     string
-	PackagePath  string
-	ReceiverType string
-	Name         string
-	Kind         basetypes.NodeKind
-	ArgCount     *basetypes.ArityRange
-	ReturnType   string
-	ReturnTypes  []string
-	ParamTypes   []string
+	ReceiverPackage              string
+	AwaitedReturnType            string
+	ReturnPackage                string
+	ContentModel                 *basetypes.ContentModel
+	AsyncStartsReceiver          bool
+	AsyncReturnsReceiverCallback bool
+	AsyncPayloadReceiver         bool
+	AsyncCallbackArgument        int
+	AsyncPayloadArgument         int
+	Language                     string
+	PackagePath                  string
+	ReceiverType                 string
+	Name                         string
+	Kind                         basetypes.NodeKind
+	ArgCount                     *basetypes.ArityRange
+	ReturnType                   string
+	ReturnTypes                  []string
+	ParamTypes                   []string
+	InvokesReceiver              bool
 }
 
 // CallableFallback permits low-confidence materialization within one exact package.

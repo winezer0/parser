@@ -10,15 +10,17 @@ import (
 // col is the starting column number (0-based) of the identifier in the source code, used to generate accurate node IDs
 func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	id := w.localID(name, line, col)
-	w.scope.bindings[name] = []string{id}
 	if _, ok := w.emittedLocals[id]; ok {
-		return id
+		return w.scope.bindings[name][0]
 	}
 	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name,
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageGo,
-	}))
+	})
+	id = node.ID
+	w.scope.bindings[name] = []string{id}
+	w.em.Result.AddNode(node)
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
@@ -37,6 +39,12 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 		return
 	}
 	switch n.Type() {
+	case "go_statement":
+		w.walkSpawn(n)
+		return
+	case "if_statement", goControlLoop, "expression_switch_statement", "type_switch_statement":
+		w.walkConditional(n)
+		return
 	case "func_literal":
 		return
 	case "short_var_declaration":
@@ -63,6 +71,7 @@ func (w *goFlowWalker) walk(n *sitter.Node) {
 			return
 		}
 	case "send_statement":
+		w.sendChannelValue(n)
 		w.handler.emitGoChannelEdges(w.ownerID, n, w.src, w.filePath, w.em)
 		return
 	case "unary_expression":
@@ -135,7 +144,7 @@ func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int
 		return
 	}
 	for _, name := range w.expressionList(names) {
-		if name == nil || name.Type() != "identifier" {
+		if name == nil || name.Type() != "identifier" && name.Type() != basetypes.GoNilLiteral {
 			continue
 		}
 		localName := name.Content(w.src)
@@ -152,18 +161,23 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 	leftItems := w.expressionList(left)
 	rightItems := w.expressionList(right)
 
-	if len(rightItems) == 1 && (rightItems[0].Type() == "call_expression" || w.isGenericFunctionCall(rightItems[0])) {
-		callExpr := rightItems[0]
+	if len(rightItems) == 1 && w.assignmentResultCall(rightItems[0]) != nil {
+		callExpr := w.assignmentResultCall(rightItems[0])
 		lhsLocals := make([]string, 0, len(leftItems))
 		candidateResults := make([]bool, 0, len(leftItems))
-		for _, lhs := range leftItems {
-			candidateResults = append(candidateResults, goContainsIndexedAccess(lhs))
+		for position, lhs := range leftItems {
+			candidateResults = append(candidateResults, goContainsIndexedAccess(lhs) || goContainsIndexedAccess(rightItems[0]))
+			previous, _ := w.objectBinding(lhs)
+			if decl {
+				previous = goObjectBinding{}
+			}
 			id, ok := w.declareTarget(lhs, decl, line)
 			if !ok {
 				lhsLocals = append(lhsLocals, "")
 				continue
 			}
 			lhsLocals = append(lhsLocals, id)
+			w.bindCallMemoryObject(id, position, callExpr, previous)
 		}
 		w.handleCall(callExpr, lhsLocals, false, candidateResults)
 		return
@@ -171,15 +185,30 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 
 	for i, lhs := range leftItems {
 		var rhsSources []string
-		candidate := goContainsIndexedAccess(lhs)
+		candidate := w.unboundIndexedAccess(lhs)
+		var object goObjectBinding
+		var hasObject bool
 		if i < len(rightItems) {
 			rhsSources = w.flowSources(rightItems[i])
-			candidate = candidate || goContainsIndexedAccess(rightItems[i])
+			candidate = candidate || w.unboundIndexedAccess(rightItems[i])
+			object, hasObject = w.objectBinding(rightItems[i])
+		}
+		if w.writeAccess(lhs, rhsSources) {
+			continue
+		}
+		previous, _ := w.objectBinding(lhs)
+		if decl {
+			previous = goObjectBinding{}
 		}
 		lhsID, ok := w.declareTarget(lhs, decl, line)
 		if !ok {
 			continue
 		}
+		var rhs *sitter.Node
+		if i < len(rightItems) {
+			rhs = rightItems[i]
+		}
+		w.bindMemoryObject(lhsID, object, hasObject, rhs, previous)
 		for _, src := range rhsSources {
 			if src == "" || src == lhsID {
 				continue
@@ -199,13 +228,16 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		return "", false
 	}
 	switch lhs.Type() {
-	case "identifier":
+	case "identifier", basetypes.GoNilLiteral:
 		name := lhs.Content(w.src)
 		if name == "" || name == "_" {
 			return "", false
 		}
 		return w.bindLocal(name, line, basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column)), true
 	case "selector_expression":
+		if w.writeAccess(lhs, nil) {
+			return w.accessValueNode(lhs, basetypes.ValueAccessWrite), true
+		}
 		field := lhs.ChildByFieldName("field")
 		if field == nil {
 			return "", false
@@ -216,6 +248,9 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		}
 		return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: fieldName, TypeName: "*", IsResolved: false}), true
 	case "index_expression":
+		if w.writeAccess(lhs, nil) {
+			return w.accessValueNode(lhs, basetypes.ValueAccessWrite), true
+		}
 		operand := lhs.ChildByFieldName("operand")
 		if operand == nil {
 			return "", false
@@ -273,12 +308,11 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 	for i, e := range exprs {
 		if call := goUnderlyingCallExpression(e); call != nil {
 			w.handleCall(call, nil, false)
+			w.recordReturnedGoCall(call, i)
+			continue
 		}
 		sources := w.returnSources(e)
 		kind := basetypes.EdgeValueFlow
-		if goUnderlyingCallExpression(e) != nil {
-			kind = basetypes.EdgeReturnsTo
-		}
 		for _, src := range sources {
 			if src == "" {
 				continue
@@ -312,7 +346,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 	line := int(n.StartPoint().Row) + 1
 	leftItems := w.expressionList(left)
 	for _, lhs := range leftItems {
-		if lhs == nil || lhs.Type() != "identifier" {
+		if lhs == nil || lhs.Type() != "identifier" && lhs.Type() != basetypes.GoNilLiteral {
 			continue
 		}
 		name := lhs.Content(w.src)

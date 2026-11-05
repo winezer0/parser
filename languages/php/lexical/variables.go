@@ -63,6 +63,15 @@ func (b *builder) valueType(value *tsitter.Node) string {
 		return b.lookup(b.text(value), "", value).Binding.TypeName
 	case "parenthesized_expression":
 		return b.valueType(value.NamedChild(0))
+	case phpFunctionCallExpression:
+		function := value.ChildByFieldName(phpFunctionField)
+		if function == nil {
+			return ""
+		}
+		selected := b.lookup(strings.ToLower(b.text(function)), basetypes.LexicalNamespaceFunction, function)
+		if selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalFunction {
+			return b.returnTypes[selected.Binding.Declaration]
+		}
 	}
 	return ""
 }

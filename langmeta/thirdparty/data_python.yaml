@@ -1,5 +1,7 @@
 schema_version: 1
 package_rules:
+    - pattern: httpx
+      match: prefix
     - pattern: requests
       match: prefix
     - pattern: yaml

@@ -22,6 +22,9 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 		name := strings.TrimSpace(node.Content(w.src))
 		return append([]string(nil), w.scope.bindings[name]...)
 	case basetypes.MetaAttribute:
+		if access, ok := w.attributeLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
+		}
 		return nil
 	case "call":
 		callee := w.pyCallExprTarget(node)
@@ -82,10 +85,9 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 		if node.NamedChildCount() > 0 {
 			return w.exprSources(node.NamedChild(0))
 		}
-	case "subscript":
-		val := node.ChildByFieldName("value")
-		if val != nil {
-			return w.exprSources(val)
+	case operationSyntaxSubscript:
+		if access, ok := w.attributeLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
 		}
 	case "splat_argument", "dictionary_splat_argument":
 		if node.NamedChildCount() > 0 {

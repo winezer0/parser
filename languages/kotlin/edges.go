@@ -5,6 +5,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -79,6 +80,12 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 			h.emitKotlinDynamicCall(em, call, callerID)
 			continue
 		}
+		if target, known := kotlinCatalogConstruction(call.node, src, result); known {
+			meta := map[string]any{basetypes.MetaIsConstructor: true, basetypes.MetaImportPath: target.PkgName}
+			basetypes.StampReceiverTypeEvidence(meta, result, target.TypeName, basetypes.ReceiverEvidenceExplicit)
+			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta}))
+			continue
+		}
 		if toNode, constructor := kotlinConstructorTarget(result, call.name); call.isConstructor && constructor && !kotlinCallableNameShadowed(call.node, call.name, result.LexicalIndex) {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: map[string]any{basetypes.MetaIsConstructor: true}})
 			result.AddEdge(edge)
@@ -91,7 +98,8 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 		toNode.ArgCount = kotlinCallArity(call.node)
 		if !call.isMember {
 			toNode = basetypes.ToNode{Name: call.name, Language: basetypes.LanguageKotlin, NodeKind: basetypes.KindFunction, ArgCount: toNode.ArgCount}
-			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node})
+			meta := returns.MergeReturnUsageMeta(nil, call.node, src, returns.KotlinReturnUsageSpec)
+			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta})
 			result.AddEdge(edge)
 			continue
 		}

@@ -7,6 +7,7 @@ import (
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	"github.com/winezer0/parser/languages/langutils/jsts"
 	langreactnative "github.com/winezer0/parser/languages/langutils/reactnative"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -89,6 +90,7 @@ func (h *JSHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			toNode = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: targetName, PkgName: binding.ImportPath, ImportType: basetypes.ImportTypeModule, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: c.argCount}
 			classification, meta = jsImportCallSpec(c.name, binding.ImportPath)
 		}
+		meta = returns.MergeReturnUsageMeta(meta, c.expr, src, returns.JSTSReturnUsageSpec)
 		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.expr, Classification: classification, Meta: meta})
 		em.Result.AddEdge(edge)
 	}

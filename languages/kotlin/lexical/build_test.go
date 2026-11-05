@@ -16,7 +16,7 @@ import (
 
 // TestIndexedReceiverFixturesRequireCompleteGrammar prevents missing semicolons from erasing facts.
 func TestIndexedReceiverFixturesRequireCompleteGrammar(t *testing.T) {
-	for _, path := range []string{"builtin-binding/kotlin-member/Caller.kt", "receiver-flow/kotlin/Flow.kt"} {
+	for _, path := range []string{"builtin-binding/kotlin-member/Caller.kt", "receiver-flow/kotlin/Flow.kt", "full-value-flow/kotlin/conditional.kt", "full-value-flow/kotlin/async.kt"} {
 		t.Run(path, func(t *testing.T) {
 			source, err := os.ReadFile(filepath.Join("../../../../vulndemo/others", path))
 			require.NoError(t, err)

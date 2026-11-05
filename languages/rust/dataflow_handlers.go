@@ -29,13 +29,15 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		return
 	}
 	sources := w.flowSources(valueNode)
+	if rsUnderlyingCallExpression(valueNode) != nil {
+		sources = nil
+	}
 	for _, srcID := range sources {
 		w.emitRsAssignment(srcID, localID, line)
 	}
-	if w.mode == rsFlowBase {
-		w.recordRsCallResult(valueNode, localID, line)
-	}
+	w.recordRsCallResult(valueNode, localID, line)
 	w.scope.bindings[key] = []string{localID}
+	w.bindLocationObject(localID, valueNode, true)
 }
 
 func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
@@ -45,6 +47,10 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 	left := node.ChildByFieldName("left")
 	right := node.ChildByFieldName("right")
 	if left == nil || right == nil {
+		return
+	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
 		return
 	}
 	if left.Type() == "identifier" {
@@ -68,18 +74,21 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 			}
 		}
 		sources := w.flowSources(right)
+		if rsUnderlyingCallExpression(right) != nil {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitRsAssignment(srcID, localID, line)
 		}
-		if w.mode == rsFlowBase {
-			w.recordRsCallResult(right, localID, line)
-		}
+		w.bindLocationObject(localID, right, false)
+		w.recordRsCallResult(right, localID, line)
 		w.scope.bindings[key] = []string{localID}
 		return
 	}
 }
 
 func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
+	w.refineRsCallReceiver(node)
 	if node.Type() != "call_expression" {
 		return
 	}
@@ -88,9 +97,10 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 		return
 	}
 	// Semantic classification
-	fn := node.ChildByFieldName("function")
+	fn := rustCallFunction(node)
 	cs := classifyRustCall(fn, w.src)
 	calleeNode := w.flowCallTarget(node)
+	w.recordRsMutableCall(node, calleeNode)
 	calleeTo := w.em.ToNodeID(calleeNode)
 	line := int(node.StartPoint().Row) + 1
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
@@ -111,8 +121,17 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 			continue
 		}
 		sources := w.flowSources(arg)
+		uncertain := w.uncertainStorageArgument(arg)
+		if len(sources) == 0 && uncertain != "" && w.mode == rsFlowFull {
+			sources = []string{uncertain}
+		}
 		for _, srcID := range sources {
 			meta := map[string]any{basetypes.MetaArgIndex: position, basetypes.MetaCallerCallable: w.ownerID}
+			if uncertain != "" {
+				meta[basetypes.MetaCandidate] = true
+				meta[basetypes.MetaValueProof] = basetypes.ValueProofCandidate
+				meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionMayAlias
+			}
 			if cs.category != "" {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
@@ -123,12 +142,9 @@ func (w *rsFlowWalker) handleRsCall(node *sitter.Node) {
 				}
 				continue
 			}
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: calleeNode,
-				Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: meta,
-			}))
+			materializeRsCallFact(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: position, Meta: meta}}}, w.em)
 		}
-		if w.mode == rsFlowBase && len(sources) == 0 && !w.isRsBaseSource(arg) && w.facts != nil {
+		if w.mode == rsFlowBase && len(sources) == 0 && (!w.isRsBaseSource(arg) || uncertain != "") && w.facts != nil {
 			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: col, BaseComplete: false})
 		}
 	}
@@ -177,6 +193,8 @@ func rustTailExpression(body *sitter.Node, src []byte) *sitter.Node {
 		tail = tail.NamedChild(0)
 	}
 	switch tail.Type() {
+	case operationSyntaxFieldExpression:
+		return tail
 	case "identifier", "call_expression", "binary_expression", "unary_expression", "if_expression", "match_expression", "block", "tuple_expression", "array_expression", "struct_expression", "await_expression", "try_expression", "reference_expression", "deref_expression", "parenthesized_expression", "integer_literal", "float_literal", "boolean_literal", "char_literal", "string_literal":
 		return tail
 	}

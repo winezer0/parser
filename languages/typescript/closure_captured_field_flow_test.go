@@ -48,7 +48,7 @@ func TestTSCapturedFieldFlowsToArguments(t *testing.T) {
 				if edge.Kind == basetypes.EdgeReads && edge.To == fieldID && edge.Line == 3 {
 					reads[edge.SourceCol] = edge.From
 				}
-				if edge.Kind == basetypes.EdgeArgOf && edge.From == fieldID && edge.Line == 3 && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+				if edge.Kind == basetypes.EdgeArgOf && basetypes.ToNodeFromID(edge.From).Name == "$access_value" && edge.Line == 3 && basetypes.ToNodeFromID(edge.To).Name == "sink" {
 					arguments++
 				}
 			}

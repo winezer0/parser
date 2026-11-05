@@ -20,28 +20,23 @@ func materializeCSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, Meta: graphcopy.CloneMeta(fact.Meta)}))
 	}
 	for _, fact := range facts.Calls {
-		for _, arg := range fact.ArgumentFacts {
-			meta := graphcopy.CloneMeta(arg.Meta)
-			if meta == nil {
-				meta = map[string]any{}
-			}
-			meta[basetypes.MetaArgIndex] = arg.Position
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
-		for _, result := range fact.ResultFacts {
-			meta := graphcopy.CloneMeta(result.Meta)
-			if meta == nil {
-				meta = make(map[string]any)
-			}
-			meta[basetypes.MetaReturnsToCall] = true
-			meta[basetypes.MetaCalleeTarget] = fact.Callee
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			meta[basetypes.MetaCallLine] = fact.CallLine
-			meta[basetypes.MetaReturnPosition] = result.Position
-			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
+		materializeCSCallFact(fact, em)
+	}
+}
+
+// materializeCSCallFact preserves one owned invocation contract in both flow modes.
+func materializeCSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+	for _, arg := range fact.ArgumentFacts {
+		meta := fact.ArgumentMetadata(arg)
+		edge := em.Edge(tsemitter.EdgeSpec{From: arg.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
+	}
+	for _, result := range fact.ResultFacts {
+		meta := fact.ResultMetadata(result)
+		meta[basetypes.MetaReturnsToCall] = true
+		meta[basetypes.MetaCallLine] = fact.CallLine
+		meta[basetypes.MetaReturnPosition] = result.Position
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
 }

@@ -22,13 +22,14 @@ const (
 // SourceBindingSyntax declares PHP values and keeps unknown unpacking and reference arguments uncertain.
 func (*PhpHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 	return pipeline.SourceBindingSyntax{Receiver: sourceReceiverSyntax(), Accesses: sourceAccessSyntax(), Projections: sourceProjectionSyntax(),
-		Calls: []string{operationSyntaxFunctionCallExpression, operationSyntaxMemberCallExpression, operationSyntaxScopedCallExpression}, ArgumentsField: operationArgumentsField, CallReceiverField: sourceAccessObject,
+		Calls: []string{operationSyntaxFunctionCallExpression, operationSyntaxMemberCallExpression, operationSyntaxScopedCallExpression, phpObjectCreationExpression}, ArgumentsPath: []string{operationArgumentsField}, CallReceiverField: sourceAccessObject,
 		Assignments: []string{operationSyntaxAssignmentExpression}, LeftField: operationLeftField, RightField: operationRightField,
 		Returns: []string{operationSyntaxReturnStatement}, ArgumentWrappers: []string{operationArgument}, ArgumentNameField: operationNameField,
 		ArgumentModifiers:  []string{operationUnpacking, operationReference},
 		SequenceExpansions: []string{operationUnpacking}, ExpansionSequences: []string{operationArrayCreation},
 		SequenceElementWrappers: []string{operationArrayElement}, ExpandedArguments: []string{operationUnpacking},
 		TransparentValues: []string{operationSyntaxParenthesizedValue},
+		DirectTargets:     []string{sourceProjectionVariableName},
 	}
 }
 

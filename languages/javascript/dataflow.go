@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -48,6 +49,8 @@ type jsFlowWalker struct {
 	seenNodes      map[uintptr]struct{}
 	mode           jsFlowMode
 	facts          *basetypes.FlowFactBuilder
+	locations      *jsts.LocationFlow
+	controlDepth   int
 }
 
 func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode jsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex, ctx *basetypes.HandlerCtx) {
@@ -61,6 +64,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "generator_function")
 	}
 	fieldIndex := buildJSFieldInfoIndex(em.Result)
+	capturedBindings := jsCapturedBindings(em.Result)
 	typeIndex := jsBuildTypeEnv(root, src, em.Result.LexicalIndex)
 	if hc, ok := basetypes.GetTyped[jsHandlerContext](ctx, jsCtxKey); ok && hc != nil && hc.typeIndex != nil {
 		typeIndex = hc.typeIndex
@@ -96,7 +100,15 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 			facts:          facts,
 		}
 		walker.seedParams(fn)
+		for name, binding := range capturedBindings[flowOwnerID] {
+			if len(walker.scope.bindings[name]) == 0 {
+				walker.scope.bindings[name] = append([]string(nil), binding...)
+			}
+		}
 		walker.walk(body)
+		if fn != nil && fn.Type() == operationSyntaxArrowFunction && body.Type() != operationSyntaxStatementBlock {
+			walker.handleReturnExpression(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+		}
 	}
 }
 
@@ -149,8 +161,8 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 				break
 			}
 		}
+		w.ensureParamNode(paramID, name, line, col, basetypes.ParameterIndexFromZeroBased(pos))
 		pos++
-		w.ensureParamNode(paramID, name, line, col)
 		w.scope.bindings[strings.TrimPrefix(name, "...")] = []string{paramID}
 	}
 }
@@ -170,6 +182,10 @@ func (w *jsFlowWalker) walk(node *sitter.Node) {
 }
 
 func (w *jsFlowWalker) walkContents(node *sitter.Node) {
+	if jsts.IsConditionalValueFlow(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
+	}
 	switch node.Type() {
 	case "lexical_declaration", "variable_declaration":
 		w.handleVariableDeclaration(node)

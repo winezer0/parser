@@ -29,11 +29,21 @@ function run($input, $other) {
 		if node.Kind == basetypes.KindParam || node.Kind == basetypes.KindLocal {
 			ids[node.Name] = node.ID
 		}
+		if node.StartLine == 5 && node.Meta[basetypes.MetaValueAccess] == basetypes.ValueAccessRead {
+			ids["first_read"] = node.ID
+			wantKey := (basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "0"}).Identity()
+			if node.Meta[basetypes.MetaContainerKey] != wantKey {
+				t.Fatalf("first element key = %#v, want %s", node.Meta, wantKey)
+			}
+		}
+	}
+	if ids["first_read"] == "" {
+		t.Fatal("missing actual first-element read value")
 	}
 	want := map[int]map[string]string{
 		3: {"input": "sum", "other": "sum"},
 		4: {"input": "list", "other": "list"},
-		5: {"list": "first"},
+		5: {"first_read": "first"},
 		6: {"input": "maybe", "other": "maybe"},
 		7: {"input": "picked", "other": "picked"},
 	}

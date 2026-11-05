@@ -4,46 +4,62 @@ package basetypes
 // It contains the semantic projection needed to reconstruct a canonical Edge,
 // without retaining a full Edge or arbitrary metadata map.
 type DataflowFact struct {
-	Kind               EdgeKind
-	SourceKey          string
-	TargetID           string
-	SourceFile         string
-	Line               int
-	SourceCol          int
-	ArgIndex           int
-	HasArgIndex        bool
-	ReturnIndex        int
-	HasReturnIndex     bool
-	ArgCount           *ArityRange
-	Origin             string
-	TargetModuleClass  ModuleClass
-	ResolutionState    ResolutionState
-	TargetRelation     TargetRelation
-	ResolutionEvidence ResolutionEvidence
-	CallBoundaryKind   CallBoundaryKind
-	Vias               []string
-	SemanticSource     string
-	SemanticCategory   string
-	QueryKey           string
-	BindingVar         string
-	Helper             string
-	CalleeTarget       string
-	CallerCallable     string
-	CallSiteID         string
-	OccurrenceID       string
-	OccurrenceOrdinal  int
-	SemanticType       string
-	Mode               string
-	Dispatch           string
-	Binding            string
-	RefContext         string
-	ReturnUsage        string
-	ReturnsToCall      bool
-	ReceiverType       string
-	CallReceiverMode   string
-	ReceiverEvidence   string
-	ReceiverCallSite   string
-	ReceiverFieldPath  string
+	Kind                    EdgeKind
+	SourceKey               string
+	TargetID                string
+	SourceFile              string
+	Line                    int
+	SourceCol               int
+	ArgIndex                int
+	HasArgIndex             bool
+	ReturnIndex             int
+	HasReturnIndex          bool
+	ArgCount                *ArityRange
+	Origin                  string
+	TargetModuleClass       ModuleClass
+	ResolutionState         ResolutionState
+	TargetRelation          TargetRelation
+	ResolutionEvidence      ResolutionEvidence
+	CallBoundaryKind        CallBoundaryKind
+	Vias                    []string
+	SemanticSource          string
+	SemanticCategory        string
+	QueryKey                string
+	BindingVar              string
+	Helper                  string
+	CalleeTarget            string
+	CallerCallable          string
+	CallSiteID              string
+	OccurrenceID            string
+	OccurrenceOrdinal       int
+	SemanticType            string
+	Mode                    string
+	Dispatch                string
+	Binding                 string
+	RefContext              string
+	ReturnUsage             string
+	ReturnsToCall           bool
+	CallResultAwaited       bool
+	HasCallResultAwaited    bool
+	CallResultSucceeded     bool
+	HasCallResultSucceeded  bool
+	InlineCallResult        bool
+	ReceiverType            string
+	CallReceiverValues      []string
+	CallReceiverMode        string
+	ReceiverEvidence        string
+	ReceiverCallSite        string
+	ReceiverFieldPath       string
+	MemoryLocation          string
+	FieldPath               string
+	ContainerKey            string
+	ContainerKeyState       string
+	ValueAccess             string
+	ValueProof              string
+	ValueAssumption         string
+	Candidate               bool
+	AsyncCallbackInvocation bool
+	AsyncCallbackTarget     string
 }
 
 // DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
@@ -82,11 +98,25 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.RefContext, _ = edge.Meta[MetaRefContext].(string)
 	fact.ReturnUsage, _ = edge.Meta[MetaReturnUsage].(string)
 	fact.ReturnsToCall, _ = edge.Meta[MetaReturnsToCall].(bool)
+	fact.CallResultAwaited, fact.HasCallResultAwaited = edge.Meta[MetaCallResultAwaited].(bool)
+	fact.CallResultSucceeded, fact.HasCallResultSucceeded = edge.Meta[MetaCallResultSucceeded].(bool)
+	fact.InlineCallResult, _ = edge.Meta[MetaInlineCallResult].(bool)
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
+	fact.CallReceiverValues = CallReceiverValues(edge.Meta)
 	fact.CallReceiverMode, _ = edge.Meta[MetaCallReceiverMode].(string)
 	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
 	fact.ReceiverCallSite, _ = edge.Meta[MetaReceiverCallSite].(string)
 	fact.ReceiverFieldPath, _ = edge.Meta[MetaReceiverFieldPath].(string)
+	fact.MemoryLocation, _ = edge.Meta[MetaMemoryLocation].(string)
+	fact.FieldPath, _ = edge.Meta[MetaFieldPath].(string)
+	fact.ContainerKey, _ = edge.Meta[MetaContainerKey].(string)
+	fact.ContainerKeyState, _ = edge.Meta[MetaContainerKeyState].(string)
+	fact.ValueAccess, _ = edge.Meta[MetaValueAccess].(string)
+	fact.ValueProof, _ = edge.Meta[MetaValueProof].(string)
+	fact.ValueAssumption, _ = edge.Meta[MetaValueAssumption].(string)
+	fact.Candidate, _ = edge.Meta[MetaCandidate].(bool)
+	fact.AsyncCallbackInvocation, _ = edge.Meta[MetaAsyncCallbackInvocation].(bool)
+	fact.AsyncCallbackTarget, _ = edge.Meta[MetaAsyncCallbackTarget].(string)
 	if fact.ReceiverEvidence == "" {
 		fact.ReceiverEvidence = ReceiverEvidenceNone
 	}
@@ -126,6 +156,7 @@ func metaInt(value any) int {
 func CloneDataflowFact(fact DataflowFact) DataflowFact {
 	fact.ArgCount = cloneArityRange(fact.ArgCount)
 	fact.Vias = append([]string(nil), fact.Vias...)
+	fact.CallReceiverValues = append([]string(nil), fact.CallReceiverValues...)
 	return fact
 }
 
@@ -133,6 +164,27 @@ func CloneDataflowFact(fact DataflowFact) DataflowFact {
 // Language extractors must construct their edges through NodeEmitter.Edge.
 func (fact DataflowFact) ToEdge(from string) *Edge {
 	meta := make(map[string]any)
+	if fact.AsyncCallbackTarget != "" {
+		meta[MetaAsyncCallbackTarget] = fact.AsyncCallbackTarget
+	}
+	if fact.AsyncCallbackInvocation {
+		meta[MetaAsyncCallbackInvocation] = true
+	}
+	if len(fact.CallReceiverValues) > 0 {
+		meta[MetaCallReceiverValues] = append([]string(nil), fact.CallReceiverValues...)
+	}
+	for key, value := range map[string]string{
+		MetaMemoryLocation: fact.MemoryLocation, MetaFieldPath: fact.FieldPath,
+		MetaContainerKey: fact.ContainerKey, MetaContainerKeyState: fact.ContainerKeyState,
+		MetaValueAccess: fact.ValueAccess, MetaValueProof: fact.ValueProof, MetaValueAssumption: fact.ValueAssumption,
+	} {
+		if value != "" {
+			meta[key] = value
+		}
+	}
+	if fact.Candidate {
+		meta[MetaCandidate] = true
+	}
 	if fact.HasArgIndex || fact.ArgIndex != 0 {
 		meta[MetaArgIndex] = fact.ArgIndex
 	}
@@ -187,6 +239,15 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	if fact.ReturnsToCall {
 		meta[MetaReturnsToCall] = true
+	}
+	if fact.HasCallResultAwaited {
+		meta[MetaCallResultAwaited] = fact.CallResultAwaited
+	}
+	if fact.HasCallResultSucceeded {
+		meta[MetaCallResultSucceeded] = fact.CallResultSucceeded
+	}
+	if fact.InlineCallResult {
+		meta[MetaInlineCallResult] = true
 	}
 	if fact.CallReceiverMode != "" {
 		meta[MetaCallReceiverMode] = fact.CallReceiverMode
@@ -253,10 +314,11 @@ type CallResultFact struct {
 
 // AssignmentFact stores a direct value assignment relationship.
 type AssignmentFact struct {
-	Source string
-	Target string
-	Line   int
-	Meta   map[string]any
+	Source    string
+	Target    string
+	Line      int
+	SourceCol int
+	Meta      map[string]any
 }
 
 // ReturnFact stores a function return relationship.

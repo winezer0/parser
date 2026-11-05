@@ -17,6 +17,7 @@ import (
 	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/modelutils/edgevalidation"
 	"github.com/winezer0/parser/modelutils/lexical"
+	"github.com/winezer0/parser/modelutils/valueflow"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -236,6 +237,17 @@ func (p *ExtractPipeline) supportsStage(stage StageID) bool {
 // Step 1: syntax parsing (supports GrammarRouter).
 
 func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserContext) (*basetypes.ExtractionResult, error) {
+	if p.options.MaxAsyncBindings < 0 {
+		return nil, fmt.Errorf(invalidAsyncBindingLimit)
+	}
+	limits, err := valueflow.NormalizeLimits(p.options.ValueFlowLimits)
+	if err != nil {
+		return nil, err
+	}
+	valueState, err := valueflow.NewBounded(limits)
+	if err != nil {
+		return nil, err
+	}
 	filePath = basetypes.NormalizePhysicalPath(filePath)
 	started := time.Now()
 	result := &basetypes.ExtractionResult{
@@ -290,7 +302,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 		PkgName:  pkgName,
 	}, pc)
 	result.AddNode(fileNode)
-	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: root, FilePath: filePath, FileID: fileNode.ID, Language: p.handler.Language(), Result: result, Context: pc})
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Root: root, FilePath: filePath, FileID: fileNode.ID, Language: p.handler.Language(), Result: result, Context: pc, ValueFlowState: valueState, AsyncBindingLimit: p.options.MaxAsyncBindings})
 	em.PkgName = pkgName
 	ctx := basetypes.NewHandlerCtx()
 	ctx.FullValueFlowMaxCandidates = p.options.MaxFullValueFlowCandidates
@@ -327,7 +339,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	})
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
-	runStages(p.optionalStages(src, em, ctx), &result.Timing, result, p.options, ctx)
+	runStages(p.optionalStages(src, em, ctx, fileFactBuilder), &result.Timing, result, p.options, ctx)
 
 	finalizeStarted := time.Now()
 	finalizeNodes, finalizeEdges := len(result.Nodes), len(result.Edges)
@@ -397,6 +409,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	})
 	result.Timing.Total = time.Since(started)
 	result.Quality.Finalize()
+	basetypes.PersistValueFlowCompleteness(result)
 	keepParseTree = true
 	return result, nil
 }

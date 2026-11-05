@@ -22,6 +22,116 @@ type methodEndpointKey struct {
 	method   string
 }
 
+const (
+	implicitReceiverThis = "this"
+	implicitReceiverSelf = "self"
+)
+
+// RefineCallReceiverValues attaches source-selected values only to a unique structural call occurrence.
+func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes.CallFact, values []string) bool {
+	if result == nil || site.Caller == "" || site.CallLine <= 0 || site.CallCol <= 0 || len(values) == 0 {
+		return false
+	}
+	var selected *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != site.Caller || edge.Line != site.CallLine || edge.SourceCol != site.CallCol {
+			continue
+		}
+		if site.Callee != "" && basetypes.ToNodeFromID(edge.To).SymbolName() != basetypes.ToNodeFromID(site.Callee).SymbolName() {
+			continue
+		}
+		if selected != nil {
+			return false
+		}
+		selected = edge
+	}
+	if selected == nil {
+		return false
+	}
+	if selected.Meta == nil {
+		selected.Meta = make(map[string]any)
+	}
+	selected.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), values...)
+	return true
+}
+
+// RefineCallResultReceiverValues attaches receiver evidence to one exact call-result occurrence.
+func RefineCallResultReceiverValues(result *basetypes.ExtractionResult, site basetypes.CallFact, target string, values []string) bool {
+	if result == nil || site.Caller == "" || site.Callee == "" || target == "" || site.CallLine <= 0 || site.CallCol <= 0 || len(values) == 0 {
+		return false
+	}
+	var selected *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo || edge.From != site.Callee || edge.To != target ||
+			edge.Line != site.CallLine || edge.SourceCol != site.CallCol || edge.Meta[basetypes.MetaCallerCallable] != site.Caller {
+			continue
+		}
+		if selected != nil {
+			return false
+		}
+		selected = edge
+	}
+	if selected == nil {
+		return false
+	}
+	selected.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), values...)
+	return true
+}
+
+// MergeCoincidentCallReceivers retains all actual receivers for indistinguishable same-target calls.
+func MergeCoincidentCallReceivers(result *basetypes.ExtractionResult, site basetypes.CallFact, values []string) bool {
+	if result == nil || site.Caller == "" || site.Callee == "" || site.CallLine <= 0 || site.CallCol <= 0 || len(values) == 0 {
+		return false
+	}
+	var matches []*basetypes.Edge
+	merged := append([]string(nil), values...)
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != site.Caller || edge.To != site.Callee || edge.Line != site.CallLine || edge.SourceCol != site.CallCol {
+			continue
+		}
+		matches = append(matches, edge)
+		merged = append(merged, basetypes.CallReceiverValues(edge.Meta)...)
+	}
+	if len(matches) < 2 {
+		return false
+	}
+	seen := map[string]bool{}
+	unique := merged[:0]
+	for _, value := range merged {
+		if value != "" && !seen[value] {
+			seen[value] = true
+			unique = append(unique, value)
+		}
+	}
+	for _, edge := range matches {
+		if edge.Meta == nil {
+			edge.Meta = map[string]any{}
+		}
+		edge.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), unique...)
+	}
+	return true
+}
+
+// RefineCallableCall applies an exact native callable fact to one structural occurrence.
+// The caller must establish that the occurrence is unique before invoking this endpoint boundary.
+func RefineCallableCall(edge *basetypes.Edge, fact basetypes.CallFact) bool {
+	if edge == nil || edge.Kind != basetypes.EdgeCalls || fact.CallCol <= 0 || fact.Callee == "" ||
+		edge.From != fact.Caller || edge.Line != fact.CallLine || edge.SourceCol != fact.CallCol ||
+		fact.CalleeNode.NodeKind != basetypes.KindClosure || !basetypes.IsResolvedTarget(fact.Callee) ||
+		(!basetypes.IsUnresolvedTarget(edge.To) && edge.To != fact.Callee) {
+		return false
+	}
+	edge.To, edge.Origin = fact.Callee, basetypes.OriginASTResolved
+	edge.ResolutionState = basetypes.ResolutionResolved
+	edge.ResolutionEvidence &^= basetypes.EvidenceSystemCatalog
+	basetypes.ClearCandidateEvidence(edge)
+	if edge.Meta == nil {
+		edge.Meta = make(map[string]any)
+	}
+	edge.Meta[basetypes.MetaCallerCallable], edge.Meta[basetypes.MetaCalleeTarget] = fact.Caller, fact.Callee
+	return true
+}
+
 // ResolveFileCallableEndpoints Resolve determinable call/return value endpoints within the current file into real function or method nodes.
 // Parameters: em is the current file emitter; the return value is empty, directly update the call, return, parameters and value stream endpoint in place.
 func ResolveFileCallableEndpoints(em *tsemitter.NodeEmitter) {
@@ -200,7 +310,7 @@ func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, lineInde
 		return id
 	}
 	key := callableLineKey{file: edge.SourceFile, line: edge.Line, method: method}
-	if next := lineIndex[key]; next != "" {
+	if next := lineIndex[key]; next != "" && callableSymbolCompatible(tn, next, edge) {
 		return next
 	}
 	return id
@@ -221,7 +331,7 @@ func resolveCallableEndpoint(id string, edge *basetypes.Edge, index *callableEnd
 	target := callableTargetFromToNode(tn, edge, index)
 	if target.method != "" && target.receiverType != "" {
 		key := methodEndpointKey{typeName: target.receiverType, method: target.method}
-		if !index.ambiguousMethod[key] && index.methods[key] != "" {
+		if !index.ambiguousMethod[key] && index.methods[key] != "" && callableSymbolCompatible(tn, index.methods[key], edge) {
 			return index.methods[key]
 		}
 	}
@@ -236,7 +346,7 @@ type callableTarget struct {
 func callableTargetFromToNode(tn basetypes.ToNode, edge *basetypes.Edge, index *callableEndpointIndex) callableTarget {
 	method := nonEmptyString(tn.Method, tn.Name)
 	receiver := normalizeCallableReceiver(nonEmptyString(tn.TypeName, symbolReceiverType(edge)))
-	if receiver == "*" || receiver == "this" || receiver == "self" {
+	if receiver == "*" || receiver == implicitReceiverThis || receiver == implicitReceiverSelf {
 		receiver = enclosingMethodReceiver(edge)
 	}
 	if receiver == "" {
@@ -250,7 +360,7 @@ func receiverFromDottedName(name string, edge *basetypes.Edge, index *callableEn
 	if !ok {
 		return "", name, false
 	}
-	if receiver == "this" || receiver == "self" {
+	if receiver == implicitReceiverThis || receiver == implicitReceiverSelf {
 		return enclosingMethodReceiver(edge), method, true
 	}
 	if receiverType := index.localTypes[receiver]; receiverType != "" {

@@ -33,9 +33,18 @@ func run(input int) { sink(source() + input) }
 		t.Fatalf("input=%q source=%q", inputID, sourceID)
 	}
 	seen := map[string]bool{}
+	results := map[string]bool{}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.From == sourceID {
+			results[edge.To] = true
+		}
+	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeArgOf && edge.Line == 4 && edge.Meta[basetypes.MetaArgIndex] == 1 {
 			seen[edge.From] = true
+			if results[edge.From] {
+				seen[sourceID] = true
+			}
 		}
 	}
 	if !seen[inputID] || !seen[sourceID] {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -54,6 +55,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 			continue
 		}
 		lexicalMeta, lexicalReceiver := declarations.callEvidence(call)
+		lexicalMeta = returns.MergeReturnUsageMeta(lexicalMeta, call.node, src, returns.ExplicitReturnUsageSpec)
 		if target := declarations.selectedCallable(call); target.ID != "" {
 			result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: lexicalMeta}))
 			continue

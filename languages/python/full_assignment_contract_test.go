@@ -16,7 +16,7 @@ func TestPythonFullOnlyAssignmentsChecksFlows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"x>y": false, "y>field": false, "y>run": false}
+	want := map[string]bool{"x>y": false, "y>$access_value": false, "y>run": false}
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
@@ -24,6 +24,9 @@ func TestPythonFullOnlyAssignmentsChecksFlows(t *testing.T) {
 		from := basetypes.ToNodeFromID(edge.From).Name
 		to := basetypes.ToNodeFromID(edge.To).Name
 		key := from + ">" + to
+		if to == "$access_value" && (edge.Meta[basetypes.MetaFieldPath] != "field" || edge.Meta[basetypes.MetaValueAccess] != basetypes.ValueAccessWrite) {
+			t.Fatalf("invalid field write binding: %#v", edge.Meta)
+		}
 		if _, ok := want[key]; ok {
 			want[key] = true
 		}

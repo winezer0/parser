@@ -28,12 +28,19 @@ func ResolveFileLocalBindings(em *tsemitter.NodeEmitter) {
 	}
 	rewrites := normalizeLocalBindingNodes(em)
 	index := buildLocalBindingIndex(em)
+	rewrite := func(id string) string { return resolveLocalBindingEndpoint(id, rewrites, index) }
+	for _, node := range em.Result.Nodes {
+		if node != nil {
+			basetypes.RewriteValueBindingReferences(node.Meta, rewrite)
+		}
+	}
 	for _, edge := range em.Result.Edges {
 		if edge == nil {
 			continue
 		}
 		edge.From = resolveLocalBindingEndpoint(edge.From, rewrites, index)
 		edge.To = resolveLocalBindingEndpoint(edge.To, rewrites, index)
+		basetypes.RewriteValueBindingReferences(edge.Meta, rewrite)
 	}
 }
 

@@ -17,16 +17,17 @@ import (
 )
 
 // CatalogVersion identifies the embedded third-party API catalog.
-const CatalogVersion = 1
+const CatalogVersion = 15
 
 // Function describes an exact third-party package function.
 type Function struct {
-	Language    string
-	PackagePath string
-	Name        string
-	Kind        basetypes.NodeKind
-	ArgCount    *basetypes.ArityRange
-	ReturnTypes []string
+	ContentModel *basetypes.ContentModel
+	Language     string
+	PackagePath  string
+	Name         string
+	Kind         basetypes.NodeKind
+	ArgCount     *basetypes.ArityRange
+	ReturnTypes  []string
 }
 
 // Type describes an exact exported third-party type.
@@ -39,20 +40,26 @@ type Type struct {
 // Factory describes a package function and the receiver type it produces.
 type Factory struct {
 	Function
-	ReturnType string
+	AwaitedReturnType string
+	ReturnPackage     string
+	ReturnType        string
 }
 
 // Method describes an exact third-party receiver method.
 type Method struct {
-	Language     string
-	PackagePath  string
-	ReceiverType string
-	Name         string
-	Kind         basetypes.NodeKind
-	ArgCount     *basetypes.ArityRange
-	ReturnType   string
-	ReturnTypes  []string
-	ParamTypes   []string
+	ReceiverPackage   string
+	AwaitedReturnType string
+	ReturnPackage     string
+	ContentModel      *basetypes.ContentModel
+	Language          string
+	PackagePath       string
+	ReceiverType      string
+	Name              string
+	Kind              basetypes.NodeKind
+	ArgCount          *basetypes.ArityRange
+	ReturnType        string
+	ReturnTypes       []string
+	ParamTypes        []string
 }
 
 // Field describes an exact typed third-party receiver field.
@@ -133,7 +140,8 @@ func CatalogFingerprint() string {
 			Types     map[string]Type   `json:"types"`
 			Fields    map[string]Field  `json:"fields"`
 			Globals   map[string]Global `json:"globals"`
-		}{thirdPartyFunctions, thirdPartyFactories, thirdPartyMethods, typeIndex, fieldIndex, globalIndex})
+			Headers   []Header          `json:"headers"`
+		}{thirdPartyFunctions, thirdPartyFactories, thirdPartyMethods, typeIndex, fieldIndex, globalIndex, catalogHeaders})
 		if err != nil {
 			fingerprint = "unavailable"
 			return

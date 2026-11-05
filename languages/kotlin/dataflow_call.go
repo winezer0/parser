@@ -51,6 +51,16 @@ func ktUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
 
 // kotlinCallTarget extracts the call target from call_expression.
 func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
+	if target, known := kotlinCatalogConstruction(node, w.src, w.em.Result); known {
+		return target
+	}
+	target := w.kotlinCallSyntaxTarget(node)
+	target.ArgCount = kotlinCallArity(node)
+	return target
+}
+
+// kotlinCallSyntaxTarget selects the existing source target before attaching actual syntax arity.
+func (w *ktFlowWalker) kotlinCallSyntaxTarget(node *sitter.Node) basetypes.ToNode {
 	if node == nil || node.Type() != "call_expression" {
 		return basetypes.ToNode{}
 	}

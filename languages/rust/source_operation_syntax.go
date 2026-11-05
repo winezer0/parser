@@ -18,6 +18,7 @@ const (
 	rustIdentifierKind        = "identifier"
 	rustReferenceKind         = "reference_expression"
 	rustTupleKind             = "tuple_expression"
+	rustReturnBodyField       = "body"
 )
 
 // SourceBindingSyntax preserves Rust direct values and explicit returns without flattening tuples.
@@ -30,7 +31,8 @@ func (*RustHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 		ImplicitReturnBlocks: []string{operationSyntaxBlock}, ImplicitReturnOwners: []string{operationCallableKind0, operationCallableKind1},
 		ImplicitReturnValues:    []string{rustIdentifierKind, operationSyntaxCallExpression, operationSyntaxFieldExpression, rustReferenceKind, rustTupleKind, operationSyntaxBinaryExpression, operationSyntaxParenthesizedValue},
 		ImplicitReturnPredicate: rustTailReturnValue,
-		TransparentValues:       []string{operationSyntaxParenthesizedValue},
+		DirectTargets:           []string{rustIdentifierKind}, ImplicitReturnField: rustReturnBodyField,
+		TransparentValues: []string{operationSyntaxParenthesizedValue},
 	}
 }
 

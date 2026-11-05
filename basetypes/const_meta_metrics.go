@@ -2,11 +2,11 @@ package basetypes
 
 // Complexity, code metrics, and analysis metadata keys.
 const (
-	MetaComplexity           = "complexity"            // Cyclomatic complexity numeric value.
-	MetaCognitive            = "cognitive"             // Cognitive complexity numeric value.
-	MetaLinesOfCode          = "lines_of_code"         // Lines of code.
-	MetaLoopDepth            = "loop_depth"            // Loop nesting depth.
-	MetaParseErrors          = "parse_errors"          // Parse error count.
+	MetaComplexity  = "complexity"    // Cyclomatic complexity numeric value.
+	MetaCognitive   = "cognitive"     // Cognitive complexity numeric value.
+	MetaLinesOfCode = "lines_of_code" // Lines of code.
+	MetaLoopDepth   = "loop_depth"    // Loop nesting depth.
+	MetaParseErrors = "parse_errors"  // Parse error count.
 
 	// Analysis and scoring metadata.
 	MetaSimilarity   = "similarity"    // Similarity score.

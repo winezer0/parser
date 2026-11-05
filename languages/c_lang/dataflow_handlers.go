@@ -27,8 +27,12 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 			continue
 		}
 		localID := ids[0]
+		w.bindLocationObject(localID, declarator, valueNode)
 		line := int(declarator.StartPoint().Row) + 1
 		sources := w.flowSources(valueNode)
+		if valueNode.Type() == operationSyntaxCallExpression {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(valueNode, "subscript_expression"))
 		}
@@ -47,6 +51,10 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	if left.Type() == "identifier" {
 		name := strings.TrimSpace(left.Content(w.src))
 		if name == "" {
@@ -62,7 +70,11 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 			return
 		}
 		localID := ids[0]
+		w.bindLocationObject(localID, binding.declarator, right)
 		sources := w.flowSources(right)
+		if right.Type() == operationSyntaxCallExpression {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(right, "subscript_expression"))
 		}
@@ -105,6 +117,7 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 			}
 		}
 	}
+	w.recordCCallEffects(node, calleeNode)
 }
 
 // cFlowCallMeta retains lexical authority and the exact caller across materialization.

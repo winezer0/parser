@@ -2,7 +2,14 @@ schema_version: 1
 package_rules:
     - pattern: \
       match: prefix
+globals:
+    - {package: builtins, name: fiber, kind: type, visibility: prelude}
+    - {package: builtins, name: generator, kind: type, visibility: prelude}
 symbols:
+    - {package: builtins, name: fiber, kind: factory, return_type: fiber, async_deferred_callback_argument: 1, arity: {min: 1, max: 1}}
+    - {package: builtins, receiver: fiber, name: start, kind: method, async_starts_receiver: true, arity: {min: 0}}
+    - {package: builtins, receiver: fiber, name: getReturn, kind: method, async_returns_receiver_callback: true, arity: {min: 0, max: 0}}
+    - {package: builtins, receiver: generator, name: current, kind: method, async_payload_receiver: true, arity: {min: 0, max: 0}}
     - package: builtins
       name: exec
       kind: function

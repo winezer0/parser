@@ -24,6 +24,7 @@ type yamlFallbackData struct {
 
 // LanguageCatalog contains all metadata decoded from one language YAML file.
 type LanguageCatalog struct {
+	Headers       []metaconfig.HeaderSpec
 	Language      string
 	Normalization matcher.Normalization
 	PackageRules  []matcher.PackageRule
@@ -115,8 +116,12 @@ func LoadLanguageCatalog(files fs.FS, pattern string) ([]LanguageCatalog, error)
 		if err != nil {
 			return err
 		}
+		headers, err := data.SymbolCatalog.HeaderBindings(language)
+		if err != nil {
+			return err
+		}
 		result = append(result, LanguageCatalog{
-			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Types: types, Fields: fields, Globals: globals,
+			Language: language, Normalization: normalization, PackageRules: rules, Callables: callables, Types: types, Fields: fields, Globals: globals, Headers: headers,
 		})
 		return nil
 	})

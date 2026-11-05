@@ -12,6 +12,8 @@ const (
 	QueryStateUnresolved QueryResolutionState = "unresolved"
 	// GapAccessValueFlowUnproven means access alone cannot establish value propagation.
 	GapAccessValueFlowUnproven = "access_value_flow_unproven"
+	// GapCallbackContextUnsupported retains uncertainty at a callback invocation boundary.
+	GapCallbackContextUnsupported = "callback_context_unsupported"
 )
 
 // QueryResolutionStates returns every supported query relation state in canonical order.

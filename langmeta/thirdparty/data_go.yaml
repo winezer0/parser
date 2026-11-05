@@ -1,5 +1,7 @@
 schema_version: 1
 package_rules:
+    - pattern: github.com/go-resty/resty/v2
+      match: exact
     - pattern: github.com/gin-gonic/gin
       match: prefix
     - pattern: github.com/gorilla/mux

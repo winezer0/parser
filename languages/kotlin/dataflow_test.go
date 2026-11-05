@@ -105,8 +105,8 @@ fun caller() {
 		t.Fatal("expected meta on return edge")
 	}
 	target, _ := returnsEdge.Meta[basetypes.MetaCalleeTarget].(string)
-	if target != "getValue" {
-		t.Fatalf("expected callee_target getValue, got %s", target)
+	if target != "UNRS::[function]::[getValue]::[]::[-1]::[-1]::[Language:kotlin]::[ArgCount:0]" {
+		t.Fatalf("unexpected callee identity %s", target)
 	}
 }
 

@@ -39,6 +39,10 @@ func newKtFlowScope() *ktFlowScope {
 
 // ktFlowWalker Kotlin data flow walker
 type ktFlowWalker struct {
+	locations      *tsemitter.LocationValues
+	arrayObjects   map[string]bool
+	opaqueCalls    map[uintptr]bool
+	controlDepth   int
 	handler        *KtHandler
 	ownerID        string
 	ownerStartLine int
@@ -91,11 +95,20 @@ func (h *KtHandler) emitKotlinDataflow(em *tsemitter.NodeEmitter, src []byte, mo
 		}
 		walker.seedKotlinParams(fn)
 		walker.walkKotlinBody(body)
+		if fn.Type() == kotlinLambdaLiteral && body.NamedChildCount() > 0 {
+			walker.emitKotlinReturnExpression(body.NamedChild(int(body.NamedChildCount() - 1)))
+		}
 	}
 }
 
 // seedKotlinParams extracts parameters from function_value_parameters and registers them in the scope
 func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
+	if fn.Type() == kotlinLambdaLiteral && w.em.Result.FileFactIndex != nil {
+		for _, parameter := range w.em.Result.FileFactIndex.ParamsForOwner(w.ownerID) {
+			w.scope.bindings[parameter.Name] = []string{parameter.ID}
+		}
+		return
+	}
 	params := kotlinFindChild(fn, "function_value_parameters")
 	if params == nil {
 		return
@@ -128,6 +141,9 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := kotlinParameterTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName
+			if kotlinPossiblyArrayType(typeName) {
+				w.kotlinRecordArrayObject(paramID)
+			}
 		}
 	}
 }
@@ -136,6 +152,13 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 func (w *ktFlowWalker) walkKotlinBody(node *sitter.Node) {
 	if node == nil {
 		return
+	}
+	if node.Type() == kotlinLambdaLiteral || node.Type() == kotlinAnonymousFunction {
+		return
+	}
+	if kotlinConditionalLocation(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
 	}
 	switch node.Type() {
 	case "property_declaration":

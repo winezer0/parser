@@ -56,6 +56,9 @@ function run($v) {
 					}
 				case basetypes.EdgeReturnsTo:
 					if edge.Line == 10 {
+						if phpConservativeResult(t, edge) {
+							continue
+						}
 						returnCount++
 						returnEdge = edge
 					}

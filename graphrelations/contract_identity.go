@@ -30,7 +30,7 @@ func NormalizeRouteOwnerID(candidate string) (string, bool) {
 	}
 	kind := parsed.NodeKind
 	switch kind {
-	case basetypes.KindFile, basetypes.KindFunction, basetypes.KindMethod:
+	case basetypes.KindFile, basetypes.KindFunction, basetypes.KindMethod, basetypes.KindClosure:
 		return candidate, true
 	default:
 		return "", false

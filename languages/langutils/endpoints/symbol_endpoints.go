@@ -116,7 +116,7 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang s
 	if index.ambiguous[key] {
 		return id
 	}
-	if next := index.ids[key]; next != "" {
+	if next := index.ids[key]; next != "" && callableSymbolCompatible(tn, next, edge) {
 		return next
 	}
 	if (receiverType != "" || tn.TypeName != "") && isCallableSymbolKind(tn.NodeKind) {
@@ -126,10 +126,33 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang s
 	if index.looseAmbiguous[looseKey] {
 		return id
 	}
-	if next := index.looseIDs[looseKey]; next != "" {
+	if next := index.looseIDs[looseKey]; next != "" && callableSymbolCompatible(tn, next, edge) {
 		return next
 	}
 	return id
+}
+
+// callableSymbolCompatible rejects incompatible arities and unproved function-to-method bindings.
+func callableSymbolCompatible(target basetypes.ToNode, candidateID string, edge *basetypes.Edge) bool {
+	candidate := basetypes.ToNodeFromID(candidateID)
+	if !isCallableSymbolKind(target.NodeKind) || !isCallableSymbolKind(candidate.NodeKind) {
+		return true
+	}
+	arity := target.ArgCount
+	if arity == nil && edge != nil && edge.Kind == basetypes.EdgeCalls {
+		arity = edge.ArgCount
+	}
+	if arity != nil && candidate.ArgCount != nil && !arity.Intersects(*candidate.ArgCount) {
+		return false
+	}
+	receiver := normalizeCallableReceiver(symbolReceiverType(edge))
+	if candidate.NodeKind == basetypes.KindMethod && receiver != "" && receiver != implicitReceiverThis && receiver != implicitReceiverSelf && candidate.TypeName != "" && receiver != normalizeCallableReceiver(candidate.TypeName) {
+		return false
+	}
+	if edge != nil && target.NodeKind == basetypes.KindFunction && candidate.NodeKind == basetypes.KindMethod && edge.Meta[basetypes.MetaCalleeTarget] != nil && symbolReceiverType(edge) == "" {
+		return false
+	}
+	return true
 }
 
 func symbolReceiverType(edge *basetypes.Edge) string {

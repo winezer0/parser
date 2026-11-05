@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -24,20 +25,30 @@ func newGoFlowScope() *goFlowScope {
 
 // goFlowWalker carries the state needed for dataflow emission per function
 type goFlowWalker struct {
-	handler        *GoHandler
-	ownerID        string
-	ownerStartLine int
-	filePath       string
-	src            []byte
-	scope          *goFlowScope
-	em             *tsemitter.NodeEmitter
-	emittedLocals  map[string]struct{}
-	imports        map[string]string
-	tenv           typeEnv
-	paramsByFunc   map[string]typeEnv
-	topLevelFuncs  map[string]struct{}
-	mode           goFlowMode
-	facts          *basetypes.FlowFactBuilder
+	handler              *GoHandler
+	ownerID              string
+	ownerStartLine       int
+	filePath             string
+	src                  []byte
+	scope                *goFlowScope
+	em                   *tsemitter.NodeEmitter
+	emittedLocals        map[string]struct{}
+	imports              map[string]string
+	tenv                 typeEnv
+	paramsByFunc         map[string]typeEnv
+	topLevelFuncs        map[string]struct{}
+	mode                 goFlowMode
+	facts                *basetypes.FlowFactBuilder
+	memory               *valueflow.State
+	locationValues       *tsemitter.LocationValues
+	objects              map[string]goObjectBinding
+	controlDepth         int
+	loopDepth            int
+	memoryBudgetReported bool
+	channelOwner         string
+	channelReads         map[string][]string
+	asyncDepth           int
+	effectsSeen          map[goCallSpan]bool
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo

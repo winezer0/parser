@@ -78,12 +78,28 @@ func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv 
 	}
 	position := goBindingPosition(nameCap.Node)
 	typeName := inferTypeFromGoExprAtPosition(valueCap.Node, src, tenv, imports, position)
+	if alias := goShortVarAlias(valueCap.Node); alias != nil && position == 0 && state != nil {
+		if inferred, bound := lookupGoTypeBinding(state.lexical, state.localTypes, alias, alias.Content(src)); bound {
+			typeName = inferred
+		}
+	}
 	if typeName != "" {
 		tenv[nameCap.Text] = typeName
 		if state != nil {
 			state.localTypes = append(state.localTypes, newGoTypeBinding(nameCap.Text, typeName, nameCap.Node))
 		}
 	}
+}
+
+// goShortVarAlias selects a single actual identifier without inferring across expression or return slots.
+func goShortVarAlias(node *sitter.Node) *sitter.Node {
+	if node != nil && node.Type() == "expression_list" && node.NamedChildCount() == 1 {
+		node = node.NamedChild(0)
+	}
+	if node != nil && node.Type() == "identifier" {
+		return node
+	}
+	return nil
 }
 
 // goBindingPosition returns the positional result slot for a declaration name.

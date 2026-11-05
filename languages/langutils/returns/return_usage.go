@@ -16,6 +16,12 @@ func ClassifyReturnUsage(call *sitter.Node, src []byte, spec *returnUsageSpec) s
 	parent := call.Parent()
 	for hops := 0; parent != nil && hops < returnUsageMaxHops; hops++ {
 		kind := parent.Type()
+		if keyword, ok := spec.returnKeywords[kind]; ok {
+			if parent.ChildCount() > 0 && parent.Child(0).Type() == keyword {
+				return basetypes.ReturnUsageReturned
+			}
+			return ""
+		}
 		switch {
 		case spec.goroutine[kind]:
 			return basetypes.ReturnUsageGoroutine

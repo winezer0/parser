@@ -44,8 +44,14 @@ func (b *builder) writeEvent(write pendingWrite, index int, deferred bool) {
 	if deferred || conditionalWrite(write.node) || shared.Before(position(write.node, false), fact.Declaration) || b.text(write.node.ChildByFieldName("operator")) != "=" {
 		state = basetypes.LexicalUnknown
 	}
-	b.AddEvent(index, basetypes.LexicalBindingEvent{At: position(write.node, true), State: state})
+	event := basetypes.LexicalBindingEvent{At: position(write.node, true), State: state}
+	if value := write.node.ChildByFieldName(csharpCallableValueField); state == basetypes.LexicalBound && value != nil && value.Type() == csharpCallableLiteral {
+		event.CallableDeclaration = position(value, false)
+	}
+	b.AddEvent(index, event)
 }
+
+const csharpCallableValueField = "right"
 
 // conditionalWrite detects paths whose execution cannot initialize a later join.
 func conditionalWrite(node *tsitter.Node) bool {

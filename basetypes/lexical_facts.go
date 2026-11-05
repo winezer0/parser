@@ -54,10 +54,12 @@ type LexicalBindingFact struct {
 
 // LexicalBindingEvent records a direct write, deletion, or conservative control-flow join.
 type LexicalBindingEvent struct {
-	At          LexicalPosition `json:"at"`
-	State       string          `json:"state"`
-	Kind        string          `json:"kind,omitempty"`
-	Declaration LexicalPosition `json:"declaration,omitempty"`
+	At                  LexicalPosition `json:"at"`
+	WriteTarget         LexicalPosition `json:"write_target,omitzero"`
+	State               string          `json:"state"`
+	Kind                string          `json:"kind,omitempty"`
+	Declaration         LexicalPosition `json:"declaration,omitempty"`
+	CallableDeclaration LexicalPosition `json:"callable_declaration,omitempty"`
 }
 
 // LexicalRedirectFact changes lookup for a name without declaring a new local slot.
@@ -107,7 +109,7 @@ const (
 	MetaLexicalName           = "lexical_name"
 	MetaLexicalDeclaration    = "lexical_declaration" // Exact name-token identity encoded as line:column.
 	MetaLexicalNamespace      = "lexical_namespace"
-	LexicalVersion            = 8
+	LexicalVersion            = 10
 	LexicalNamespaceValue     = "value"
 	LexicalNamespaceType      = "type"
 	LexicalNamespaceMethod    = "method"

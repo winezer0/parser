@@ -13,6 +13,7 @@ func TestCppDispatchBoundaries(t *testing.T) {
 		{"function pointer", `int choose(int);int run(int(*choose)(int),int value){return (*choose)(value);}`, "choose", basetypes.LexicalUnknown},
 		{"ambiguous inheritance", `struct A{int hit();};struct B{int hit();};struct C:A,B{};int run(C value){return value.hit();}`, "hit", basetypes.LexicalUnknown},
 		{"primitive argument", `int choose(int);int run(int value){return choose(value);}`, "choose", basetypes.LexicalBound},
+		{"global class ordinary target", `struct Item{};int choose(Item);int run(Item value){return choose(value);}`, "choose", basetypes.LexicalBound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			result, err := NewCppExtractor().Extract("boundary.cpp", []byte(tc.source), nil)
@@ -27,6 +28,9 @@ func TestCppDispatchBoundaries(t *testing.T) {
 				found = true
 				if edge.Meta[basetypes.MetaLexicalState] != tc.state {
 					t.Fatalf("state=%v want=%s", edge.Meta[basetypes.MetaLexicalState], tc.state)
+				}
+				if tc.name == "global class ordinary target" && (edge.Meta[basetypes.MetaCandidate] != true || edge.Meta[basetypes.MetaValueProof] != basetypes.ValueProofCandidate) {
+					t.Fatalf("ordinary ADL target must retain candidate proof: %v", edge.Meta)
 				}
 			}
 			if !found {

@@ -81,6 +81,9 @@ function run($flag) {
 					}
 				case basetypes.EdgeReturnsTo:
 					if edge.Line == 9 {
+						if phpConservativeResult(t, edge) {
+							continue
+						}
 						returns++
 						if edge.From != calls[9] || edge.SourceCol != callCols[9] {
 							t.Errorf("return source %q, want call target %q", edge.From, calls[9])
@@ -98,6 +101,19 @@ function run($flag) {
 			}
 		})
 	}
+}
+
+// phpConservativeResult validates an additional obligation without replacing the original call endpoint assertion.
+func phpConservativeResult(t *testing.T, edge *basetypes.Edge) bool {
+	t.Helper()
+	if edge.Meta[basetypes.MetaValueAssumption] != basetypes.ValueAssumptionOpaqueCall {
+		return false
+	}
+	fact := basetypes.DataflowFactFromEdge(edge)
+	if edge.Meta[basetypes.MetaValueProof] != basetypes.ValueProofCandidate || edge.Meta[basetypes.MetaCandidate] != true || edge.From != fact.CallerCallable || !fact.ReturnsToCall || !fact.HasReturnIndex {
+		t.Errorf("invalid conservative result obligation: %+v", edge)
+	}
+	return true
 }
 
 func TestPHPDynamicMemberArgumentRemainsUnresolved(t *testing.T) {

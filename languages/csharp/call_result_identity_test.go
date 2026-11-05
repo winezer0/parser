@@ -7,6 +7,34 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
+// TestCSharpAwaitedCallResult retains await evidence in ordinary and using declarations.
+func TestCSharpAwaitedCallResult(t *testing.T) {
+	const source = `class User {
+ async Task Run(HttpClient client) {
+ var ordinary = await client.GetAsync("first");
+ using var disposable = await client.GetAsync("second");
+ }
+}`
+	result, err := NewCSharpExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("await.cs", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []int{3, 4} {
+		found := false
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeReturnsTo && edge.Line == line {
+				found = true
+				if edge.Meta[basetypes.MetaCallResultAwaited] != true {
+					t.Errorf("line %d lost await evidence: %+v", line, edge.Meta)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("line %d has no call result", line)
+		}
+	}
+}
+
 // TestCSharpReturnedCallRetainsOccurrenceIdentity aligns return flow with its originating call.
 func TestCSharpReturnedCallRetainsOccurrenceIdentity(t *testing.T) {
 	const source = `class User {

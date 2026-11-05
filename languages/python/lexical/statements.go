@@ -86,10 +86,19 @@ func (b *builder) writeNames(names []*sitter.Node, node *sitter.Node, kind, stat
 			at = b.Snapshot.Scopes[binding.ScopeID-1].Start
 			status = basetypes.LexicalUnknown
 		}
-		b.AddEvent(index, basetypes.LexicalBindingEvent{At: at, State: status, Kind: kind, Declaration: position(name, false)})
+		event := basetypes.LexicalBindingEvent{At: at, State: status, Kind: kind, Declaration: position(name, false)}
+		if value := node.ChildByFieldName(pythonCallableValueField); value != nil && value.Type() == pythonCallableLambda {
+			event.CallableDeclaration = position(value, false)
+		}
+		b.AddEvent(index, event)
 		b.joins(index, state.joins)
 	}
 }
+
+const (
+	pythonCallableValueField = "right"
+	pythonCallableLambda     = "lambda"
+)
 
 // joins records uncertainty at each enclosing control-flow exit.
 func (b *builder) joins(index int, joins []*sitter.Node) {

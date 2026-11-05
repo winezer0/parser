@@ -240,7 +240,11 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 				break
 			}
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeReads, Line: v.line, SourceNode: v.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
+		kind := basetypes.EdgeReads
+		if selected, ok := goLexicalIdentifierTarget(v, em); ok {
+			toNode, kind = selected, basetypes.EdgeReferences
+		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: kind, Line: v.line, SourceNode: v.node, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		em.Result.AddEdge(edge)
 	}
@@ -277,16 +281,13 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 		functionBodies = functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(result), "function_declaration", "method_declaration")
 	}
 	functionNodes := result.Nodes
-	if result.FileFactIndex != nil {
-		functionNodes = result.FileFactIndex.Functions()
-	}
 	for _, n := range functionNodes {
 		if n.Kind == basetypes.KindFunction && n.FilePath == filePath {
 			topLevelFuncs[n.Name] = struct{}{}
 		}
 	}
 	for _, n := range functionNodes {
-		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod {
+		if n.Kind != basetypes.KindFunction && n.Kind != basetypes.KindMethod && n.Kind != basetypes.KindClosure {
 			continue
 		}
 		if n.FilePath != filePath {
@@ -300,6 +301,11 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 			continue
 		}
 		paramsByName := make(map[string][]string)
+		if n.Kind == basetypes.KindClosure {
+			for name, ids := range paramIDsByFunc[n.ID] {
+				paramsByName[name] = ids
+			}
+		}
 		if paramNames, ok := paramNamesByFunc[n.ID]; ok {
 			for name := range paramNames {
 				paramsByName[name] = paramIDsByFunc[n.ID][name]
@@ -380,6 +386,7 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		if h.emitGoDynamicCallEdge(c, callerID, tenv, src, em) {
 			continue
 		}
-		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, tenv, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
+		callTypes := goLexicalChainTypes(c, state, tenv)
+		h.emitGoCallEdgeWithTempAdvanced(c, callerID, imports, callTypes, paramsByFunc, src, paramNamesByFunc, recvNameByID, lookupRecvType, em)
 	}
 }

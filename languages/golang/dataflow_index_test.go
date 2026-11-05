@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
-// TestGoDataflowIndexedAssignmentKeepsContainerTarget verifies element writes retain their container binding.
+// TestGoDataflowIndexedAssignmentKeepsContainerTarget verifies element writes retain operation-level bindings.
 func TestGoDataflowIndexedAssignmentKeepsContainerTarget(t *testing.T) {
 	const source = `package sample
 func update(input string, values []string) {
@@ -32,7 +32,10 @@ func update(input string, values []string) {
 				if edge.Kind != basetypes.EdgeValueFlow || edge.Line != 3 {
 					continue
 				}
-				if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "::[values]::[") {
+				if strings.Contains(edge.From, "::[input]::[") && basetypes.ToNodeFromID(edge.To).Name == goAccessValueName {
+					if edge.Meta[basetypes.MetaValueAccess] != basetypes.ValueAccessWrite || edge.Meta[basetypes.MetaContainerKey] != (basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "0"}).Identity() {
+						t.Fatalf("missing exact write binding: %+v", edge.Meta)
+					}
 					if edge.Meta[basetypes.MetaCandidate] != true {
 						t.Fatalf("indexed assignment is not marked candidate: %+v", edge)
 					}

@@ -54,6 +54,7 @@ func Build(source []byte, imports map[string]string) *basetypes.LexicalSnapshot 
 			}
 		}
 		ast.Walk(visitor{builder: b, scope: 1}, file)
+		b.callableValues(file)
 	}
 	return b.facts
 }

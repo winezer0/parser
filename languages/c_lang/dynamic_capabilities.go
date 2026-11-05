@@ -2,6 +2,7 @@ package c_lang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -40,6 +41,7 @@ func (h *CHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *base
 			continue
 		}
 		toNode, meta := cCallBinding(em.Result, cl.node, cl.name)
+		meta = returns.MergeReturnUsageMeta(meta, cl.node, src, returns.ExplicitReturnUsageSpec)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: cl.line, SourceNode: cl.node, Meta: meta}))
 	}
 }

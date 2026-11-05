@@ -35,6 +35,8 @@ type pyFlowWalker struct {
 	emittedLocals  map[string]struct{}
 	mode           pyFlowMode
 	facts          *basetypes.FlowFactBuilder
+	locations      *tsemitter.LocationValues
+	controlDepth   int
 }
 
 func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode pyFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
@@ -261,7 +263,18 @@ func (w *pyFlowWalker) walk(node *sitter.Node) {
 	if node.Type() == "function_definition" || node.Type() == "class_definition" {
 		return
 	}
+	if node.Type() == "as_pattern" && node.Parent() != nil && node.Parent().Type() == "with_item" {
+		w.handleWithPattern(node)
+		return
+	}
 	switch node.Type() {
+	case "if_statement", "for_statement", "while_statement", "try_statement", "match_statement":
+		w.controlDepth++
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			w.walk(node.NamedChild(i))
+		}
+		w.controlDepth--
+		return
 	case "assignment":
 		w.handleAssignment(node)
 	case "call":

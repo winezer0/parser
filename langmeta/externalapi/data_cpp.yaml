@@ -1,0 +1,34 @@
+schema_version: 1
+headers:
+    - {path: cpr/cpr.h, package: cpr, namespace: cpr}
+types:
+    - {package: cpr, name: Response}
+    - {package: cpr, name: Session}
+fields:
+    - {package: cpr, receiver: Response, name: text, type: 'std::string'}
+symbols:
+    - package: cpr
+      name: Get
+      kind: factory
+      return_type: Response
+      return_types: [Response]
+      arity: {min: 1, max: 1}
+      content_model:
+        id: cpp.cpr.fields
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: text}
+    - package: cpr
+      receiver: Session
+      name: Get
+      kind: method
+      return_type: cpr.Response
+      return_types: [cpr.Response]
+      arity: {min: 0, max: 0}
+      content_model:
+        id: cpp.cpr.session-fields
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: text}

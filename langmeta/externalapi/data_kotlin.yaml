@@ -1,0 +1,193 @@
+schema_version: 1
+types:
+  - {package: io.ktor.client, name: HttpClient}
+  - {package: io.ktor.client.statement, name: HttpResponse}
+  - {package: okhttp3, name: OkHttpClient}
+  - {package: okhttp3, name: Request}
+  - {package: okhttp3.Request, name: Builder}
+  - {package: okhttp3, name: Call}
+  - {package: okhttp3, name: Response}
+  - {package: okhttp3, name: ResponseBody}
+  - {package: java.io, name: InputStream}
+fields:
+  - {package: okhttp3, receiver: Response, name: body, type: okhttp3.ResponseBody}
+symbols:
+  - package: io.ktor.client
+    receiver: HttpClient
+    name: HttpClient
+    kind: method
+    return_type: HttpClient
+    return_types: [HttpClient]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.ktor.default
+      version: 1
+      default_return_state: fresh
+  - package: io.ktor.client.request
+    receiver_package: io.ktor.client
+    receiver: HttpClient
+    name: get
+    kind: method
+    return_type: HttpResponse
+    return_package: io.ktor.client.statement
+    return_types: [HttpResponse]
+    arity: {min: 1, max: 1}
+  - package: io.ktor.client.statement
+    receiver_package: io.ktor.client.statement
+    receiver: HttpResponse
+    name: bodyAsText
+    kind: method
+    return_type: String
+    return_types: [String]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.ktor.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          package: io.ktor.client.request
+          receiver: HttpClient
+          name: get
+          arity: 1
+          requires_default_receiver: true
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: okhttp3
+    receiver: OkHttpClient
+    name: OkHttpClient
+    kind: method
+    return_type: OkHttpClient
+    return_types: [OkHttpClient]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.okhttp.default
+      version: 1
+      default_return_state: fresh
+  - {package: okhttp3.Request, receiver: Builder, name: Builder, kind: method, return_type: Builder, return_types: [Builder], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: url, kind: method, return_type: Builder, return_types: [Builder], arity: {min: 1, max: 1}}
+  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_type: Request, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
+  - package: okhttp3
+    receiver: OkHttpClient
+    name: newCall
+    kind: method
+    return_type: Call
+    return_types: [Call]
+    arity: {min: 1, max: 1}
+    content_model:
+      id: kotlin.okhttp.callstate
+      version: 1
+      preserves_receiver_state: true
+  - package: okhttp3
+    receiver: Call
+    name: execute
+    kind: method
+    return_type: Response
+    return_types: [Response]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.okhttp.fields
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          package: okhttp3
+          receiver: OkHttpClient
+          name: newCall
+          arity: 1
+          requires_default_receiver: true
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0, field: body}
+  - package: okhttp3
+    receiver: ResponseBody
+    name: string
+    kind: method
+    return_type: String
+    return_types: [String]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.okhttp.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          result_field: body
+          package: okhttp3
+          receiver: Call
+          name: execute
+          arity: 0
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: okhttp3
+    receiver: ResponseBody
+    name: bytes
+    kind: method
+    return_type: ByteArray
+    return_types: [ByteArray]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.okhttp.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          result_field: body
+          package: okhttp3
+          receiver: Call
+          name: execute
+          arity: 0
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: okhttp3
+    receiver: ResponseBody
+    name: byteStream
+    kind: method
+    return_type: InputStream
+    return_package: java.io
+    return_types: [InputStream]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.okhttp.stream
+      version: 1
+      preserves_receiver_state: true
+      requires_origins:
+        - port: {kind: receiver}
+          result_field: body
+          package: okhttp3
+          receiver: Call
+          name: execute
+          arity: 0
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: java.io
+    receiver: InputStream
+    name: readAllBytes
+    kind: method
+    return_type: ByteArray
+    return_types: [ByteArray]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: kotlin.inputstream.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          package: okhttp3
+          receiver: ResponseBody
+          name: byteStream
+          arity: 0
+          inputs:
+            - port: {kind: receiver}
+              result_field: body
+              package: okhttp3
+              receiver: Call
+              name: execute
+              arity: 0
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}

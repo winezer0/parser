@@ -2,6 +2,7 @@ package cpp
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -14,13 +15,23 @@ func (w *cppFlowWalker) exprSources(node *sitter.Node) []string {
 	case "identifier":
 		selected := w.declarations.lookup(node, node.Content(w.src), "")
 		if selected.State != basetypes.LexicalBound {
-			return nil
+			return w.cppOpaqueContentReads(node)
 		}
-		return append([]string(nil), w.scope.bindings[selected.Binding.Declaration]...)
+		if selected.Binding.Kind == basetypes.LexicalFunction && !selected.Dynamic {
+			return endpoints.CallableValueAt(w.em.Result, w.filePath, selected.Binding.Declaration)
+		}
+		return append(append([]string(nil), w.scope.bindings[selected.Binding.Declaration]...), w.cppOpaqueContentReads(node)...)
 	case "field_expression":
+		if access, ok := w.memberLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.cppOpaqueContentReads(cppFieldExpressionReceiverNode(node))...)
+		}
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
 			return []string{field.id}
+		}
+	case operationSyntaxSubscriptExpression:
+		if access, ok := w.memberLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.cppOpaqueContentReads(node.ChildByFieldName(sourceAccessArgument))...)
 		}
 	case "parenthesized_expression":
 		if node.NamedChildCount() > 0 {
@@ -74,11 +85,14 @@ func (w *cppFlowWalker) simpleExprSources(node *sitter.Node) []string {
 
 // flowSources returns sources owned by the active value-flow stage.
 func (w *cppFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && node.Type() == cppLocationLambda {
+		return nil
+	}
 	if w.mode == cppFlowBase {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == cppFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(node)) > 0 {
-		return nil
+		return w.cppOpaqueContentReads(node)
 	}
 	return w.exprSources(node)
 }
@@ -113,7 +127,7 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 	return w.declarations.valueType(node, 0)
 }
 
-func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
+func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
 	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
 			return
@@ -123,6 +137,7 @@ func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 		ID: paramID, Kind: basetypes.KindParam, Name: name,
 		FilePath: w.filePath, StartLine: line, StartCol: col,
 		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
+		Meta: map[string]any{basetypes.MetaPosition: position},
 	}))
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
@@ -188,6 +203,7 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	meta := w.callMetadata(call)
+	meta[basetypes.MetaCallReceiverValues] = w.exprSources(fn.ChildByFieldName(sourceAccessArgument))
 	meta[basetypes.MetaCalleeTarget] = calleeID
 	meta[basetypes.MetaReturnsToCall] = true
 	if w.mode == cppFlowBase {
@@ -196,10 +212,27 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 		}
 		return
 	}
+	w.cppAttachReceiverContent(calleeID, target, line, col, meta[basetypes.MetaCallReceiverValues])
 	if w.facts != nil && w.facts.Collected {
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
+}
+
+// cppAttachReceiverContent supplements the base result with full-flow receiver state.
+func (w *cppFlowWalker) cppAttachReceiverContent(callee, target string, line, col int, receiver any) {
+	values, ok := receiver.([]string)
+	if !ok || len(values) == 0 {
+		return
+	}
+	targetNode := basetypes.ToNodeFromID(target)
+	if targetNode.Language == "" {
+		targetNode.Language = w.em.Language
+	}
+	target = w.em.ToNodeID(targetNode)
+	site := basetypes.CallFact{Caller: w.ownerID, Callee: callee, CallLine: line, CallCol: col}
+	endpoints.RefineCallReceiverValues(w.em.Result, site, values)
+	endpoints.RefineCallResultReceiverValues(w.em.Result, site, target, values)
 }
 
 func cppUnderlyingCallExpression(node *sitter.Node) *sitter.Node {

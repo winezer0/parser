@@ -16,7 +16,7 @@ func TestGoCompositeLiteralType(t *testing.T) {
 		want   string
 	}{
 		{"named", "package p\ntype Local struct{}\nvar _ = Local{}", "Local"},
-		{"qualified", "package p\nvar _ = pkg.Remote{}", "Remote"},
+		{"qualified", "package p\nvar _ = pkg.Remote{}", "pkg.Remote"},
 		{"generic", "package p\nvar _ = Box[string]{}", "Box"},
 		{"qualified_generic", "package p\nvar _ = pkg.Box[string]{}", "pkg.Box"},
 		{"pointer", "package p\ntype Local struct{}\nvar _ = &Local{}", "Local"},

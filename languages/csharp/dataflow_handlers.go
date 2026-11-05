@@ -1,10 +1,10 @@
 package csharp
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -53,10 +53,15 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 		line := int(nameNode.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column))
 		sources := w.flowSources(valueNode)
+		if csUnderlyingCallExpression(valueNode) != nil {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line, sitter.ContainsNamedType(valueNode, "element_access_expression"))
 		}
 		w.recordCSCallResult(valueNode, localID, line)
+		w.locationValues().BindConditionalObject(localID, w.locationObject(valueNode), w.ownerID, tsemitter.LocationAccess{Node: valueNode, Conditional: csConditionalLocation(valueNode)})
+		w.initializeArrayLocations(localID, valueNode)
 		w.scope.bindings[w.declarationFlowKey(nameNode, name)] = []string{localID}
 		declared := ""
 		if typeNode := decl.ChildByFieldName("type"); typeNode != nil {
@@ -75,21 +80,34 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	if left.Type() == "identifier" {
 		name := strings.TrimSpace(left.Content(w.src))
 		if name == "" {
 			return
 		}
 		line := int(left.StartPoint().Row) + 1
+		previous := w.scope.bindings[w.flowBindingKey(left, name, true)]
 		localID := w.selectedFlowTarget(left, name)
 		if localID == "" {
 			return
 		}
+		if len(previous) > 0 && !csConditionalLocation(left) {
+			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
+		}
 		sources := w.flowSources(right)
+		if csUnderlyingCallExpression(right) != nil {
+			sources = nil
+		}
 		for _, srcID := range sources {
 			w.emitCSAssignment(srcID, localID, line, sitter.ContainsNamedType(right, "element_access_expression"))
 		}
 		w.recordCSCallResult(right, localID, line)
+		w.locationValues().BindConditionalObject(localID, w.locationObject(right), w.ownerID, tsemitter.LocationAccess{Node: right, Conditional: csConditionalLocation(right)})
+		w.initializeArrayLocations(localID, right)
 		w.scope.bindings[w.flowBindingKey(left, name, true)] = []string{localID}
 		if receiverType := w.resolveExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -111,6 +129,7 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 }
 
 func (w *csFlowWalker) handleCall(node *sitter.Node) {
+	w.refineCSCallReceiver(node)
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
@@ -139,6 +158,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 	if calleeID == "" {
 		calleeID = w.em.ToNodeID(calleeToNode)
 	}
+	w.recordCSCallEffects(node, calleeToNode)
 	if w.mode == csFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, col) {
 		return
 	}
@@ -147,7 +167,7 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			arg := csArgumentExpression(args.NamedChild(i))
 			simple := w.flowSources(arg)
-			if len(simple) == 0 && len(w.exprSources(arg)) > 0 {
+			if len(simple) == 0 && (len(w.exprSources(arg)) > 0 || w.uncertainStorageArgument(arg) != "") {
 				fact.BaseComplete = false
 			}
 			for _, srcID := range simple {
@@ -163,8 +183,17 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		sources := w.flowSources(csArgumentExpression(arg))
+		uncertainStorage := w.uncertainStorageArgument(csArgumentExpression(arg))
+		if len(sources) == 0 && uncertainStorage != "" {
+			sources = []string{uncertainStorage}
+		}
 		for _, srcID := range sources {
 			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(i)}
+			if uncertainStorage != "" {
+				meta[basetypes.MetaCandidate] = true
+				meta[basetypes.MetaValueProof] = basetypes.ValueProofCandidate
+				meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionMayAlias
+			}
 			if sitter.ContainsNamedType(csArgumentExpression(arg), "element_access_expression") {
 				meta[basetypes.MetaCandidate] = true
 			}
@@ -172,8 +201,9 @@ func (w *csFlowWalker) handleCall(node *sitter.Node) {
 				meta[basetypes.MetaSemanticCategory] = cs.category
 				meta[basetypes.MetaHelper] = cs.helper
 			}
-			edge := w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: calleeToNode, Kind: basetypes.EdgeArgOf, Line: line, SourceCol: col, Meta: meta})
-			w.em.Result.AddEdge(edge)
+			fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeToNode, CallLine: line, CallCol: col,
+				ArgumentFacts: []basetypes.CallArgumentFact{{Source: srcID, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}}
+			materializeCSCallFact(fact, w.em)
 		}
 	}
 }
@@ -205,11 +235,16 @@ func (w *csFlowWalker) handleReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	if expr.Type() == "invocation_expression" {
+	w.emitCSReturnExpression(expr)
+}
+
+// emitCSReturnExpression shares explicit and expression-bodied return semantics.
+func (w *csFlowWalker) emitCSReturnExpression(expr *sitter.Node) {
+	if csUnderlyingCallExpression(expr) != nil {
 		w.recordCSCallResult(expr, w.ownerID, basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row))
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	sources := w.flowSources(expr)
 	for _, srcID := range sources {

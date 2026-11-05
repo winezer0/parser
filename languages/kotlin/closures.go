@@ -10,6 +10,18 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+type kotlinClosureStage struct {
+	captures bool
+	bodies   *functions.FunctionBodyIndex
+}
+
+const (
+	kotlinLambdaLiteral     = "lambda_literal"
+	kotlinLambdaParameters  = "lambda_parameters"
+	kotlinLambdaParameter   = "variable_declaration"
+	kotlinAnonymousFunction = "anonymous_function"
+)
+
 // emitKotlinLambdaFacts emits P0 closure identities before structural edges and captures later.
 func (h *KtHandler) emitKotlinLambdaFacts(em *tsemitter.NodeEmitter, src []byte, functionBodies *functions.FunctionBodyIndex, captures bool) {
 	filePath := em.FilePath
@@ -35,13 +47,13 @@ func (h *KtHandler) emitKotlinLambdaFacts(em *tsemitter.NodeEmitter, src []byte,
 		}
 		entry, ok := functionBodies.ByID[n.ID]
 		if ok {
-			h.emitKotlinClosureNodes(n.ID, entry.Body, src, em, funcRanges, captures)
+			h.emitKotlinClosureNodes(n.ID, entry.Body, src, em, kotlinClosureStage{captures, functionBodies})
 		}
 	}
 }
 
 // emitKotlinClosureNodes visits lambda syntax for the selected emission stage.
-func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, funcRanges *funcRange, captures bool) {
+func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, src []byte, em *tsemitter.NodeEmitter, stage kotlinClosureStage) {
 	filePath := em.FilePath
 	result := em.Result
 	var walk func(*sitter.Node)
@@ -61,14 +73,19 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				Language: basetypes.LanguageKotlin, Meta: map[string]any{basetypes.MetaIsClosure: true},
 			})
 			closureID := closureNode.ID
-			if captures {
+			if stage.captures {
 				h.emitKotlinClosureCaptures(closureID, node, src, em)
 			} else {
 				result.AddNode(closureNode)
 				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
+				h.emitKotlinFunctionShapeSubGraph(closureID, node, src, em, startLine)
+				if body := kotlinFunctionLiteralBody(node); body != nil {
+					stage.bodies.ByID[closureID] = functions.FunctionBody{Declaration: node, Body: body, StartLine: startLine}
+					stage.bodies.Order = append(stage.bodies.Order, closureID)
+				}
 			}
 			if body := kotlinFunctionLiteralBody(node); body != nil {
-				h.emitKotlinClosureNodes(closureID, body, src, em, funcRanges, captures)
+				h.emitKotlinClosureNodes(closureID, body, src, em, stage)
 			}
 			return
 		}

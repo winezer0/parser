@@ -111,7 +111,7 @@ func TestOptionalStagesReportsExplicitCapabilityBoundaries(t *testing.T) {
 		DisabledStages: map[StageID]bool{StageBaseValueFlow: true},
 		EnabledStages:  map[StageID]bool{StageFullValueFlow: true},
 	})
-	stages := pipeline.optionalStages(nil, nil, basetypes.NewHandlerCtx())
+	stages := pipeline.optionalStages(nil, nil, basetypes.NewHandlerCtx(), nil)
 	statuses := make(map[StageID]basetypes.StageStatus)
 	for _, stage := range stages {
 		statuses[stage.id] = stage.status

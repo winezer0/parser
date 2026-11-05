@@ -143,6 +143,7 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	stampGoImportCallCandidate(&spec, c, imports)
 	applyGoReceiverName(&spec, c, imports)
 	stampGoCallReceiverMode(&spec, c, ctx.em.Result.LexicalIndex, ctx.src)
+	stampGoLiteralArguments(&spec, c, ctx.em.Result.LexicalIndex)
 	stampGoArgumentTypes(&spec, c, ctx.tenv, ctx.src, ctx.em.Result.LexicalIndex)
 	applyGoReceiverOwnership(&spec, c, ctx)
 	applyGoReceiverType(&spec, c, ctx)

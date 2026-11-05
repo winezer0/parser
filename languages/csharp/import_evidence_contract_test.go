@@ -40,6 +40,9 @@ namespace Second {
 	}
 	seen := map[string]map[string]any{}
 	for _, edge := range result.Edges {
+		if edge.Meta[basetypes.MetaIsConstructor] == true {
+			continue
+		}
 		if edge.Kind == basetypes.EdgeCalls && (edge.From == owners["CallFirst"] || edge.From == owners["CallSecond"] || edge.From == owners["CallShadow"] || edge.From == owners["CallLocalShadow"]) {
 			seen[edge.From] = edge.Meta
 		}

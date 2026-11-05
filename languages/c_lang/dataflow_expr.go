@@ -16,12 +16,18 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	switch node.Type() {
 	case "identifier":
 		name := strings.TrimSpace(node.Content(w.src))
+		if function := cFunctionValue(w.em.Result, node, name); function != nil {
+			return []string{function.ID}
+		}
 		binding := w.tenv.resolve(w.ownerID, name, node)
 		if binding == nil {
 			return nil
 		}
-		return append([]string(nil), w.scope.bindings[binding.key]...)
+		return append(append([]string(nil), w.scope.bindings[binding.key]...), w.cOpaqueContentReads(node)...)
 	case "field_expression":
+		if access, ok := w.memberLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.cOpaqueContentReads(node.ChildByFieldName(sourceAccessArgument))...)
+		}
 		return nil
 	case "call_expression":
 		callee := cCallTargetName(node, w.src)
@@ -73,9 +79,8 @@ func (w *cFlowWalker) exprSources(node *sitter.Node) []string {
 	case "sizeof_expression":
 		return nil
 	case "subscript_expression":
-		val := node.ChildByFieldName("argument")
-		if val != nil {
-			return w.exprSources(val)
+		if access, ok := w.memberLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.cOpaqueContentReads(node.ChildByFieldName(sourceAccessArgument))...)
 		}
 	case "argument_list":
 		var sources []string
@@ -125,7 +130,7 @@ func (w *cFlowWalker) flowSources(node *sitter.Node) []string {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == cFlowFull && len(w.simpleExprSources(node)) > 0 {
-		return nil
+		return w.cOpaqueContentReads(node)
 	}
 	return w.exprSources(node)
 }

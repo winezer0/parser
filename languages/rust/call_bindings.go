@@ -91,8 +91,13 @@ func (context rustExpressionContext) callTarget(call rustDeferredCall) (basetype
 		meta[basetypes.MetaRustPath] = call.path
 	}
 	if call.isSelector && function != nil {
-		base = rustBaseReference(function.ChildByFieldName("value"))
+		receiver := function.ChildByFieldName("value")
+		base = rustBaseReference(receiver)
 		meta[basetypes.MetaRustRecv] = call.receiver
+		meta[basetypes.MetaCallReceiverMode] = basetypes.CallReceiverBound
+		if receiver != nil && receiver.Type() == "identifier" {
+			meta[basetypes.MetaReceiver] = receiver.Content(context.source)
+		}
 	}
 	name := ""
 	if base != nil {
@@ -181,6 +186,16 @@ func (context rustExpressionContext) closureDeclaration(binding basetypes.Lexica
 		}
 	}
 	return ""
+}
+
+// lexicalCallable prevents name heuristics from replacing explicit function and callback bindings.
+func (context rustExpressionContext) lexicalCallable(call rustDeferredCall) bool {
+	if call.node == nil || call.isSelector || call.path != "" || call.isDynamic {
+		return false
+	}
+	lookup := context.lookup(call.name, "", call.node)
+	return lookup.State == basetypes.LexicalBound && !lookup.Dynamic && !lookup.Deferred &&
+		(lookup.Binding.Kind == basetypes.LexicalFunction || lookup.Binding.Kind == basetypes.LexicalParameter || lookup.Binding.CallableDeclaration != nil)
 }
 
 // dynamicCall obtains symbol-loader evidence only from the selected receiver declaration.

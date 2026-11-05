@@ -98,7 +98,11 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			}
 			line := int(nameNode.StartPoint().Row) + 1
 			localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column))
-			for _, srcID := range w.flowSources(valueNode) {
+			var sources []string
+			if tsUnderlyingCallExpression(valueNode) == nil {
+				sources = w.flowSources(valueNode)
+			}
+			for _, srcID := range sources {
 				w.emitTSAssignment(srcID, localID, line)
 			}
 			if w.mode == tsFlowBase {
@@ -107,6 +111,7 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 			if w.mode != tsFlowBase && w.needsCallResultEdge() {
 				w.emitReturnsToExpr(valueNode, localID, line)
 			}
+			w.locationFlow().Bind(localID, valueNode, w.controlDepth > 0)
 			w.scope.bindings[name] = []string{localID}
 			if ctorType := w.constructorTypeName(valueNode); ctorType != "" {
 				w.emitLocalTypedAs(localID, ctorType, line)
@@ -157,6 +162,9 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if w.locationFlow().WriteExpression(left, right, w.controlDepth > 0) {
+		return
+	}
 	if left.Type() == "identifier" {
 		name := strings.TrimSpace(left.Content(w.src))
 		if name == "" {
@@ -164,7 +172,11 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		line := int(left.StartPoint().Row) + 1
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
-		for _, srcID := range w.flowSources(right) {
+		var sources []string
+		if tsUnderlyingCallExpression(right) == nil {
+			sources = w.flowSources(right)
+		}
+		for _, srcID := range sources {
 			w.emitTSAssignment(srcID, localID, line)
 		}
 		if w.mode == tsFlowBase {
@@ -173,6 +185,7 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 		if w.mode != tsFlowBase && w.needsCallResultEdge() {
 			w.emitReturnsToExpr(right, localID, line)
 		}
+		w.locationFlow().Bind(localID, right, w.controlDepth > 0)
 		w.scope.bindings[name] = []string{localID}
 		w.recordAssignmentType(left, right)
 		return
@@ -213,11 +226,17 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) handleCall(node *sitter.Node) {
+	w.refineTSCallReceiver(node)
 	functionNode := node.ChildByFieldName("function")
 	if functionNode == nil {
 		return
 	}
 	callee := tsCallTarget(functionNode, w.src)
+	if functionNode.Type() == operationSyntaxMemberExpression {
+		if object := functionNode.ChildByFieldName("object"); object != nil && object.Type() == operationSyntaxCallExpression {
+			callee = w.tsCallOccurrenceTarget(node, functionNode)
+		}
+	}
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}

@@ -1,0 +1,179 @@
+schema_version: 1
+types:
+  - {package: org.apache.hc.client5.http.impl.classic, name: HttpClients}
+  - {package: org.apache.hc.client5.http.impl.classic, name: CloseableHttpClient}
+  - {package: org.apache.hc.client5.http.impl.classic, name: CloseableHttpResponse}
+  - {package: org.apache.hc.core5.http, name: HttpEntity}
+  - {package: org.apache.hc.core5.http.io.entity, name: EntityUtils}
+  - {package: okhttp3, name: OkHttpClient}
+  - {package: okhttp3, name: Request}
+  - {package: okhttp3.Request, name: Builder}
+  - {package: okhttp3, name: Call}
+  - {package: okhttp3, name: Response}
+  - {package: okhttp3, name: ResponseBody}
+globals:
+  - {package: org.apache.hc.client5.http.impl.classic, name: HttpClients, kind: type, visibility: imported}
+  - {package: org.apache.hc.client5.http.impl.classic, name: CloseableHttpClient, kind: type, visibility: imported}
+  - {package: org.apache.hc.client5.http.impl.classic, name: CloseableHttpResponse, kind: type, visibility: imported}
+  - {package: org.apache.hc.core5.http, name: HttpEntity, kind: type, visibility: imported}
+  - {package: org.apache.hc.core5.http.io.entity, name: EntityUtils, kind: type, visibility: imported}
+  - {package: okhttp3, name: OkHttpClient, kind: type, visibility: imported}
+  - {package: okhttp3, name: Request, kind: type, visibility: imported}
+  - {package: okhttp3, name: Call, kind: type, visibility: imported}
+  - {package: okhttp3, name: Response, kind: type, visibility: imported}
+  - {package: okhttp3, name: ResponseBody, kind: type, visibility: imported}
+symbols:
+  - package: org.apache.hc.client5.http.impl.classic
+    receiver: HttpClients
+    name: createDefault
+    kind: method
+    return_type: CloseableHttpClient
+    return_types: [CloseableHttpClient]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: java.apache.default
+      version: 1
+      default_return_state: fresh
+  - {package: org.apache.hc.client5.http.impl.classic, receiver: CloseableHttpClient, name: execute, kind: method, return_type: CloseableHttpResponse, return_types: [CloseableHttpResponse], arity: {min: 1, max: 1}}
+  - package: org.apache.hc.client5.http.impl.classic
+    receiver: CloseableHttpResponse
+    name: getEntity
+    kind: method
+    return_type: HttpEntity
+    return_package: org.apache.hc.core5.http
+    return_types: [HttpEntity]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: java.apache.entity
+      version: 1
+      requires_origins: &apache_entity_origins
+        - port: {kind: receiver}
+          package: org.apache.hc.client5.http.impl.classic
+          receiver: CloseableHttpClient
+          name: execute
+          arity: 1
+          requires_default_receiver: true
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: org.apache.hc.core5.http.io.entity
+    receiver: EntityUtils
+    name: toString
+    kind: method
+    return_type: String
+    return_package: java.lang
+    return_types: [String]
+    arity: {min: 1, max: 1}
+    content_model: &apache_entity_consumer
+      id: java.apache.content
+      version: 1
+      requires_origins:
+        - port: {kind: argument, position: 1}
+          package: org.apache.hc.client5.http.impl.classic
+          receiver: CloseableHttpResponse
+          name: getEntity
+          arity: 0
+          inputs: *apache_entity_origins
+      complete_returns: [0]
+      effects:
+        - from: {kind: argument, position: 1}
+          to: {kind: return, position: 0}
+  - package: org.apache.hc.core5.http.io.entity
+    receiver: EntityUtils
+    name: toByteArray
+    kind: method
+    return_type: byte[]
+    return_types: ['byte[]']
+    arity: {min: 1, max: 1}
+    content_model: *apache_entity_consumer
+  - package: okhttp3
+    receiver: OkHttpClient
+    name: OkHttpClient
+    kind: method
+    return_type: OkHttpClient
+    return_types: [OkHttpClient]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: java.okhttp.default
+      version: 1
+      default_return_state: fresh
+  - package: okhttp3
+    receiver: OkHttpClient
+    name: newCall
+    kind: method
+    return_type: Call
+    return_types: [Call]
+    arity: {min: 1, max: 1}
+    content_model:
+      id: java.okhttp.callstate
+      version: 1
+      preserves_receiver_state: true
+  - {package: okhttp3, receiver: Call, name: execute, kind: method, return_type: Response, return_types: [Response], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_type: Request, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
+  - package: okhttp3
+    receiver: Response
+    name: body
+    kind: method
+    return_type: ResponseBody
+    return_types: [ResponseBody]
+    arity: {min: 0, max: 0}
+    content_model:
+      id: java.okhttp.body
+      version: 1
+      requires_origins: &okhttp_response_origins
+        - port: {kind: receiver}
+          package: okhttp3
+          receiver: Call
+          name: execute
+          arity: 0
+          inputs:
+            - port: {kind: receiver}
+              package: okhttp3
+              receiver: OkHttpClient
+              name: newCall
+              arity: 1
+              requires_default_receiver: true
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: okhttp3
+    receiver: ResponseBody
+    name: string
+    kind: method
+    return_type: String
+    return_package: java.lang
+    return_types: [String]
+    arity: {min: 0, max: 0}
+    content_model: &okhttp_body_consumer
+      id: java.okhttp.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          package: okhttp3
+          receiver: Response
+          name: body
+          arity: 0
+          inputs: *okhttp_response_origins
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - package: okhttp3
+    receiver: ResponseBody
+    name: bytes
+    kind: method
+    return_type: byte[]
+    return_types: ['byte[]']
+    arity: {min: 0, max: 0}
+    content_model: *okhttp_body_consumer
+  - package: okhttp3
+    receiver: ResponseBody
+    name: byteStream
+    kind: method
+    return_type: InputStream
+    return_package: java.io
+    return_types: [InputStream]
+    arity: {min: 0, max: 0}
+    content_model: *okhttp_body_consumer

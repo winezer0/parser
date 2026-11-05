@@ -11,6 +11,8 @@ const (
 	operationRightField     = "right"
 	operationNameField      = "name"
 	operationValueField     = "value"
+	operationBodyField      = "body"
+	operationIdentifierKind = "identifier"
 )
 
 // SourceBindingSyntax declares direct Java call, assignment and return slots.
@@ -18,8 +20,9 @@ func (*JavaHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 	return pipeline.SourceBindingSyntax{Receiver: sourceReceiverSyntax(), Accesses: sourceAccessSyntax(), DirectTargets: []string{"identifier"},
 		Calls: []string{operationSyntaxMethodInvocation}, CallReceiverField: sourceAccessObject, ArgumentsField: operationArgumentsField,
 		Assignments: []string{operationSyntaxVariableDeclarator, operationSyntaxAssignmentExpression}, LeftField: operationLeftField, RightField: operationRightField,
-		AssignmentFields:  []pipeline.SourceAssignmentFields{{Kind: operationSyntaxVariableDeclarator, Left: operationNameField, Right: operationValueField}},
-		Returns:           []string{operationSyntaxReturnStatement},
+		AssignmentFields:    []pipeline.SourceAssignmentFields{{Kind: operationSyntaxVariableDeclarator, Left: operationNameField, Right: operationValueField}},
+		Returns:             []string{operationSyntaxReturnStatement},
+		ImplicitReturnField: operationBodyField, ImplicitReturnOwners: []string{operationCallableKind2}, ImplicitReturnValues: []string{operationIdentifierKind},
 		TransparentValues: []string{operationSyntaxParenthesizedValue},
 	}
 }

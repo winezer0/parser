@@ -24,6 +24,9 @@ func init() {
 	}
 	var specs []metaconfig.CallableSpec
 	for _, languageCatalog := range catalogs {
+		for _, header := range languageCatalog.Headers {
+			catalogHeaders = append(catalogHeaders, Header{Language: languageCatalog.Language, Path: header.Path, PackagePath: header.Package, Namespace: header.Namespace})
+		}
 		specs = append(specs, languageCatalog.Callables...)
 		for _, spec := range languageCatalog.Types {
 			types = append(types, Type{Language: languageCatalog.Language, PackagePath: spec.Package, Name: spec.Name})
@@ -37,17 +40,20 @@ func init() {
 	}
 	groups := catalog.GroupCallables(specs)
 	for _, spec := range groups.Functions {
-		functions = append(functions, Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
+		functions = append(functions, Function{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
 	}
 	for _, spec := range groups.Factories {
 		returnType := spec.ReturnType
 		if returnType == "" && len(spec.ReturnTypes) > 0 {
 			returnType = spec.ReturnTypes[0]
 		}
-		factories = append(factories, Factory{Function: Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, ReturnType: returnType})
+		factories = append(factories, Factory{Function: Function{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, ReturnType: returnType, AwaitedReturnType: spec.AwaitedReturnType, ReturnPackage: spec.ReturnPackage})
 	}
 	for _, spec := range groups.Methods {
-		methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
+		methods = append(methods, Method{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
+		methods[len(methods)-1].AwaitedReturnType = spec.AwaitedReturnType
+		methods[len(methods)-1].ReturnPackage = spec.ReturnPackage
+		methods[len(methods)-1].ReceiverPackage = spec.ReceiverPackage
 	}
 	buildCatalog(functions, factories, methods, types, fields, globals)
 }

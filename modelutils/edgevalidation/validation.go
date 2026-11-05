@@ -42,7 +42,7 @@ func Validate(edge *basetypes.Edge) error {
 		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from.NodeKind)
 	}
 	if !containsNodeKind(contract.To, to.NodeKind) {
-		return fmt.Errorf("%s to kind %q is not allowed", edge.Kind, to.NodeKind)
+		return fmt.Errorf("%s to kind %q is not allowed (edge %q -> %q at %s:%d:%d)", edge.Kind, to.NodeKind, edge.From, edge.To, edge.SourceFile, edge.Line, edge.SourceCol)
 	}
 	return nil
 }

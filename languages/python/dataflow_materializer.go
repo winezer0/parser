@@ -47,33 +47,52 @@ func (w *pyFlowWalker) pyCallEndpoint(node *sitter.Node) basetypes.ToNode {
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: w.pyCallExprTarget(node), Language: basetypes.LanguagePython, IsResolved: false}
 }
 
+const pyAwaitExpression = "await"
+const pyParenthesizedExpression = "parenthesized_expression"
+
+// pyUnderlyingCallExpression selects the actual call behind transparent await wrappers.
+func pyUnderlyingCallExpression(node *sitter.Node) *sitter.Node {
+	for node != nil {
+		switch node.Type() {
+		case operationSyntaxCall:
+			return node
+		case pyAwaitExpression, pyParenthesizedExpression:
+			node = node.NamedChild(0)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
 // recordPyCallResult records Python's callee-to-local call-result relationship.
 func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line int) {
-	if node == nil || node.Type() != "call" {
+	node = pyUnderlyingCallExpression(node)
+	if node == nil {
 		return
 	}
+	w.refinePyCallReceiver(node)
 	callee := w.pyCallExprTarget(node)
 	if callee == "" {
 		return
 	}
 	calleeNode := w.pyCallEndpoint(node)
 	calleeID := w.em.ToNodeID(calleeNode)
-	if w.mode == pyFlowFull {
-		if w.facts == nil || !w.facts.Collected {
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnPosition: 0}}))
-		}
+	if w.mode == pyFlowFull && w.facts != nil && w.facts.Collected {
 		return
 	}
-	if w.facts == nil {
-		return
-	}
+	line = basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
 	if functionNode := node.ChildByFieldName("function"); functionNode != nil {
 		semantic := classifyPythonCall(functionNode, w.src)
 		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}
 	}
 	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
-	w.facts.AddCall(fact)
+	if w.mode == pyFlowFull {
+		materializePyCallFact(fact, w.em)
+	} else if w.facts != nil {
+		w.facts.AddCall(fact)
+	}
 }
 
 // materializePyBaseFacts emits Python basic edges from collected facts.
@@ -89,23 +108,26 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
-		for _, argument := range fact.ArgumentFacts {
-			meta := clonePyFactMeta(argument.Meta)
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			edge := em.Edge(tsemitter.EdgeSpec{
-				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
-				Meta: meta,
-			})
-			em.Result.AddEdge(edge)
-		}
-		for _, result := range fact.ResultFacts {
-			meta := clonePyFactMeta(result.Meta)
-			meta[basetypes.MetaReturnPosition] = result.Position
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			applyPySemanticMeta(meta, fact.Semantic)
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
+		materializePyCallFact(fact, em)
+	}
+}
+
+// materializePyCallFact emits argument and result bindings through one authority.
+func materializePyCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+	for _, argument := range fact.ArgumentFacts {
+		meta := fact.ArgumentMetadata(argument)
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
+			Meta: meta,
+		})
+		em.Result.AddEdge(edge)
+	}
+	for _, result := range fact.ResultFacts {
+		meta := fact.ResultMetadata(result)
+		meta[basetypes.MetaReturnPosition] = result.Position
+		applyPySemanticMeta(meta, fact.Semantic)
+		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
 }
 
@@ -122,7 +144,7 @@ func applyPySemanticMeta(meta map[string]any, fact basetypes.FlowSemanticFact) {
 
 // emitPyFactValueFlow emits one collected Python value-flow fact.
 func emitPyFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: clonePyFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: clonePyFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

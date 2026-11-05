@@ -36,8 +36,14 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{}
 		javaStampCallLexical(meta, c, em, src)
-		if c.isSelector {
-			if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, receiverCtx); recvType != "" {
+		if nested := javaNestedCatalogReceiver(c.callNode, receiverCtx); nested.typeName != "" {
+			basetypes.StampReceiverTypeEvidence(meta, em.Result, nested.typeName, basetypes.ReceiverEvidenceExplicit)
+			meta[basetypes.MetaImportPath] = nested.packagePath
+		} else if c.isSelector {
+			if qualified := javaQualifiedCatalogReceiver(c.callNode, c.receiver, receiverCtx); qualified.typeName != "" {
+				basetypes.StampReceiverTypeEvidence(meta, em.Result, qualified.typeName, basetypes.ReceiverEvidenceExplicit)
+				meta[basetypes.MetaImportPath] = qualified.packagePath
+			} else if recvType, evidence := h.resolveJavaCallReceiverType(c.receiver, c.callNode, receiverCtx); recvType != "" {
 				basetypes.StampReceiverTypeEvidence(meta, em.Result, recvType, evidence)
 			}
 		}

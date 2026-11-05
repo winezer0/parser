@@ -29,6 +29,7 @@ func init() {
 		}
 		language := strings.TrimSuffix(strings.TrimPrefix(path.Base(name), "data_"), ".yaml")
 		entries := make(map[string]map[basetypes.NodeKind]*basetypes.ArityRange, len(data.Symbols))
+		asyncArguments := make(map[string]map[basetypes.NodeKind]int)
 		for _, symbol := range data.Symbols {
 			kind := basetypes.NodeKind(symbol.Kind)
 			if symbol.Name == "" || !basetypes.ValidNodeKind(kind) {
@@ -49,8 +50,14 @@ func init() {
 				return fmt.Errorf("invalid builtin arity for %q: %w", key, err)
 			}
 			entries[key][kind] = arity
+			if err := metaconfig.ValidateAsyncPayloadArgument(symbol.AsyncPayloadArgument, arity, name); err != nil {
+				return err
+			}
+			if symbol.AsyncPayloadArgument > 0 {
+				asyncArguments[key] = map[basetypes.NodeKind]int{kind: symbol.AsyncPayloadArgument}
+			}
 		}
-		registerSymbols(language, entries)
+		registerSymbols(language, entries, asyncArguments)
 		return nil
 	})
 	if err != nil {

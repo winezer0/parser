@@ -220,10 +220,8 @@ func (w *javaFlowWalker) javaLexicalSources(node *sitter.Node) []string {
 		javaEmitLocalNode(w.em, *selected.local)
 	}
 	values := w.scope.bindings[fact.Binding.Name]
-	for _, id := range values {
-		if id == selected.id {
-			return append([]string(nil), values...)
-		}
+	if len(values) > 0 {
+		return append([]string(nil), values...)
 	}
 	return []string{selected.id}
 }

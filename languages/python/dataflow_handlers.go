@@ -17,6 +17,10 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.attributeLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	if left.Type() == "identifier" {
 		name := strings.TrimSpace(left.Content(w.src))
 		if name == "" || name == "_" {
@@ -24,15 +28,20 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 		}
 		line := int(left.StartPoint().Row) + 1
 		var localID string
-		if ids, ok := w.scope.bindings[name]; ok && len(ids) > 0 {
+		if ids, ok := w.scope.bindings[name]; w.controlDepth > 0 && ok && len(ids) > 0 {
 			localID = ids[0]
 		} else {
 			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
-		for _, srcID := range w.flowSources(right) {
+		var sources []string
+		if pyUnderlyingCallExpression(right) == nil {
+			sources = w.flowSources(right)
+		}
+		for _, srcID := range sources {
 			w.emitPyAssignment(srcID, localID, line)
 		}
 		w.recordPyCallResult(right, localID, line)
+		w.bindLocationObject(localID, right)
 		w.scope.bindings[name] = []string{localID}
 		return
 	}
@@ -68,6 +77,7 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	}
 	calleeNode := w.pyCallEndpoint(node)
 	calleeTo := w.em.ToNodeID(calleeNode)
+	w.refinePyCallReceiver(node)
 	line := int(node.StartPoint().Row) + 1
 	if w.mode == pyFlowFull && w.facts != nil && w.facts.HasBaseCompleteCall(w.ownerID, calleeTo, line) {
 		return
@@ -164,20 +174,16 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 
 // emitPyReturnSources emits explicit or expression-bodied callable returns.
 func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node, line int) {
-	sources := w.flowSources(expr)
-	if w.mode == pyFlowBase && len(sources) == 0 && expr.Type() == "call" {
-		if callee := w.pyCallExprTarget(expr); callee != "" {
-			sources = []string{w.em.ToNodeID(w.pyCallEndpoint(expr))}
-		}
+	if pyUnderlyingCallExpression(expr) != nil {
+		w.recordPyCallResult(expr, w.ownerID, line)
+		return
 	}
+	sources := w.flowSources(expr)
 	for _, srcID := range sources {
 		if srcID == "" {
 			continue
 		}
 		kind := basetypes.EdgeValueFlow
-		if expr.Type() == "call" {
-			kind = basetypes.EdgeReturnsTo
-		}
 		if w.mode == pyFlowBase {
 			if w.facts != nil {
 				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})

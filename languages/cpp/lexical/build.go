@@ -106,7 +106,7 @@ func (b *builder) visit(node *tsitter.Node, scope int) {
 		b.children(node, b.scope(node, scope, basetypes.LexicalBlock))
 	case "for_range_loop":
 		b.rangeLoop(node, scope)
-	case "template_declaration":
+	case cppTemplateDeclaration:
 		b.template(node, scope)
 	case "preproc_def", "preproc_function_def":
 		b.macro(node, scope)

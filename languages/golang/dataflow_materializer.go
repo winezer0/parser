@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -26,21 +27,23 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		}
 		emitGoMaterializedValueFlow(fact.Source, fact.Target, fact.Line, meta, em)
 	}
+	calls := indexGoMaterializedCalls(em.Result.Edges)
 	for _, fact := range facts.Calls {
-		materializeGoCallFact(fact, em)
+		materializeGoCallFact(fact, em, calls)
 	}
+	em.Result.ReplaceEdges(em.Result.Edges)
 }
 
 // materializeGoCallFact emits call argument and result edges from one call fact.
-func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter, calls map[goMaterializedCallSite][]*basetypes.Edge) {
+	if fact.CalleeNode.NodeKind == basetypes.KindClosure {
+		materializeGoClosureCall(fact, em, calls)
+	}
 	for _, argument := range fact.ArgumentFacts {
 		if argument.Source == "" {
 			continue
 		}
-		meta := cloneGoFactMeta(argument.Meta)
-		meta[basetypes.MetaArgIndex] = argument.Position
-		meta[basetypes.MetaCalleeTarget] = fact.Callee
-		meta[basetypes.MetaCallerCallable] = fact.Caller
+		meta := fact.ArgumentMetadata(argument)
 		edge := em.Edge(tsemitter.EdgeSpec{
 			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
 
@@ -56,17 +59,55 @@ func materializeGoCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 	}
 }
 
+type goMaterializedCallSite struct {
+	caller       string
+	line, column int
+}
+
+// indexGoMaterializedCalls indexes structural calls once before materializing flow facts.
+func indexGoMaterializedCalls(edges []*basetypes.Edge) map[goMaterializedCallSite][]*basetypes.Edge {
+	calls := make(map[goMaterializedCallSite][]*basetypes.Edge)
+	for _, edge := range edges {
+		if edge.Kind == basetypes.EdgeCalls && edge.SourceCol > 0 {
+			key := goMaterializedCallSite{edge.From, edge.Line, edge.SourceCol}
+			calls[key] = append(calls[key], edge)
+		}
+	}
+	return calls
+}
+
+// materializeGoClosureCall refines one structural call instead of adding a contradictory second edge.
+func materializeGoClosureCall(fact basetypes.CallFact, em *tsemitter.NodeEmitter, calls map[goMaterializedCallSite][]*basetypes.Edge) {
+	key := goMaterializedCallSite{fact.Caller, fact.CallLine, fact.CallCol}
+	structural := calls[key]
+	if fact.CallCol > 0 && len(structural) == 1 && (basetypes.IsUnresolvedTarget(structural[0].To) || structural[0].To == fact.Callee) {
+		if endpoints.RefineCallableCall(structural[0], fact) {
+			return
+		}
+	}
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Caller, To: fact.CalleeNode, Kind: basetypes.EdgeCalls,
+		Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTResolved,
+		Classification: basetypes.TargetClassification{State: basetypes.ResolutionResolved},
+		Meta:           map[string]any{basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaCalleeTarget: fact.Callee}}))
+}
+
 // emitGoReturnsTo emits a call result binding from a materialized fact.
 func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNodeFromID(result.Target)
-	meta := cloneGoFactMeta(result.Meta)
+	meta := fact.ResultMetadata(result)
 	meta[basetypes.MetaReturnsToCall] = true
 	meta[basetypes.MetaCallLine] = fact.CallLine
 	meta[basetypes.MetaReturnPosition] = result.Position
-	meta[basetypes.MetaCalleeTarget] = fact.Callee
-	meta[basetypes.MetaCallerCallable] = fact.Caller
 	applyGoSemanticMeta(meta, fact.Semantic)
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})
+	source := fact.Callee
+	if result.Source != "" {
+		source = result.Source
+	}
+	if basetypes.IsUnresolvedTarget(source) && fact.CalleeNode.PkgName != "" {
+		// Preserve the actual result obligation when an unresolved source cannot be persisted as a graph endpoint.
+		source = fact.Caller
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})
 	em.Result.AddEdge(edge)
 }
 

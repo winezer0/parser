@@ -155,13 +155,13 @@ function pick(user: User) {
 	}
 	var hasFieldToValue bool
 	for _, edge := range tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow) {
-		if edge.From == fieldID && strings.Contains(edge.To, "::[value]::[") {
+		if basetypes.ToNodeFromID(edge.From).Name == "$access_value" && strings.Contains(edge.To, "::[value]::[") {
 			hasFieldToValue = true
 			break
 		}
 	}
 	if !hasFieldToValue {
-		t.Fatal("missing field User.name -> local value flow for user.name")
+		t.Fatal("missing actual user.name read -> local value flow")
 	}
 }
 

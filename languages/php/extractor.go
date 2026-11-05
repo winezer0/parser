@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/languages/langutils/returns"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -122,6 +123,9 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 			owner = em.FileID
 		}
 		target, meta := expressions.callTarget(call)
+		stampPhpBooleanArguments(meta, call.node, src)
+		stampPhpSymbolArguments(meta, call.node, src, expressions)
+		meta = returns.MergeReturnUsageMeta(meta, call.node, src, returns.ExplicitReturnUsageSpec)
 		if target.ID == "" && emitPhpDynamicCall(em, call, owner, src, meta) {
 			continue
 		}

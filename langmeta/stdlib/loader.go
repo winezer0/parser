@@ -30,17 +30,20 @@ func init() {
 		stdlibTable[languageCatalog.Language] = matcher.RuleSet{Normalization: languageCatalog.Normalization, Rules: languageCatalog.PackageRules}
 		groups := catalog.GroupCallables(languageCatalog.Callables)
 		for _, spec := range groups.Functions {
-			functions = append(functions, Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
+			functions = append(functions, Function{ContentModel: spec.ContentModel, AsyncDeferredCallbackArgument: spec.AsyncDeferredCallbackArgument, AsyncCommunication: spec.AsyncCommunication, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
 		}
 		for _, spec := range groups.Factories {
 			returnType := spec.ReturnType
 			if returnType == "" && len(spec.ReturnTypes) > 0 {
 				returnType = spec.ReturnTypes[0]
 			}
-			factories = append(factories, Factory{Function: Function{Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, ReturnType: returnType})
+			factories = append(factories, Factory{Function: Function{ContentModel: spec.ContentModel, AsyncDeferredCallbackArgument: spec.AsyncDeferredCallbackArgument, AsyncCommunication: spec.AsyncCommunication, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, ReturnType: returnType, AwaitedReturnType: spec.AwaitedReturnType, ReturnPackage: spec.ReturnPackage, ElementsFromArguments: spec.ElementsFromArguments})
 		}
 		for _, spec := range groups.Methods {
-			methods = append(methods, Method{Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
+			methods = append(methods, Method{ContentModel: spec.ContentModel, AsyncStartsReceiver: spec.AsyncStartsReceiver, AsyncReturnsReceiverCallback: spec.AsyncReturnsReceiverCallback, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadReceiver: spec.AsyncPayloadReceiver, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnType: spec.ReturnType, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...), InvokesReceiver: spec.InvokesReceiver})
+			methods[len(methods)-1].AwaitedReturnType = spec.AwaitedReturnType
+			methods[len(methods)-1].ReturnPackage = spec.ReturnPackage
+			methods[len(methods)-1].ReceiverPackage = spec.ReceiverPackage
 		}
 		for _, spec := range languageCatalog.Types {
 			types = append(types, Type{Language: languageCatalog.Language, PackagePath: spec.Package, Name: spec.Name})

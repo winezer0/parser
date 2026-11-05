@@ -1,0 +1,3 @@
+# Kotlin value-flow implementation notes
+
+The full-flow walker treats array-shaped parameter types and constructor-shaped local declarations as possible mutable objects. Calls weakly write possible receiver and argument values into each selected actual argument with an opaque-output candidate and a located diagnostic. The shared location state carries possible writes to later whole-object and indexed reads, including known aliases; prior reads and independent local objects remain separate. Caller-supplied parameters retain possible aliasing. Array-shaped names are not proof of standard-library identity, write execution, or affected range.

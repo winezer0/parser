@@ -72,6 +72,8 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			if left, right := extractionSnapshot(first), extractionSnapshot(second); !reflect.DeepEqual(left, right) {
 				t.Fatalf("repeated extraction changed snapshot:\nfirst=%v\nsecond=%v", left, right)
 			}
+			// Attribute new object identities while preserving the independent historical graph digest.
+			removeValueBindingExtensions(t, first)
 			// Compare semantic baselines independently from the shared wire-version bump.
 			for _, node := range first.Nodes {
 				if wire, ok := node.Meta[basetypes.MetaLexicalSnapshot].(string); ok {
@@ -122,6 +124,7 @@ func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	removeValueBindingExtensions(t, result)
 	if result.LexicalIndex == nil || result.LexicalSnapshot == nil || !result.LexicalSnapshot.Complete {
 		t.Fatal("missing complete C# lexical facts")
 	}

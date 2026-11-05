@@ -16,6 +16,7 @@ func TestContainsDeclaration(t *testing.T) {
 		want bool
 	}{
 		{"nil", nil, point(2, 3), false},
+		{"exact start with unknown end", &basetypes.Node{StartLine: 2, StartCol: 3, EndLine: 2}, point(2, 3), true},
 		{"identity", &basetypes.Node{Meta: map[string]any{basetypes.MetaLexicalDeclaration: "2:3"}}, point(2, 3), true},
 		{"identity mismatch", &basetypes.Node{StartLine: 2, EndLine: 2, EndCol: 10, Meta: map[string]any{basetypes.MetaLexicalDeclaration: "2:4"}}, point(2, 3), false},
 		{"range", &basetypes.Node{StartLine: 2, StartCol: 1, EndLine: 2, EndCol: 10}, point(2, 3), true},

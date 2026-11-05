@@ -79,7 +79,7 @@ func Runner() {
 	}
 	var localRead, closureCall bool
 	for _, edge := range result.Edges {
-		localRead = localRead || edge.Kind == basetypes.EdgeReads && edge.From == closureID && edge.To == localID
+		localRead = localRead || edge.Kind == basetypes.EdgeReferences && edge.From == closureID && edge.To == localID
 		closureCall = closureCall || edge.Kind == basetypes.EdgeCalls && edge.From == closureID && basetypes.ToNodeFromID(edge.To).Name == "consume"
 	}
 	if !localRead || !closureCall {

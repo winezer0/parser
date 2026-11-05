@@ -1,0 +1,53 @@
+package rust
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/pipeline"
+)
+
+// TestRustSimpleReceiverIdentity retains actual local names without inventing identities for compound receivers.
+func TestRustSimpleReceiverIdentity(t *testing.T) {
+	const source = `fn run(response: Unknown, holder: Holder) {
+    response.text();
+    holder.response.bytes();
+    make().consume();
+}`
+	for _, options := range []pipeline.ExtractOptions{pipeline.DefaultExtractOptions(), pipeline.FullValueFlowOptions()} {
+		result, err := NewRustExtractorWithOptions(options).Extract("receiver.rs", []byte(source), nil)
+		require.NoError(t, err)
+		got := map[string]string{}
+		for _, edge := range result.Edges {
+			if edge.Kind != basetypes.EdgeCalls {
+				continue
+			}
+			receiver, _ := edge.Meta[basetypes.MetaReceiver].(string)
+			got[basetypes.ToNodeFromID(edge.To).Name] = receiver
+		}
+		require.Equal(t, map[string]string{"text": "response", "bytes": "", "consume": "", "make": ""}, got)
+	}
+}
+
+// TestRustGenericMethodReceiver carries the same actual receiver into call and result facts.
+func TestRustGenericMethodReceiver(t *testing.T) {
+	const source = `async fn run(response: Response) {
+    let output = response.decode::<Value>().await?;
+}`
+	for _, options := range []pipeline.ExtractOptions{pipeline.DefaultExtractOptions(), pipeline.FullValueFlowOptions()} {
+		result, err := NewRustExtractorWithOptions(options).Extract("generic.rs", []byte(source), nil)
+		require.NoError(t, err)
+		found := false
+		for _, edge := range result.Edges {
+			if edge.Kind != basetypes.EdgeReturnsTo || basetypes.ToNodeFromID(edge.To).Name != "output" {
+				continue
+			}
+			values := basetypes.CallReceiverValues(edge.Meta)
+			require.Len(t, values, 1)
+			require.Equal(t, "response", basetypes.ToNodeFromID(values[0]).Name)
+			found = true
+		}
+		require.True(t, found, "missing generic method result")
+	}
+}

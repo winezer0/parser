@@ -14,35 +14,36 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 		if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 			continue
 		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line}))
+		materializeKotlinAssignmentFact(fact, em)
 	}
 	for _, fact := range facts.Returns {
 		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
-		for _, argument := range fact.ArgumentFacts {
-			meta := cloneKotlinFactMeta(argument.Meta)
-			meta[basetypes.MetaArgIndex] = argument.Position
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
-		for _, result := range fact.ResultFacts {
-			source := result.Source
-			if source == "" {
-				source = fact.Callee
-			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: cloneKotlinFactMeta(result.Meta)})
-			em.Result.AddEdge(edge)
-		}
+		materializeKotlinCallFact(fact, em)
 	}
 }
 
-// cloneKotlinFactMeta copies optional fact metadata.
-func cloneKotlinFactMeta(meta map[string]any) map[string]any {
-	cloned := make(map[string]any, len(meta))
-	for key, value := range meta {
-		cloned[key] = value
+// materializeKotlinAssignmentFact preserves actual assignment ownership and source columns in both modes.
+func materializeKotlinAssignmentFact(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow,
+		Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta}))
+}
+
+// materializeKotlinCallFact owns argument/result emission for both collected and Full-only calls.
+func materializeKotlinCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+	for _, argument := range fact.ArgumentFacts {
+		meta := fact.ArgumentMetadata(argument)
+		edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
-	return cloned
+	for _, result := range fact.ResultFacts {
+		source := result.Source
+		if source == "" {
+			source = fact.Callee
+		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		em.Result.AddEdge(edge)
+	}
 }

@@ -20,25 +20,19 @@ func materializeRsBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line}))
 	}
 	for _, fact := range facts.Calls {
-		for _, argument := range fact.ArgumentFacts {
-			meta := cloneRsFactMeta(argument.Meta)
-			meta[basetypes.MetaArgIndex] = argument.Position
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
-		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: cloneRsFactMeta(result.Meta)})
-			em.Result.AddEdge(edge)
-		}
+		materializeRsCallFact(fact, em)
 	}
 }
 
-// cloneRsFactMeta copies optional fact metadata.
-func cloneRsFactMeta(meta map[string]any) map[string]any {
-	cloned := make(map[string]any, len(meta))
-	for key, value := range meta {
-		cloned[key] = value
+// materializeRsCallFact owns native argument and result emission for both flow stage modes.
+func materializeRsCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+	for _, argument := range fact.ArgumentFacts {
+		meta := fact.ArgumentMetadata(argument)
+		edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
-	return cloned
+	for _, result := range fact.ResultFacts {
+		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		em.Result.AddEdge(edge)
+	}
 }

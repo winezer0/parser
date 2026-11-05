@@ -14,6 +14,7 @@ type builder struct {
 	source       []byte
 	namespaces   map[int]string
 	environments map[int]int
+	returnTypes  map[basetypes.LexicalPosition]string
 }
 
 // Build records PHP lexical categories, execution boundaries, and exact source declarations.
@@ -22,7 +23,7 @@ func Build(root *tsitter.Node, source []byte) *basetypes.LexicalSnapshot {
 	if root != nil && root.EndByte() > 0 {
 		end = position(root, true)
 	}
-	b := &builder{Builder: shared.NewBuilder(start, end), source: source, namespaces: map[int]string{1: ""}, environments: map[int]int{1: 1}}
+	b := &builder{Builder: shared.NewBuilder(start, end), source: source, namespaces: map[int]string{1: ""}, environments: map[int]int{1: 1}, returnTypes: map[basetypes.LexicalPosition]string{}}
 	if root == nil || root.HasError() {
 		b.Incomplete("incomplete PHP syntax")
 		return b.Snapshot

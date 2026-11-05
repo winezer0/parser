@@ -15,15 +15,16 @@ const (
 	MetaFunctionPointer = "function_pointer" // Function pointer marker in C.
 
 	// Function and method modifiers.
-	MetaFnValueName        = "fn_value_name"       // Function value name, for example a callback candidate.
-	MetaFunctionShape      = "function_shape"      // Function shape such as arrow or arrow_field.
-	MetaPrototype          = "prototype"           // Function prototype marker, for example a C declaration.
-	MetaAttribute          = "attribute"           // Attribute identifier, for example a dispatch attribute.
-	MetaFrameworkAttribute = "framework_attribute" // Framework attribute name, for example in Rust.
-	MetaDispatchAttribute  = "dispatch_attribute"  // Dispatch attribute name.
-	MetaDispatchDecorator  = "dispatch_decorator"  // Dispatch decorator name.
-	MetaMethods            = "methods"             // Interface method list.
-	MetaArgTypes           = "arg_types"           // Best-effort call argument type hints.
+	MetaFnValueName                = "fn_value_name"                // Function value name, for example a callback candidate.
+	MetaCallableParameterCandidate = "callable_parameter_candidate" // Resolver ownership of parameter-derived callback context.
+	MetaFunctionShape              = "function_shape"               // Function shape such as arrow or arrow_field.
+	MetaPrototype                  = "prototype"                    // Function prototype marker, for example a C declaration.
+	MetaAttribute                  = "attribute"                    // Attribute identifier, for example a dispatch attribute.
+	MetaFrameworkAttribute         = "framework_attribute"          // Framework attribute name, for example in Rust.
+	MetaDispatchAttribute          = "dispatch_attribute"           // Dispatch attribute name.
+	MetaDispatchDecorator          = "dispatch_decorator"           // Dispatch decorator name.
+	MetaMethods                    = "methods"                      // Interface method list.
+	MetaArgTypes                   = "arg_types"                    // Best-effort call argument type hints.
 
 	// C++ specific parameter metadata.
 	MetaCPPParamTypes         = "cpp_param_types"          // C++ parameter type signature.

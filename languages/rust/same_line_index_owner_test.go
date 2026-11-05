@@ -31,6 +31,9 @@ func TestRustSameLineIndexAccessKeepsCallableOwner(t *testing.T) {
 		if to.TypeName != "values[]" || (to.Name != "0" && to.Name != "1") {
 			continue
 		}
+		if edge.Meta[basetypes.MetaReceiverEvidence] != basetypes.ReceiverEvidenceNone {
+			t.Errorf("index receiver must remain uncertain: %+v", edge.Meta)
+		}
 		name := "first"
 		if to.Name == "1" {
 			name = "second"

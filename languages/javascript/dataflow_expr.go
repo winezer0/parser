@@ -2,6 +2,7 @@ package javascript
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -15,6 +16,9 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		name := node.Content(w.src)
 		return append([]string(nil), w.scope.bindings[name]...)
 	case "member_expression", "subscript_expression":
+		if sources, ok := w.locationFlow().Read(node, w.controlDepth > 0); ok {
+			return sources
+		}
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
 			return []string{field.id}
@@ -86,6 +90,10 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 
 // flowSources selects the expression sources permitted by the active flow mode.
 func (w *jsFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && jsTypeCallable(node) {
+		return endpoints.CallableValueAt(w.em.Result, w.em.FilePath, basetypes.LexicalPosition{
+			Line: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)})
+	}
 	if w.mode == jsFlowBase {
 		return w.simpleExprSources(node)
 	}
@@ -232,9 +240,15 @@ func jsStringLiteralFieldName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
+func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
 	for _, node := range w.em.Result.Nodes {
 		if node.ID == paramID {
+			if node.Meta == nil {
+				node.Meta = map[string]any{}
+			}
+			if _, exists := node.Meta[basetypes.MetaPosition]; !exists {
+				node.Meta[basetypes.MetaPosition] = position
+			}
 			return
 		}
 	}
@@ -242,7 +256,7 @@ func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageJavaScript,
+		Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPosition: position},
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
 }

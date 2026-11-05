@@ -43,6 +43,8 @@ func newCSFlowScope() *csFlowScope {
 }
 
 type csFlowWalker struct {
+	locations       *tsemitter.LocationValues
+	arrayObjects    map[string]bool
 	expressions     csharpExpressionContext
 	ownerID         string
 	ownerStartLine  int
@@ -147,8 +149,16 @@ func (h *CSharpHandler) emitCSDataflow(filePath string, src []byte, em *tsemitte
 				walker.handleMemberRead(matchNode)
 			}
 		})
+		if entry.declaration.Type() == csFlowLambdaExpression && body.Type() != csFlowBlock {
+			walker.emitCSReturnExpression(body)
+		}
 	}
 }
+
+const (
+	csFlowLambdaExpression = "lambda_expression"
+	csFlowBlock            = "block"
+)
 
 func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 	params := fn.ChildByFieldName("parameters")
@@ -168,6 +178,9 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(location.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column), IsResolved: false})
 		w.ensureParamNode(paramID, name, int(location.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column))
 		w.scope.bindings[w.declarationFlowKey(nameNode, name)] = []string{paramID}
+		if typeNode := p.ChildByFieldName("type"); typeNode != nil && typeNode.Type() == "array_type" {
+			w.recordArrayObject(paramID)
+		}
 		typeName := csParamTypeName(p, w.src)
 		if typeName != "" {
 			w.scope.types[name] = typeName

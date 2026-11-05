@@ -1,10 +1,30 @@
 schema_version: 1
+types:
+    - {package: requests, name: Response}
+    - {package: httpx, name: Response}
+fields:
+    - {package: requests, receiver: Response, name: content, type: bytes}
+    - {package: requests, receiver: Response, name: text, type: str}
+    - {package: httpx, receiver: Response, name: content, type: bytes}
+    - {package: httpx, receiver: Response, name: text, type: str}
 symbols:
     - package: requests
       name: get
-      kind: function
+      kind: factory
+      return_type: Response
+      return_types: [requests.Response]
       arity:
         min: 1
+        max: 1
+      content_model: &response_content
+        id: python.requests.response
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: content}
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: text}
     - package: requests
       name: post
       kind: function
@@ -15,3 +35,38 @@ symbols:
       kind: function
       arity:
         min: 2
+    - package: httpx
+      name: get
+      kind: factory
+      return_type: Response
+      return_types: [httpx.Response]
+      arity: {min: 1, max: 1}
+      content_model:
+        id: python.httpx.response
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: content}
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: text}
+    - package: requests
+      receiver: Response
+      name: json
+      kind: method
+      return_types: [object]
+      arity: {min: 0, max: 0}
+      content_model: &response_decode
+        id: python.response.decode
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: httpx
+      receiver: Response
+      name: json
+      kind: method
+      return_types: [object]
+      arity: {min: 0, max: 0}
+      content_model: *response_decode

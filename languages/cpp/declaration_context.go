@@ -43,7 +43,7 @@ func (context *cppDeclarationContext) lookup(node *sitter.Node, name, namespace 
 
 // selectedType interprets only syntax belonging to the selected name token.
 func (context *cppDeclarationContext) selectedType(selected basetypes.LexicalLookup, depth int) string {
-	if selected.State != basetypes.LexicalBound || depth > 12 {
+	if depth > 12 || selected.State != basetypes.LexicalBound {
 		return ""
 	}
 	token := context.sites[selected.Binding.Declaration]
@@ -68,6 +68,19 @@ func (context *cppDeclarationContext) selectedType(selected basetypes.LexicalLoo
 		}
 	}
 	return ""
+}
+
+// cppIndirectDeclarator rejects an uninitialized pointer or reference as a receiver value.
+func cppIndirectDeclarator(token *sitter.Node) bool {
+	for node := token.Parent(); node != nil; node = node.Parent() {
+		switch node.Type() {
+		case "pointer_declarator", "reference_declarator":
+			return true
+		case "declaration", "parameter_declaration", "field_declaration":
+			return false
+		}
+	}
+	return false
 }
 
 // initializerValueType follows only the selected declarator's own initializer.

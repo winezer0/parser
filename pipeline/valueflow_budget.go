@@ -1,15 +1,18 @@
 package pipeline
 
-import "github.com/winezer0/parser/basetypes"
+import (
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/callable"
+)
 
 func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx *basetypes.HandlerCtx) {
 	if result == nil || ctx == nil {
 		return
 	}
 	for _, node := range result.Nodes {
-		if node != nil && ctx.FullValueFlowCandidates[node.ID] {
+		if node != nil && (ctx.FullValueFlowCandidates[node.ID] || ctx.FullValueFlowCandidates[callable.CallableIdentity(node)]) {
+			ctx.FullValueFlowCandidates[node.ID] = true
 			if canonicalID := fullValueFlowCallableID(node); canonicalID != node.ID {
-				delete(ctx.FullValueFlowCandidates, node.ID)
 				ctx.FullValueFlowCandidates[canonicalID] = true
 			}
 		}
@@ -40,8 +43,19 @@ func applyFullValueFlowComplexityBudget(result *basetypes.ExtractionResult, ctx 
 			continue
 		}
 		if exceedsComplexityBudget(node.Meta, ctx.FullValueFlowMaxComplexity) || exceedsMetric(node.Meta[basetypes.MetaLoopDepth], ctx.FullValueFlowMaxLoopDepth) {
-			delete(ctx.FullValueFlowCandidates, node.ID)
+			removeFullValueFlowCandidate(node, ctx)
 			result.FullValueFlow.ComplexityRejectedCount++
+		}
+	}
+}
+
+// removeFullValueFlowCandidate rejects every scoped serialized alias of the same actual declaration.
+func removeFullValueFlowCandidate(node *basetypes.Node, ctx *basetypes.HandlerCtx) {
+	identity := callable.CallableIdentity(node)
+	canonicalID := fullValueFlowCallableID(node)
+	for key := range ctx.FullValueFlowCandidates {
+		if key == node.ID || key == canonicalID || key == identity || callable.CallableIdentityFromID(key) == identity {
+			delete(ctx.FullValueFlowCandidates, key)
 		}
 	}
 }

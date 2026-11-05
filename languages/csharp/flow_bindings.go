@@ -25,7 +25,7 @@ func (w *csFlowWalker) flowBindingKey(node *tsitter.Node, name string, write boo
 		return name
 	}
 	lookup := context.lookup(node, name, "")
-	if lookup.State != basetypes.LexicalBound && (!write || lookup.State != basetypes.LexicalUninitialized) {
+	if lookup.State != basetypes.LexicalBound && (!write || (lookup.State != basetypes.LexicalUninitialized && !basetypes.HasLexicalStorageBinding(lookup))) {
 		return ""
 	}
 	if lookup.Binding.Declaration.Line == 0 {
@@ -59,6 +59,22 @@ func (w *csFlowWalker) selectedFlowSources(node *tsitter.Node, name string) []st
 		}
 	}
 	return nil
+}
+
+// uncertainStorageArgument preserves a lexical reference whose runtime value changed conditionally.
+func (w *csFlowWalker) uncertainStorageArgument(node *tsitter.Node) string {
+	if node == nil || node.Type() != sourceAccessIdentifier {
+		return ""
+	}
+	context, production := w.lexicalContext()
+	if !production {
+		return ""
+	}
+	lookup := context.lookup(node, node.Content(w.src), "")
+	if lookup.State != basetypes.LexicalUnknown || !basetypes.HasLexicalStorageBinding(lookup) {
+		return ""
+	}
+	return w.selectedFlowTarget(node, node.Content(w.src))
 }
 
 // selectedFlowTarget maps assignments back to their original declaration positions.

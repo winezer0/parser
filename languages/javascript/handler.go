@@ -308,6 +308,7 @@ func (h *JSHandler) ProcessClosures(src []byte, em *tsemitter.NodeEmitter, ctx *
 		return
 	}
 	state := hc.closureState
+	em.RebindCallableParameters(hc.closureFunctionIDs)
 	for _, id := range state.order {
 		entry := state.entries[id]
 		h.emitJSClosureCaptures(id, entry.expression, src, em)

@@ -21,24 +21,29 @@ func materializePhpBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Nod
 	}
 	for _, fact := range facts.Calls {
 		for _, argument := range fact.ArgumentFacts {
-			meta := clonePhpFactMeta(argument.Meta)
-			meta[basetypes.MetaArgIndex] = argument.Position
-			meta[basetypes.MetaCallerCallable] = fact.Caller
+			meta := fact.ArgumentMetadata(argument)
 			edge := em.Edge(tsemitter.EdgeSpec{From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 			em.Result.AddEdge(edge)
 		}
 		for _, result := range fact.ResultFacts {
-			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: clonePhpFactMeta(result.Meta)})
+			if phpCallHasOutputContentMode(fact, em) {
+				continue
+			}
+			edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
 			em.Result.AddEdge(edge)
 		}
 	}
 }
 
-// clonePhpFactMeta copies optional fact metadata.
-func clonePhpFactMeta(meta map[string]any) map[string]any {
-	cloned := make(map[string]any, len(meta))
-	for key, value := range meta {
-		cloned[key] = value
+// phpCallHasOutputContentMode lets exact call facts override broad base-stage result candidates.
+func phpCallHasOutputContentMode(fact basetypes.CallFact, em *tsemitter.NodeEmitter) bool {
+	for _, edge := range em.Result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != fact.Caller || edge.SourceFile != em.FilePath || edge.Line != fact.CallLine || edge.SourceCol != fact.CallCol {
+			continue
+		}
+		if edge.Meta[basetypes.MetaCallContentMode] == basetypes.CallContentModeOutput {
+			return true
+		}
 	}
-	return cloned
+	return false
 }

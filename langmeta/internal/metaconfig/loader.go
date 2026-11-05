@@ -38,18 +38,32 @@ type Arity struct {
 // SymbolSpec is the shared YAML shape for built-in, standard-library, and
 // external callable metadata. Package and receiver are optional for built-ins.
 type SymbolSpec struct {
-	Package     string   `yaml:"package,omitempty"`
-	Receiver    string   `yaml:"receiver,omitempty"`
-	Name        string   `yaml:"name"`
-	Kind        string   `yaml:"kind"`
-	ReturnType  string   `yaml:"return_type,omitempty"`
-	ReturnTypes []string `yaml:"return_types,omitempty"`
-	Arity       *Arity   `yaml:"arity,omitempty"`
-	ParamTypes  []string `yaml:"param_types,omitempty"`
+	ReceiverPackage               string                               `yaml:"receiver_package,omitempty"`
+	AwaitedReturnType             string                               `yaml:"awaited_return_type,omitempty"`
+	ReturnPackage                 string                               `yaml:"return_package,omitempty"`
+	ContentModel                  *basetypes.ContentModel              `yaml:"content_model,omitempty"`
+	AsyncDeferredCallbackArgument int                                  `yaml:"async_deferred_callback_argument,omitempty"`
+	AsyncStartsReceiver           bool                                 `yaml:"async_starts_receiver,omitempty"`
+	AsyncReturnsReceiverCallback  bool                                 `yaml:"async_returns_receiver_callback,omitempty"`
+	Package                       string                               `yaml:"package,omitempty"`
+	Receiver                      string                               `yaml:"receiver,omitempty"`
+	Name                          string                               `yaml:"name"`
+	Kind                          string                               `yaml:"kind"`
+	ReturnType                    string                               `yaml:"return_type,omitempty"`
+	ReturnTypes                   []string                             `yaml:"return_types,omitempty"`
+	Arity                         *Arity                               `yaml:"arity,omitempty"`
+	ParamTypes                    []string                             `yaml:"param_types,omitempty"`
+	InvokesReceiver               bool                                 `yaml:"invokes_receiver,omitempty"`
+	ElementsFromArguments         bool                                 `yaml:"elements_from_arguments,omitempty"`
+	AsyncPayloadArgument          int                                  `yaml:"async_payload_argument,omitempty"`
+	AsyncPayloadReceiver          bool                                 `yaml:"async_payload_receiver,omitempty"`
+	AsyncCallbackArgument         int                                  `yaml:"async_callback_argument,omitempty"`
+	AsyncCommunication            basetypes.AsyncCommunicationProtocol `yaml:"async_communication,omitempty"`
 }
 
 // SymbolCatalog is the shared YAML shape for exact symbol metadata.
 type SymbolCatalog struct {
+	Headers []HeaderSpec `yaml:"headers,omitempty"`
 	Symbols []SymbolSpec `yaml:"symbols,omitempty"`
 	Types   []TypeSpec   `yaml:"types,omitempty"`
 	Fields  []FieldSpec  `yaml:"fields,omitempty"`
@@ -141,15 +155,44 @@ const (
 
 // CallableSpec is the normalized representation consumed by runtime indexes.
 type CallableSpec struct {
-	Language    string
-	Kind        CallableKind
-	Package     string
-	Name        string
-	Receiver    string
-	ReturnType  string
-	ReturnTypes []string
-	Arity       *basetypes.ArityRange
-	ParamTypes  []string
+	ReceiverPackage               string
+	AwaitedReturnType             string
+	ReturnPackage                 string
+	ContentModel                  *basetypes.ContentModel
+	AsyncDeferredCallbackArgument int
+	AsyncStartsReceiver           bool
+	AsyncReturnsReceiverCallback  bool
+	Language                      string
+	Kind                          CallableKind
+	Package                       string
+	Name                          string
+	Receiver                      string
+	ReturnType                    string
+	ReturnTypes                   []string
+	Arity                         *basetypes.ArityRange
+	ParamTypes                    []string
+	InvokesReceiver               bool
+	ElementsFromArguments         bool
+	AsyncPayloadArgument          int
+	AsyncPayloadReceiver          bool
+	AsyncCallbackArgument         int
+	AsyncCommunication            basetypes.AsyncCommunicationProtocol
+}
+
+const receiverInvocationMethodRequired = "%s receiver invocation requires a method"
+const elementFactoryRequired = "%s argument elements require a factory"
+const awaitedFactoryRequired = "%s awaited result requires a factory or method with an explicit carrier type"
+const returnPackageFactoryRequired = "%s return package requires a factory or method with an explicit result type"
+const receiverPackageMethodRequired = "%s receiver package requires a method with an explicit receiver and declaring package"
+const invalidAsyncPayloadArgument = "%s async payload requires a declared argument position"
+const invalidAsyncPayloadReceiver = "%s async receiver payload requires a receiver method without an argument payload"
+
+// ValidateAsyncPayloadArgument requires a positive declared argument slot for a task payload contract.
+func ValidateAsyncPayloadArgument(position int, arity *basetypes.ArityRange, context string) error {
+	if position < 0 || position > 0 && (arity == nil || arity.Max != nil && position > *arity.Max) {
+		return fmt.Errorf(invalidAsyncPayloadArgument, context)
+	}
+	return nil
 }
 
 // Callables validates and normalizes the callable entries in a symbol catalog.
@@ -162,6 +205,19 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		value.Name = strings.TrimSpace(value.Name)
 		value.Kind = strings.TrimSpace(value.Kind)
 		value.ReturnType = strings.TrimSpace(value.ReturnType)
+		value.AwaitedReturnType = strings.TrimSpace(value.AwaitedReturnType)
+		value.ReturnPackage = strings.TrimSpace(value.ReturnPackage)
+		value.ReceiverPackage = strings.TrimSpace(value.ReceiverPackage)
+		if value.ReceiverPackage != "" && (CallableKind(value.Kind) != CallableMethod || value.Receiver == "" || value.Package == "") {
+			return nil, fmt.Errorf(receiverPackageMethodRequired, context)
+		}
+		resultCallable := CallableKind(value.Kind) == CallableFactory || CallableKind(value.Kind) == CallableMethod
+		if value.ReturnPackage != "" && (!resultCallable || value.ReturnType == "") {
+			return nil, fmt.Errorf(returnPackageFactoryRequired, context)
+		}
+		if value.AwaitedReturnType != "" && (!resultCallable || value.ReturnType == "") {
+			return nil, fmt.Errorf(awaitedFactoryRequired, context)
+		}
 		for index := range value.ReturnTypes {
 			value.ReturnTypes[index] = strings.TrimSpace(value.ReturnTypes[index])
 		}
@@ -173,28 +229,59 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s symbol %s.%s: %w", context, value.Package, value.Name, err)
 		}
+		if value.InvokesReceiver && CallableKind(value.Kind) != CallableMethod {
+			return nil, fmt.Errorf(receiverInvocationMethodRequired, context)
+		}
+		if err := validateContentModel(value, arity, context); err != nil {
+			return nil, err
+		}
+		if err := ValidateAsyncPayloadArgument(value.AsyncPayloadArgument, arity, context); err != nil {
+			return nil, err
+		}
+		if err := ValidateAsyncPayloadArgument(value.AsyncCallbackArgument, arity, context); err != nil {
+			return nil, err
+		}
+		if err := validateAsyncDeferred(value, arity, context); err != nil {
+			return nil, err
+		}
+		if err := validateAsyncCommunication(value, arity, context); err != nil {
+			return nil, err
+		}
+		if value.AsyncCallbackArgument > 0 && (value.AsyncPayloadReceiver || value.AsyncPayloadArgument > 0) {
+			return nil, fmt.Errorf(invalidAsyncPayloadReceiver, context)
+		}
+		if value.AsyncPayloadReceiver && (CallableKind(value.Kind) != CallableMethod || value.AsyncPayloadArgument > 0) {
+			return nil, fmt.Errorf(invalidAsyncPayloadReceiver, context)
+		}
+		if value.ElementsFromArguments && CallableKind(value.Kind) != CallableFactory {
+			return nil, fmt.Errorf(elementFactoryRequired, context)
+		}
 		switch CallableKind(value.Kind) {
 		case CallableFunction:
 			if value.Package == "" || value.Name == "" {
 				return nil, fmt.Errorf("%s function requires package and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableFunction, Package: value.Package, Name: value.Name, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableFunction, Package: value.Package, Name: value.Name, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
 		case CallableFactory:
 			if value.Package == "" || value.Name == "" || value.ReturnType == "" && len(value.ReturnTypes) == 0 {
 				return nil, fmt.Errorf("%s factory requires package, name, and return_type", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ElementsFromArguments: value.ElementsFromArguments})
 		case CallableMethod:
 			if value.Package == "" || value.Receiver == "" || value.Name == "" {
 				return nil, fmt.Errorf("%s method requires package, receiver, and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...)})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadReceiver: value.AsyncPayloadReceiver, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...), InvokesReceiver: value.InvokesReceiver})
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}
+		result[len(result)-1].ContentModel = value.ContentModel
+		result[len(result)-1].AwaitedReturnType = value.AwaitedReturnType
+		result[len(result)-1].ReturnPackage = value.ReturnPackage
+		result[len(result)-1].ReceiverPackage = value.ReceiverPackage
 	}
 	return result, nil
 }

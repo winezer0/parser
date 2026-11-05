@@ -624,9 +624,13 @@ func run(values []string, value any) {
 		}
 	}
 	seen := map[string]int{}
+	readArguments := 0
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "sink" || edge.Meta[basetypes.MetaArgIndex] != 1 {
 			continue
+		}
+		if basetypes.ToNodeFromID(edge.From).Name == goAccessValueName {
+			readArguments++
 		}
 		for name, id := range params {
 			if edge.From == id {
@@ -634,7 +638,7 @@ func run(values []string, value any) {
 			}
 		}
 	}
-	if seen["values"] != 2 || seen["value"] != 1 {
-		t.Fatalf("argument sources = %#v, want values=2 value=1", seen)
+	if seen["values"] != 1 || seen["value"] != 1 || readArguments != 1 {
+		t.Fatalf("argument sources = %#v, read arguments=%d, want values=1 value=1 read=1", seen, readArguments)
 	}
 }

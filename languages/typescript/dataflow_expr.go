@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -17,6 +18,9 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 		name := strings.TrimSpace(node.Content(w.src))
 		return append([]string(nil), w.scope.bindings[name]...)
 	case "member_expression", "subscript_expression":
+		if sources, ok := w.locationFlow().Read(node, w.controlDepth > 0); ok {
+			return sources
+		}
 		field, _ := w.resolveFieldAccess(node)
 		if field.id != "" {
 			return []string{field.id}
@@ -105,6 +109,10 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 
 // flowSources selects the expression sources permitted by the active flow mode.
 func (w *tsFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && (node.Type() == operationSyntaxArrowFunction || node.Type() == operationSyntaxFunctionExpression) {
+		return endpoints.CallableValueAt(w.em.Result, w.em.FilePath, basetypes.LexicalPosition{
+			Line: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)})
+	}
 	if w.mode == tsFlowBase {
 		return w.simpleExprSources(node)
 	}
@@ -331,7 +339,8 @@ func (w *tsFlowWalker) resolveExprType(node *sitter.Node) string {
 	}
 }
 
-func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
+// ensureParamNode retains the declared argument slot on flow-created parameters.
+func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
 	for _, node := range w.em.Result.Nodes {
 		// Destructured bindings may use a flow slot that differs from the formal slot.
 		if node.ID == paramID || (node.Kind == basetypes.KindParam && node.Name == name && node.FilePath == w.filePath && node.StartLine == line && node.StartCol == col) {
@@ -341,7 +350,7 @@ func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col int) {
 	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageTypeScript,
+		Language: basetypes.LanguageTypeScript, Meta: map[string]any{basetypes.MetaPosition: position},
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
 }
@@ -377,17 +386,7 @@ func (w *tsFlowWalker) emitReturnsToExpr(node *sitter.Node, localID string, line
 	}
 }
 
+// emitReturnsTo delegates selected call results to the shared fact materializer.
 func (w *tsFlowWalker) emitReturnsTo(call *sitter.Node, localID string, line int) {
-	functionNode := call.ChildByFieldName("function")
-	if functionNode == nil {
-		return
-	}
-	callee := tsCallTarget(functionNode, w.src)
-	if callee.Name == "" && callee.ID == "" {
-		return
-	}
-	callTarget := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false}
-	toNode := basetypes.ToNode{ID: localID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callTarget), To: toNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}})
-	w.em.Result.AddEdge(edge)
+	w.recordTSCallResult(call, localID, line)
 }

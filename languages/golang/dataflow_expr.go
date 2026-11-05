@@ -5,99 +5,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementCall bool, resultCandidates ...[]bool) {
-	if n == nil {
-		return
-	}
-	// A chained call such as exec.Command(...).Output() stores the inner call
-	// in the outer selector's function expression. Visit that call explicitly so
-	// its argument binding is not lost when only the outer result is assigned.
-	if fn := n.ChildByFieldName("function"); fn != nil {
-		if nested := goUnderlyingCallExpression(fn); nested != nil && !nested.Equal(n) {
-			w.handleCall(nested, nil, true)
-		}
-	}
-	calleeToNode := w.calleeRef(n)
-	if !validCalleeTarget(calleeToNode) {
-		for _, arg := range w.callArguments(n) {
-			w.walk(arg)
-		}
-		return
-	}
-	calleeText := w.em.ToNodeID(calleeToNode)
-	args := w.callArguments(n)
-	line := int(n.StartPoint().Row) + 1
-	col := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
-
-	// Semantic classification: detecting HTTP handler body related calling patterns
-	fn := n.ChildByFieldName("function")
-	cs := classifyCall(fn, w.src, w.imports, w.receiverType, w.em.Result.LexicalIndex)
-	// Query parameter accessor: extract key names in advance (cs is a value type and requires independent variables)
-	queryKey := ""
-	if cs.category == semanticFormValue || cs.category == semanticPathValue ||
-		cs.category == semanticHeaderValue || cs.category == semanticQueryGet {
-		queryKey = firstGoStringLiteralArg(n, w.src)
-	}
-
-	if calleeText != "" {
-		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeText, line, col) {
-			return
-		}
-		baseComplete := true
-		for i, arg := range args {
-			if arg == nil {
-				continue
-			}
-			w.walk(arg)
-			sources := w.flowSources(arg)
-			if w.mode == goFlowBase && len(sources) == 0 && arg.Type() != "identifier" && arg.Type() != "selector_expression" && arg.Type() != "parenthesized_expression" {
-				baseComplete = false
-			}
-			for _, src := range sources {
-				if src == "" {
-					continue
-				}
-				if w.mode != goFlowBase {
-					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg)})
-				}
-			}
-		}
-		if w.mode == goFlowBase && w.facts != nil {
-			fact := basetypes.CallFact{
-				Caller: w.ownerID, Callee: calleeText, CalleeNode: calleeToNode,
-				CallClassification: w.calleeRefClassification(n), CallLine: line, CallCol: col, BaseComplete: baseComplete,
-				Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey},
-			}
-			for i, arg := range args {
-				if sources := w.simpleExprSources(arg); len(sources) > 0 {
-					for _, source := range sources {
-						meta := goCallArgumentMeta(cs, queryKey, statementCall)
-						if goContainsIndexedAccess(arg) {
-							meta[basetypes.MetaCandidate] = true
-						}
-						fact.Arguments = append(fact.Arguments, source)
-						fact.ArgumentFacts = append(fact.ArgumentFacts, basetypes.CallArgumentFact{
-							Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta,
-						})
-					}
-				}
-			}
-			for i, lhs := range lhsLocals {
-				if lhs != "" {
-					fact.ResultTargets = append(fact.ResultTargets, lhs)
-					candidate := len(resultCandidates) > 0 && i < len(resultCandidates[0]) && resultCandidates[0][i]
-					fact.ResultFacts = append(fact.ResultFacts, basetypes.CallResultFact{Target: lhs, Position: i, Meta: goIndexedCandidateMeta(candidate)})
-				}
-			}
-			w.facts.AddCall(fact)
-		}
-	} else {
-		for _, arg := range args {
-			w.walk(arg)
-		}
-	}
-}
-
 // goContainsIndexedAccess marks collapsed element relations as non-authoritative.
 func goContainsIndexedAccess(n *sitter.Node) bool {
 	if n == nil {
@@ -144,6 +51,9 @@ func (w *goFlowWalker) flowSources(n *sitter.Node) []string {
 	if w.mode == goFlowBase {
 		return w.simpleExprSources(n)
 	}
+	if sources := w.opaqueIdentifierRead(n); len(sources) > 0 {
+		return sources
+	}
 	if w.mode == goFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleExprSources(n)) > 0 {
 		return nil
 	}
@@ -156,7 +66,7 @@ func (w *goFlowWalker) simpleExprSources(n *sitter.Node) []string {
 		return nil
 	}
 	switch n.Type() {
-	case "identifier", "selector_expression":
+	case "identifier", basetypes.GoNilLiteral, "selector_expression":
 		return w.exprSources(n)
 	case "parenthesized_expression":
 		return w.simpleExprSourcesFirstChild(n)
@@ -218,6 +128,9 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 	if fn == nil {
 		return basetypes.ToNode{}
 	}
+	if id := w.boundCallableID(fn); id != "" {
+		return basetypes.ToNodeFromID(id)
+	}
 	switch fn.Type() {
 	case "identifier", "type_identifier":
 		name := fn.Content(w.src)
@@ -265,7 +178,7 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 		return nil
 	}
 	switch n.Type() {
-	case "identifier":
+	case "identifier", basetypes.GoNilLiteral:
 		return w.exprSourcesIdentifier(n)
 	case "selector_expression":
 		return w.exprSourcesSelector(n)
@@ -274,6 +187,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	case "parenthesized_expression":
 		return w.exprSourcesFirstNonEmptyChild(n)
 	case "unary_expression":
+		if values, ok := w.receiveChannelValue(n); ok {
+			return values
+		}
 		return w.exprSourcesField(n, "operand")
 	case "binary_expression":
 		return w.exprSourcesBinary(n)
@@ -284,7 +200,12 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 			return w.exprSourcesCall(n)
 		}
 		return w.exprSourcesField(n, "operand")
-	case "index_expression", "slice_expression":
+	case "index_expression":
+		if values, ok := w.readAccess(n); ok {
+			return values
+		}
+		return w.exprSourcesField(n, "operand")
+	case "slice_expression":
 		return w.exprSourcesField(n, "operand")
 	case "composite_literal":
 		return w.exprSourcesAllChildren(n)
@@ -295,6 +216,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 	case "literal_element":
 		return w.exprSourcesFirstNonEmptyChild(n)
 	case "func_literal":
+		if id := w.literalCallableID(n); w.mode == goFlowFull && id != "" {
+			return []string{id}
+		}
 		return nil
 	}
 	return nil
@@ -302,6 +226,9 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 
 // exprSourcesIdentifier returns the data stream sources of Go identifiers
 func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
+	if sources := w.opaqueIdentifierRead(n); len(sources) > 0 {
+		return sources
+	}
 	name := n.Content(w.src)
 	if name == "" || name == "_" {
 		return nil
@@ -319,6 +246,9 @@ func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 
 // exprSourcesSelector returns the data flow source of the selector expression
 func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
+	if values, ok := w.readAccess(n); ok {
+		return values
+	}
 	field := n.ChildByFieldName("field")
 	if field == nil {
 		return nil
@@ -347,6 +277,9 @@ func (w *goFlowWalker) exprSourcesCall(n *sitter.Node) []string {
 		return nil
 	}
 	w.handleCall(n, nil, true)
+	if w.mode == goFlowFull {
+		return []string{w.nestedCallResult(n, ref)}
+	}
 	return []string{refText}
 }
 
@@ -377,6 +310,10 @@ func goUnderlyingCallExpression(n *sitter.Node) *sitter.Node {
 // returnSources preserves the callable target for return source().Field and
 // other expressions whose value is produced by a nested call.
 func (w *goFlowWalker) returnSources(n *sitter.Node) []string {
+	if n != nil && n.Type() == "func_literal" {
+		// Returned literal identity is owned by the callable-binding stage.
+		return nil
+	}
 	call := goUnderlyingCallExpression(n)
 	if call == nil {
 		return w.flowSources(n)

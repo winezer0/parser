@@ -57,6 +57,7 @@ const (
 // Canonical receiver evidence values. Only explicit and typed enable exact matching.
 const (
 	ReceiverEvidenceExplicit = "explicit"
+	ReceiverTypeWildcard     = "*"
 	ReceiverEvidenceTyped    = "typed"
 	ReceiverEvidenceNone     = "none"
 )

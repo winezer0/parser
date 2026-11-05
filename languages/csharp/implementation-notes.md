@@ -1,0 +1,3 @@
+# C# value-flow implementation notes
+
+Unknown calls can mutate syntax-proven array allocations and declared array parameters. The full-flow walker uses the shared location-effect emitter to weakly write possible input and receiver values into each actual array argument, recording an opaque-output candidate and a located diagnostic. Later whole-array and element reads include the reaching content; earlier reads and distinct local allocations remain separate. Array parameters retain a possible-alias group because callers may pass the same object. This does not prove that a call writes, which range is changed, or that arbitrary objects and array-like types are arrays.

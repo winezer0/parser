@@ -23,6 +23,9 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		return
 	}
 	paramsNode := kotlinFindChild(declNode, "function_value_parameters")
+	if declNode.Type() == kotlinLambdaLiteral {
+		paramsNode = kotlinFindChild(declNode, kotlinLambdaParameters)
+	}
 	if paramsNode == nil {
 		return
 	}
@@ -30,7 +33,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 	keywordOnly := false
 	for i := 0; i < int(paramsNode.NamedChildCount()); i++ {
 		param := paramsNode.NamedChild(i)
-		if param == nil || param.Type() != "parameter" {
+		if param == nil || param.Type() != "parameter" && !(declNode.Type() == kotlinLambdaLiteral && param.Type() == kotlinLambdaParameter) {
 			continue
 		}
 		nameNode := kotlinParameterNameNode(param)
@@ -64,6 +67,10 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
 		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
+		if typeName == "" {
+			pos++
+			continue
+		}
 		ref := kotlinDeclaredTypeRef(typeName)
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: paramNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, SourceFile: filePath, SourceNode: param, Line: startLine, Origin: basetypes.OriginASTInferred})
 		emitKotlinCompositeTypeReferences(paramNode.ID, ref, param, src, em, startLine)

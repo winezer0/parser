@@ -166,7 +166,7 @@ func TestJSVarBindingCarriesConstructorType(t *testing.T) {
 		}
 		seen := 0
 		for _, edge := range result.Edges {
-			if edge.Kind == basetypes.EdgeArgOf && edge.Line == 2 && edge.From == fieldID && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+			if edge.Kind == basetypes.EdgeArgOf && edge.Line == 2 && basetypes.ToNodeFromID(edge.From).Name == "$access_value" && basetypes.ToNodeFromID(edge.To).Name == "sink" {
 				seen++
 			}
 		}

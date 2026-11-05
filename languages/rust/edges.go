@@ -62,7 +62,7 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, hc *rustH
 			continue
 		}
 		call = hc.expressions.dynamicCall(call)
-		if h.emitRustDynamicCall(em, call, owner, src) {
+		if !hc.expressions.lexicalCallable(call) && h.emitRustDynamicCall(em, call, owner, src) {
 			continue
 		}
 		target, meta := hc.expressions.callTarget(call)
@@ -141,6 +141,7 @@ func (h *RustHandler) emitRustDeferredIndexReads(em *tsemitter.NodeEmitter, inde
 			From: callerID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: r.field, TypeName: r.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
 			Kind: basetypes.EdgeReads, Line: r.line, SourceCol: r.col,
+			Meta: map[string]any{basetypes.MetaReceiverEvidence: basetypes.ReceiverEvidenceNone},
 		}))
 	}
 }
@@ -159,6 +160,7 @@ func (h *RustHandler) emitRustDeferredIndexWrites(em *tsemitter.NodeEmitter, ind
 			From: callerID,
 			To:   basetypes.ToNode{NodeKind: basetypes.KindField, Name: w.field, TypeName: w.receiver + "[]", Language: basetypes.LanguageRust, IsResolved: false},
 			Kind: basetypes.EdgeWrites, Line: w.line, SourceCol: w.col,
+			Meta: map[string]any{basetypes.MetaReceiverEvidence: basetypes.ReceiverEvidenceNone},
 		}))
 	}
 }

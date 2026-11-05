@@ -1,5 +1,6 @@
 schema_version: 1
 package_rules:
+    - {pattern: pthread.h, match: exact}
     - pattern: stdio.h
       match: prefix
     - pattern: stdlib.h
@@ -9,6 +10,9 @@ package_rules:
     - pattern: unistd.h
       match: prefix
 globals:
+- {package: pthread.h, name: pthread_create, kind: function, visibility: imported}
+- {package: pthread.h, name: pthread_join, kind: function, visibility: imported}
+- {package: pthread.h, name: pthread_t, kind: type, visibility: imported}
 - {package: stdio.h, name: printf, kind: function, visibility: imported}
 - {package: stdio.h, name: fprintf, kind: function, visibility: imported}
 - {package: stdio.h, name: sprintf, kind: function, visibility: imported}
@@ -25,6 +29,16 @@ globals:
 - {package: stddef.h, name: size_t, kind: type, visibility: imported}
 - {package: sys/types.h, name: ssize_t, kind: type, visibility: imported}
 symbols:
+    - package: pthread.h
+      name: pthread_create
+      kind: function
+      arity: {min: 4, max: 4}
+      async_communication: {callback_argument: 3, input_argument: 4, input_parameter: 1, handle_argument: 1}
+    - package: pthread.h
+      name: pthread_join
+      kind: function
+      arity: {min: 2, max: 2}
+      async_communication: {handle_argument: 1, result_argument: 2}
     - package: stdio.h
       name: popen
       kind: function

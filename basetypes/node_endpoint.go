@@ -48,6 +48,17 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 		nodes = append(nodes, node)
 	}
 	result.Nodes = nodes
+	rewrite := func(id string) string {
+		if replacement, ok := idMap[id]; ok {
+			return replacement
+		}
+		return id
+	}
+	for _, node := range result.Nodes {
+		if node != nil {
+			RewriteValueBindingReferences(node.Meta, rewrite)
+		}
+	}
 	for _, edge := range result.Edges {
 		if edge == nil {
 			continue
@@ -58,6 +69,7 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 		if id, ok := idMap[edge.To]; ok {
 			edge.To = id
 		}
+		RewriteValueBindingReferences(edge.Meta, rewrite)
 	}
 	for _, value := range result.ConstValues {
 		if value != nil {
@@ -150,7 +162,7 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 	if !parsed.IsResolved && parsed.FilePath == "" && parsed.StartLine <= 0 && parsed.StartCol <= 0 {
 		return id
 	}
-	if parsed.NodeKind == KindEvent && parsed.QualName != "" {
+	if parsed.IsResolved || parsed.NodeKind == KindEvent && parsed.QualName != "" {
 		for _, node := range nodes {
 			if node != nil && node.ID == id {
 				return id

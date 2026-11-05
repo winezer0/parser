@@ -82,6 +82,8 @@ func (b *builder) visit(node *tsitter.Node, scope int) {
 		return
 	}
 	switch node.Type() {
+	case cCallableAssignment:
+		b.callableAssignment(node, scope)
 	case "function_definition":
 		b.function(node, scope)
 	case "declaration", "type_definition":

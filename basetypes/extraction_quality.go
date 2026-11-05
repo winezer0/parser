@@ -37,6 +37,7 @@ const (
 
 // StageDiagnostic records one stable quality issue and optional source location.
 type StageDiagnostic struct {
+	NodeID   string `json:"node_id,omitempty"`
 	Code     string `json:"code"`
 	Message  string `json:"message,omitempty"`
 	FilePath string `json:"file_path,omitempty"`

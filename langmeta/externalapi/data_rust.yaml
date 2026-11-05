@@ -1,0 +1,199 @@
+schema_version: 1
+types:
+  - {package: reqwest, name: Response}
+  - {package: 'reqwest::blocking', name: Response}
+  - {package: ureq, name: Request}
+  - {package: ureq, name: Response}
+symbols:
+  - {package: reqwest, receiver: Response, name: json, kind: method, return_types: ['Future<Result<T, Error>>'], arity: {min: 0, max: 0}}
+  - {package: 'reqwest::blocking', receiver: Response, name: json, kind: method, return_types: ['Result<T, Error>'], arity: {min: 0, max: 0}}
+  - package: 'reqwest::blocking'
+    name: get
+    kind: factory
+    return_type: Response
+    return_types: ['Result<Response, Error>']
+    arity: {min: 1, max: 1}
+    content_model:
+      id: rust.reqwest.blocking.response
+      version: 1
+      result_projection: success
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: 'reqwest::blocking'
+    receiver: Response
+    name: text
+    kind: method
+    return_type: String
+    return_types: ['Result<String, Error>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.reqwest.blocking.content
+      version: 1
+      result_projection: success
+      requires_origins:
+        - port: {kind: receiver}
+          package: 'reqwest::blocking'
+          name: get
+          arity: 1
+          result_projection: success
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - package: reqwest
+    name: get
+    kind: factory
+    return_type: Future
+    awaited_return_type: Response
+    return_types: ['Future<Result<Response, Error>>']
+    arity: {min: 1, max: 1}
+    content_model:
+      id: rust.reqwest.response
+      version: 1
+      result_projection: awaited_success
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: 'reqwest::blocking'
+    receiver: Response
+    name: bytes
+    kind: method
+    return_type: Bytes
+    return_package: bytes
+    return_types: ['Result<Bytes, Error>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.reqwest.blocking.content
+      version: 1
+      result_projection: success
+      requires_origins:
+        - port: {kind: receiver}
+          package: 'reqwest::blocking'
+          name: get
+          arity: 1
+          result_projection: success
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - package: reqwest
+    receiver: Response
+    name: text
+    kind: method
+    return_type: Future
+    awaited_return_type: String
+    return_types: ['Future<Result<String, Error>>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.reqwest.content
+      version: 1
+      result_projection: awaited_success
+      requires_origins:
+        - port: {kind: receiver}
+          package: reqwest
+          name: get
+          arity: 1
+          result_projection: awaited_success
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - package: reqwest
+    receiver: Response
+    name: bytes
+    kind: method
+    return_type: Future
+    awaited_return_type: Bytes
+    return_package: bytes
+    return_types: ['Future<Result<Bytes, Error>>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.reqwest.content
+      version: 1
+      result_projection: awaited_success
+      requires_origins:
+        - port: {kind: receiver}
+          package: reqwest
+          name: get
+          arity: 1
+          result_projection: awaited_success
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - {package: ureq, name: get, kind: factory, return_type: Request, return_types: [Request], arity: {min: 1, max: 1}}
+  - package: ureq
+    receiver: Request
+    name: call
+    kind: method
+    return_type: Response
+    return_types: ['Result<Response, Error>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.ureq.response
+      version: 1
+      result_projection: success
+      requires_origins:
+        - port: {kind: receiver}
+          package: ureq
+          name: get
+          arity: 1
+      complete_returns: [0]
+      effects:
+        - from: {kind: external}
+          to: {kind: return, position: 0}
+  - package: ureq
+    receiver: Response
+    name: into_string
+    kind: method
+    return_type: String
+    return_types: ['Result<String, Error>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.ureq.content
+      version: 1
+      result_projection: success
+      requires_origins:
+        - port: {kind: receiver}
+          package: ureq
+          receiver: Request
+          name: call
+          arity: 0
+          result_projection: success
+          inputs:
+            - port: {kind: receiver}
+              package: ureq
+              name: get
+              arity: 1
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}
+  - package: ureq
+    receiver: Response
+    name: into_reader
+    kind: method
+    return_types: ['Box<dyn Read + Send + Sync>']
+    arity: {min: 0, max: 0}
+    content_model:
+      id: rust.ureq.content
+      version: 1
+      requires_origins:
+        - port: {kind: receiver}
+          package: ureq
+          receiver: Request
+          name: call
+          arity: 0
+          result_projection: success
+          inputs:
+            - port: {kind: receiver}
+              package: ureq
+              name: get
+              arity: 1
+      complete_returns: [0]
+      effects:
+        - from: {kind: receiver}
+          to: {kind: return, position: 0}

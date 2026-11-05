@@ -33,8 +33,13 @@ func (b *builder) bind(name *tsitter.Node, scope int, spec bindingSpec) {
 	} else if spec.initializer != nil {
 		initialized = position(spec.initializer, true)
 	}
-	b.AddBinding(basetypes.LexicalBindingFact{Name: b.text(name), Namespace: spec.namespace, ScopeID: scope, Kind: spec.kind, Declaration: position(name, false), VisibleFrom: start, InitializedAt: &initialized, TypeName: spec.typeName, Stable: spec.ready})
+	index := b.AddBinding(basetypes.LexicalBindingFact{Name: b.text(name), Namespace: spec.namespace, ScopeID: scope, Kind: spec.kind, Declaration: position(name, false), VisibleFrom: start, InitializedAt: &initialized, TypeName: spec.typeName, Stable: spec.ready})
+	if spec.initializer != nil && spec.initializer.Type() == csharpCallableLiteral {
+		b.AddEvent(index, basetypes.LexicalBindingEvent{At: initialized, State: basetypes.LexicalBound, CallableDeclaration: position(spec.initializer, false)})
+	}
 }
+
+const csharpCallableLiteral = "lambda_expression"
 
 // class exposes local members before an inheritance uncertainty boundary.
 func (b *builder) class(node *tsitter.Node, parent int) {

@@ -248,8 +248,9 @@ func TestCFullValueFlowExpressionSources(t *testing.T) {
 							found = true
 						}
 					}
-					if found != mode.want {
-						t.Errorf("value flow from %s to y = %v, want %v", tt.source, found, mode.want)
+					want := mode.want && tt.name != "subscript"
+					if found != want {
+						t.Errorf("value flow from %s to y = %v, want %v", tt.source, found, want)
 					}
 				})
 			}

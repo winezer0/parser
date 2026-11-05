@@ -1,0 +1,3 @@
+# Java value-flow implementation notes
+
+Unknown calls can mutate syntax-proven array allocations and declared array parameters. The full-flow walker reuses the shared location-effect emitter to weakly write possible receiver and argument values into each actual array argument, recording an opaque-output candidate and a located diagnostic. Reaching writes are visible to later whole-array and element reads; earlier reads and distinct local arrays remain separate. Array parameters retain possible aliasing because callers can pass the same array. Unknown write ranges and call execution are not treated as proven.

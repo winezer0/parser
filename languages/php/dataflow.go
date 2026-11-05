@@ -23,18 +23,38 @@ func newPhpFlowScope() *phpFlowScope {
 }
 
 type phpFlowWalker struct {
-	ownerID         string
-	ownerStartLine  int
-	ownerReceiver   string
-	expressions     *phpExpressionContext
-	filePath        string
-	src             []byte
-	scope           *phpFlowScope
-	em              *tsemitter.NodeEmitter
-	mode            phpFlowMode
-	facts           *basetypes.FlowFactBuilder
-	ctx             *basetypes.HandlerCtx
-	fieldWriteSites map[phpFieldWriteSite]struct{}
+	locations                    *tsemitter.LocationValues
+	arrayObjects                 map[string]bool
+	opaqueObjects                map[string]bool
+	deferredConstructorCaptures  map[string][]phpDeferredConstructorCapture
+	constructorCaptureSnapshots  map[string]map[string][]string
+	controlDepth                 int
+	outputCapture                bool
+	outputStorage                string
+	outputPorts                  map[string]string
+	outputCandidateCalls         map[phpOutputCallSite][]string
+	outputBudgetReported         bool
+	outputPendingCalls           []string
+	outputPendingSeen            map[string]bool
+	dynamicBindingEdges          int
+	dynamicBindingSeen           map[[2]string]bool
+	dynamicBindingBudgetReported bool
+	asyncBindings                int
+	ownerID                      string
+	ownerStartLine               int
+	ownerReceiver                string
+	closureBodies                map[string]*sitter.Node
+	expressions                  *phpExpressionContext
+	filePath                     string
+	src                          []byte
+	scope                        *phpFlowScope
+	em                           *tsemitter.NodeEmitter
+	mode                         phpFlowMode
+	facts                        *basetypes.FlowFactBuilder
+	ctx                          *basetypes.HandlerCtx
+	fieldWriteSites              map[phpFieldWriteSite]struct{}
+	curlHandleAliases            map[string]string
+	curlReturnTransfer            map[string]bool
 }
 
 type phpFieldWriteSite struct {
@@ -72,10 +92,19 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 	if input.mode == phpFlowFull {
 		fieldWriteSites = buildPHPFieldWriteSites(input.em.Result)
 	}
+	outputPorts, outputCandidateCalls := phpLocalOutputPorts(input, expressions)
+	if input.em.FileID != "" {
+		fileWalker := &phpFlowWalker{ownerID: input.em.FileID, ownerStartLine: 1,
+			closureBodies: input.closureBodies, expressions: expressions, filePath: input.filePath,
+			src: input.src, scope: newPhpFlowScope(), em: input.em, mode: input.mode, facts: input.facts,
+			ctx: input.ctx, fieldWriteSites: fieldWriteSites, outputPorts: outputPorts, outputCandidateCalls: outputCandidateCalls,
+			outputCapture: input.mode == phpFlowFull && phpHasOutputCapture(root, input.src)}
+		fileWalker.walk(root)
+	}
 	for _, ownerID := range input.functionBodies.Order {
 		entry := input.functionBodies.ByID[ownerID]
 		fn := entry.Declaration
-		if input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[ownerID] {
+		if input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[ownerID] && outputPorts[ownerID] == "" {
 			continue
 		}
 		body := entry.Body
@@ -84,25 +113,29 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 		}
 		receiver := phpCallerReceiverLookup(ownerID, input.em.Result)
 		walker := &phpFlowWalker{
-			ownerID:         ownerID,
-			ownerStartLine:  entry.StartLine,
-			ownerReceiver:   receiver,
-			expressions:     expressions,
-			filePath:        input.filePath,
-			src:             input.src,
-			scope:           newPhpFlowScope(),
-			em:              input.em,
-			mode:            input.mode,
-			facts:           input.facts,
-			ctx:             input.ctx,
-			fieldWriteSites: fieldWriteSites,
+			ownerID:              ownerID,
+			ownerStartLine:       entry.StartLine,
+			ownerReceiver:        receiver,
+			closureBodies:        input.closureBodies,
+			expressions:          expressions,
+			filePath:             input.filePath,
+			src:                  input.src,
+			scope:                newPhpFlowScope(),
+			em:                   input.em,
+			mode:                 input.mode,
+			facts:                input.facts,
+			ctx:                  input.ctx,
+			fieldWriteSites:      fieldWriteSites,
+			outputCapture:        input.mode == phpFlowFull && phpHasOutputCapture(body, input.src),
+			outputPorts:          outputPorts,
+			outputCandidateCalls: outputCandidateCalls,
 		}
 		walker.seedPhpParams(fn)
 		walker.walk(body)
 	}
 	for _, closureID := range phpOrderedClosureIDs(input.closureBodies) {
 		closure := input.closureBodies[closureID]
-		if closure == nil || (input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[closureID]) {
+		if closure == nil || (input.mode == phpFlowFull && len(input.candidates) > 0 && !input.candidates[closureID] && outputPorts[closureID] == "") {
 			continue
 		}
 		body := closure.ChildByFieldName("body")
@@ -110,21 +143,28 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 			body = closure
 		}
 		walker := &phpFlowWalker{
-			ownerID:         closureID,
-			ownerStartLine:  int(closure.StartPoint().Row) + 1,
-			ownerReceiver:   phpClosureOwnerReceiver(closureID, input.em.Result),
-			expressions:     expressions,
-			filePath:        input.filePath,
-			src:             input.src,
-			scope:           newPhpFlowScope(),
-			em:              input.em,
-			mode:            input.mode,
-			facts:           input.facts,
-			ctx:             input.ctx,
-			fieldWriteSites: fieldWriteSites,
+			ownerID:              closureID,
+			ownerStartLine:       int(closure.StartPoint().Row) + 1,
+			ownerReceiver:        phpClosureOwnerReceiver(closureID, input.em.Result),
+			closureBodies:        input.closureBodies,
+			expressions:          expressions,
+			filePath:             input.filePath,
+			src:                  input.src,
+			scope:                newPhpFlowScope(),
+			em:                   input.em,
+			mode:                 input.mode,
+			facts:                input.facts,
+			ctx:                  input.ctx,
+			fieldWriteSites:      fieldWriteSites,
+			outputCapture:        input.mode == phpFlowFull && phpHasOutputCapture(body, input.src),
+			outputPorts:          outputPorts,
+			outputCandidateCalls: outputCandidateCalls,
 		}
 		walker.seedPhpParams(closure)
 		walker.walk(body)
+		if closure.Type() == operationSyntaxArrowFunction && body != closure {
+			walker.handlePhpReturnExpression(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+		}
 	}
 }
 
@@ -202,20 +242,49 @@ func phpCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult
 	return result.FileFactIndex.Receiver(callerID)
 }
 
+// phpNestedDataflowScope separates callable and type declarations from their enclosing execution.
+func phpNestedDataflowScope(node *sitter.Node) bool {
+	if node == nil || phpIsTypeScope(node) {
+		return true
+	}
+	switch node.Type() {
+	case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration", phpSyntaxAnonymousClass:
+		return true
+	}
+	return false
+}
+
 func (w *phpFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
 		return
 	}
-	if node.Type() == "anonymous_function" || node.Type() == "arrow_function" || node.Type() == "function_definition" || node.Type() == "method_declaration" {
+	if node.Type() == phpSyntaxAnonymousClass {
+		w.walk(phpCreationArguments(node))
 		return
+	}
+	if phpNestedDataflowScope(node) {
+		return
+	}
+	if phpConditionalLocation(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
+	}
+	if w.mode == phpFlowFull && phpLoopLocation(node) {
+		values := w.locationValues()
+		values.EnterLoop()
+		defer values.LeaveLoop()
 	}
 	switch node.Type() {
 	case "assignment_expression":
 		w.handlePhpAssignment(node)
-	case "function_call_expression", "member_call_expression", "scoped_call_expression":
+	case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression", phpObjectCreationExpression:
 		w.handlePhpCall(node)
 	case "return_statement":
 		w.handlePhpReturn(node)
+	case phpYieldExpression:
+		w.handlePhpYield(node)
+	case phpSyntaxEcho, phpSyntaxPrint:
+		w.recordPhpPossibleOutput(node, w.exprSources(node))
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		w.walk(node.NamedChild(i))

@@ -42,6 +42,9 @@ func (b *builder) items(node *tsitter.Node, scope int) {
 		return
 	}
 	canonical := strings.ToLower(b.text(name))
+	if kind == basetypes.LexicalFunction {
+		b.returnTypes[position(name, false)] = b.declaredReturnType(node, scope)
+	}
 	at := b.Snapshot.Scopes[scope-1].Start
 	full := strings.ToLower(strings.Trim(b.namespaces[scope]+"\\"+b.text(name), "\\"))
 	b.add(basetypes.LexicalBindingFact{Name: canonical, Namespace: namespace, Kind: kind, ScopeID: scope, Declaration: position(name, false), VisibleFrom: at, InitializedAt: &at, Stable: true, TypeName: full})

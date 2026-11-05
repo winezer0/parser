@@ -1,4 +1,11 @@
 schema_version: 1
+types:
+    - {package: System.Net.Http, name: HttpClient}
+    - {package: System.Net.Http, name: HttpResponseMessage}
+    - {package: System.Net.Http, name: HttpContent}
+    - {package: System.IO, name: Stream}
+fields:
+    - {package: System.Net.Http, receiver: HttpResponseMessage, name: Content, type: System.Net.Http.HttpContent}
 package_rules:
     - pattern: Microsoft.
       match: prefix
@@ -9,6 +16,9 @@ package_rules:
     - pattern: netstandard
       match: prefix
 globals:
+- {package: System.Net.Http, name: HttpClient, kind: type, visibility: imported}
+- {package: System.Net.Http, name: HttpResponseMessage, kind: type, visibility: imported}
+- {package: System.Net.Http, name: HttpContent, kind: type, visibility: imported}
 - {package: System, name: String, kind: type, visibility: imported}
 - {package: System, name: Boolean, kind: type, visibility: imported}
 - {package: System, name: Int32, kind: type, visibility: imported}
@@ -16,6 +26,58 @@ globals:
 - {package: System.Console, name: Write, kind: function, visibility: prelude}
 - {package: System.Console, name: WriteLine, kind: function, visibility: prelude}
 symbols:
+    - package: System.Net.Http
+      receiver: HttpClient
+      name: GetAsync
+      kind: method
+      return_type: Task
+      awaited_return_type: HttpResponseMessage
+      return_types: ['Task<HttpResponseMessage>']
+      arity: {min: 1, max: 1}
+      content_model:
+        id: csharp.httpclient.fields
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: Content}
+    - package: System.Net.Http
+      receiver: HttpContent
+      name: ReadAsStringAsync
+      kind: method
+      return_type: Task
+      awaited_return_type: String
+      return_package: System
+      return_types: ['Task<String>']
+      arity: {min: 0, max: 0}
+      content_model: &httpcontent_body
+        id: csharp.httpclient.content
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: System.Net.Http
+      receiver: HttpContent
+      name: ReadAsByteArrayAsync
+      kind: method
+      return_type: Task
+      awaited_return_type: Byte[]
+      return_package: System
+      return_types: ['Task<Byte[]>']
+      arity: {min: 0, max: 0}
+      content_model: *httpcontent_body
+    - package: System.Net.Http
+      receiver: HttpContent
+      name: ReadAsStreamAsync
+      kind: method
+      return_type: Task
+      awaited_return_type: Stream
+      return_package: System.IO
+      return_types: ['Task<Stream>']
+      arity: {min: 0, max: 0}
+      content_model: *httpcontent_body
+    - {package: System.Threading.Tasks, receiver: Task, name: Run, kind: method, return_type: Task, async_callback_argument: 1, arity: {min: 1, max: 2}}
+    - {package: System.Threading.Tasks, receiver: Task, name: FromResult, kind: method, return_type: Task, arity: {min: 1, max: 1}, async_payload_argument: 1}
     - package: System
       receiver: Type
       name: GetType

@@ -144,7 +144,7 @@ func TestMaterializeGoCallFactSkipsEmptyFactsAndCopiesSemanticMetadata(t *testin
 		Semantic:      basetypes.FlowSemanticFact{Category: "query", Helper: "Lookup", QueryKey: "id"},
 	}
 
-	materializeGoCallFact(fact, em)
+	materializeGoCallFact(fact, em, indexGoMaterializedCalls(em.Result.Edges))
 	if len(result.Edges) != 2 {
 		t.Fatalf("edge count = %d, want 2", len(result.Edges))
 	}

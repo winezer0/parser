@@ -214,7 +214,7 @@ func TestGoCalleeRefPreservesCallableIdentity(t *testing.T) {
 	}
 }
 
-// TestGoFunctionLiteralCallDoesNotCreateUnnamedArgumentTarget verifies anonymous calls stay unresolved.
+// TestGoFunctionLiteralCallDoesNotCreateUnnamedArgumentTarget verifies actual closure targets are source anchored.
 func TestGoFunctionLiteralCallDoesNotCreateUnnamedArgumentTarget(t *testing.T) {
 	const source = `package sample
 func run(input string) { func(value string) {}(input) }`
@@ -230,10 +230,18 @@ func run(input string) { func(value string) {}(input) }`
 			if err != nil {
 				t.Fatal(err)
 			}
+			found := false
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeArgOf {
-					t.Fatalf("anonymous call created argument target: %#v", edge)
+					target := basetypes.ToNodeFromID(edge.To)
+					if target.NodeKind != basetypes.KindClosure || target.Name == "" || target.StartLine != 2 || target.StartCol != 26 {
+						t.Fatalf("invalid anonymous call argument target: %#v", edge)
+					}
+					found = true
 				}
+			}
+			if !found {
+				t.Fatal("missing actual closure argument binding")
 			}
 		})
 	}

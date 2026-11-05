@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"path"
+	"strconv"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -34,10 +36,7 @@ func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmi
 			return true
 		}
 		if alias == "" {
-			alias = importPath
-			if index := strings.LastIndex(importPath, "/"); index >= 0 {
-				alias = importPath[index+1:]
-			}
+			alias = goDefaultImportName(importPath)
 			if configured, ok := em.ImportName(importPath); ok {
 				alias = configured
 			}
@@ -82,15 +81,9 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	mapAlias := rawAlias
 	switch rawAlias {
 	case "_", ".":
-		displayName = importPath
-		if i := strings.LastIndex(importPath, "/"); i >= 0 {
-			displayName = importPath[i+1:]
-		}
+		displayName = goDefaultImportName(importPath)
 	case "":
-		displayName = importPath
-		if i := strings.LastIndex(importPath, "/"); i >= 0 {
-			displayName = importPath[i+1:]
-		}
+		displayName = goDefaultImportName(importPath)
 		if configuredName, ok := em.ImportName(importPath); ok {
 			displayName = configuredName
 		}
@@ -129,6 +122,19 @@ func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		ModuleClass:      importSource,
 	})
 	imports[mapAlias] = importPath
+}
+
+// goDefaultImportName keeps semantic-major path suffixes out of heuristic package aliases.
+// Explicit aliases and configured declared names remain authoritative at the call sites.
+func goDefaultImportName(importPath string) string {
+	name := path.Base(importPath)
+	if strings.HasPrefix(name, "v") {
+		major, err := strconv.Atoi(strings.TrimPrefix(name, "v"))
+		if err == nil && major >= 2 && strings.Contains(importPath, "/") {
+			return path.Base(path.Dir(importPath))
+		}
+	}
+	return name
 }
 
 func goImportBindingSource(em *tsemitter.NodeEmitter, importPath string) string {

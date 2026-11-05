@@ -46,6 +46,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 		}
 		if !facts {
 			em.Result.AddNode(node)
+			emitPyNestedCallableOwner(n, closureOwner, em)
 			if n.Type() == "lambda" {
 				h.emitPyParamNodes(closureID, n.ChildByFieldName("parameters"), src, em, startLine)
 			}
@@ -66,6 +67,22 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 		// Do not enter nested function children to avoid duplicate detection.
 		return n.Type() != "function_definition"
 	})
+}
+
+// emitPyNestedCallableOwner gives the named representation the same grammar-proven lexical owner.
+func emitPyNestedCallableOwner(syntax *sitter.Node, owner string, em *tsemitter.NodeEmitter) {
+	if syntax.Type() != operationCallableKind0 {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(syntax.StartPoint().Row)
+	column := basetypes.SourceColumnFromTreeSitterColumn(syntax.StartPoint().Column)
+	for _, node := range em.Result.Nodes {
+		if node.Kind != basetypes.KindFunction || node.StartLine != line || node.StartCol != column {
+			continue
+		}
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner),
+			Kind: basetypes.EdgeMemberOf, SourceNode: syntax, Origin: basetypes.OriginASTResolved}))
+	}
 }
 
 // pyCallableShadowsReceiver checks whether parameters replace self or cls.

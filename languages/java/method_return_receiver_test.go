@@ -97,7 +97,7 @@ class Use {
 		if edge.Kind == basetypes.EdgeReads && edge.From == ownerID && edge.To == otherField {
 			reads++
 		}
-		if edge.Kind == basetypes.EdgeArgOf && edge.From == otherField {
+		if edge.Kind == basetypes.EdgeArgOf && edge.From == javaAccessReadID(t, result, 6, "x") {
 			args++
 		}
 		if edge.Kind == basetypes.EdgeCalls && edge.From == ownerID && basetypes.ToNodeFromID(edge.To).Name == "send" && edge.Meta[basetypes.MetaReceiverType] == "Other" {

@@ -1,0 +1,71 @@
+package golang
+
+import (
+	"strconv"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
+	sitter "github.com/winezer0/parser/tsitter"
+)
+
+// initializeObjectValues binds composite values to real fields or typed literal positions.
+func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Node) {
+	body := literal.ChildByFieldName("body")
+	typeNode := literal.ChildByFieldName("type")
+	if body == nil || typeNode == nil {
+		return
+	}
+	container := typeNode.Type() == "map_type" || typeNode.Type() == "slice_type" || typeNode.Type() == "array_type"
+	if !container && body.NamedChildCount() == 0 {
+		w.markZeroInitialization(object)
+	}
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		element := body.NamedChild(i)
+		value := element
+		location := valueflow.Location{ObjectID: object, OwnerID: w.ownerID}
+		if container {
+			location.Key = basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: strconv.Itoa(i)}
+		}
+		if element.Type() == "keyed_element" {
+			key := goLiteralElement(element.ChildByFieldName("key"))
+			value = goLiteralElement(element.ChildByFieldName("value"))
+			if container {
+				location.Key = goAccessKey(key, w.src)
+			} else if key != nil {
+				location.Field = key.Content(w.src)
+			}
+		}
+		if !container && location.Field == "" {
+			continue
+		}
+		w.writeLocation(location, element, w.exprSources(value))
+	}
+}
+
+// markZeroInitialization records only an actual empty struct literal, independently of library semantics.
+func (w *goFlowWalker) markZeroInitialization(object string) {
+	for _, node := range w.em.Result.Nodes {
+		if node.ID != object {
+			continue
+		}
+		if node.Meta == nil {
+			node.Meta = map[string]any{}
+		}
+		node.Meta[basetypes.MetaValueZeroInitialized] = true
+		return
+	}
+}
+
+// goLiteralElement unwraps syntax-only composite literal wrappers.
+func goLiteralElement(node *sitter.Node) *sitter.Node {
+	for node != nil && node.Type() == "literal_element" && node.NamedChildCount() == 1 {
+		node = node.NamedChild(0)
+	}
+	return node
+}
+
+// writeLocation binds one real write operation independently of its surface syntax.
+func (w *goFlowWalker) writeLocation(location valueflow.Location, node *sitter.Node, sources []string) {
+	w.memoryState()
+	w.locationValues.Write(w.locationAccess(node, location), sources, w.controlDepth > 0)
+}

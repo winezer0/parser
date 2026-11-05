@@ -52,25 +52,28 @@ func TestCSDataflow_AssignmentValueFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var localNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localNode = n
-			break
+	locals := map[int]*basetypes.Node{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindLocal && node.Name == "x" {
+			locals[node.StartLine] = node
 		}
 	}
-	if localNode == nil {
-		t.Fatal("expected local node 'x' not found")
-	}
-	var valueFlowCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
-			valueFlowCount++
+	for line, expected := range map[int]string{3: "1", 4: "42"} {
+		node := locals[line]
+		if node == nil {
+			t.Fatalf("missing assignment version at line %d", line)
+		}
+		var values []string
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeValueFlow && edge.To == node.ID {
+				values = append(values, basetypes.ToNodeFromID(edge.From).Name)
+			}
+		}
+		if len(values) != 1 || values[0] != expected {
+			t.Fatalf("assignment line %d values=%v, want [%s]", line, values, expected)
 		}
 	}
-	if valueFlowCount < 2 {
-		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
-	}
+
 }
 
 func TestCSDataflow_CallArgEdge(t *testing.T) {

@@ -225,7 +225,7 @@ class Use {
 	}
 	method := javaCallableTestID(t, result, basetypes.KindMethod, "run")
 	resource := javaCallableTestID(t, result, basetypes.KindLocal, "r")
-	field := javaCallableTestID(t, result, basetypes.KindField, "x")
+	field := javaAccessReadID(t, result, 5, "x")
 	javaAssertLocalOwner(t, result, resource, method, closure)
 	javaAssertEdge(t, result, basetypes.EdgeCaptures, closure, resource)
 	javaAssertFlowEdge(t, result, field, closure)

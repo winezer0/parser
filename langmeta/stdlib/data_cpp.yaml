@@ -1,5 +1,6 @@
 schema_version: 1
 package_rules:
+    - {pattern: future, match: exact}
     - pattern: cstdio
       match: exact
     - pattern: stdio.h
@@ -19,6 +20,8 @@ package_rules:
     - pattern: stdlib.h
       match: prefix
 globals:
+- {package: future, qualifier: std, name: async, kind: function, visibility: qualified}
+- {package: future, qualifier: std, name: future, kind: type, visibility: qualified}
 - {package: cstdio, name: printf, kind: function, visibility: imported}
 - {package: cstdio, name: puts, kind: function, visibility: imported}
 - {package: cstdio, name: putchar, kind: function, visibility: imported}
@@ -29,6 +32,8 @@ globals:
 - {package: string, name: string, kind: type, visibility: imported}
 - {package: string, qualifier: std, name: string, kind: type, visibility: qualified}
 symbols:
+    - {package: future, name: async, kind: factory, return_type: future, async_callback_argument: 1, arity: {min: 1, max: 1}}
+    - {package: future, receiver: future, name: get, kind: method, async_payload_receiver: true, arity: {min: 0, max: 0}}
     - package: stdio.h
       name: popen
       kind: function

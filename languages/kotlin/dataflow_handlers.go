@@ -1,10 +1,11 @@
 package kotlin
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -32,11 +33,18 @@ func (w *ktFlowWalker) handleKotlinPropertyDeclaration(node *sitter.Node) {
 	localID := w.ensureKotlinLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(varDecl.StartPoint().Column))
 	// Find initialization expression: Find expression subnodes in property_declaration that are not variable_declaration
 	initExpr := w.findKotlinPropertyInitExpr(node)
-	sources := w.flowSources(initExpr)
+	var sources []string
+	if ktUnderlyingCallExpression(initExpr) == nil {
+		sources = w.flowSources(initExpr)
+	}
 	for _, srcID := range sources {
-		w.emitKotlinAssignment(srcID, localID, line)
+		w.emitKotlinAssignment(srcID, localID, varDecl)
 	}
 	w.recordKotlinCallResult(initExpr, localID, line)
+	w.locationValues().BindConditionalObject(localID, w.locationObject(initExpr), w.ownerID, tsemitter.LocationAccess{Node: initExpr, Conditional: w.controlDepth > 0})
+	if w.kotlinArrayLikeDeclaration(varDecl, initExpr) {
+		w.kotlinRecordArrayObject(localID)
+	}
 	w.scope.bindings[name] = []string{localID}
 	if initExpr != nil {
 		if receiverType := w.resolveKotlinExprType(initExpr); receiverType != "" {
@@ -60,6 +68,10 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	line := int(left.StartPoint().Row) + 1
 	// Handling simple variable assignments
 	if left.Type() == "simple_identifier" || w.isKotlinDirectAssignIdentifier(left) {
@@ -72,17 +84,25 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 				ownerID := kotlinFieldOwnerAt(left, w.em.Result, w.ownerID)
 				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{ID: field.id, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: line, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), Meta: map[string]any{basetypes.MetaReceiverType: w.ownerReceiver}}))
 				for _, source := range w.flowSources(right) {
-					w.emitKotlinAssignment(source, field.id, line)
+					w.emitKotlinAssignment(source, field.id, left)
 				}
 				return
 			}
 		}
 		localID := w.ensureKotlinLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
-		sources := w.flowSources(right)
+		var sources []string
+		if ktUnderlyingCallExpression(right) == nil {
+			sources = w.flowSources(right)
+		}
 		for _, srcID := range sources {
-			w.emitKotlinAssignment(srcID, localID, line)
+			w.emitKotlinAssignment(srcID, localID, left)
 		}
 		w.recordKotlinCallResult(right, localID, line)
+		previous := ""
+		if bindings := w.scope.bindings[name]; len(bindings) == 1 {
+			previous = bindings[0]
+		}
+		w.locationValues().BindConditionalObject(localID, w.locationObject(right), w.ownerID, tsemitter.LocationAccess{Node: right, Conditional: w.controlDepth > 0, Location: valueflow.Location{ObjectID: previous}})
 		w.scope.bindings[name] = []string{localID}
 		if receiverType := w.resolveKotlinExprType(right); receiverType != "" {
 			w.scope.types[name] = receiverType
@@ -94,7 +114,7 @@ func (w *ktFlowWalker) handleKotlinAssignment(node *sitter.Node) {
 		fieldID := w.kotlinAssignedFieldID(fields.receiver, fields.fieldName)
 		for _, source := range w.flowSources(right) {
 			if fieldID != "" {
-				w.emitKotlinAssignment(source, fieldID, line)
+				w.emitKotlinAssignment(source, fieldID, left)
 			}
 		}
 		if w.mode == ktFlowFull {
@@ -182,6 +202,7 @@ func (w *ktFlowWalker) extractKotlinAssignFieldAccess(left *sitter.Node) ktAssig
 
 // handleKotlinCall handles the call expression and emits parameter edges
 func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
+	w.refineKotlinCallReceiver(node)
 	if node == nil {
 		return
 	}
@@ -196,6 +217,7 @@ func (w *ktFlowWalker) handleKotlinCall(node *sitter.Node) {
 	line := int(node.StartPoint().Row) + 1
 	calleeID := w.em.ToNodeID(callee)
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
+	w.recordKotlinCallEffects(node, callee, args)
 	if w.mode == ktFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, col) {
 		return
 	}
@@ -320,26 +342,28 @@ func (w *ktFlowWalker) handleKotlinJumpExpression(node *sitter.Node) {
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		value := node.NamedChild(i)
-		if value == nil {
+		w.emitKotlinReturnExpression(value)
+	}
+}
+
+// emitKotlinReturnExpression handles explicit returns and lambda tail expressions.
+func (w *ktFlowWalker) emitKotlinReturnExpression(value *sitter.Node) {
+	if value == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(value.StartPoint().Row)
+	if call := ktUnderlyingCallExpression(value); call != nil {
+		w.recordKotlinCallResult(call, w.ownerID, line)
+		return
+	}
+	for _, srcID := range w.flowSources(value) {
+		if srcID == "" {
 			continue
 		}
-		line := int(node.StartPoint().Row) + 1
-		for _, srcID := range w.flowSources(value) {
-			if srcID == "" {
-				continue
-			}
-			kind := basetypes.EdgeValueFlow
-			if ktUnderlyingCallExpression(value) != nil {
-				kind = basetypes.EdgeReturnsTo
-			}
-			if w.mode == ktFlowBase && w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
-				continue
-			}
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-				SourceFile: w.filePath, Line: line,
-			}))
+		if w.mode == ktFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeValueFlow})
+			continue
 		}
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line}))
 	}
 }

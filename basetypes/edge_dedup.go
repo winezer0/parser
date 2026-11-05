@@ -31,6 +31,7 @@ var nonIdentityEdgeMetaKeys = map[string]struct{}{
 	MetaCallablePolicyRejectedCount:        {},
 	MetaCallablePolicyIndeterminateCount:   {},
 	MetaResolverReason:                     {},
+	MetaCallContentMode:                    {},
 	MetaSynthetic:                          {},
 	MetaProvenance:                         {},
 	MetaSynthesizedBy:                      {},
@@ -105,6 +106,25 @@ func MergeDuplicateEdge(existing, incoming *Edge) {
 	}
 }
 
+// CloneEdgeWithMeta returns an edge copy enriched with derived metadata.
+func CloneEdgeWithMeta(edge *Edge, additions map[string]any) *Edge {
+	if edge == nil {
+		return nil
+	}
+	clone := *edge
+	clone.Vias = append([]string(nil), edge.Vias...)
+	if len(edge.Meta)+len(additions) > 0 {
+		clone.Meta = make(map[string]any, len(edge.Meta)+len(additions))
+		for key, value := range edge.Meta {
+			clone.Meta[key] = value
+		}
+		for key, value := range additions {
+			clone.Meta[key] = value
+		}
+	}
+	return &clone
+}
+
 func mergeEdgeResolution(existing, incoming *Edge) {
 	if existing.TargetModuleClass == ModuleUnknown {
 		existing.TargetModuleClass = incoming.TargetModuleClass
@@ -157,6 +177,22 @@ func mergeDerivedEdgeMeta(existing, incoming *Edge) {
 		if !existingOK || existingValue == "" || incomingValue < existingValue {
 			existing.Meta[key] = incomingValue
 		}
+	}
+	mergeCallContentMode(existing, incoming)
+}
+
+func mergeCallContentMode(existing, incoming *Edge) {
+	incomingMode, ok := incoming.Meta[MetaCallContentMode].(string)
+	if !ok || incomingMode == "" {
+		return
+	}
+	existingMode, exists := existing.Meta[MetaCallContentMode].(string)
+	if !exists || existingMode == "" {
+		existing.Meta[MetaCallContentMode] = incomingMode
+		return
+	}
+	if existingMode != incomingMode {
+		existing.Meta[MetaCallContentMode] = CallContentModeUnknown
 	}
 }
 

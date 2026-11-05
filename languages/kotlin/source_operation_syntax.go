@@ -21,6 +21,7 @@ const (
 	operationReturnToken              = "return"
 	operationLabel                    = "label"
 	operationMultiVariableDeclaration = "multi_variable_declaration"
+	operationReturnStatements         = "statements"
 )
 
 // SourceBindingSyntax follows Kotlin's explicit child paths and rejects labelled return ambiguity.
@@ -32,7 +33,8 @@ func (*KtHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 		ArgumentWrappers: []string{operationValueArgument}, ArgumentNameSeparator: operationAssignToken, ArgumentModifiers: []string{operationSpread}, NamedConsumesPosition: true,
 		Assignments: []string{operationSyntaxPropertyDeclaration, operationSyntaxAssignment}, AssignmentFields: []pipeline.SourceAssignmentFields{{Kind: operationSyntaxPropertyDeclaration, LeftPath: []string{operationVariableDeclaration, operationIdentifier}, RightLast: true}, {Kind: operationSyntaxAssignment, LeftPath: []string{sourceAccessDirectlyAssignableExpression}, RightLast: true}},
 		Returns: []string{operationSyntaxJumpExpression}, ReturnIntroducers: []string{operationReturnToken}, ReturnModifiers: []string{operationLabel},
-		ReturnPredicate:   ktDirectCallableReturn,
+		ReturnPredicate:      ktDirectCallableReturn,
+		ImplicitReturnBlocks: []string{operationReturnStatements}, ImplicitReturnOwners: []string{operationCallableKind2}, ImplicitReturnValues: []string{operationIdentifier},
 		TransparentValues: []string{operationSyntaxParenthesizedValue},
 	}
 }

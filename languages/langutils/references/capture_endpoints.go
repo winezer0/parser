@@ -2,6 +2,7 @@ package references
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -18,12 +19,55 @@ func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 		return
 	}
 	bindings := collectCaptureBindings(em)
+	index, err := lexical.New(em.Result.LexicalSnapshot)
+	if err != nil {
+		return
+	}
 	for _, edge := range em.Result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeCaptures {
 			continue
 		}
+		if target := lexicalCaptureEndpoint(em, index, edge); target != "" {
+			edge.To = target
+			continue
+		}
 		edge.To = resolveCaptureEndpoint(edge.To, edge, bindings)
 	}
+}
+
+// lexicalCaptureEndpoint selects the exact captured declaration across repeated local names.
+func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edge *basetypes.Edge) string {
+	if index == nil {
+		return ""
+	}
+	var owner *basetypes.Node
+	for _, node := range em.Result.Nodes {
+		if node.ID == edge.From {
+			owner = node
+			break
+		}
+	}
+	if owner == nil || owner.StartCol <= 0 {
+		return ""
+	}
+	name := captureName(edge.To, edge)
+	lookup := index.Lookup(name, basetypes.LexicalPosition{Line: owner.StartLine, Column: owner.StartCol})
+	if lookup.Dynamic || lookup.Binding.Name == "" {
+		return ""
+	}
+	var selected *basetypes.Node
+	for _, node := range em.Result.Nodes {
+		if !isCaptureBindingNode(node, em.FilePath) || node.Name != name || !lexical.ContainsDeclaration(node, []basetypes.LexicalPosition{lookup.Binding.Declaration}) {
+			continue
+		}
+		if selected == nil || node.Kind == basetypes.KindLocal {
+			selected = node
+		}
+	}
+	if selected != nil {
+		return selected.ID
+	}
+	return ""
 }
 
 func collectCaptureBindings(em *tsemitter.NodeEmitter) []captureBinding {

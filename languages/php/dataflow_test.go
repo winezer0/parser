@@ -39,36 +39,31 @@ function run() {
 	}
 }
 
-func TestPhpDataflow_AssignmentReusesLocal(t *testing.T) {
-	src := []byte(`<?php
-function run() {
-    $x = 1;
-    $x = 42;
-}
-`)
-	extractor := NewPHPExtractor()
-	result, err := extractor.Extract("test.php", src, nil)
+// TestPhpDataflow_AssignmentVersions separates sequential scalar definitions.
+func TestPhpDataflow_AssignmentVersions(t *testing.T) {
+	result, err := NewPHPExtractor().Extract("test.php", []byte("<?php\nfunction run() {\n $x = 1;\n $x = 42;\n}\n"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var localNode *basetypes.Node
-	for _, n := range result.Nodes {
-		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localNode = n
-			break
+	for line, want := range map[int]string{3: "1", 4: "42"} {
+		var target string
+		for _, node := range result.Nodes {
+			if node.Kind == basetypes.KindLocal && node.Name == "x" && node.StartLine == line {
+				target = node.ID
+			}
 		}
-	}
-	if localNode == nil {
-		t.Fatal("expected local node 'x' not found")
-	}
-	var valueFlowCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
-			valueFlowCount++
+		if target == "" {
+			t.Fatalf("missing write version at line %d", line)
 		}
-	}
-	if valueFlowCount < 2 {
-		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
+		var sources []string
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeValueFlow && edge.To == target {
+				sources = append(sources, basetypes.ToNodeFromID(edge.From).Name)
+			}
+		}
+		if len(sources) != 1 || sources[0] != want {
+			t.Fatalf("line %d: got %v want %s", line, sources, want)
+		}
 	}
 }
 

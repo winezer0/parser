@@ -19,6 +19,8 @@ const (
 	operationOut            = "out"
 	operationIn             = "in"
 	csParameterListKind     = "parameter_list"
+	csReturnBodyField       = "body"
+	csReturnIdentifier      = "identifier"
 )
 
 // SourceBindingSyntax declares direct C# values while retaining by-reference arguments as gaps.
@@ -30,6 +32,7 @@ func (*CSharpHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 		AssignmentFields: []pipeline.SourceAssignmentFields{{Kind: operationSyntaxVariableDeclarator, Left: operationNameField, LeftPath: []string{sourceProjectionTuplePattern}, RightLast: true}},
 		Returns:          []string{operationSyntaxReturnStatement}, ArgumentWrappers: []string{operationArgument}, ArgumentNameField: operationNameField,
 		ArgumentModifiers: []string{operationRef, operationOut, operationIn}, NamedConsumesPosition: true,
+		DirectTargets: []string{csReturnIdentifier}, ImplicitReturnField: csReturnBodyField, ImplicitReturnOwners: []string{operationCallableKind3}, ImplicitReturnValues: []string{csReturnIdentifier},
 		TransparentValues: []string{operationSyntaxParenthesizedValue},
 	}
 }

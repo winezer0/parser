@@ -17,6 +17,7 @@ func TestValidateRouteEdgeContracts(t *testing.T) {
 		valid     bool
 	}{
 		{name: "file scope", target: routeID, eventKind: basetypes.EventKindRoute, from: basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "routes.go", IsResolved: true}.ToNodeID(), valid: true},
+		{name: "closure scope", target: routeID, eventKind: basetypes.EventKindRoute, from: basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", IsResolved: true}.ToNodeID(), valid: true},
 		{name: "function scope", target: routeID, eventKind: basetypes.EventKindRoute, from: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "register", IsResolved: true}.ToNodeID(), valid: true},
 		{name: "unresolved method without local node", target: routeID, eventKind: basetypes.EventKindRoute, from: basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "external", IsResolved: false}.ToNodeID(), valid: true},
 		{name: "router fact file scope", target: routerFactID, eventKind: basetypes.EventKindRouterFact, from: basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "routes.go", IsResolved: true}.ToNodeID(), valid: true},

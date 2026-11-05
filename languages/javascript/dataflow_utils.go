@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -169,30 +170,28 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 	if call == nil {
 		return
 	}
+	w.refineJSCallReceiver(call)
 	functionNode := call.ChildByFieldName("function")
 	if functionNode == nil {
 		return
 	}
-	callee := w.resolveJSFlowCallTarget(functionNode)
+	callee := w.jsCallOccurrenceTarget(call, functionNode)
 	if callee.Name == "" && callee.ID == "" {
 		return
 	}
-	if w.mode == jsFlowFull {
-		if w.facts != nil && w.facts.Collected {
-			return
-		}
-		meta := map[string]any{basetypes.MetaCalleeTarget: w.em.ToNodeID(callee), basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnPosition: 0}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: w.em.ToNodeID(callee), To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceNode: call, Meta: meta}))
+	if w.mode == jsFlowFull && w.facts != nil && w.facts.Collected {
 		return
 	}
-	if w.facts == nil {
-		return
-	}
+	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true}
 	semantic := classifyJSRequestCall(functionNode, w.src)
 	fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}
-	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0}}
-	w.facts.AddCall(fact)
+	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: endpoints.CallResultAwaited(call)}}}
+	if w.mode == jsFlowFull {
+		materializeJSCallFact(fact, w.em)
+	} else if w.facts != nil {
+		w.facts.AddCall(fact)
+	}
 }
 
 // resolveJSFlowCallTarget resolves a method target from receiver type evidence.
@@ -226,44 +225,39 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitJSFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		if fact.Kind == basetypes.EdgeReturnsTo {
-			emitJSFactReturn(fact, em)
-			continue
-		}
 		emitJSFactValueFlow(basetypes.AssignmentFact{Source: fact.Source, Target: fact.Target, Line: fact.Line, Meta: fact.Meta}, em)
 	}
 	for _, fact := range facts.Calls {
-		for _, argument := range fact.ArgumentFacts {
-			meta := cloneJSFactMeta(argument.Meta)
-			meta[basetypes.MetaCallerCallable] = fact.Caller
-			edge := em.Edge(tsemitter.EdgeSpec{
-				From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
-				Meta: meta,
-			})
-			em.Result.AddEdge(edge)
+		materializeJSCallFact(fact, em)
+	}
+}
+
+// materializeJSCallFact emits call bindings identically in both value-flow stages.
+func materializeJSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
+	for _, argument := range fact.ArgumentFacts {
+		meta := fact.ArgumentMetadata(argument)
+		edge := em.Edge(tsemitter.EdgeSpec{
+			From: argument.Source, To: fact.CalleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol,
+			Meta: meta,
+		})
+		em.Result.AddEdge(edge)
+	}
+	for _, result := range fact.ResultFacts {
+		toNode := basetypes.ToNodeFromID(result.Target)
+		meta := fact.ResultMetadata(result)
+		meta[basetypes.MetaReturnPosition] = result.Position
+		if fact.Semantic.Category != "" {
+			meta[basetypes.MetaSemanticCategory] = fact.Semantic.Category
+			meta[basetypes.MetaHelper] = fact.Semantic.Helper
 		}
-		for _, result := range fact.ResultFacts {
-			toNode := basetypes.ToNodeFromID(result.Target)
-			meta := map[string]any{basetypes.MetaCalleeTarget: fact.Callee, basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaReturnPosition: result.Position}
-			if fact.Semantic.Category != "" {
-				meta[basetypes.MetaSemanticCategory] = fact.Semantic.Category
-				meta[basetypes.MetaHelper] = fact.Semantic.Helper
-			}
-			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
-			em.Result.AddEdge(edge)
-		}
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		em.Result.AddEdge(edge)
 	}
 }
 
 // emitJSFactValueFlow emits one collected assignment fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
 	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: cloneJSFactMeta(fact.Meta)})
-	em.Result.AddEdge(edge)
-}
-
-// emitJSFactReturn emits one collected direct return fact.
-func emitJSFactReturn(fact basetypes.ReturnFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, Meta: cloneJSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

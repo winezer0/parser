@@ -113,6 +113,7 @@ func TestNormalizeRouteOwnerID(t *testing.T) {
 	}{
 		{name: "file", candidate: basetypes.ToNode{NodeKind: basetypes.KindFile, Name: "routes.go", IsResolved: true}.ToNodeID(), valid: true},
 		{name: "resolved function", candidate: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "setup", IsResolved: true}.ToNodeID(), valid: true},
+		{name: "closure", candidate: basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", IsResolved: true}.ToNodeID(), valid: true},
 		{name: "unresolved method preserves precision", candidate: basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "external", IsResolved: false}.ToNodeID(), valid: true},
 		{name: "empty", candidate: "", valid: false},
 		{name: "raw path", candidate: "routes.go", valid: false},

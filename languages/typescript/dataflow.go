@@ -6,6 +6,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -39,6 +40,8 @@ func newTSFlowScope() *tsFlowScope {
 }
 
 type tsFlowWalker struct {
+	locations      *jsts.LocationFlow
+	controlDepth   int
 	ownerID        string
 	ownerTypeID    string
 	ownerStartLine int
@@ -170,7 +173,7 @@ func (w *tsFlowWalker) seedParams(fn *sitter.Node) {
 		paramID := tsParamNodeID(name, basetypes.ParameterIndexFromZeroBased(pos), w.filePath, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), w.em)
 		pos++
 		if w.mode != tsFlowStructural {
-			w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
+			w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), pos)
 		}
 		w.scope.bindings[name] = []string{paramID}
 		typeName := normalizeTypeName(tsParamTypeRaw(param, w.src))
@@ -255,7 +258,7 @@ func (w *tsFlowWalker) seedDestructuredParam(node *sitter.Node, pos *int) {
 		paramID := tsParamNodeID(name, basetypes.ParameterIndexFromZeroBased(*pos), w.filePath, int(node.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), w.em)
 		*pos++
 		if w.mode != tsFlowStructural {
-			w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column))
+			w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), *pos)
 		}
 		w.scope.bindings[name] = []string{paramID}
 	case "array_pattern", "object_pattern":
@@ -288,6 +291,10 @@ func (w *tsFlowWalker) walk(node *sitter.Node) {
 }
 
 func (w *tsFlowWalker) walkContents(node *sitter.Node) {
+	if jsts.IsConditionalValueFlow(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
+	}
 	if w.mode == tsFlowStructural {
 		w.handleStructuralFieldNode(node)
 	} else {

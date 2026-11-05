@@ -1,5 +1,19 @@
 schema_version: 1
 types:
+    - package: github.com/valyala/fasthttp
+      name: Client
+    - package: github.com/valyala/fasthttp
+      name: HostClient
+    - package: github.com/valyala/fasthttp
+      name: Request
+    - package: github.com/valyala/fasthttp
+      name: Response
+    - package: github.com/go-resty/resty/v2
+      name: Client
+    - package: github.com/go-resty/resty/v2
+      name: Request
+    - package: github.com/go-resty/resty/v2
+      name: Response
     - package: github.com/gin-gonic/gin
       name: Context
     - package: github.com/gin-gonic/gin
@@ -24,6 +38,305 @@ globals:
       kind: constant
       visibility: qualified
 symbols:
+    - package: github.com/valyala/fasthttp
+      name: AcquireRequest
+      kind: function
+      arity: {min: 0, max: 0}
+      return_types: ['*github.com/valyala/fasthttp.Request']
+    - package: github.com/valyala/fasthttp
+      name: AcquireResponse
+      kind: function
+      arity: {min: 0, max: 0}
+      return_types: ['*github.com/valyala/fasthttp.Response']
+    - package: github.com/valyala/fasthttp
+      receiver: Request
+      name: SetRequestURI
+      kind: method
+      arity: {min: 1, max: 1}
+    - package: github.com/valyala/fasthttp
+      receiver: Response
+      name: Body
+      kind: method
+      arity: {min: 0, max: 0}
+      return_types: ['[]byte']
+      content_model:
+        id: go.fasthttp.content
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: github.com/valyala/fasthttp
+      receiver: Client
+      name: Get
+      kind: method
+      arity: {min: 2, max: 2}
+      return_types: [int, '[]byte', error]
+      content_model: &fasthttp_client_body
+        id: go.fasthttp.client-body
+        version: 2
+        requires_default_receiver: true
+        accepts_zero_receiver: true
+        complete_returns: [1]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 1}
+          - from: {kind: argument, position: 1}
+            to: {kind: return, position: 1}
+    - package: github.com/valyala/fasthttp
+      receiver: HostClient
+      name: Get
+      kind: method
+      arity: {min: 2, max: 2}
+      return_types: [int, '[]byte', error]
+      content_model: *fasthttp_client_body
+    - package: github.com/valyala/fasthttp
+      receiver: Client
+      name: Do
+      kind: method
+      arity: {min: 2, max: 2}
+      return_types: [error]
+      content_model: &fasthttp_client_output
+        id: go.fasthttp.client-output
+        version: 1
+        requires_default_receiver: true
+        accepts_zero_receiver: true
+        effects:
+          - from: {kind: external}
+            to: {kind: argument, position: 2, field: $content}
+            extent: partial
+    - package: github.com/valyala/fasthttp
+      receiver: HostClient
+      name: Do
+      kind: method
+      arity: {min: 2, max: 2}
+      return_types: [error]
+      content_model: *fasthttp_client_output
+    - package: github.com/valyala/fasthttp
+      name: Do
+      kind: function
+      arity: {min: 2, max: 2}
+      return_types: [error]
+      content_model:
+        id: go.fasthttp.response-output
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: argument, position: 2, field: $content}
+            extent: partial
+    # fasthttp v1.58.0 client.go: body is return slot 1, not status/error.
+    - package: github.com/valyala/fasthttp
+      name: Get
+      kind: function
+      arity: {min: 2, max: 2}
+      return_types: [int, '[]byte', error]
+      content_model: &fasthttp_body
+        id: go.fasthttp.body
+        version: 2
+        complete_returns: [1]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 1}
+          - from: {kind: argument, position: 1}
+            to: {kind: return, position: 1}
+    - package: github.com/valyala/fasthttp
+      name: GetTimeout
+      kind: function
+      arity: {min: 3, max: 3}
+      return_types: [int, '[]byte', error]
+      content_model: *fasthttp_body
+    - package: github.com/valyala/fasthttp
+      name: GetDeadline
+      kind: function
+      arity: {min: 3, max: 3}
+      return_types: [int, '[]byte', error]
+      content_model: *fasthttp_body
+    - package: github.com/valyala/fasthttp
+      name: Post
+      kind: function
+      arity: {min: 3, max: 3}
+      return_types: [int, '[]byte', error]
+      content_model: *fasthttp_body
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: OnAfterResponse
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: OnBeforeRequest
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: SetPreRequestHook
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: SetTransport
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: SetRetryCount
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: AddRetryHook
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: SetDoNotParseResponse
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: SetHeader
+      kind: method
+      arity: {min: 2, max: 2}
+      return_type: github.com/go-resty/resty/v2.Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+    - package: github.com/go-resty/resty/v2
+      receiver: Request
+      name: SetHeader
+      kind: method
+      arity: {min: 2, max: 2}
+      return_type: github.com/go-resty/resty/v2.Request
+      return_types: ['*github.com/go-resty/resty/v2.Request']
+    - package: github.com/go-resty/resty/v2
+      receiver: Request
+      name: SetDoNotParseResponse
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Request
+      return_types: ['*github.com/go-resty/resty/v2.Request']
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: SetBody
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Response
+      return_types: ['*github.com/go-resty/resty/v2.Response']
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: Result
+      kind: method
+      arity: {min: 0, max: 0}
+      return_types: ['interface{}']
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: Error
+      kind: method
+      arity: {min: 0, max: 0}
+      return_types: ['interface{}']
+    - package: github.com/go-resty/resty/v2
+      name: New
+      kind: factory
+      arity: {min: 0, max: 0}
+      return_type: Client
+      return_types: ['*github.com/go-resty/resty/v2.Client']
+      content_model:
+        id: go.resty.v2.client
+        version: 1
+        default_return_state: fresh
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0}
+    - package: github.com/go-resty/resty/v2
+      receiver: Client
+      name: R
+      kind: method
+      arity: {min: 0, max: 0}
+      return_type: github.com/go-resty/resty/v2.Request
+      return_types: ['*github.com/go-resty/resty/v2.Request']
+      content_model:
+        id: go.resty.v2.request
+        version: 1
+        default_return_state: receiver
+        requires_default_receiver: true
+        preserves_receiver_state: true
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: github.com/go-resty/resty/v2
+      receiver: Request
+      name: Get
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Response
+      return_types: ['*github.com/go-resty/resty/v2.Response', error]
+      content_model: &resty_response
+        id: go.resty.v2.response
+        version: 2
+        requires_default_receiver: true
+        preserves_receiver_state: true
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0}
+    - package: github.com/go-resty/resty/v2
+      receiver: Request
+      name: Post
+      kind: method
+      arity: {min: 1, max: 1}
+      return_type: github.com/go-resty/resty/v2.Response
+      return_types: ['*github.com/go-resty/resty/v2.Response', error]
+      content_model: *resty_response
+    - package: github.com/go-resty/resty/v2
+      receiver: Request
+      name: Execute
+      kind: method
+      arity: {min: 2, max: 2}
+      return_type: github.com/go-resty/resty/v2.Response
+      return_types: ['*github.com/go-resty/resty/v2.Response', error]
+      content_model: *resty_response
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: Body
+      kind: method
+      arity: {min: 0, max: 0}
+      return_types: ['[]byte']
+      content_model: &resty_content
+        id: go.resty.v2.content
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: String
+      kind: method
+      arity: {min: 0, max: 0}
+      return_types: [string]
+      content_model: *resty_content
+    - package: github.com/go-resty/resty/v2
+      receiver: Response
+      name: RawBody
+      kind: method
+      arity: {min: 0, max: 0}
+      return_type: io.ReadCloser
+      return_types: [io.ReadCloser]
+      content_model: *resty_content
     - package: github.com/gin-contrib/static
       name: LocalFile
       kind: function

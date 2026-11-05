@@ -89,6 +89,9 @@ func (s *javaFlowScope) declare(name, id, typeName string) {
 }
 
 type javaFlowWalker struct {
+	locations      *tsemitter.LocationValues
+	arrayObjects   map[string]bool
+	controlDepth   int
 	ownerID        string
 	ownerStartLine int
 	ownerReceiver  string
@@ -220,6 +223,9 @@ func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 			})
 
 		w.scope.bindings[name] = []string{paramID}
+		if typeNode := decl.ChildByFieldName("type"); typeNode != nil && typeNode.Type() == "array_type" {
+			w.javaRecordArrayObject(paramID)
+		}
 		typeName := javaParamTypeName(decl, w.src)
 		if typeName != "" {
 			w.scope.types[name] = typeName
@@ -232,6 +238,10 @@ func javaParamTypeName(decl *sitter.Node, src []byte) string {
 }
 
 func (w *javaFlowWalker) walk(node *sitter.Node) {
+	if node != nil && javaConditionalLocation(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
+	}
 	if node == nil {
 		return
 	}

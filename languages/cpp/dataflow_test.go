@@ -151,6 +151,7 @@ func TestCppDataflow_AssignmentExpressionCreatesLocal(t *testing.T) {
 	}
 }
 
+// TestCppDataflow_ExprSourcesCallReturnsToLocal requires call-site returns without a callable shortcut.
 func TestCppDataflow_ExprSourcesCallReturnsToLocal(t *testing.T) {
 	src := []byte(`int triple(int v) { return v * 3; }
 void run() {
@@ -162,7 +163,7 @@ void run() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Verify EdgeValueFlow from call::triple flows to local variable a call::triple  a
+	// A callable-to-local shortcut would mix independent invocations.
 	var valueFlowToLocal bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow {
@@ -173,22 +174,25 @@ void run() {
 			}
 		}
 	}
-	if !valueFlowToLocal {
-		t.Fatal("expected EdgeValueFlow from call triple() to local a")
+	if valueFlowToLocal {
+		t.Fatal("unexpected callable value-flow shortcut to local a")
 	}
-	// Verify EdgeReturnsTo from run -> local a run  local a
+	// The return binding retains the invocation identity.
 	var returnsToLocal bool
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo {
 			for _, n := range result.Nodes {
 				if n.Kind == basetypes.KindLocal && n.Name == "a" && edge.To == n.ID {
+					if edge.Meta[basetypes.MetaCallerCallable] == "" || edge.Meta[basetypes.MetaCalleeTarget] == "" || edge.Line != 3 {
+						t.Fatalf("incomplete call-site return binding: %#v", edge)
+					}
 					returnsToLocal = true
 				}
 			}
 		}
 	}
 	if !returnsToLocal {
-		t.Fatal("expected EdgeReturnsTo from run to local a")
+		t.Fatal("expected call-site EdgeReturnsTo to local a")
 	}
 }
 

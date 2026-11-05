@@ -24,7 +24,17 @@ func TestJavaBaseFullCallResultsDoNotDuplicate(t *testing.T) {
 	}
 	returns := map[int]int{}
 	for _, edge := range result.Edges {
+		from := basetypes.ToNodeFromID(edge.From)
+		if edge.Kind == basetypes.EdgeValueFlow && from.Name == "source" && (from.NodeKind == basetypes.KindFunction || from.NodeKind == basetypes.KindMethod) {
+			t.Errorf("call result bypasses invocation binding: %+v", edge)
+		}
 		if edge.Kind != basetypes.EdgeReturnsTo || edge.Meta[basetypes.MetaReturnsToCall] != true {
+			continue
+		}
+		if edge.From == edge.Meta[basetypes.MetaCallerCallable] && edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
+			if edge.Meta[basetypes.MetaCandidate] != true || edge.Meta[basetypes.MetaValueProof] != basetypes.ValueProofCandidate {
+				t.Fatalf("opaque obligation lacks candidate evidence: %+v", edge.Meta)
+			}
 			continue
 		}
 		if edge.Line == 5 || edge.Line == 6 {

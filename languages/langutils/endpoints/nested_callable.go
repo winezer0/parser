@@ -34,6 +34,12 @@ func isNestedCallableEdge(edge *basetypes.Edge, request NestedCallableRewrite) b
 	if edge == nil || edge.From != request.OwnerID || edge.Line < request.Callable.StartLine || edge.Line > request.Callable.EndLine {
 		return false
 	}
+	if edge.SourceCol > 0 && edge.Line == request.Callable.StartLine && edge.SourceCol < request.Callable.StartCol {
+		return false
+	}
+	if edge.SourceCol > 0 && request.Callable.EndCol > 0 && edge.Line == request.Callable.EndLine && edge.SourceCol >= request.Callable.EndCol {
+		return false
+	}
 	switch edge.Kind {
 	case basetypes.EdgeCalls, basetypes.EdgeReads, basetypes.EdgeWrites, basetypes.EdgeInstantiates, basetypes.EdgeReferences:
 		return true

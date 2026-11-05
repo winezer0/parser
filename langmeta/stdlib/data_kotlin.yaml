@@ -15,9 +15,27 @@ package_rules:
     - pattern: sun.
       match: prefix
 globals:
+- {package: kotlin, name: arrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: booleanArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: byteArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: charArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: shortArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: intArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: longArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: floatArrayOf, kind: function, visibility: prelude}
+- {package: kotlin, name: doubleArrayOf, kind: function, visibility: prelude}
 - {package: kotlin.io, name: print, kind: function, visibility: prelude}
 - {package: kotlin.io, name: println, kind: function, visibility: prelude}
 symbols:
+    - {package: kotlin, name: arrayOf, kind: factory, return_type: Array, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: booleanArrayOf, kind: factory, return_type: BooleanArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: byteArrayOf, kind: factory, return_type: ByteArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: charArrayOf, kind: factory, return_type: CharArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: shortArrayOf, kind: factory, return_type: ShortArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: intArrayOf, kind: factory, return_type: IntArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: longArrayOf, kind: factory, return_type: LongArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: floatArrayOf, kind: factory, return_type: FloatArray, elements_from_arguments: true, arity: {min: 0}}
+    - {package: kotlin, name: doubleArrayOf, kind: factory, return_type: DoubleArray, elements_from_arguments: true, arity: {min: 0}}
     - package: java.lang
       name: getRuntime
       kind: factory

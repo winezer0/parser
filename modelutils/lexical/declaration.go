@@ -19,6 +19,9 @@ func ContainsDeclaration(node *basetypes.Node, positions []basetypes.LexicalPosi
 		return false
 	}
 	for _, at := range positions {
+		if at.Line > 0 && at.Column > 0 && node.StartLine == at.Line && node.StartCol == at.Column {
+			return true
+		}
 		if at.Line > 0 && at.Column > 0 && node.StartLine == at.Line && node.StartCol <= at.Column &&
 			(node.EndLine == 0 || node.EndLine > at.Line || node.EndCol >= at.Column) {
 			return true

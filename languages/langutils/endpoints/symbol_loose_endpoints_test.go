@@ -128,3 +128,28 @@ func TestResolveFileSymbolEndpointsDoesNotLooselyBindReceiverMethodToFunction(t 
 		t.Fatalf("method endpoint should not bind to same-name function: got %s", edge.To)
 	}
 }
+
+// TestCallableSymbolCompatible keeps ambiguous same-name calls unresolved.
+func TestCallableSymbolCompatible(t *testing.T) {
+	one, three := basetypes.ExactArity(1), basetypes.ExactArity(3)
+	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", TypeName: "Wrapper", ArgCount: &one, IsResolved: true}.ToNodeID()
+	for _, test := range []struct {
+		name   string
+		target basetypes.ToNode
+		edge   *basetypes.Edge
+		want   bool
+	}{
+		{"incompatible arity", basetypes.ToNode{NodeKind: basetypes.KindFunction, ArgCount: &three}, nil, false},
+		{"edge arity", basetypes.ToNode{NodeKind: basetypes.KindMethod}, &basetypes.Edge{Kind: basetypes.EdgeCalls, ArgCount: &three}, false},
+		{"unproved method", basetypes.ToNode{NodeKind: basetypes.KindFunction, ArgCount: &one}, &basetypes.Edge{Meta: map[string]any{basetypes.MetaCalleeTarget: "callee"}}, false},
+		{"known receiver", basetypes.ToNode{NodeKind: basetypes.KindFunction, ArgCount: &one}, &basetypes.Edge{Meta: map[string]any{basetypes.MetaCalleeTarget: "callee", basetypes.MetaReceiverType: "Wrapper"}}, true},
+		{"different receiver", basetypes.ToNode{NodeKind: basetypes.KindMethod, ArgCount: &one}, &basetypes.Edge{Meta: map[string]any{basetypes.MetaReceiverType: "Client"}}, false},
+		{"unknown arity", basetypes.ToNode{NodeKind: basetypes.KindMethod}, nil, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := callableSymbolCompatible(test.target, method, test.edge); got != test.want {
+				t.Fatalf("callableSymbolCompatible() = %t, want %t", got, test.want)
+			}
+		})
+	}
+}

@@ -9,6 +9,7 @@ package tsemitter
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -16,24 +17,28 @@ import (
 // construction and edge creation code from language extractors.
 // Usage: create a NodeEmitter in each language Extract() flow and pass it to emitXxx helpers.
 type NodeEmitter struct {
-	FilePath string // Current file path.
-	FileID   string // File node ID.
-	Language string // Language identifier, such as "go", "python", or "csharp".
-	PkgName  string // Code-level package name, set by the language extractor in ExtractNodes.
-	Result   *basetypes.ExtractionResult
-	Seen     map[string]bool // File-local deduplication set.
-	Root     *sitter.Node    // Root AST node of the current file.
-	context  *basetypes.ParserContext
+	FilePath          string // Current file path.
+	FileID            string // File node ID.
+	Language          string // Language identifier, such as "go", "python", or "csharp".
+	PkgName           string // Code-level package name, set by the language extractor in ExtractNodes.
+	Result            *basetypes.ExtractionResult
+	Seen              map[string]bool // File-local deduplication set.
+	Root              *sitter.Node    // Root AST node of the current file.
+	context           *basetypes.ParserContext
+	valueFlowState    *valueflow.State
+	AsyncBindingLimit int
 }
 
 // NodeEmitterConfig contains immutable construction inputs for NodeEmitter.
 type NodeEmitterConfig struct {
-	Root     *sitter.Node
-	FilePath string
-	FileID   string
-	Language string
-	Result   *basetypes.ExtractionResult
-	Context  *basetypes.ParserContext
+	AsyncBindingLimit int
+	ValueFlowState    *valueflow.State
+	Root              *sitter.Node
+	FilePath          string
+	FileID            string
+	Language          string
+	Result            *basetypes.ExtractionResult
+	Context           *basetypes.ParserContext
 }
 
 // NodeSpec describes the structured input used to construct a node.
@@ -89,16 +94,22 @@ type EdgeSpec struct {
 
 // NewNodeEmitter creates an emitter and automatically prepares file-level emission state.
 func NewNodeEmitter(config NodeEmitterConfig) *NodeEmitter {
+	asyncLimit := config.AsyncBindingLimit
+	if asyncLimit <= 0 {
+		asyncLimit = basetypes.DefaultMaxAsyncBindings
+	}
 	filePath := basetypes.NormalizePhysicalPath(config.FilePath)
 	fileID := basetypes.NormalizePhysicalPath(config.FileID)
 	return &NodeEmitter{
-		Root:     config.Root,
-		FilePath: filePath,
-		FileID:   fileID,
-		Language: config.Language,
-		Result:   config.Result,
-		Seen:     make(map[string]bool),
-		context:  basetypes.CloneParserContext(config.Context),
+		Root:              config.Root,
+		FilePath:          filePath,
+		FileID:            fileID,
+		Language:          config.Language,
+		Result:            config.Result,
+		Seen:              make(map[string]bool),
+		context:           basetypes.CloneParserContext(config.Context),
+		valueFlowState:    config.ValueFlowState,
+		AsyncBindingLimit: asyncLimit,
 	}
 }
 

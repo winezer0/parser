@@ -36,7 +36,7 @@ class Use {
 	if fieldID == "" || paramID == "" {
 		t.Fatalf("missing field=%q param=%q", fieldID, paramID)
 	}
-	want := map[int]string{5: fieldID, 6: paramID, 7: fieldID}
+	want := map[int]string{5: javaAccessReadID(t, result, 5, "x"), 6: paramID, 7: javaAccessReadID(t, result, 7, "x")}
 	seen := map[int]bool{}
 	for _, edge := range result.Edges {
 		if edge.Kind != basetypes.EdgeArgOf || want[edge.Line] == "" || edge.From != want[edge.Line] {

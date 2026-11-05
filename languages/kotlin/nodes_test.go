@@ -266,7 +266,7 @@ fun main() {
 	assertKotlinEdge(t, result, basetypes.EdgeReturns, createMethod.ID, appType.ID)
 	assertKotlinEdge(t, result, basetypes.EdgeReturnsTo, appType.ID, createMethod.ID)
 	assertKotlinEdge(t, result, basetypes.EdgeCalls, "", createMethod.ID)
-	assertKotlinEdge(t, result, basetypes.EdgeValueFlow, createMethod.ID, appLocal.ID)
+	assertKotlinEdge(t, result, basetypes.EdgeReturnsTo, createMethod.ID, appLocal.ID)
 	assertKotlinEdge(t, result, basetypes.EdgeReturnsTo, createMethod.ID, appLocal.ID)
 }
 

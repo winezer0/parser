@@ -1,10 +1,22 @@
 schema_version: 1
+types:
+    - {package: axios, name: AxiosResponse}
+fields:
+    - {package: axios, receiver: AxiosResponse, name: data, type: unknown}
 symbols:
     - package: axios
       name: get
-      kind: function
-      arity:
-        min: 1
+      kind: factory
+      return_type: Promise
+      awaited_return_type: AxiosResponse
+      return_types: ['Promise<AxiosResponse>']
+      arity: {min: 1, max: 1}
+      content_model:
+        id: typescript.axios.fields
+        version: 1
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: data}
     - package: axios
       name: post
       kind: function

@@ -67,6 +67,13 @@ func (h *TSHandler) indexTSClosureNodes(em *tsemitter.NodeEmitter, ctx *basetype
 		}
 		return false
 	})
+	owners := make(map[string]string)
+	for id, entry := range bodies.ByID {
+		if entry.Declaration != nil && entry.Declaration.Type() == operationSyntaxArrowFunction {
+			owners[id] = hc.closureSyntaxIDs[entry.Declaration.StartByte()]
+		}
+	}
+	em.RebindCallableParameters(owners)
 }
 
 // emitTSClosureNodes records arrow and function expression identities.

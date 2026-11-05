@@ -2,6 +2,53 @@ package basetypes
 
 import "testing"
 
+// TestSucceededResultFactRoundTrip preserves explicit success, failure, and missing projection evidence.
+func TestSucceededResultFactRoundTrip(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		value   any
+		present bool
+	}{
+		{"success", true, true}, {"pending", false, true}, {"absent", nil, false}, {"invalid", "true", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			edge := &Edge{Kind: EdgeReturnsTo, Meta: map[string]any{}}
+			if test.value != nil {
+				edge.Meta[MetaCallResultSucceeded] = test.value
+			}
+			fact := CloneDataflowFact(DataflowFactFromEdge(edge))
+			value, present := fact.ToEdge("callee").Meta[MetaCallResultSucceeded]
+			if present != test.present || (present && value != test.value) {
+				t.Fatalf("success evidence = %v/%t, want %v/%t", value, present, test.value, test.present)
+			}
+		})
+	}
+}
+
+// TestAwaitedResultFactRoundTrip preserves explicit true, false, and absent await evidence.
+func TestAwaitedResultFactRoundTrip(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		value   any
+		present bool
+	}{
+		{"awaited", true, true}, {"unawaited", false, true}, {"absent", nil, false}, {"invalid", "true", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			edge := &Edge{Kind: EdgeReturnsTo, Meta: map[string]any{}}
+			if test.value != nil {
+				edge.Meta[MetaCallResultAwaited] = test.value
+			}
+			fact := DataflowFactFromEdge(edge)
+			roundtrip := CloneDataflowFact(fact).ToEdge("callee")
+			value, present := roundtrip.Meta[MetaCallResultAwaited]
+			if present != test.present || (present && value != test.value) {
+				t.Fatalf("await evidence = %v/%t, want %v/%t", value, present, test.value, test.present)
+			}
+		})
+	}
+}
+
 func TestFlowFactBuilderCompleteCallUsesExactColumn(t *testing.T) {
 	facts := &FlowFactBuilder{}
 	facts.BeginCollection()

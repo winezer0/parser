@@ -1,4 +1,12 @@
 schema_version: 1
+types:
+    - {package: java.io, name: InputStream}
+    - {package: java.net.http, name: HttpClient}
+    - {package: java.net.http, name: HttpRequest}
+    - {package: java.net.http, name: HttpResponse}
+    - {package: java.net.http.HttpRequest, name: Builder}
+    - {package: java.net.http.HttpResponse, name: BodyHandlers}
+    - {package: java.net.http.HttpResponse, name: BodyHandler}
 package_rules:
     - pattern: com.sun.
       match: prefix
@@ -13,6 +21,11 @@ package_rules:
     - pattern: sun.
       match: prefix
 globals:
+- {package: java.io, name: InputStream, kind: type, visibility: imported}
+- {package: java.net.http, name: HttpClient, kind: type, visibility: imported}
+- {package: java.net.http, name: HttpRequest, kind: type, visibility: imported}
+- {package: java.net.http, name: HttpResponse, kind: type, visibility: imported}
+- {package: java.util.concurrent, name: CompletableFuture, kind: type, visibility: imported}
 - {package: java.lang, name: String, kind: type, visibility: prelude}
 - {package: java.lang, name: Object, kind: type, visibility: prelude}
 - {package: java.util, name: List, kind: type, visibility: imported}
@@ -23,6 +36,104 @@ globals:
 - {package: java.lang.System, name: printf, kind: function, visibility: prelude}
 - {package: java.lang.System, name: println, kind: function, visibility: prelude}
 symbols:
+    - package: java.net.http
+      receiver: HttpClient
+      name: newHttpClient
+      kind: method
+      return_type: HttpClient
+      return_types: [HttpClient]
+      arity: {min: 0, max: 0}
+      content_model:
+        id: java.httpclient.default
+        version: 1
+        default_return_state: fresh
+    - {package: java.net.http, receiver: HttpClient, name: send, kind: method, return_type: HttpResponse, return_types: ['HttpResponse<T>'], arity: {min: 2, max: 2}}
+    - {package: java.net.http, receiver: HttpClient, name: sendAsync, kind: method, return_type: CompletableFuture, return_package: java.util.concurrent, return_types: ['CompletableFuture<HttpResponse<T>>'], arity: {min: 2, max: 3}}
+    - {package: java.net.http, receiver: HttpRequest, name: newBuilder, kind: method, return_type: Builder, return_package: java.net.http.HttpRequest, return_types: [Builder], arity: {min: 0, max: 1}}
+    - {package: java.net.http.HttpRequest, receiver: Builder, name: build, kind: method, return_type: HttpRequest, return_package: java.net.http, return_types: [HttpRequest], arity: {min: 0, max: 0}}
+    - package: java.net.http
+      receiver: HttpResponse
+      name: body
+      kind: method
+      return_type: Object
+      return_package: java.lang
+      return_types: [T]
+      arity: {min: 0, max: 0}
+      content_model:
+        id: java.httpresponse.body
+        version: 1
+        requires_origins: &jdk_default_send_body_origins
+          - any_of:
+              - port: {kind: receiver}
+                package: java.net.http
+                receiver: HttpClient
+                name: send
+                arity: 2
+                requires_default_receiver: true
+                inputs: &jdk_body_handler_origins
+                  - port: {kind: argument, position: 2}
+                    package: java.net.http.HttpResponse
+                    receiver: BodyHandlers
+                    names: [ofString, ofByteArray, ofInputStream]
+                    arity: 0
+              - port: {kind: receiver}
+                package: java.util.concurrent
+                receiver: CompletableFuture
+                name: join
+                arity: 0
+                inputs:
+                  - port: {kind: receiver}
+                    package: java.net.http
+                    receiver: HttpClient
+                    name: sendAsync
+                    arity: 2
+                    requires_default_receiver: true
+                    inputs: *jdk_body_handler_origins
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0}
+    - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: ofString, kind: method, return_type: BodyHandler, return_types: ['BodyHandler<String>'], arity: {min: 0, max: 1}}
+    - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: ofByteArray, kind: method, return_type: BodyHandler, return_types: ['BodyHandler<byte[]>'], arity: {min: 0, max: 0}}
+    - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: ofInputStream, kind: method, return_type: BodyHandler, return_types: ['BodyHandler<InputStream>'], arity: {min: 0, max: 0}}
+    - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: replacing, kind: method, return_type: BodyHandler, return_types: ['BodyHandler<U>'], arity: {min: 1, max: 1}}
+    - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: discarding, kind: method, return_type: BodyHandler, return_types: ['BodyHandler<Void>'], arity: {min: 0, max: 0}}
+    - package: java.io
+      receiver: InputStream
+      name: readAllBytes
+      kind: method
+      return_type: byte[]
+      return_types: ['byte[]']
+      arity: {min: 0, max: 0}
+      content_model:
+        id: java.httpstream.readall
+        version: 1
+        requires_origins:
+          - port: {kind: receiver}
+            package: java.net.http
+            receiver: HttpResponse
+            name: body
+            arity: 0
+            inputs: *jdk_default_send_body_origins
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - {package: java.util.concurrent, receiver: CompletableFuture, name: supplyAsync, kind: method, return_type: CompletableFuture, async_callback_argument: 1, arity: {min: 1, max: 2}}
+    - {package: java.util.concurrent, receiver: CompletableFuture, name: completedFuture, kind: method, return_type: CompletableFuture, arity: {min: 1, max: 1}, async_payload_argument: 1}
+    - {package: java.util.concurrent, receiver: CompletableFuture, name: join, kind: method, arity: {min: 0, max: 0}, async_payload_receiver: true}
+    - {package: java.util.concurrent, receiver: CompletableFuture, name: get, kind: method, arity: {min: 0, max: 0}, async_payload_receiver: true}
+    - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
+    - {package: java.util.function, receiver: Supplier, name: get, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}
+    - {package: java.util.function, receiver: Consumer, name: accept, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: BiConsumer, name: accept, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
+    - {package: java.util.function, receiver: Predicate, name: test, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: BiPredicate, name: test, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
+    - {package: java.util.function, receiver: UnaryOperator, name: apply, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: BinaryOperator, name: apply, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
+    - {package: java.lang, receiver: Runnable, name: run, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}
+    - {package: java.util.concurrent, receiver: Callable, name: call, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}
     - package: java.io
       name: ObjectInputStream.readObject
       kind: function

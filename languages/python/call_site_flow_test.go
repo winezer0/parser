@@ -33,6 +33,9 @@ func TestPythonCallSiteFlowIsolation(t *testing.T) {
 					if edge.Line != 3 {
 						continue
 					}
+					if opaqueResultObligation(t, edge) {
+						continue
+					}
 					fact := fmt.Sprintf("%d:%s:%s", edge.SourceCol, basetypes.ToNodeFromID(edge.From).Name, basetypes.ToNodeFromID(edge.To).Name)
 					if edge.Kind == basetypes.EdgeArgOf {
 						args = append(args, fact)

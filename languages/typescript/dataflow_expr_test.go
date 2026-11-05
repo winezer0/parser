@@ -146,8 +146,8 @@ async function driver(input: string) {
 			break
 		}
 	}
-	if !hasCallToValue {
-		t.Fatal("missing await source() -> local value flow")
+	if hasCallToValue {
+		t.Fatal("await call result must not bypass returns_to with callable value_flow")
 	}
 
 	rets := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
@@ -280,7 +280,7 @@ function driver(input: string) {
 		t.Fatal(err)
 	}
 
-	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeValueFlow)
+	flows := tsEdgesOfKind(result.Edges, basetypes.EdgeReturnsTo)
 	var hasCallToValue bool
 	for _, edge := range flows {
 		if strings.Contains(edge.From, "::[function]::[source]") && strings.Contains(edge.To, "::[value]::[") {
@@ -289,7 +289,7 @@ function driver(input: string) {
 		}
 	}
 	if !hasCallToValue {
-		t.Fatal("missing source<string>() -> local value flow")
+		t.Fatal("missing source<string>() -> local returns_to")
 	}
 }
 
@@ -416,7 +416,7 @@ async function driver() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.To).Name == "driver" {
-			if strings.Contains(basetypes.ToNodeFromID(edge.From).Name, "source") {
+			if strings.Contains(basetypes.ToNodeFromID(edge.From).Name, "load") && edge.Meta[basetypes.MetaReturnsToCall] == true && edge.SourceCol > 0 {
 				return
 			}
 		}

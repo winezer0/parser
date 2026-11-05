@@ -51,7 +51,7 @@ class Use {
 			seen[e.Line] = e.From
 		}
 	}
-	if seen[7] != boxField || seen[8] != otherField {
+	if seen[7] != javaAccessReadID(t, result, 7, "x") || seen[8] != javaAccessReadID(t, result, 8, "x") {
 		t.Fatalf("field argument sources = %#v, want Box.x then Other.x", seen)
 	}
 }

@@ -50,3 +50,18 @@ def run(item):
 		t.Errorf("arg_of=%d, want 1", count)
 	}
 }
+
+// TestPythonLambdaInvocationResult retains the actual assignment result independently of callee resolution.
+func TestPythonLambdaInvocationResult(t *testing.T) {
+	const source = "def run(item):\n    action = lambda value: value\n    output = action(item)\n    return output\n"
+	result, err := NewPythonExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("lambda.py", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Line == 3 && basetypes.ToNodeFromID(edge.To).Name == "output" {
+			return
+		}
+	}
+	t.Fatal("missing lambda invocation result at assignment")
+}

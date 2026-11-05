@@ -100,6 +100,10 @@ func stampGoKnownReceiverType(spec *tsemitter.EdgeSpec, receiverType string, con
 	}
 	meta := ensureGoEdgeSpecMeta(spec)
 	basetypes.StampReceiverTypeEvidence(meta, context.em.Result, normalized, basetypes.ReceiverEvidenceTyped)
+	if parsed, ok := parseGoDeclaredType(rawType, context.imports); ok && strings.Contains(parsed.packagePath, "/") {
+		meta[basetypes.MetaImportPath] = parsed.packagePath
+		return true
+	}
 	if dot := strings.IndexByte(rawType, '.'); dot > 0 {
 		if packagePath := context.imports[strings.TrimSpace(rawType[:dot])]; packagePath != "" {
 			meta[basetypes.MetaImportPath] = packagePath
@@ -204,10 +208,15 @@ func goChainBaseType(parts []string, expression string, tenv typeEnv, imports ma
 		return goChainType{}, 0, false
 	}
 	factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageGo, packagePath, parts[1])
+	returnType := factory.ReturnType
 	if !ok {
-		return goChainType{}, 0, false
+		dependency, found := externalapi.LookupFactoryReturn(basetypes.LanguageGo, packagePath, parts[1])
+		if !found {
+			return goChainType{}, 0, false
+		}
+		returnType = dependency.ReturnType
 	}
-	value, parsed := parseGoCatalogType(packagePath + "." + factory.ReturnType)
+	value, parsed := parseGoCatalogType(packagePath + "." + returnType)
 	return value, 2, parsed
 }
 

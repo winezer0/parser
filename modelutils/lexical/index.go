@@ -161,7 +161,7 @@ func (index *Index) addBinding(binding basetypes.LexicalBindingFact) error {
 	}
 	binding.Events = append([]basetypes.LexicalBindingEvent(nil), binding.Events...)
 	for _, event := range binding.Events {
-		if !known(event.At) || !validState(event.State) {
+		if !known(event.At) || !validState(event.State) || event.WriteTarget != (basetypes.LexicalPosition{}) && !known(event.WriteTarget) || event.CallableDeclaration != (basetypes.LexicalPosition{}) && (!known(event.CallableDeclaration) || event.State != basetypes.LexicalBound) {
 			return fmt.Errorf("invalid lexical event for %q", binding.Name)
 		}
 	}

@@ -38,8 +38,6 @@ symbols:
       kind: constant
     - name: "true"
       kind: constant
-    - name: arrayOf
-      kind: function
     - name: check
       kind: function
     - name: checkNotNull

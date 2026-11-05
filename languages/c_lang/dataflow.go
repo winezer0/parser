@@ -41,6 +41,7 @@ func newCFlowScope() *cFlowScope {
 }
 
 type cFlowWalker struct {
+	locations      *tsemitter.LocationValues
 	ownerID        string
 	ownerStartLine int
 	filePath       string

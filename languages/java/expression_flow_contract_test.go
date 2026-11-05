@@ -39,7 +39,7 @@ class Use {
 		if _, ok := wantLines[edge.Line]; ok {
 			wantLines[edge.Line] = true
 		}
-		if basetypes.ToNodeFromID(edge.From).Name == "x" {
+		if edge.Line >= 6 && edge.Line <= 8 && edge.From == javaAccessReadID(t, result, edge.Line, "x") {
 			fieldSource = true
 		}
 	}
@@ -115,12 +115,27 @@ class Use {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int]string{8: "Box", 9: "text", 10: "0xA", 11: "true", 12: "null", 13: "count", 14: "source"}
+	want := map[int]string{8: "Box", 9: "text", 10: "0xA", 11: "true", 12: "null", 13: "count", 14: javaCallResultLocalName}
+	boundResult := ""
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeReturnsTo && edge.Line == 14 && basetypes.ToNodeFromID(edge.From).Name == "source" {
+			boundResult = edge.To
+			if edge.SourceCol == 0 || edge.Meta[basetypes.MetaCallerCallable] == "" {
+				t.Fatalf("nested result lacks invocation ownership: %+v", edge)
+			}
+		}
+	}
+	if boundResult == "" {
+		t.Fatal("nested source result lacks a returns_to binding")
+	}
 	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "sink" {
 			continue
 		}
 		if name, ok := want[edge.Line]; ok && basetypes.ToNodeFromID(edge.From).Name == name {
+			if edge.Line == 14 && edge.From != boundResult {
+				t.Fatalf("sink argument bypasses bound result: %+v", edge)
+			}
 			delete(want, edge.Line)
 		}
 	}

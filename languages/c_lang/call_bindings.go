@@ -43,22 +43,39 @@ func cCallBinding(result *basetypes.ExtractionResult, call *tsitter.Node, name s
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 		return to, meta
 	}
-	key := fmt.Sprintf("%d:%d", lookup.Binding.Declaration.Line, lookup.Binding.Declaration.Column)
-	var selected *basetypes.Node
-	for _, node := range result.Nodes {
-		if node.Kind != basetypes.KindFunction || node.Meta[basetypes.MetaLexicalDeclaration] != key {
-			continue
-		}
-		if selected != nil && selected.ID != node.ID {
-			return to, meta
-		}
-		selected = node
-	}
-	if selected != nil {
+	if selected := cSelectedFunction(result, lookup.Binding); selected != nil {
 		to = basetypes.ToNodeFromID(selected.ID)
 		to.ArgCount = cCallArgCount(call)
 	} else {
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 	}
 	return to, meta
+}
+
+// cSelectedFunction joins one exact lexical function declaration with its graph node.
+func cSelectedFunction(result *basetypes.ExtractionResult, binding basetypes.LexicalBindingFact) *basetypes.Node {
+	key := fmt.Sprintf("%d:%d", binding.Declaration.Line, binding.Declaration.Column)
+	var selected *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind != basetypes.KindFunction || node.Meta[basetypes.MetaLexicalDeclaration] != key {
+			continue
+		}
+		if selected != nil && selected.ID != node.ID {
+			return nil
+		}
+		selected = node
+	}
+	return selected
+}
+
+// cFunctionValue selects an actual function reference without interpreting a variable as its name.
+func cFunctionValue(result *basetypes.ExtractionResult, node *tsitter.Node, name string) *basetypes.Node {
+	if result == nil || result.LexicalIndex == nil || node == nil {
+		return nil
+	}
+	selected := result.LexicalIndex.Lookup(name, cPosition(node))
+	if selected.State != basetypes.LexicalBound || selected.Dynamic || selected.Binding.Kind != basetypes.LexicalFunction {
+		return nil
+	}
+	return cSelectedFunction(result, selected.Binding)
 }

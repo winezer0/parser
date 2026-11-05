@@ -56,9 +56,11 @@ class B extends A {
 			arguments := map[int]int{}
 			for _, edge := range result.Edges {
 				if edge != nil && edge.Kind == basetypes.EdgeArgOf && calls[edge.Line] != "" {
-					arguments[edge.Line]++
 					if edge.To != calls[edge.Line] || edge.Meta[basetypes.MetaArgIndex] != 1 {
 						t.Errorf("line %d argument endpoint=%#v, want %q", edge.Line, edge, calls[edge.Line])
+					}
+					if edge.Meta[basetypes.MetaValueProof] != basetypes.ValueProofCandidate {
+						arguments[edge.Line]++
 					}
 				}
 			}

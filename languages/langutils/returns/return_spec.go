@@ -7,6 +7,7 @@ type returnUsageSpec struct {
 	goroutine             map[string]bool
 	deferred              map[string]bool
 	returns               map[string]bool
+	returnKeywords        map[string]string
 	assign                map[string]string
 	sinkLists             map[string]bool
 	argument              map[string]bool
@@ -22,6 +23,25 @@ type returnUsageSpec struct {
 }
 
 const returnUsageMaxHops = 32
+
+const (
+	explicitReturnStatement   = "return_statement"
+	explicitReturnParentheses = "parenthesized_expression"
+	kotlinReturnJump          = "jump_expression"
+	kotlinReturnKeyword       = "return"
+)
+
+// ExplicitReturnUsageSpec proves only explicit returns; other use contexts remain unknown.
+var ExplicitReturnUsageSpec = &returnUsageSpec{
+	returns:     kindSet(explicitReturnStatement),
+	transparent: kindSet(explicitReturnParentheses),
+}
+
+// KotlinReturnUsageSpec distinguishes return jumps from throw, break, and continue.
+var KotlinReturnUsageSpec = &returnUsageSpec{
+	returnKeywords: map[string]string{kotlinReturnJump: kotlinReturnKeyword},
+	transparent:    kindSet(explicitReturnParentheses),
+}
 
 // --- Per-language tables --------------------------------------------
 

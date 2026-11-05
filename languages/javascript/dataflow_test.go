@@ -153,24 +153,26 @@ func TestJSDataflow_AssignmentFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var localNode *basetypes.Node
+	locals := map[int]*basetypes.Node{}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localNode = n
-			break
+			locals[n.StartLine] = n
 		}
 	}
-	if localNode == nil {
-		t.Fatal("expected local node 'x' not found")
-	}
-	var valueFlowCount int
-	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
-			valueFlowCount++
+	for line, expected := range map[int]string{2: "1", 3: "42"} {
+		node := locals[line]
+		if node == nil {
+			t.Fatalf("missing assignment version at line %d", line)
 		}
-	}
-	if valueFlowCount < 2 {
-		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
+		var values []string
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeValueFlow && edge.To == node.ID {
+				values = append(values, basetypes.ToNodeFromID(edge.From).Name)
+			}
+		}
+		if len(values) != 1 || values[0] != expected {
+			t.Fatalf("assignment line %d values=%v, want [%s]", line, values, expected)
+		}
 	}
 }
 
@@ -404,7 +406,7 @@ async function driver() {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.To).Name == "driver" {
-			if strings.Contains(basetypes.ToNodeFromID(edge.From).Name, "source") {
+			if strings.Contains(basetypes.ToNodeFromID(edge.From).Name, "load") && edge.Meta[basetypes.MetaReturnsToCall] == true && edge.SourceCol > 0 {
 				return
 			}
 		}

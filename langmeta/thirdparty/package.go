@@ -16,7 +16,7 @@ import (
 var packageRules = map[string]matcher.RuleSet{}
 
 // PackageRulesVersion identifies the embedded common-package rule set.
-const PackageRulesVersion = 1
+const PackageRulesVersion = 3
 
 var (
 	packageRulesFingerprintOnce sync.Once

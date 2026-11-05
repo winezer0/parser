@@ -1,0 +1,38 @@
+package tsemitter
+
+import (
+	"testing"
+
+	"github.com/winezer0/parser/basetypes"
+)
+
+// TestRebindCallableParameters preserves parameter identity and unrelated edges.
+func TestRebindCallableParameters(t *testing.T) {
+	var absent *NodeEmitter
+	absent.RebindCallableParameters(nil)
+	(&NodeEmitter{}).RebindCallableParameters(nil)
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "arrow.js", Language: basetypes.LanguageJavaScript, Result: &basetypes.ExtractionResult{}})
+	parameter := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: "value", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
+	local := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "local", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
+	owner := basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
+	for _, test := range []struct {
+		name            string
+		kind            basetypes.EdgeKind
+		from, old, want string
+	}{
+		{"parameter", basetypes.EdgeParamOf, parameter, "named", owner},
+		{"membership", basetypes.EdgeMemberOf, parameter, "named", owner},
+		{"local", basetypes.EdgeMemberOf, local, "named", "named"},
+		{"unrelated kind", basetypes.EdgeArgOf, parameter, "named", "named"},
+		{"unknown owner", basetypes.EdgeParamOf, parameter, "other", "other"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			edge := &basetypes.Edge{Kind: test.kind, From: test.from, To: test.old}
+			emitter.Result.Edges = []*basetypes.Edge{nil, edge}
+			emitter.RebindCallableParameters(map[string]string{"named": owner})
+			if edge.To != test.want || edge.From != test.from {
+				t.Fatalf("identity = %q -> %q, want %q -> %q", edge.From, edge.To, test.from, test.want)
+			}
+		})
+	}
+}

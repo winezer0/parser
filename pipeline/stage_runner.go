@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/winezer0/parser/basetypes"
+	langreferences "github.com/winezer0/parser/languages/langutils/references"
 	"github.com/winezer0/parser/modelutils/edgededup"
 	"github.com/winezer0/parser/tsemitter"
 )
@@ -29,9 +30,13 @@ var stageDescriptors = []stageDescriptor{
 	}},
 	{StageBaseValueFlow, supportsBaseValueFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 		h.(BaseValueFlowProcessor).ProcessBaseValueFlow(src, em, ctx)
+		emitReturnedCallableValues(h, src, em, ctx, false)
 	}},
 	{StageFullValueFlow, supportsFullValueFlow, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 		h.(FullValueFlowProcessor).ProcessFullValueFlow(src, em, ctx)
+		langreferences.ResolveFileCaptureEndpoints(em)
+		emitReturnedCallableValues(h, src, em, ctx, true)
+		emitConservativeValues(em, ctx)
 	}},
 	{StageSQL, supportsSQL, func(h NodeHandler, src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 		h.(SQLProcessor).ProcessSQL(src, em, ctx)
@@ -60,7 +65,7 @@ var stageDescriptors = []stageDescriptor{
 }
 
 // optionalStages assembles enabled stages from the single stage descriptor table.
-func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) []pipelineStage {
+func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx, facts *basetypes.FileFactIndexBuilder) []pipelineStage {
 	stages := make([]pipelineStage, 0, len(stageDescriptors))
 	for _, descriptor := range stageDescriptors {
 		supported := descriptor.supports(p.handler)
@@ -82,7 +87,13 @@ func (p *ExtractPipeline) optionalStages(src []byte, em *tsemitter.NodeEmitter, 
 			continue
 		}
 		d := descriptor
-		stages = append(stages, pipelineStage{id: d.id, status: basetypes.StageStatusSuccess, run: func() { d.run(p.handler, src, em, ctx) }})
+		stages = append(stages, pipelineStage{id: d.id, status: basetypes.StageStatusSuccess, run: func() {
+			d.run(p.handler, src, em, ctx)
+			if d.id == StageClosures {
+				langreferences.ResolveFileCaptureEndpoints(em)
+				facts.Rebuild(em.Result, src)
+			}
+		}})
 	}
 	return stages
 }
@@ -131,6 +142,7 @@ func runStages(stages []pipelineStage, timing *basetypes.ExtractionTiming, resul
 			}
 		}
 		stage.run()
+		filterOutputModeCallResults(result)
 		if stage.id == StageFullValueFlow {
 			result.EndFullValueFlowBudget()
 			limitNewValueFlowEdges(result, beforeEdges, options.MaxFullValueFlowEdges)

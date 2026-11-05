@@ -195,7 +195,7 @@ func TestKotlinAbsentFlowExpressionsDoNotCreateFacts(t *testing.T) {
 	w.handleKotlinCall(nil)
 	w.handleKotlinNavigationExpression(nil)
 	w.handleKotlinJumpExpression(nil)
-	w.emitKotlinValueFlow("", "target", 1)
+	w.emitKotlinAssignment("", "target", nil)
 	new(KtHandler).emitKotlinDynamicCall(nil, kotlinDeferredCall{}, "")
 }
 

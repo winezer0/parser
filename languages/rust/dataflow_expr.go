@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -12,9 +13,14 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
+	case operationCallableKind1:
+		return nil
 	case "identifier":
-		return w.exprSourcesIdentifier(node)
-	case "field_expression":
+		return append(w.exprSourcesIdentifier(node), w.rsMutableContentRead(node)...)
+	case operationSyntaxFieldExpression, operationSyntaxIndexExpression:
+		if access, ok := w.memberLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
+		}
 		return nil
 	case "call_expression":
 		return w.exprSourcesCall(node)
@@ -81,7 +87,7 @@ func (w *rsFlowWalker) flowSources(node *sitter.Node) []string {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == rsFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
-		return nil
+		return w.rsMutableContentRead(node)
 	}
 	return w.exprSources(node)
 }
@@ -114,13 +120,14 @@ func (w *rsFlowWalker) isRsBaseSource(node *sitter.Node) bool {
 
 // recordRsCallResult records Rust's callee-to-local call-result relationship.
 func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line int) {
-	if w.mode != rsFlowBase || w.facts == nil || node == nil || target == "" {
+	if node == nil || target == "" {
 		return
 	}
 	call := rsUnderlyingCallExpression(node)
 	if call == nil {
 		return
 	}
+	w.refineRsCallReceiver(call)
 	callee := rsCallTargetName(call, w.src)
 	if callee == "" {
 		return
@@ -128,7 +135,35 @@ func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line
 	calleeNode := w.flowCallTarget(call)
 	calleeID := w.em.ToNodeID(calleeNode)
 	line = rustPosition(call).Line
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: rustPosition(call).Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true}}}})
+	receiver := rustCallFunction(call)
+	var receiverValues []string
+	if receiver != nil {
+		receiverValues = w.exprSources(receiver.ChildByFieldName(operationValueField))
+	}
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: rustPosition(call).Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallReceiverValues: receiverValues}}}}
+	fact.ResultFacts[0].Meta[basetypes.MetaCallResultAwaited] = endpoints.CallResultAwaited(call)
+	fact.ResultFacts[0].Meta[basetypes.MetaCallResultSucceeded] = rustCallResultSucceeded(call)
+	fact.BaseComplete = !w.callHasUncertainStorage(call)
+	if w.mode == rsFlowBase && w.facts != nil {
+		w.facts.AddCall(fact)
+	} else if w.facts == nil || !w.facts.Collected {
+		materializeRsCallFact(fact, w.em)
+	}
+}
+
+// rustCallResultSucceeded records only the actual try projection without crossing another computation.
+func rustCallResultSucceeded(call *sitter.Node) bool {
+	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "try_expression":
+			return true
+		case "await_expression", "parenthesized_expression":
+			continue
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -320,7 +355,7 @@ func (w *rsFlowWalker) exprSourcesChildren(node *sitter.Node) []string {
 }
 
 func rsCallTargetName(node *sitter.Node, src []byte) string {
-	fn := node.ChildByFieldName("function")
+	fn := rustCallFunction(node)
 	if fn == nil {
 		return ""
 	}

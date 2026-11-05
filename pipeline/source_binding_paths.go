@@ -88,6 +88,10 @@ func syntaxImplicitReturn(node *tsitter.Node, syntax SourceBindingSyntax) bool {
 		return syntax.ImplicitReturnPredicate(node)
 	}
 	block := node.Parent()
+	if block != nil && syntax.ImplicitReturnField != "" && containsSyntaxKind(syntax.ImplicitReturnOwners, block.Type()) {
+		body := block.ChildByFieldName(syntax.ImplicitReturnField)
+		return body != nil && body.Equal(node)
+	}
 	if block == nil || !containsSyntaxKind(syntax.ImplicitReturnBlocks, block.Type()) || block.Parent() == nil || !containsSyntaxKind(syntax.ImplicitReturnOwners, block.Parent().Type()) {
 		return false
 	}

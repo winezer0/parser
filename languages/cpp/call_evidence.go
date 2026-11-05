@@ -52,35 +52,75 @@ func (context *cppDeclarationContext) callEvidence(call cppDeferredCall) (map[st
 		}
 		receiver := context.valueType(cppFieldExpressionReceiverNode(function), 0)
 		if receiver == "" {
+			receiver = context.externalUninitializedCallType(base, selected)
+		}
+		if receiver == "" {
 			meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 		}
 		return meta, receiver
 	}
+	adl := context.adlBoundary(call.node)
 	if function.Type() != "identifier" {
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
-	} else if (selected.State == basetypes.LexicalAbsent || selected.Binding.Kind == basetypes.LexicalFunction) && context.adlBoundary(call.node) {
+	} else if (selected.State == basetypes.LexicalAbsent || selected.Binding.Kind == basetypes.LexicalFunction) && adl.possible {
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
+		// An ordinary declaration remains a possible target when ADL adds alternatives.
+		if !adl.additionalNamespace && selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalFunction {
+			meta[basetypes.MetaLexicalState] = basetypes.LexicalBound
+			meta[basetypes.MetaCandidate] = true
+			meta[basetypes.MetaValueProof] = basetypes.ValueProofCandidate
+		}
 	}
 	return meta, ""
 }
 
+// externalUninitializedCallType records a qualified external declaration only for member dispatch.
+func (context *cppDeclarationContext) externalUninitializedCallType(base *sitter.Node, selected basetypes.LexicalLookup) string {
+	if base == nil || base.Type() != "identifier" || selected.State != basetypes.LexicalUninitialized ||
+		selected.Deferred || !basetypes.HasLexicalStorageBinding(selected) {
+		return ""
+	}
+	token := context.sites[selected.Binding.Declaration]
+	if token == nil || cppIndirectDeclarator(token) {
+		return ""
+	}
+	selected.State = basetypes.LexicalBound
+	receiver := context.selectedType(selected, 0)
+	root, _, qualified := strings.Cut(receiver, "::")
+	if !qualified || root == "" {
+		return ""
+	}
+	namespace := context.lookup(base, root, "")
+	if namespace.State != basetypes.LexicalAbsent || namespace.Dynamic || namespace.Deferred {
+		return ""
+	}
+	return receiver
+}
+
+type cppADLBoundary struct {
+	possible            bool
+	additionalNamespace bool
+}
+
 // adlBoundary prevents ordinary lookup from proving dispatch when class arguments can add candidates.
-func (context *cppDeclarationContext) adlBoundary(call *sitter.Node) bool {
+func (context *cppDeclarationContext) adlBoundary(call *sitter.Node) cppADLBoundary {
+	var boundary cppADLBoundary
 	arguments := call.ChildByFieldName("arguments")
 	if arguments == nil {
-		return false
+		return boundary
 	}
 	for index := 0; index < int(arguments.NamedChildCount()); index++ {
 		argument := arguments.NamedChild(index)
 		if argument.Type() == "lambda_expression" {
-			return true
+			return cppADLBoundary{possible: true, additionalNamespace: true}
 		}
 		typeName := context.valueType(argument, 0)
 		if typeName != "" && !cppBuiltinType(typeName) {
-			return true
+			boundary.possible = true
+			boundary.additionalNamespace = boundary.additionalNamespace || strings.Contains(typeName, "::")
 		}
 	}
-	return false
+	return boundary
 }
 
 // cppBuiltinType identifies types without argument-dependent associated namespaces.

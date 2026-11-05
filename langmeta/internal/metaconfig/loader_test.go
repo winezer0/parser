@@ -2,6 +2,98 @@ package metaconfig
 
 import "testing"
 
+// TestFactoryReturnPackage requires an explicit result type and normalizes cross-package identity.
+func TestFactoryReturnPackage(t *testing.T) {
+	for _, kind := range []string{"factory", "function", "method"} {
+		t.Run(kind, func(t *testing.T) {
+			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: kind, ReturnType: "Response", ReturnPackage: " other "}
+			if kind == "method" {
+				symbol.Receiver = "Client"
+			}
+			result, err := (SymbolCatalog{Symbols: []SymbolSpec{symbol}}).Callables("test")
+			if kind != "factory" && kind != "method" {
+				if err == nil {
+					t.Fatal("non-factory return package accepted")
+				}
+				return
+			}
+			if err != nil || len(result) != 1 || result[0].ReturnPackage != "other" {
+				t.Fatalf("factory=%+v, error=%v", result, err)
+			}
+		})
+	}
+	_, err := (SymbolCatalog{Symbols: []SymbolSpec{{Package: "demo", Name: "load", Kind: "factory", ReturnPackage: "other"}}}).Callables("test")
+	if err == nil {
+		t.Fatal("untyped cross-package factory accepted")
+	}
+}
+
+// TestAwaitedFactoryMetadata rejects missing carriers and unsupported callable declarations.
+func TestAwaitedFactoryMetadata(t *testing.T) {
+	for _, test := range []struct {
+		name, kind, carrier string
+		valid               bool
+	}{
+		{"factory", "factory", "Promise", true},
+		{"no carrier", "factory", "", false},
+		{"function", "function", "Promise", false},
+		{"method", "method", "Promise", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: test.kind, ReturnType: test.carrier, AwaitedReturnType: " Response "}
+			if test.kind == "method" {
+				symbol.Receiver = "Client"
+			}
+			result, err := (SymbolCatalog{Symbols: []SymbolSpec{symbol}}).Callables("test")
+			if !test.valid {
+				if err == nil {
+					t.Fatal("invalid awaited contract accepted")
+				}
+				return
+			}
+			if err != nil || len(result) != 1 || result[0].AwaitedReturnType != "Response" {
+				t.Fatalf("awaited factory=%+v, error=%v", result, err)
+			}
+		})
+	}
+}
+
+// TestArgumentElementFactoryMetadata restricts element transfer to declared factory contracts.
+func TestArgumentElementFactoryMetadata(t *testing.T) {
+	for _, kind := range []string{"factory", "function", "method"} {
+		t.Run(kind, func(t *testing.T) {
+			got, err := (SymbolCatalog{Symbols: []SymbolSpec{{Package: "demo", Name: "make", Kind: kind, ReturnType: "Array", ElementsFromArguments: true}}}).Callables("test")
+			if kind != "factory" {
+				if err == nil || err.Error() != "test argument elements require a factory" {
+					t.Fatalf("element contract error=%v", err)
+				}
+				return
+			}
+			if err != nil || len(got) != 1 || !got[0].ElementsFromArguments {
+				t.Fatalf("element factory=%+v error=%v", got, err)
+			}
+		})
+	}
+}
+
+// TestReceiverInvocationMetadata validates the protocol marker at its catalog boundary.
+func TestReceiverInvocationMetadata(t *testing.T) {
+	for _, kind := range []string{"method", "function", "factory"} {
+		t.Run(kind, func(t *testing.T) {
+			got, err := (SymbolCatalog{Symbols: []SymbolSpec{{Package: "demo", Receiver: "Callback", Name: "invoke", Kind: kind, InvokesReceiver: true}}}).Callables("test")
+			if kind != "method" {
+				if err == nil || err.Error() != "test receiver invocation requires a method" {
+					t.Fatalf("validation error = %v", err)
+				}
+				return
+			}
+			if err != nil || len(got) != 1 || !got[0].InvokesReceiver {
+				t.Fatalf("normalized protocol = %#v, error=%v", got, err)
+			}
+		})
+	}
+}
+
 func TestSymbolCatalogCallables(t *testing.T) {
 	max := 2
 	specs, err := (SymbolCatalog{Symbols: []SymbolSpec{

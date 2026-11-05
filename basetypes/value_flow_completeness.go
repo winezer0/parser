@@ -1,0 +1,155 @@
+package basetypes
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+)
+
+const valueFlowDiagnosticIdentityFormat = "%s\x00%s\x00%s\x00%s\x00%d\x00%d"
+
+// ValueFlowDiagnosticIdentity distinguishes original losses independently of how many query nodes observe them.
+func ValueFlowDiagnosticIdentity(diagnostic *StageDiagnostic) string {
+	if diagnostic == nil {
+		return ""
+	}
+	return fmt.Sprintf(valueFlowDiagnosticIdentityFormat, diagnostic.Code, diagnostic.FilePath, diagnostic.Symbol, diagnostic.NodeID, diagnostic.Line, diagnostic.Column)
+}
+
+// PersistValueFlowCompleteness retains parser losses on graph nodes for storage and overlays.
+func PersistValueFlowCompleteness(result *ExtractionResult) {
+	if result == nil {
+		return
+	}
+	for _, diagnostic := range result.Quality.Diagnostics {
+		if diagnostic.Code != GapValueBindingBudget && diagnostic.Code != GapValueDefinitionMissing && diagnostic.Code != GapOpaqueValueFlow {
+			continue
+		}
+		owner := result.NodeByID(diagnostic.Symbol)
+		for _, node := range result.Nodes {
+			if node != nil && valueDiagnosticApplies(node, owner) {
+				persistValueDiagnostic(node, diagnostic)
+			}
+		}
+	}
+}
+
+// AddValueFlowDiagnostic appends original evidence without discarding serialized or corrupt metadata.
+func AddValueFlowDiagnostic(node *Node, diagnostic StageDiagnostic) error {
+	if node == nil {
+		return nil
+	}
+	items, err := ValueFlowDiagnostics(node)
+	if err != nil {
+		return err
+	}
+	if node.Meta == nil {
+		node.Meta = map[string]any{}
+	}
+	node.Meta[MetaValueFlowDiagnostics] = items
+	persistValueDiagnostic(node, diagnostic)
+	return nil
+}
+
+// valueDiagnosticApplies keeps a whole callable conservative, falling back to the file when ownership is unavailable.
+func valueDiagnosticApplies(node, owner *Node) bool {
+	if owner == nil || !IsCallableNodeKind(owner.Kind) || owner.FilePath == "" {
+		return true
+	}
+	if owner.StartLine <= 0 || owner.EndLine < owner.StartLine {
+		return true
+	}
+	if node.ID == owner.ID || node.Meta[MetaCallerCallable] == owner.ID {
+		return true
+	}
+	if node.FilePath != owner.FilePath || owner.StartLine <= 0 || owner.EndLine < owner.StartLine {
+		return false
+	}
+	if node.StartLine < owner.StartLine || node.StartLine > owner.EndLine {
+		return false
+	}
+	if node.StartLine == owner.StartLine && owner.StartCol > 0 && node.StartCol < owner.StartCol {
+		return false
+	}
+	return node.StartLine != owner.EndLine || owner.EndCol == 0 || node.StartCol <= owner.EndCol
+}
+
+// persistValueDiagnostic preserves original positions and identity rather than attributing a loss to every visited node.
+func persistValueDiagnostic(node *Node, diagnostic StageDiagnostic) {
+	if node.Meta == nil {
+		node.Meta = map[string]any{}
+	}
+	items, _ := node.Meta[MetaValueFlowDiagnostics].([]StageDiagnostic)
+	found := false
+	for _, item := range items {
+		found = found || item == diagnostic
+	}
+	if !found {
+		node.Meta[MetaValueFlowDiagnostics] = append(append([]StageDiagnostic(nil), items...), diagnostic)
+	}
+	codes := ValueFlowGapCodes(node)
+	for _, code := range codes {
+		if code == diagnostic.Code {
+			return
+		}
+	}
+	codes = append(codes, diagnostic.Code)
+	sort.Strings(codes)
+	node.Meta[MetaValueFlowGaps] = codes
+}
+
+// ValueFlowDiagnostics decodes persisted source diagnostics and reports corrupt metadata instead of hiding losses.
+func ValueFlowDiagnostics(node *Node) ([]StageDiagnostic, error) {
+	if node == nil || node.Meta[MetaValueFlowDiagnostics] == nil {
+		return nil, nil
+	}
+	if items, ok := node.Meta[MetaValueFlowDiagnostics].([]StageDiagnostic); ok {
+		return append([]StageDiagnostic(nil), items...), nil
+	}
+	encoded, err := json.Marshal(node.Meta[MetaValueFlowDiagnostics])
+	if err != nil {
+		return nil, err
+	}
+	var items []StageDiagnostic
+	if err := json.Unmarshal(encoded, &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// rewriteValueFlowDiagnostics rewrites structured ownership only when decoding succeeds; corrupt evidence remains visible to readers.
+func rewriteValueFlowDiagnostics(meta map[string]any, rewrite func(string) string) {
+	items, err := ValueFlowDiagnostics(&Node{Meta: meta})
+	if err != nil || len(items) == 0 {
+		return
+	}
+	for index := range items {
+		if items[index].Symbol != "" {
+			items[index].Symbol = rewrite(items[index].Symbol)
+		}
+		if items[index].NodeID != "" {
+			items[index].NodeID = rewrite(items[index].NodeID)
+		}
+	}
+	meta[MetaValueFlowDiagnostics] = items
+}
+
+// ValueFlowGapCodes decodes both in-memory and JSON-persisted completeness metadata.
+func ValueFlowGapCodes(node *Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch values := node.Meta[MetaValueFlowGaps].(type) {
+	case []string:
+		return append([]string(nil), values...)
+	case []any:
+		codes := make([]string, 0, len(values))
+		for _, value := range values {
+			if code, ok := value.(string); ok && code != "" {
+				codes = append(codes, code)
+			}
+		}
+		return codes
+	}
+	return nil
+}

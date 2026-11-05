@@ -6,6 +6,14 @@ types:
       name: Template
     - package: io
       name: ReadCloser
+    - package: io
+      name: Reader
+    - package: strings
+      name: Reader
+    - package: bufio
+      name: Scanner
+    - package: encoding/json
+      name: Decoder
     - package: net
       name: IP
     - package: os
@@ -106,6 +114,125 @@ package_rules:
     - pattern: unsafe
       match: prefix
 symbols:
+    - package: io
+      name: ReadFull
+      kind: function
+      return_types: [int, error]
+      arity: {min: 2, max: 2}
+      content_model: &reader_to_buffer
+        id: go.io.reader_to_buffer
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, position: 1}
+            to: {kind: argument, position: 2, field: '$content'}
+            extent: written_prefix
+            length_return: 0
+    - package: io
+      name: ReadAtLeast
+      kind: function
+      return_types: [int, error]
+      arity: {min: 3, max: 3}
+      content_model: *reader_to_buffer
+    - package: strings
+      name: NewReader
+      kind: factory
+      return_type: Reader
+      return_types: ['*strings.Reader']
+      arity: {min: 1, max: 1}
+      content_model: &content_constructor
+        id: go.io.content_constructor
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, position: 1}
+            to: {kind: return, position: 0}
+    - package: bufio
+      name: NewScanner
+      kind: factory
+      return_type: Scanner
+      return_types: ['*bufio.Scanner']
+      arity: {min: 1, max: 1}
+      content_model: *content_constructor
+    - package: encoding/json
+      name: NewDecoder
+      kind: factory
+      return_type: Decoder
+      return_types: ['*encoding/json.Decoder']
+      arity: {min: 1, max: 1}
+      content_model: *content_constructor
+    - package: io
+      receiver: Reader
+      name: Read
+      kind: method
+      return_types: [int, error]
+      param_types: ['[]byte']
+      arity: {min: 1, max: 1}
+      content_model: &receiver_to_buffer
+        id: go.io.receiver_to_buffer
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: argument, position: 1, field: '$content'}
+            extent: written_prefix
+            length_return: 0
+    - package: io
+      receiver: ReadCloser
+      name: Read
+      kind: method
+      return_types: [int, error]
+      param_types: ['[]byte']
+      arity: {min: 1, max: 1}
+      content_model: *receiver_to_buffer
+    - package: strings
+      receiver: Reader
+      name: Read
+      kind: method
+      return_types: [int, error]
+      param_types: ['[]byte']
+      arity: {min: 1, max: 1}
+      content_model: *receiver_to_buffer
+    - package: bufio
+      receiver: Scanner
+      name: Scan
+      kind: method
+      return_type: bool
+      arity: {min: 0, max: 0}
+    - package: bufio
+      receiver: Scanner
+      name: Text
+      kind: method
+      return_type: string
+      arity: {min: 0, max: 0}
+      content_model: &receiver_content_result
+        id: go.io.receiver_content_result
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: receiver}
+            to: {kind: return, position: 0}
+    - package: bufio
+      receiver: Scanner
+      name: Bytes
+      kind: method
+      return_type: '[]byte'
+      arity: {min: 0, max: 0}
+      content_model: *receiver_content_result
+    - package: encoding/json
+      receiver: Decoder
+      name: Decode
+      kind: method
+      return_type: error
+      param_types: ['any']
+      arity: {min: 1, max: 1}
+      content_model:
+        id: go.encoding/json.Decode
+        version: 2
+        effects:
+          - from: {kind: receiver}
+            to: {kind: argument, position: 1, field: '$content'}
+            extent: partial
     - package: archive/tar
       name: NewReader
       kind: factory
@@ -137,9 +264,29 @@ symbols:
     - package: io/ioutil
       name: ReadAll
       kind: function
+      return_types: ['[]byte', error]
+      content_model:
+        id: go.io/ioutil.ReadAll
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, position: 1}
+            to: {kind: return, position: 0}
       arity:
         min: 1
         max: 1
+    - package: io
+      name: ReadAll
+      kind: function
+      return_types: ['[]byte', error]
+      arity: {min: 1, max: 1}
+      content_model:
+        id: go.io.ReadAll
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, position: 1}
+            to: {kind: return, position: 0}
     - package: io/ioutil
       name: ReadFile
       kind: function
@@ -242,6 +389,15 @@ symbols:
     - package: io
       name: Copy
       kind: function
+      return_types: [int64, error]
+      content_model:
+        id: go.io.Copy
+        version: 2
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, position: 2}
+            to: {kind: argument, position: 1, field: '$content'}
+            extent: partial
       arity:
         min: 2
         max: 2
@@ -269,6 +425,13 @@ symbols:
     - package: net/http
       name: Get
       kind: function
+      content_model: &http_response_content
+        id: go.net/http.response
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: external}
+            to: {kind: return, position: 0, field: Body}
       return_types:
         - '*net/http.Response'
         - error
@@ -320,6 +483,8 @@ symbols:
     - package: net/http
       name: Post
       kind: function
+      return_types: ['*net/http.Response', error]
+      content_model: *http_response_content
       arity:
         min: 3
         max: 3
@@ -720,6 +885,7 @@ symbols:
       receiver: Client
       name: Do
       kind: method
+      content_model: *http_response_content
       return_types:
         - '*net/http.Response'
         - error
@@ -730,6 +896,8 @@ symbols:
       receiver: Client
       name: Get
       kind: method
+      return_types: ['*net/http.Response', error]
+      content_model: *http_response_content
       arity:
         min: 1
         max: 1
@@ -744,6 +912,8 @@ symbols:
       receiver: Client
       name: Post
       kind: method
+      return_types: ['*net/http.Response', error]
+      content_model: *http_response_content
       arity:
         min: 3
         max: 3
@@ -751,6 +921,8 @@ symbols:
       receiver: Client
       name: PostForm
       kind: method
+      return_types: ['*net/http.Response', error]
+      content_model: *http_response_content
       arity:
         min: 2
         max: 2

@@ -35,6 +35,9 @@ func TestPythonRepeatedCallEndpoints(t *testing.T) {
 				if edge.Line != 6 {
 					continue
 				}
+				if opaqueResultObligation(t, edge) {
+					continue
+				}
 				switch edge.Kind {
 				case basetypes.EdgeArgOf:
 					args++

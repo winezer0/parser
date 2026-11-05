@@ -85,8 +85,26 @@ func (b *builder) rangeLoop(node *tsitter.Node, parent int) {
 	b.visit(node.ChildByFieldName("body"), own)
 }
 
-// template makes dependent lookup explicit instead of guessing a same-spelled source declaration.
+const cppTemplateDeclaration = "template_declaration"
+
+// template preserves the declared function name and confines dependent lookup to its own environment.
 func (b *builder) template(node *tsitter.Node, parent int) {
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		declaration := node.NamedChild(i)
+		if declaration.Type() != "function_definition" {
+			continue
+		}
+		declarator := declaration.ChildByFieldName("declarator")
+		name := DeclaratorIdentifier(declarator)
+		if name == nil {
+			continue
+		}
+		fact := b.fact(declarationInput{owner: declaration, entry: declaration, declarator: declarator, name: name, scope: parent, kind: basetypes.LexicalFunction})
+		at := fact.VisibleFrom
+		fact.InitializedAt = &at
+		b.add(fact)
+		b.addQualified(fact, parent)
+	}
 	own := b.scope(node, parent, basetypes.LexicalBlock)
 	b.Snapshot.Scopes[own-1].Dynamic = true
 	b.children(node, own)

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/prequery"
@@ -70,6 +71,9 @@ func cppStandardCallAbsent(result *basetypes.ExtractionResult, call cppDeferredC
 func cppIncludeSource(rawPath string) basetypes.ModuleClass {
 	if strings.HasPrefix(strings.TrimSpace(rawPath), "\"") {
 		return basetypes.ModuleLocalProject
+	}
+	if _, found := externalapi.LookupHeader(basetypes.LanguageCpp, strings.Trim(strings.TrimSpace(rawPath), "<>")); found {
+		return basetypes.ModuleDependency
 	}
 	return basetypes.ModuleStandardLibrary
 }

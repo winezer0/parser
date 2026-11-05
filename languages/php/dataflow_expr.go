@@ -13,15 +13,20 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
+	case phpFlowAnonymousCallable, phpFlowArrowCallable:
+		return nil
 	case "variable_name":
-		return w.selectedSources(node)
+		return append(w.selectedSources(node), w.phpOpaqueContentReads(node)...)
 	case basetypes.MetaName:
 		return w.exprSourcesNamed(node)
 	case "member_access_expression", "nullsafe_member_access_expression":
+		if access, ok := w.memberLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
+		}
 		return nil
 	case "function_call_expression", "member_call_expression", "scoped_call_expression":
 		if callee, ok := w.phpCallTargetNode(node); ok {
-			return []string{w.em.ToNodeID(callee)}
+			return append([]string{w.em.ToNodeID(callee)}, w.phpCapturedOutputRead(node)...)
 		}
 	case "object_creation_expression":
 		name := extractPHPNewClassName(node, w.src)
@@ -75,10 +80,9 @@ func (w *phpFlowWalker) exprSources(node *sitter.Node) []string {
 		if val != nil {
 			return w.exprSources(val)
 		}
-	case "subscript_expression":
-		val := node.ChildByFieldName("left")
-		if val != nil {
-			return w.exprSources(val)
+	case operationSyntaxSubscriptExpression:
+		if access, ok := w.memberLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
 		}
 	}
 	var sources []string
@@ -120,14 +124,56 @@ func (w *phpFlowWalker) simpleExprSources(node *sitter.Node) []string {
 
 // flowSources returns sources owned by the active value-flow stage.
 func (w *phpFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && node.Type() == "argument" && node.NamedChildCount() == 1 {
+		child := node.NamedChild(0)
+		if child != nil && (child.Type() == phpFlowAnonymousCallable || child.Type() == phpFlowArrowCallable) {
+			return w.phpCallableSource(child)
+		}
+	}
+	if node != nil && (node.Type() == phpFlowAnonymousCallable || node.Type() == phpFlowArrowCallable) {
+		return w.phpCallableSource(node)
+	}
 	if w.mode == phpFlowBase {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == phpFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
-		return nil
+		return dedupePhpStrings(append(w.phpDynamicSimpleSources(node), w.phpOpaqueContentReads(node)...))
 	}
 	return w.exprSources(node)
 }
+
+// phpNestedCallableSources retains callable values stored in literal arguments without reading their bodies.
+func (w *phpFlowWalker) phpNestedCallableSources(node *sitter.Node) []string {
+	if node == nil {
+		return nil
+	}
+	switch node.Type() {
+	case phpFlowAnonymousCallable, phpFlowArrowCallable:
+		return w.phpCallableSource(node)
+	case "argument", "named_argument", "parenthesized_expression", "array_creation_expression", "array_element_initializer":
+		var sources []string
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			sources = append(sources, w.phpNestedCallableSources(node.NamedChild(i))...)
+		}
+		return sources
+	}
+	return nil
+}
+
+// phpCallableSource selects the existing lexical declaration for this exact syntax site.
+func (w *phpFlowWalker) phpCallableSource(node *sitter.Node) []string {
+	for id, closure := range w.closureBodies {
+		if closure != nil && closure.StartByte() == node.StartByte() && closure.EndByte() == node.EndByte() {
+			return []string{id}
+		}
+	}
+	return nil
+}
+
+const (
+	phpFlowAnonymousCallable = "anonymous_function"
+	phpFlowArrowCallable     = "arrow_function"
+)
 
 // emitPhpAssignment records or emits a direct PHP assignment.
 func (w *phpFlowWalker) emitPhpAssignment(source, target string, line int) {
@@ -162,7 +208,7 @@ func (w *phpFlowWalker) isPhpBaseSource(node *sitter.Node) bool {
 // recordPhpCallResult records PHP's callee-to-local call-result relationship.
 func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string) {
 	node = phpUnderlyingCall(node)
-	if w.mode != phpFlowBase || w.facts == nil || node == nil || target == "" {
+	if w.mode != phpFlowBase || w.facts == nil || node == nil || target == "" || w.phpCurlContentMode(node) == basetypes.CallContentModeOutput {
 		return
 	}
 	calleeNode, ok := w.phpCallTargetNode(node)
@@ -172,7 +218,7 @@ func (w *phpFlowWalker) recordPhpCallResult(node *sitter.Node, target string) {
 	calleeID := w.em.ToNodeID(calleeNode)
 	callLine := int(node.StartPoint().Row) + 1
 	callCol := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
-	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: callLine, CallCol: callCol, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallerCallable: w.ownerID}}}})
+	w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: callLine, CallCol: callCol, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaCallReceiverValues: w.exprSources(node.ChildByFieldName(sourceAccessObject))}}}})
 }
 
 // isSimpleFlowRoot reports roots whose direct propagation is owned by BaseValueFlow.
@@ -235,7 +281,7 @@ func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line int) {
 
 func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string) {
 	node = phpUnderlyingCall(node)
-	if node == nil || localID == "" {
+	if node == nil || localID == "" || w.phpCurlContentMode(node) == basetypes.CallContentModeOutput {
 		return
 	}
 	calleeNode, ok := w.phpCallTargetNode(node)
@@ -246,7 +292,7 @@ func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string
 		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath,
 		Line: int(node.StartPoint().Row) + 1, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
-		Meta: map[string]any{basetypes.MetaCalleeTarget: w.em.ToNodeID(calleeNode), basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true},
+		Meta: map[string]any{basetypes.MetaCalleeTarget: w.em.ToNodeID(calleeNode), basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallReceiverValues: w.exprSources(node.ChildByFieldName(sourceAccessObject))},
 	}))
 }
 

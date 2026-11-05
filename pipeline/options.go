@@ -4,12 +4,19 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
 )
+
+const invalidAsyncBindingLimit = "pipeline: async binding limit must not be negative"
 
 // ExtractOptions controls optional parser stages; zero value disables FullValueFlow.
 type ExtractOptions struct {
-	DisabledStages map[StageID]bool
-	EnabledStages  map[StageID]bool
+	// MaxAsyncBindings bounds pending message reads; zero uses the shared default.
+	MaxAsyncBindings int
+	// ValueFlowLimits bounds local memory abstraction; zero fields use frozen defaults.
+	ValueFlowLimits valueflow.Limits
+	DisabledStages  map[StageID]bool
+	EnabledStages   map[StageID]bool
 	// MaxFullValueFlowEdges limits only value_flow edges appended by FullValueFlow; zero means unlimited.
 	MaxFullValueFlowEdges int
 	// MaxFullValueFlowCandidates limits selected callable IDs per extraction; zero means unlimited.
@@ -83,6 +90,8 @@ func cloneExtractOptions(options ExtractOptions) ExtractOptions {
 	}
 	return ExtractOptions{
 		DisabledStages:             cloned,
+		ValueFlowLimits:            options.ValueFlowLimits,
+		MaxAsyncBindings:           options.MaxAsyncBindings,
 		EnabledStages:              enabled,
 		MaxFullValueFlowEdges:      options.MaxFullValueFlowEdges,
 		MaxFullValueFlowCandidates: options.MaxFullValueFlowCandidates,

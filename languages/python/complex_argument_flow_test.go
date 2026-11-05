@@ -20,7 +20,7 @@ func TestPythonFullOnlyComplexArgumentsKeepValueSources(t *testing.T) {
 		{"list", "[x, 2]", map[string]int{"x": 1, "2": 1}},
 		{"dictionary", "{'key': x}", map[string]int{"x": 1}},
 		{"conditional", "x if y else 2", map[string]int{"x": 1, "2": 1}},
-		{"subscript", "x[0]", map[string]int{"x": 1}},
+		{"subscript", "x[0]", map[string]int{"$access_value": 1}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

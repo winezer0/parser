@@ -7,6 +7,8 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+const javaCallResultLocalName = "$call_result"
+
 func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 	if expr == nil {
 		return nil
@@ -22,7 +24,18 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 		switch n.Type() {
 		case "identifier":
 			out = append(out, w.javaLexicalSources(n)...)
-		case "field_access":
+			out = append(out, w.javaOpaqueContentReads(n)...)
+		case operationSyntaxFieldAccess, operationSyntaxArrayAccess:
+			if access, ok := w.memberLocation(n); ok {
+				out = append(out, w.locationValues().Read(access))
+				if n.Type() == operationSyntaxArrayAccess {
+					out = append(out, w.javaOpaqueContentReads(n.ChildByFieldName(sourceAccessArray))...)
+				}
+				return
+			}
+			if n.Type() == operationSyntaxArrayAccess {
+				return
+			}
 			fieldID := w.javaResolveFieldAccess(n)
 			if fieldID != "" {
 				out = append(out, fieldID)
@@ -33,10 +46,10 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 				out = append(out, fieldIDs...)
 			}
 		case "method_invocation":
-			name := javaCallMethodName(n, w.src)
-			if name != "" {
-				out = append(out, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, IsResolved: false}))
-			}
+			line := basetypes.SourceLineFromTreeSitterRow(n.StartPoint().Row)
+			result := w.javaEnsureLocalNode(javaCallResultLocalName, line, basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column), "")
+			w.recordJavaCallResult(n, result, line)
+			out = append(out, result)
 		case "object_creation_expression":
 			typeName := javasyntax.ConstructedType(n, w.src)
 			if typeName != "" {
@@ -101,13 +114,24 @@ func (w *javaFlowWalker) simpleJavaExprSources(expr *sitter.Node) []string {
 
 // flowSources returns sources owned by the active value-flow stage.
 func (w *javaFlowWalker) flowSources(expr *sitter.Node) []string {
+	if expr != nil && expr.Type() == operationSyntaxLambdaExpression {
+		return nil
+	}
 	if w.mode == javaFlowBase {
 		return w.simpleJavaExprSources(expr)
 	}
 	if w.mode == javaFlowFull && w.facts != nil && w.facts.Collected && len(w.simpleJavaExprSources(expr)) > 0 {
-		return nil
+		return w.javaOpaqueContentReads(expr)
 	}
 	return w.javaExprSources(expr)
+}
+
+// javaAssignmentSources leaves direct call destinations to the invocation-bound result emitter.
+func (w *javaFlowWalker) javaAssignmentSources(expr *sitter.Node) []string {
+	if expr != nil && expr.Type() == operationSyntaxMethodInvocation {
+		return nil
+	}
+	return w.flowSources(expr)
 }
 
 // isJavaBaseSource reports whether an expression is supported by BaseValueFlow.
@@ -138,7 +162,11 @@ func (w *javaFlowWalker) emitJavaAssignment(source, target string, line int) {
 
 // recordJavaCallResult records a direct call-result binding for BaseValueFlow.
 func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, line int) {
-	if w.mode != javaFlowBase || w.facts == nil || target == "" || expr == nil {
+	if w.recordJavaConstruction(expr, target) {
+		return
+	}
+	w.refineJavaCallReceiver(expr)
+	if target == "" || expr == nil {
 		return
 	}
 	call := expr
@@ -151,11 +179,16 @@ func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, 
 	}
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = javaCallArgCount(call)
-	w.facts.AddCall(basetypes.CallFact{
+	fact := basetypes.CallFact{
 		Caller: w.ownerID, Callee: w.em.ToNodeID(calleeNode), CalleeNode: calleeNode,
 		CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true,
-		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0}},
-	})
+		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallReceiverValues: w.javaExprSources(call.ChildByFieldName(sourceAccessObject))}}},
+	}
+	if w.mode == javaFlowBase && w.facts != nil {
+		w.facts.AddCall(fact)
+	} else {
+		materializeJavaCallFact(fact, w.em)
+	}
 }
 
 func javaCallMethodName(call *sitter.Node, src []byte) string {
@@ -299,15 +332,5 @@ func (w *javaFlowWalker) emitJavaArgOf(argSources []string, fact basetypes.CallF
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: src, To: calleeNode, Kind: basetypes.EdgeArgOf, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 
 		w.em.Result.AddEdge(edge)
-	}
-}
-
-func (w *javaFlowWalker) emitJavaReturnsTo(fromNodes []string, line int) {
-	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	for _, from := range fromNodes {
-		if from == "" {
-			continue
-		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: ownerNode, Kind: basetypes.EdgeReturnsTo, Line: line, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID}}))
 	}
 }

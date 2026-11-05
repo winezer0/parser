@@ -128,7 +128,7 @@ func (b *builder) assignment(node *tsitter.Node, env environment) {
 			if conditionalWrite(node) {
 				state = basetypes.LexicalUnknown
 			}
-			b.AddEvent(index, basetypes.LexicalBindingEvent{At: position(node, true), State: state})
+			b.AddEvent(index, callableWriteEvent(node, state))
 			fact.Stable = true
 			return
 		}

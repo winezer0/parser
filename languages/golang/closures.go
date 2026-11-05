@@ -29,6 +29,7 @@ func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerSt
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: closureName, TypeName: ownerName,
 			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1, StartCol: startCol,
+			EndCol:   basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
 		em.Result.AddNode(node)

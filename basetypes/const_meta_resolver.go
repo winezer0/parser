@@ -40,6 +40,7 @@ const (
 	MetaCallablePolicyIndeterminateCount   = "callable_policy_indeterminate_count"   // Number of candidates retained with uncertain policy facts.
 	MetaCandidate                          = "candidate"                             // Non-authoritative candidate node marker.
 	MetaQueryCandidateBranch               = "query_candidate_branch"                // Transient query-only candidate projection.
+	MetaQueryCallbackContext               = "query_callback_context"                // Transient callback slot/return binding proof.
 	MetaConsumerCount                      = "consumer_count"                        // Consumer count.
 	MetaProviderCount                      = "provider_count"                        // Provider count.
 	MetaContractType                       = "contract_type"                         // Contract type.

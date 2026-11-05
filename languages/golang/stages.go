@@ -52,7 +52,7 @@ func (h *GoHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		candidates = ctx.FullValueFlowCandidates
 	}
-	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
+	functionBodies := goCallableBodies(em, ctx)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, *tenvPtr, *paramsByFuncPtr, em, goFlowFull, facts, candidates, functionBodies)
 }
 
@@ -72,7 +72,7 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	if ctx != nil {
 		facts = ctx.GetFlowFactBuilder()
 	}
-	functionBodies, _ := basetypes.GetTyped[functions.FunctionBodyIndex](ctx, goBodiesKey)
+	functionBodies := goCallableBodies(em, ctx)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, *tenvPtr, *paramsByFuncPtr, em, goFlowBase, facts, nil, functionBodies)
 	materializeGoBaseFacts(facts, em)
 }

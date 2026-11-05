@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -18,12 +19,13 @@ import (
 )
 
 // CatalogVersion identifies the built-in symbol catalog used by analysis.
-const CatalogVersion = 3
+const CatalogVersion = 5
 
 // langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {
-	Language string
-	Entries  map[string]map[basetypes.NodeKind]*basetypes.ArityRange
+	Language       string
+	Entries        map[string]map[basetypes.NodeKind]*basetypes.ArityRange
+	AsyncArguments map[string]map[basetypes.NodeKind]int
 }
 
 // registry is the global registry indexed by language name.
@@ -41,17 +43,28 @@ func Register(lang string, entries map[string]basetypes.NodeKind) {
 	for name, kind := range entries {
 		symbols[name] = map[basetypes.NodeKind]*basetypes.ArityRange{kind: nil}
 	}
-	registerSymbols(lang, symbols)
+	registerSymbols(lang, symbols, nil)
 }
 
 // registerSymbols registers the complete multi-kind catalog for one language.
-func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]*basetypes.ArityRange) {
+func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]*basetypes.ArityRange, asyncArguments map[string]map[basetypes.NodeKind]int) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry[lang] = &langBuiltins{
-		Language: lang,
-		Entries:  entries,
+		Language:       lang,
+		Entries:        entries,
+		AsyncArguments: asyncArguments,
 	}
+}
+
+// LookupAsyncPayloadArgument returns an exact built-in task payload contract without wildcard inference.
+func LookupAsyncPayloadArgument(lang, name string, kind basetypes.NodeKind) int {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	if language := registry[lang]; language != nil {
+		return language.AsyncArguments[name][kind]
+	}
+	return 0
 }
 
 // LookupKind reports whether a built-in name has the requested node kind.
@@ -128,7 +141,8 @@ func CatalogFingerprint() string {
 				sort.Strings(kinds)
 				for _, kind := range kinds {
 					arity := catalogArityString(registry[language].Entries[name][basetypes.NodeKind(kind)])
-					entries = append(entries, language+"\x00"+name+"\x00"+kind+"\x00"+arity)
+					argument := registry[language].AsyncArguments[name][basetypes.NodeKind(kind)]
+					entries = append(entries, language+"\x00"+name+"\x00"+kind+"\x00"+arity+"\x00"+strconv.Itoa(argument))
 				}
 			}
 		}

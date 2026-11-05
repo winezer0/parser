@@ -8,6 +8,7 @@ import (
 const (
 	operationCallableKind0 = "function_definition"
 	operationCallableKind1 = "lambda"
+	operationCallableName  = "identifier"
 )
 
 const (
@@ -31,7 +32,7 @@ func (*PyHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 	return pipeline.SourceBindingSyntax{Accesses: sourceAccessSyntax(), Projections: sourceProjectionSyntax(), Calls: []string{operationSyntaxCall}, ArgumentsField: operationArgumentsField, Assignments: []string{operationSyntaxAssignment}, LeftField: operationLeftField, RightField: operationRightField, Returns: []string{operationSyntaxReturnStatement}, NamedArgument: operationKeywordArgument, ArgumentNameField: operationArgumentNameField, ArgumentValueField: operationArgumentValueField, ExpandedArguments: []string{operationListSplat, operationDictionarySplat}, SequenceExpansions: []string{operationListSplat}, ExpansionSequences: []string{operationTuple, operationList}, FunctionField: pyFunctionField, MemberCalls: []string{operationSyntaxAttribute}, ReceiverField: pyObjectField, TransparentValues: []string{operationSyntaxParenthesizedValue}, MappingExpansion: &pipeline.SourceMappingExpansionSyntax{Expansion: operationDictionarySplat, Mapping: operationMapping, Entry: operationMappingEntry, KeyField: operationMappingKeyField, ValueField: operationArgumentValueField, KeyName: sourceMappingKey}, BindingGaps: []pipeline.SourceBindingGapSyntax{
 		{OperationKind: operationSyntaxAssignment, Reason: basetypes.SourceGapSequenceProjection, TargetKinds: []string{sourceProjectionListSplatPattern, operationListSplat}, RequireTarget: true},
 		{OperationKind: operationSyntaxReturnStatement, Reason: basetypes.SourceGapSequenceProjection, TargetKinds: []string{operationListSplat}, RequireTarget: true},
-	}}
+	}, DirectTargets: []string{operationCallableName}}
 }
 
 // SourceCallableSyntax declares callable ownership boundaries for source occurrences.

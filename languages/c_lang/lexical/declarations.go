@@ -46,6 +46,9 @@ func (b *builder) emitDeclaration(input declarationInput) {
 	if value := input.entry.ChildByFieldName("value"); value != nil {
 		at := position(value, true)
 		fact.InitializedAt = &at
+		if event := b.callableValue(value, at); event.CallableDeclaration.Line > 0 {
+			fact.Events = append(fact.Events, event)
+		}
 	}
 	b.add(fact)
 	b.prototypeParameters(input.declarator, input.scope)

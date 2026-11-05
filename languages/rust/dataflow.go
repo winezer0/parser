@@ -23,19 +23,23 @@ func newRsFlowScope() *rsFlowScope {
 }
 
 type rsFlowWalker struct {
-	expressions      rustExpressionContext
-	ownerID          string
-	ownerStartLine   int
-	ownerReceiver    string
-	filePath         string
-	src              []byte
-	scope            *rsFlowScope
-	em               *tsemitter.NodeEmitter
-	emittedLocals    map[string]struct{}
-	emittedParams    map[string]struct{}
-	blockTailSources map[uint32][]string
-	mode             rsFlowMode
-	facts            *basetypes.FlowFactBuilder
+	locations            *tsemitter.LocationValues
+	locationKinds        map[string]rsLocationKind
+	locationContentRoots map[string]string
+	controlDepth         int
+	expressions          rustExpressionContext
+	ownerID              string
+	ownerStartLine       int
+	ownerReceiver        string
+	filePath             string
+	src                  []byte
+	scope                *rsFlowScope
+	em                   *tsemitter.NodeEmitter
+	emittedLocals        map[string]struct{}
+	emittedParams        map[string]struct{}
+	blockTailSources     map[uint32][]string
+	mode                 rsFlowMode
+	facts                *basetypes.FlowFactBuilder
 }
 
 func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode rsFlowMode, facts *basetypes.FlowFactBuilder, candidates map[string]bool, functionBodies *functions.FunctionBodyIndex) {
@@ -76,7 +80,11 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 		}
 		walker.seedRsParams(fn)
 		walker.walk(body)
-		walker.handleRsTailReturn(body)
+		if fn.Type() == operationSyntaxClosureExpression && body.Type() != operationSyntaxBlock {
+			walker.emitRsReturnSources(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+		} else {
+			walker.handleRsTailReturn(body)
+		}
 	}
 }
 
@@ -113,6 +121,22 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 			}))
 		}
 		w.scope.bindings[w.bindingKey(token, true)] = []string{paramID}
+		w.seedRsReferenceParameter(paramID, p)
+	}
+}
+
+// seedRsReferenceParameter retains explicit parameter permissions for later call effects.
+func (w *rsFlowWalker) seedRsReferenceParameter(id string, parameter *sitter.Node) {
+	mode := sourceReferenceMode(parameter, w.src)
+	if mode != basetypes.ReferenceReadWrite && mode != basetypes.ReferenceReadOnly {
+		return
+	}
+	if w.locationKinds == nil {
+		w.locationKinds = make(map[string]rsLocationKind)
+	}
+	w.locationKinds[id] = rsLocationBorrow
+	if mode == basetypes.ReferenceReadWrite {
+		w.locationKinds[id] = rsLocationMutableBorrow
 	}
 }
 
@@ -142,6 +166,10 @@ func rsCallerReceiverLookup(callerID string, result *basetypes.ExtractionResult)
 func (w *rsFlowWalker) walk(node *sitter.Node) {
 	if node == nil {
 		return
+	}
+	if rustConditionalLocation(node) {
+		w.controlDepth++
+		defer func() { w.controlDepth-- }()
 	}
 	if node.Type() == "function_item" || node.Type() == "function_signature_item" || node.Type() == "closure_expression" {
 		return

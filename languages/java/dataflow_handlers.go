@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	javaframework "github.com/winezer0/parser/languages/java/framework"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -32,11 +33,14 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		w.scope.declare(name, localID, typeName)
 		val := d.ChildByFieldName("value")
 		if val != nil {
+			w.locationValues().BindConditionalObject(localID, w.locationObject(val), w.ownerID, tsemitter.LocationAccess{Node: val, Conditional: w.controlDepth > 0})
+			w.initializeArrayLocations(localID, val)
+			w.initializeFieldLocations(localID, val)
 			if w.skipJavaBaseCallResult(val, line) {
 				w.scope.bindings[name] = []string{localID}
 				continue
 			}
-			sources := w.flowSources(val)
+			sources := w.javaAssignmentSources(val)
 			for _, source := range sources {
 				w.emitJavaAssignment(source, localID, line)
 			}
@@ -71,7 +75,7 @@ func (w *javaFlowWalker) handleJavaScopedLocalDecl(node *sitter.Node) {
 	if value == nil {
 		return
 	}
-	for _, source := range w.flowSources(value) {
+	for _, source := range w.javaAssignmentSources(value) {
 		w.emitJavaAssignment(source, id, line)
 	}
 	w.recordJavaCallResult(value, id, line)
@@ -83,14 +87,24 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 	if left == nil || right == nil {
 		return
 	}
+	if access, ok := w.memberLocation(left); ok {
+		w.writeLocationValue(access, right)
+		return
+	}
 	line := int(node.StartPoint().Row) + 1
-	sources := w.flowSources(right)
+	sources := w.javaAssignmentSources(right)
 	if left.Type() == "identifier" {
 		name := left.Content(w.src)
 		selected := javaLexicalLookup(w.em.Result, left, name, basetypes.LexicalNamespaceValue)
 		binding := javaSelectedBinding(w.em, left, selected.Binding)
 		if binding.id != "" && (selected.State == basetypes.LexicalBound || selected.State == basetypes.LexicalUninitialized) {
 			targetID := binding.id
+			if w.controlDepth == 0 && selected.State == basetypes.LexicalBound {
+				targetID = w.javaEnsureLocalNode(name, basetypes.SourceLineFromTreeSitterRow(left.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), w.scope.types[name])
+			}
+			w.locationValues().BindConditionalObject(targetID, w.locationObject(right), w.ownerID, tsemitter.LocationAccess{Node: right, Conditional: w.controlDepth > 0})
+			w.initializeArrayLocations(targetID, right)
+			w.initializeFieldLocations(targetID, right)
 			for _, source := range sources {
 				w.emitJavaAssignment(source, targetID, line)
 			}
@@ -99,7 +113,11 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 				return
 			}
 			w.recordJavaCallResult(right, targetID, line)
-			w.appendJavaValueSources(name, sources)
+			if w.controlDepth == 0 {
+				w.scope.bindings[name] = []string{targetID}
+			} else {
+				w.appendJavaValueSources(name, sources)
+			}
 		}
 	} else if left.Type() == "field_access" {
 		fieldID := w.javaResolveFieldAccess(left)
@@ -119,6 +137,7 @@ func (w *javaFlowWalker) appendJavaValueSources(name string, sources []string) {
 }
 
 func (w *javaFlowWalker) handleCall(node *sitter.Node) {
+	w.refineJavaCallReceiver(node)
 	args := node.ChildByFieldName("arguments")
 	if args == nil {
 		return
@@ -140,6 +159,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = javaCallArgCount(node)
 	calleeID := w.em.ToNodeID(calleeNode)
+	w.recordJavaCallEffects(node, calleeNode)
 	if w.mode == javaFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, lineNum, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)) {
 		return
 	}
@@ -152,10 +172,18 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 			continue
 		}
 		var sourceMeta map[string]any
+		if arg.Type() == operationSyntaxMethodInvocation {
+			sourceMeta = map[string]any{basetypes.MetaInlineCallResult: true}
+		}
 		if arg.Type() == "field_access" {
 			sourceMeta = javaReturnChainMeta(arg.ChildByFieldName("object"), w.src, w.em.Result, w.ownerID)
 		}
 		sources := w.flowSources(arg)
+		uncertainStorage := w.javaUncertainStorageArgument(arg)
+		if len(sources) == 0 && w.mode == javaFlowFull && uncertainStorage != "" {
+			sources = []string{uncertainStorage}
+			sourceMeta = map[string]any{basetypes.MetaCandidate: true, basetypes.MetaValueProof: basetypes.ValueProofCandidate, basetypes.MetaValueAssumption: basetypes.ValueAssumptionMayAlias}
+		}
 		for _, source := range sources {
 			meta := map[string]any{basetypes.MetaArgIndex: basetypes.ParameterIndexFromZeroBased(argIndex)}
 			for key, value := range sourceMeta {
@@ -171,7 +199,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 			}
 			w.emitJavaArgOf([]string{source}, fact, argIndex, sourceMeta)
 		}
-		if w.mode == javaFlowBase && len(sources) == 0 && !isJavaBaseSource(arg) {
+		if w.mode == javaFlowBase && len(sources) == 0 && (!isJavaBaseSource(arg) || uncertainStorage != "") {
 			fact.BaseComplete = false
 		}
 		argIndex++
@@ -251,30 +279,17 @@ func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 
 // handleJavaReturnExpr records block and expression-body lambda returns alike.
 func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node, line int) {
-	if w.mode == javaFlowFull && w.facts != nil && w.facts.Collected && expr.Type() == "method_invocation" {
+	if expr.Type() == "method_invocation" {
+		w.recordJavaCallResult(expr, w.ownerID, basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row))
 		return
 	}
 	sources := w.flowSources(expr)
-	if w.mode == javaFlowBase && len(sources) == 0 && expr.Type() == "method_invocation" {
-		if name := javaCallMethodName(expr, w.src); name != "" {
-			callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
-			callee.ArgCount = javaCallArgCount(expr)
-			sources = []string{w.em.ToNodeID(callee)}
-		}
-	}
 	for _, source := range sources {
 		if w.mode == javaFlowBase && w.facts != nil {
 			kind := basetypes.EdgeValueFlow
-			if expr.Type() == "method_invocation" {
-				kind = basetypes.EdgeReturnsTo
-			}
 			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, Kind: kind})
 			continue
 		}
-		if expr.Type() == "method_invocation" {
-			w.emitJavaReturnsTo([]string{source}, line)
-		} else {
-			w.emitJavaValueFlow([]string{source}, w.ownerID, line)
-		}
+		w.emitJavaValueFlow([]string{source}, w.ownerID, line)
 	}
 }

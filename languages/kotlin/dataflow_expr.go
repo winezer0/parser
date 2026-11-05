@@ -19,7 +19,7 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 				return []string{field.id}
 			}
 		}
-		return append([]string(nil), w.scope.bindings[name]...)
+		return append(append([]string(nil), w.scope.bindings[name]...), w.kotlinOpaqueContentReads(node)...)
 	case "function_reference", "callable_reference":
 		return w.kotlinFunctionReferenceSources(node)
 	case "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal":
@@ -31,9 +31,16 @@ func (w *ktFlowWalker) exprSources(node *sitter.Node) []string {
 			}),
 		}
 	case "navigation_expression":
+		if access, ok := w.memberLocation(node); ok {
+			return []string{w.locationValues().Read(access)}
+		}
 		field, _ := w.resolveKotlinFieldAccess(node)
 		if field.id != "" {
 			return []string{field.id}
+		}
+	case operationSyntaxIndexingExpression:
+		if access, ok := w.indexedLocation(node); ok {
+			return append([]string{w.locationValues().Read(access)}, w.kotlinOpaqueContentReads(node.NamedChild(0))...)
 		}
 	case "call_expression":
 		w.handleKotlinCall(node)
@@ -110,24 +117,34 @@ func (w *ktFlowWalker) simpleExprSources(node *sitter.Node) []string {
 
 // flowSources returns sources owned by the active value-flow stage.
 func (w *ktFlowWalker) flowSources(node *sitter.Node) []string {
+	if node != nil && (node.Type() == kotlinLambdaLiteral || node.Type() == kotlinAnonymousFunction) {
+		return nil
+	}
 	if w.mode == ktFlowBase {
 		return w.simpleExprSources(node)
 	}
 	if w.mode == ktFlowFull && w.facts != nil && w.facts.Collected && w.isSimpleFlowRoot(node) {
-		return nil
+		return w.kotlinOpaqueContentReads(node)
 	}
 	return w.exprSources(node)
 }
 
 // emitKotlinAssignment records or emits a direct Kotlin assignment.
-func (w *ktFlowWalker) emitKotlinAssignment(source, target string, line int) {
+func (w *ktFlowWalker) emitKotlinAssignment(source, target string, node *sitter.Node) {
+	if node == nil || source == "" || target == "" {
+		return
+	}
+	fact := basetypes.AssignmentFact{Source: source, Target: target,
+		Line:      basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row),
+		SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		Meta:      map[string]any{basetypes.MetaCallerCallable: w.ownerID}}
 	if w.mode == ktFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(fact)
 		}
 		return
 	}
-	w.emitKotlinValueFlow(source, target, line)
+	materializeKotlinAssignmentFact(fact, w.em)
 }
 
 // recordKotlinCallResult records Kotlin's owner-to-local call-result relationship.
@@ -139,6 +156,7 @@ func (w *ktFlowWalker) recordKotlinCallResult(node *sitter.Node, target string, 
 	if call == nil {
 		return
 	}
+	w.refineKotlinCallReceiver(call)
 	callee := w.kotlinCallTarget(call)
 	if callee.Name == "" && callee.ID == "" {
 		return
@@ -146,14 +164,17 @@ func (w *ktFlowWalker) recordKotlinCallResult(node *sitter.Node, target string, 
 	calleeID := w.em.ToNodeID(callee)
 	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true,
+		ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0,
+			Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaReturnsToCall: true}}}}
 	if w.mode == ktFlowBase {
 		if w.facts != nil {
-			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee.Name}}}})
+			w.facts.AddCall(fact)
 		}
 		return
 	}
 	if w.facts == nil || !w.facts.Collected {
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col}))
+		materializeKotlinCallFact(fact, w.em)
 	}
 }
 
@@ -178,7 +199,7 @@ func (w *ktFlowWalker) isSimpleFlowRoot(node *sitter.Node) bool {
 		return false
 	}
 	switch node.Type() {
-	case "simple_identifier", "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal", "navigation_expression":
+	case "simple_identifier", "integer_literal", "long_literal", "real_literal", "character_literal", "string_literal", "boolean_literal", "null_literal":
 		return true
 	case "parenthesized_expression":
 		if node.NamedChildCount() == 0 {
@@ -300,15 +321,6 @@ func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string 
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
 	return id
-}
-
-// emitKotlinValueFlow emit data flow edge
-func (w *ktFlowWalker) emitKotlinValueFlow(fromID, toID string, line int) {
-	if fromID == "" || toID == "" {
-		return
-	}
-	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line}))
 }
 
 func (w *ktFlowWalker) kotlinCallSourceToNode(name string) basetypes.ToNode {
