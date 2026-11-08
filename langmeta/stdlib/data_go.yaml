@@ -259,6 +259,14 @@ symbols:
     - package: fmt
       name: Sprintf
       kind: function
+      return_types: [string]
+      content_model:
+        id: go.fmt.Sprintf
+        version: 1
+        complete_returns: [0]
+        effects:
+          - from: {kind: argument, all_arguments: true}
+            to: {kind: return, position: 0}
       arity:
         min: 1
     - package: io/ioutil

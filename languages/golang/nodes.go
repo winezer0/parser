@@ -62,10 +62,6 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node.Meta[basetypes.MetaVisibility] = VisibilityByCase(name)
 	h.scanGoPragmas(src, def.StartLine, node)
 	em.Result.AddNode(node)
-	if v, ok := goFuncSingleReturnLiteral(def.Node, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: id, FilePath: em.FilePath, Value: v}
-		em.Result.AddConstValue(constValue)
-	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
 	}))
@@ -87,10 +83,6 @@ func (h *GoHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	recordGoMethodParamTypes(info, m, src, paramsByFunc)
 	em.Result.AddNode(node)
 	h.emitGoMethodMemberOf(info, em, src)
-	if v, ok := goFuncSingleReturnLiteral(info.def.Node, src); ok {
-		constValue := &basetypes.ConstValue{NodeID: info.id, FilePath: em.FilePath, Value: v}
-		em.Result.AddConstValue(constValue)
-	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: basetypes.ToNode{ID: info.id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: info.def.StartLine + 1,
 	}))

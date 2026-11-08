@@ -10,62 +10,6 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFuncSingleReturnLiteral checks whether the function body is a single return string literal
-func goFuncSingleReturnLiteral(declNode *sitter.Node, src []byte) (string, bool) {
-	if declNode == nil {
-		return "", false
-	}
-	body := declNode.ChildByFieldName("body")
-	if body == nil || body.Type() != "block" {
-		return "", false
-	}
-	stmtParent := body
-	for i := 0; i < int(body.NamedChildCount()); i++ {
-		if child := body.NamedChild(i); child != nil && child.Type() == "statement_list" {
-			stmtParent = child
-			break
-		}
-	}
-	var ret *sitter.Node
-	stmts := 0
-	for i := 0; i < int(stmtParent.NamedChildCount()); i++ {
-		c := stmtParent.NamedChild(i)
-		if c == nil || c.Type() == "comment" {
-			continue
-		}
-		stmts++
-		if c.Type() == "return_statement" {
-			ret = c
-		}
-	}
-	if stmts != 1 || ret == nil {
-		return "", false
-	}
-	var expr *sitter.Node
-	for i := 0; i < int(ret.NamedChildCount()); i++ {
-		n := ret.NamedChild(i)
-		if n == nil {
-			continue
-		}
-		if n.Type() == "expression_list" {
-			if n.NamedChildCount() != 1 {
-				return "", false
-			}
-			expr = n.NamedChild(0)
-		} else {
-			expr = n
-		}
-	}
-	if expr == nil {
-		return "", false
-	}
-	switch expr.Type() {
-	case "interpreted_string_literal", "raw_string_literal":
-		return goStringLiteralValue(expr, src)
-	}
-	return "", false
-}
-
 // recordShortVarType records type inference of short variable declarations
 func (h *GoHandler) recordShortVarType(m prequery.QueryResult, src []byte, tenv typeEnv, imports map[string]string, state *goQueryState) {
 	nameCap := m.Captures["svar.name"]

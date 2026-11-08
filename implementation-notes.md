@@ -1,3 +1,7 @@
+## 2026-11-07 Go constant ownership
+
+- Go function and method emitters no longer place callable IDs in ConstValues when their bodies return a string literal. That side table belongs to constant/enum nodes; the storage ownership check remains strict. Function/method declarations and real constant declarations are covered together, including escaped, raw and empty return strings. This removes the invalid producer rather than filtering rejected rows during persistence. Go extractor revision 93 invalidates earlier persisted graphs.
+
 ## 2026-11-04 PHP opaque constructor configuration
 
 - Full value flow retains constructor arguments and lexically declared captures of callable values inside configuration arrays as candidate dependencies of the constructed object, with a diagnostic at the constructor. Local closure aliases, literal arrays and later writes into known arrays are followed under the async binding limit; array writes retain a located candidate diagnostic. By-value captures use the closure-creation snapshot, while later same-owner writes to explicit reference captures remain candidates. Exhaustion reports a located binding-budget gap. The callable body is not evaluated at registration, unrelated captures are excluded, and the result does not claim that a callback runs. This covers unknown external constructors whose unresolved return facts cannot otherwise reach the persisted object. PHP extractor revision 64 invalidates earlier graphs.

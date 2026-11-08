@@ -47,6 +47,13 @@ func TestContentModelSignature(t *testing.T) {
 		{"unknown return", func(s *SymbolSpec) { s.ContentModel.CompleteReturns = []int{2} }, true},
 		{"negative port", func(s *SymbolSpec) { s.ContentModel.Effects[0].From.Position = -1 }, true},
 		{"unknown argument", func(s *SymbolSpec) { s.ContentModel.Effects[0].From.Position = 3 }, true},
+		{"all arguments", func(s *SymbolSpec) {
+			s.ContentModel.Effects[0].From = basetypes.ContentPort{Kind: basetypes.ContentPortArgument, AllArguments: true}
+		}, false},
+		{"all arguments with position", func(s *SymbolSpec) {
+			s.ContentModel.Effects[0].From = basetypes.ContentPort{Kind: basetypes.ContentPortArgument, Position: 1, AllArguments: true}
+		}, true},
+		{"all arguments destination", func(s *SymbolSpec) { s.ContentModel.Effects[0].To.AllArguments = true }, true},
 		{"external destination", func(s *SymbolSpec) { s.ContentModel.Effects[0].To.Kind = basetypes.ContentPortExternal }, true},
 		{"receiver function", func(s *SymbolSpec) {
 			s.ContentModel.Effects[0].From = basetypes.ContentPort{Kind: basetypes.ContentPortReceiver}

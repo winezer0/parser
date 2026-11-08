@@ -101,6 +101,9 @@ func contentPortValid(symbol SymbolSpec, arity *basetypes.ArityRange, port baset
 	if port.Position < 0 || port.Parameter < 0 {
 		return false
 	}
+	if port.AllArguments && (target || port.Kind != basetypes.ContentPortArgument || port.Position != 0 || port.Parameter != 0 || port.Field != "") {
+		return false
+	}
 	switch port.Kind {
 	case basetypes.ContentPortExternal:
 		return !target && port.Position == 0 && port.Parameter == 0 && port.Field == ""
@@ -108,14 +111,16 @@ func contentPortValid(symbol SymbolSpec, arity *basetypes.ArityRange, port baset
 		return contentReturnDeclared(symbol, port.Position) && port.Parameter == 0
 	case basetypes.ContentPortReceiver:
 		return CallableKind(symbol.Kind) == CallableMethod && port.Position == 0 && port.Parameter == 0
-	case basetypes.ContentPortArgument, basetypes.ContentPortCallback:
+	case basetypes.ContentPortArgument:
+		if port.AllArguments {
+			return arity != nil && (arity.Max == nil || *arity.Max > 0)
+		}
 		if port.Position <= 0 || arity == nil || arity.Max == nil || port.Position > *arity.Max {
 			return false
 		}
-		if port.Kind == basetypes.ContentPortCallback {
-			return target && port.Parameter > 0
-		}
 		return port.Parameter == 0
+	case basetypes.ContentPortCallback:
+		return !port.AllArguments && target && port.Position > 0 && arity != nil && arity.Max != nil && port.Position <= *arity.Max && port.Parameter > 0
 	}
 	return false
 }

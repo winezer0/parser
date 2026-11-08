@@ -54,10 +54,11 @@ func ContentResultProjectionSatisfied(projection string, awaited, succeeded bool
 
 // ContentPort identifies a bounded actual call value; argument positions are one-based and return slots are zero-based.
 type ContentPort struct {
-	Kind      string `yaml:"kind" json:"kind"`
-	Position  int    `yaml:"position,omitempty" json:"position,omitempty"`
-	Field     string `yaml:"field,omitempty" json:"field,omitempty"`
-	Parameter int    `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Kind         string `yaml:"kind" json:"kind"`
+	Position     int    `yaml:"position,omitempty" json:"position,omitempty"`
+	AllArguments bool   `yaml:"all_arguments,omitempty" json:"all_arguments,omitempty"`
+	Field        string `yaml:"field,omitempty" json:"field,omitempty"`
+	Parameter    int    `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 }
 
 // ContentEffect describes one content dependency without classifying it as a taint source.

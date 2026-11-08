@@ -58,6 +58,21 @@ func TestGoCommonCallableCatalog(t *testing.T) {
 	}
 }
 
+func TestGoSprintfModelsArgumentContentInReturn(t *testing.T) {
+	function, ok := LookupFunction(basetypes.LanguageGo, "fmt", "Sprintf")
+	if !ok || function.ContentModel == nil {
+		t.Fatalf("fmt.Sprintf content model = %#v, %v", function.ContentModel, ok)
+	}
+	model := function.ContentModel
+	if model.ID != "go.fmt.Sprintf" || len(model.CompleteReturns) != 1 || model.CompleteReturns[0] != 0 || len(model.Effects) != 1 {
+		t.Fatalf("fmt.Sprintf content model = %#v", model)
+	}
+	effect := model.Effects[0]
+	if effect.From.Kind != basetypes.ContentPortArgument || !effect.From.AllArguments || effect.To.Kind != basetypes.ContentPortReturn || effect.To.Position != 0 {
+		t.Fatalf("fmt.Sprintf content effect = %#v", effect)
+	}
+}
+
 func TestGoQualifiedGlobalCatalog(t *testing.T) {
 	tests := []struct {
 		packagePath string
