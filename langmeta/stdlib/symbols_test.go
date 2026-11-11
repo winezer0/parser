@@ -94,6 +94,10 @@ func TestGoQualifiedGlobalCatalog(t *testing.T) {
 }
 
 func TestGoPositionalReturnCatalog(t *testing.T) {
+	factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "archive/tar", "NewReader")
+	if !ok || len(factory.ReturnTypes) != 1 || factory.ReturnTypes[0] != "*archive/tar.Reader" {
+		t.Fatalf("tar.NewReader returns = %#v, %v", factory.ReturnTypes, ok)
+	}
 	lookupIP, ok := LookupFunction(basetypes.LanguageGo, "net", "LookupIP")
 	if !ok || len(lookupIP.ReturnTypes) != 2 || lookupIP.ReturnTypes[0] != "[]net.IP" || lookupIP.ReturnTypes[1] != "error" {
 		t.Fatalf("net.LookupIP returns = %#v, %v", lookupIP.ReturnTypes, ok)

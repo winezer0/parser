@@ -1,3 +1,9 @@
+## 2026-11-10 Imported callable endpoint ownership
+
+- Same-file callable endpoint reuse now respects the target package, including the callee import-path metadata when the edge target is that endpoint. A local same-name Reader method must not claim an imported archive reader call. Unconstrained targets retain existing behavior; unrelated source endpoints are not constrained by callee metadata.
+- The tar.NewReader standard-library catalog supplies its qualified positional return type, preserving receiver package identity through factory aliases. The raw parser may leave imported endpoints unresolved for CodeIndex to resolve; tests verify the production parser and public CodeIndex path rather than requiring an invented parser resolution.
+- Targeted Go, shared endpoint and standard-library tests pass: three packages, 1183 passing test events, no skips. No module-wide suite was run.
+
 ## 2026-11-07 Go constant ownership
 
 - Go function and method emitters no longer place callable IDs in ConstValues when their bodies return a string literal. That side table belongs to constant/enum nodes; the storage ownership check remains strict. Function/method declarations and real constant declarations are covered together, including escaped, raw and empty return strings. This removes the invalid producer rather than filtering rejected rows during persistence. Go extractor revision 93 invalidates earlier persisted graphs.

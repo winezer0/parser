@@ -138,6 +138,13 @@ func callableSymbolCompatible(target basetypes.ToNode, candidateID string, edge 
 	if !isCallableSymbolKind(target.NodeKind) || !isCallableSymbolKind(candidate.NodeKind) {
 		return true
 	}
+	packagePath := target.PkgName
+	if packagePath == "" && edge != nil && edge.To == target.ID {
+		packagePath, _ = edge.Meta[basetypes.MetaImportPath].(string)
+	}
+	if packagePath != "" && packagePath != candidate.PkgName {
+		return false
+	}
 	arity := target.ArgCount
 	if arity == nil && edge != nil && edge.Kind == basetypes.EdgeCalls {
 		arity = edge.ArgCount

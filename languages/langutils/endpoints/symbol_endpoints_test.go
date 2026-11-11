@@ -7,6 +7,32 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+// TestCallableSymbolPackageConstraint prevents imported calls from rebinding local names.
+func TestCallableSymbolPackageConstraint(t *testing.T) {
+	target := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Next", TypeName: "Reader", IsResolved: false}
+	target.ID = target.ToNodeID()
+	candidate := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Next", TypeName: "Reader", PkgName: "local", IsResolved: true}.ToNodeID()
+	for _, test := range []struct {
+		name, targetPackage, importPackage string
+		want                               bool
+	}{
+		{"unconstrained", "", "", true},
+		{"same import", "", "local", true},
+		{"foreign import", "", "external", false},
+		{"same target", "local", "", true},
+		{"foreign target", "external", "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			query := target
+			query.PkgName = test.targetPackage
+			edge := &basetypes.Edge{To: target.ID, Meta: map[string]any{basetypes.MetaImportPath: test.importPackage}}
+			if got := callableSymbolCompatible(query, candidate, edge); got != test.want {
+				t.Fatalf("compatible=%v want=%v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	fnID := basetypes.ToNode{
