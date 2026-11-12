@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 	"github.com/winezer0/parser/langmeta/internal/catalog"
 	"github.com/winezer0/parser/langmeta/internal/metaconfig"
 )
@@ -19,8 +20,8 @@ func TestLookupStandardLibrarySymbols(t *testing.T) {
 	}{
 		{name: "factory", lookup: func() (string, string, bool) {
 			got, ok := LookupFactoryReturn(basetypes.LanguageGo, "database/sql", "Open")
-			return got.Name, got.ReturnType, ok
-		}, wantName: "Open", wantReturn: "DB"},
+			return got.Name, langmeta.ReturnTypeAt(got.ReturnTypes, 0), ok
+		}, wantName: "Open", wantReturn: "*database/sql.DB"},
 		{name: "receiver method", lookup: func() (string, string, bool) {
 			got, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/http", "ResponseWriter", "Write")
 			return got.Name, "", ok
@@ -53,7 +54,7 @@ func TestGoCommonCallableCatalog(t *testing.T) {
 			}
 		})
 	}
-	if factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "compress/gzip", "NewReader"); !ok || factory.ReturnType != "Reader" {
+	if factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "compress/gzip", "NewReader"); !ok || langmeta.ReturnTypeAt(factory.ReturnTypes, 0) != "*compress/gzip.Reader" {
 		t.Fatalf("gzip.NewReader factory = %#v, %v", factory, ok)
 	}
 }
@@ -126,7 +127,7 @@ func TestLookupFieldTypeAndMethodReturnType(t *testing.T) {
 		t.Fatalf("Request.URL field = %q, %v", fieldType, ok)
 	}
 	method, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/url", "URL", "Query")
-	if !ok || method.ReturnType != "net/url.Values" {
+	if !ok || langmeta.ReturnTypeAt(method.ReturnTypes, 0) != "net/url.Values" {
 		t.Fatalf("URL.Query method = %#v, %v", method, ok)
 	}
 }
@@ -211,7 +212,7 @@ func TestStandardLibraryCommonWriterMethods(t *testing.T) {
 
 func TestStandardLibraryCatalogCoversFactoryAndSecurityMethods(t *testing.T) {
 	factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "database/sql", "OpenDB")
-	if !ok || factory.ReturnType != "DB" || factory.ArgCount == nil || !factory.ArgCount.IsExact() || !factory.ArgCount.Contains(1) {
+	if !ok || langmeta.ReturnTypeAt(factory.ReturnTypes, 0) != "*database/sql.DB" || factory.ArgCount == nil || !factory.ArgCount.IsExact() || !factory.ArgCount.Contains(1) {
 		t.Fatalf("OpenDB factory = %#v, %v", factory, ok)
 	}
 

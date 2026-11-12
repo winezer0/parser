@@ -17,7 +17,7 @@ import (
 )
 
 // CatalogVersion identifies the embedded third-party API catalog.
-const CatalogVersion = 15
+const CatalogVersion = 16
 
 // Function describes an exact third-party package function.
 type Function struct {
@@ -42,7 +42,6 @@ type Factory struct {
 	Function
 	AwaitedReturnType string
 	ReturnPackage     string
-	ReturnType        string
 }
 
 // Method describes an exact third-party receiver method.
@@ -57,7 +56,6 @@ type Method struct {
 	Name              string
 	Kind              basetypes.NodeKind
 	ArgCount          *basetypes.ArityRange
-	ReturnType        string
 	ReturnTypes       []string
 	ParamTypes        []string
 }

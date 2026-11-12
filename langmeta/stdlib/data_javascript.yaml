@@ -91,7 +91,6 @@ symbols:
     - package: web
       name: fetch
       kind: factory
-      return_type: Promise
       awaited_return_type: Response
       return_types: ['Promise<Response>']
       arity: {min: 1, max: 1}

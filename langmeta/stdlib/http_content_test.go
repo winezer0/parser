@@ -17,7 +17,7 @@ func TestHttpContentConsumers(t *testing.T) {
 		t.Run(sample.name, func(t *testing.T) {
 			method, ok := LookupReceiverMethod(basetypes.LanguageCSharp, "System.Net.Http", "HttpContent", sample.name)
 			require.True(t, ok)
-			require.Equal(t, "Task", method.ReturnType)
+			require.Equal(t, []string{"Task<" + sample.awaited + ">"}, method.ReturnTypes)
 			require.Equal(t, sample.awaited, method.AwaitedReturnType)
 			require.Equal(t, sample.pkg, method.ReturnPackage)
 			require.True(t, method.ArgCount.Contains(0))

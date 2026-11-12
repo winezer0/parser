@@ -1,3 +1,10 @@
+## 2026-11-12 Unified catalog return signatures
+
+- All languages in stdlib and externalapi now declare direct returns only through return_types. The scalar return_type field was removed from strict YAML specs and runtime catalog DTOs; existing unknown-return entries remain unknown. Entries with existing positional signatures retain those signatures, including generic type parameters. Converted Go factories retain qualified pointer identities and known error slots.
+- The existing langmeta domain now owns shared return-slot lookup, receiver identity and evidenced result projection in returns.go. This adds one production file at the domain root, without a new dependency or a catalog import cycle. Parser and CodeIndex consume this domain API; YAML loading remains internal to langmeta.
+- awaited_return_type remains an explicit, semantically distinct awaited-result contract. It requires exactly one nonempty direct return type. return_package describes the primary projected result and is not applied to other slots or to an unawaited carrier. Rust Result success projection still requires actual success evidence; unresolved generic parameters are not replaced with an invented concrete type.
+- Standard-library catalog revision 18 and external API catalog revision 16 invalidate prior catalog snapshots. Targeted langmeta, Go and Rust package tests passed without short mode; the shared return interpreter has 100% statement coverage. No full workspace suite was run.
+
 ## 2026-11-10 Imported callable endpoint ownership
 
 - Same-file callable endpoint reuse now respects the target package, including the callee import-path metadata when the edge target is that endpoint. A local same-name Reader method must not claim an imported archive reader call. Unconstrained targets retain existing behavior; unrelated source endpoints are not constrained by callee metadata.

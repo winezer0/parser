@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils/callsutils"
@@ -38,8 +39,9 @@ func applyGoReceiverType(spec *tsemitter.EdgeSpec, call goDeferredCall, context 
 	}
 	if factory, ok := goStdlibChainFactory(call.receiver, context.imports); ok {
 		meta := ensureGoEdgeSpecMeta(spec)
-		basetypes.StampReceiverTypeEvidence(meta, context.em.Result, factory.ReturnType, basetypes.ReceiverEvidenceTyped)
-		meta[basetypes.MetaImportPath] = factory.PackagePath
+		resultPackage, resultName := langmeta.ReceiverIdentity(basetypes.LanguageGo, factory.PackagePath, langmeta.ReturnTypeAt(factory.ReturnTypes, 0))
+		basetypes.StampReceiverTypeEvidence(meta, context.em.Result, resultName, basetypes.ReceiverEvidenceTyped)
+		meta[basetypes.MetaImportPath] = resultPackage
 		return
 	}
 	composed := composeGoCallTypeEnv(context.tenv, context.paramsByFunc[context.callerID])
@@ -146,10 +148,11 @@ func resolveGoStdlibChainType(expression string, tenv typeEnv, imports map[strin
 		if !found || returnType == "" {
 			return goChainType{}, false
 		}
-		current, ok = parseGoCatalogType(returnType)
-		if !ok {
+		resultPackage, resultName := langmeta.ReceiverIdentity(basetypes.LanguageGo, current.packagePath, returnType)
+		if resultName == "" {
 			return goChainType{}, false
 		}
+		current = goChainType{packagePath: resultPackage, name: resultName}
 	}
 	return current, true
 }
@@ -186,10 +189,10 @@ func lookupGoCatalogFieldType(receiver goChainType, name string) (string, bool) 
 // lookupGoCatalogMethodReturn returns the primary exact method result.
 func lookupGoCatalogMethodReturn(receiver goChainType, name string) (string, bool) {
 	if method, ok := stdlib.LookupReceiverMethod(basetypes.LanguageGo, receiver.packagePath, receiver.name, name); ok {
-		return method.ReturnType, true
+		return langmeta.ReturnTypeAt(method.ReturnTypes, 0), true
 	}
 	if method, ok := externalapi.LookupReceiverMethod(basetypes.LanguageGo, receiver.packagePath, receiver.name, name); ok {
-		return method.ReturnType, true
+		return langmeta.ReturnTypeAt(method.ReturnTypes, 0), true
 	}
 	return "", false
 }
@@ -208,16 +211,16 @@ func goChainBaseType(parts []string, expression string, tenv typeEnv, imports ma
 		return goChainType{}, 0, false
 	}
 	factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageGo, packagePath, parts[1])
-	returnType := factory.ReturnType
+	returnType := langmeta.ReturnTypeAt(factory.ReturnTypes, 0)
 	if !ok {
 		dependency, found := externalapi.LookupFactoryReturn(basetypes.LanguageGo, packagePath, parts[1])
 		if !found {
 			return goChainType{}, 0, false
 		}
-		returnType = dependency.ReturnType
+		returnType = langmeta.ReturnTypeAt(dependency.ReturnTypes, 0)
 	}
-	value, parsed := parseGoCatalogType(packagePath + "." + returnType)
-	return value, 2, parsed
+	resultPackage, resultName := langmeta.ReceiverIdentity(basetypes.LanguageGo, packagePath, returnType)
+	return goChainType{packagePath: resultPackage, name: resultName}, 2, resultName != ""
 }
 
 // parseGoDeclaredType separates a declared type into package and simple identity.
@@ -260,15 +263,8 @@ func uniqueGoCatalogTypePackage(imports map[string]string, name string) string {
 
 // parseGoCatalogType separates a catalog type into package and simple identity.
 func parseGoCatalogType(raw string) (goChainType, bool) {
-	raw = strings.TrimSpace(strings.TrimPrefix(raw, "*"))
-	if raw == "" {
-		return goChainType{}, false
-	}
-	dot := strings.LastIndexByte(raw, '.')
-	if dot <= 0 || dot == len(raw)-1 {
-		return goChainType{name: raw}, true
-	}
-	return goChainType{packagePath: raw[:dot], name: raw[dot+1:]}, true
+	packagePath, name := langmeta.ReceiverIdentity(basetypes.LanguageGo, "", raw)
+	return goChainType{packagePath: packagePath, name: name}, name != ""
 }
 
 func stripGoChainArguments(expression string) string {

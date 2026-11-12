@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -267,20 +268,14 @@ func catalogCallReturnTypeAtPosition(call *sitter.Node, src []byte, tenv typeEnv
 // catalogPackageCallReturnType returns one positional package-call result.
 func catalogPackageCallReturnType(packagePath, name string, position int) string {
 	if function, ok := stdlib.LookupFunction(basetypes.LanguageGo, packagePath, name); ok {
-		if result := catalogResultAt(function.ReturnTypes, "", position); result != "" {
+		if result := catalogResultAt(function.ReturnTypes, position); result != "" {
 			return result
 		}
-	}
-	if factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageGo, packagePath, name); ok {
-		return catalogResultAt(factory.ReturnTypes, factory.ReturnType, position)
 	}
 	if function, ok := externalapi.LookupFunction(basetypes.LanguageGo, packagePath, name); ok {
-		if result := catalogResultAt(function.ReturnTypes, "", position); result != "" {
+		if result := catalogResultAt(function.ReturnTypes, position); result != "" {
 			return result
 		}
-	}
-	if factory, ok := externalapi.LookupFactoryReturn(basetypes.LanguageGo, packagePath, name); ok {
-		return catalogResultAt(factory.ReturnTypes, factory.ReturnType, position)
 	}
 	return ""
 }
@@ -322,23 +317,17 @@ func uniqueCatalogMethodReturnTypeAtPosition(imports map[string]string, receiver
 // catalogMethodReturnTypeAtPosition returns one exact method result slot.
 func catalogMethodReturnTypeAtPosition(packagePath, receiverType, name string, position int) string {
 	if method, ok := stdlib.LookupReceiverMethod(basetypes.LanguageGo, packagePath, receiverType, name); ok {
-		return catalogResultAt(method.ReturnTypes, method.ReturnType, position)
+		return catalogResultAt(method.ReturnTypes, position)
 	}
 	if method, ok := externalapi.LookupReceiverMethod(basetypes.LanguageGo, packagePath, receiverType, name); ok {
-		return catalogResultAt(method.ReturnTypes, method.ReturnType, position)
+		return catalogResultAt(method.ReturnTypes, position)
 	}
 	return ""
 }
 
-// catalogResultAt reads a positional result while retaining the primary-result contract.
-func catalogResultAt(returnTypes []string, primary string, position int) string {
-	if position >= 0 && position < len(returnTypes) {
-		return normalizeGoCatalogBindingType(returnTypes[position])
-	}
-	if position == 0 {
-		return normalizeGoCatalogBindingType(primary)
-	}
-	return ""
+// catalogResultAt reads one declared result without falling back to another slot.
+func catalogResultAt(returnTypes []string, position int) string {
+	return normalizeGoCatalogBindingType(langmeta.ReturnTypeAt(returnTypes, position))
 }
 
 // normalizeGoCatalogBindingType preserves container shape and normalizes named receiver types.

@@ -10,7 +10,6 @@ symbols:
   - package: 'reqwest::blocking'
     name: get
     kind: factory
-    return_type: Response
     return_types: ['Result<Response, Error>']
     arity: {min: 1, max: 1}
     content_model:
@@ -25,7 +24,6 @@ symbols:
     receiver: Response
     name: text
     kind: method
-    return_type: String
     return_types: ['Result<String, Error>']
     arity: {min: 0, max: 0}
     content_model:
@@ -45,7 +43,6 @@ symbols:
   - package: reqwest
     name: get
     kind: factory
-    return_type: Future
     awaited_return_type: Response
     return_types: ['Future<Result<Response, Error>>']
     arity: {min: 1, max: 1}
@@ -61,7 +58,6 @@ symbols:
     receiver: Response
     name: bytes
     kind: method
-    return_type: Bytes
     return_package: bytes
     return_types: ['Result<Bytes, Error>']
     arity: {min: 0, max: 0}
@@ -83,7 +79,6 @@ symbols:
     receiver: Response
     name: text
     kind: method
-    return_type: Future
     awaited_return_type: String
     return_types: ['Future<Result<String, Error>>']
     arity: {min: 0, max: 0}
@@ -105,7 +100,6 @@ symbols:
     receiver: Response
     name: bytes
     kind: method
-    return_type: Future
     awaited_return_type: Bytes
     return_package: bytes
     return_types: ['Future<Result<Bytes, Error>>']
@@ -124,12 +118,11 @@ symbols:
       effects:
         - from: {kind: receiver}
           to: {kind: return, position: 0}
-  - {package: ureq, name: get, kind: factory, return_type: Request, return_types: [Request], arity: {min: 1, max: 1}}
+  - {package: ureq, name: get, kind: factory, return_types: [Request], arity: {min: 1, max: 1}}
   - package: ureq
     receiver: Request
     name: call
     kind: method
-    return_type: Response
     return_types: ['Result<Response, Error>']
     arity: {min: 0, max: 0}
     content_model:
@@ -149,7 +142,6 @@ symbols:
     receiver: Response
     name: into_string
     kind: method
-    return_type: String
     return_types: ['Result<String, Error>']
     arity: {min: 0, max: 0}
     content_model:

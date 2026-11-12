@@ -13,7 +13,7 @@ func TestContentOriginSchema(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			zero := 0
 			origin := basetypes.ContentOrigin{Port: basetypes.ContentPort{Kind: basetypes.ContentPortReceiver}, Package: "example.http", Receiver: "Client", Name: "receive", Arity: &zero}
-			symbol := SymbolSpec{Kind: string(CallableMethod), ReturnType: "Body", ContentModel: &basetypes.ContentModel{ID: "test.origins", Version: 1, Effects: []basetypes.ContentEffect{{From: basetypes.ContentPort{Kind: basetypes.ContentPortExternal}, To: basetypes.ContentPort{Kind: basetypes.ContentPortReturn}}}}}
+			symbol := SymbolSpec{Kind: string(CallableMethod), ReturnTypes: []string{"Body"}, ContentModel: &basetypes.ContentModel{ID: "test.origins", Version: 1, Effects: []basetypes.ContentEffect{{From: basetypes.ContentPort{Kind: basetypes.ContentPortExternal}, To: basetypes.ContentPort{Kind: basetypes.ContentPortReturn}}}}}
 			switch name {
 			case "alternatives":
 				origin = basetypes.ContentOrigin{AnyOf: []basetypes.ContentOrigin{origin}}
@@ -82,7 +82,7 @@ func TestContentOriginSchema(t *testing.T) {
 func TestStateOnlyFactoryContract(t *testing.T) {
 	for _, kind := range []CallableKind{CallableFunction, CallableMethod} {
 		t.Run(string(kind), func(t *testing.T) {
-			symbol := SymbolSpec{Kind: string(kind), ReturnType: "Client", ContentModel: &basetypes.ContentModel{ID: "test.factory", Version: 1, DefaultReturnState: basetypes.ContentStateFresh}}
+			symbol := SymbolSpec{Kind: string(kind), ReturnTypes: []string{"Client"}, ContentModel: &basetypes.ContentModel{ID: "test.factory", Version: 1, DefaultReturnState: basetypes.ContentStateFresh}}
 			arity := basetypes.ExactArity(0)
 			require.NoError(t, validateContentModel(symbol, &arity, "factory"))
 			symbol.ContentModel.CompleteReturns = []int{0}
@@ -96,7 +96,7 @@ func TestStateOnlyPreservation(t *testing.T) {
 	for _, name := range []string{"valid", "function", "complete", "conditional", "default receiver"} {
 		t.Run(name, func(t *testing.T) {
 			model := &basetypes.ContentModel{ID: "test.state", Version: 1, PreservesReceiverState: true}
-			symbol := SymbolSpec{Kind: string(CallableMethod), ReturnType: "Call", ContentModel: model}
+			symbol := SymbolSpec{Kind: string(CallableMethod), ReturnTypes: []string{"Call"}, ContentModel: model}
 			switch name {
 			case "function":
 				symbol.Kind = string(CallableFunction)

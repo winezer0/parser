@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 )
 
 // TestCPRFieldCatalog retains partial response-field semantics for the finite unary API.
@@ -18,7 +19,7 @@ func TestCPRFieldCatalog(t *testing.T) {
 	require.False(t, found)
 	factory, ok := LookupFactoryReturn(basetypes.LanguageCpp, "cpr", "Get")
 	require.True(t, ok)
-	require.Equal(t, "Response", factory.ReturnType)
+	require.Equal(t, "Response", langmeta.ReturnTypeAt(factory.ReturnTypes, 0))
 	require.True(t, factory.ArgCount.Contains(1))
 	require.False(t, factory.ArgCount.Contains(2))
 	require.NotNil(t, factory.ContentModel)
@@ -49,7 +50,6 @@ func TestRestSharpContentCatalog(t *testing.T) {
 	t.Parallel()
 	method, ok := LookupReceiverMethod(basetypes.LanguageCSharp, "RestSharp", "RestClient", "ExecuteAsync")
 	require.True(t, ok)
-	require.Equal(t, "Task", method.ReturnType)
 	require.Equal(t, "RestResponse", method.AwaitedReturnType)
 	require.Equal(t, []string{"Task<RestResponse>"}, method.ReturnTypes)
 	require.NotNil(t, method.ContentModel)

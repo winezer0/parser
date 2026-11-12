@@ -1,5 +1,27 @@
 # `parser/langmeta` — 语言元数据工具包
 
+## 返回类型契约
+
+所有语言的 `stdlib` 和 `externalapi` 配置统一使用 `return_types`，列表顺序对应从 0 开始的返回槽位。单返回值也使用列表；未声明表示返回类型未知。已移除 `return_type`，严格加载器会拒绝旧字段。
+
+```yaml
+# One direct result.
+return_types: ['*archive/tar.Reader']
+
+# Two direct results.
+return_types: ['*os.File', error]
+
+# One direct asynchronous result and its explicitly declared awaited result.
+return_types: ['Task<HttpResponseMessage>']
+awaited_return_type: HttpResponseMessage
+```
+
+`awaited_return_type` 是等待后的结果类型，与直接返回的 Task、Promise 或 Future 具有不同语义，因此保留；该字段要求显式声明且仅声明一个直接返回值。`return_package` 描述主结果（有 awaited 声明时为等待后结果）的归属包，不作用于其他返回槽位；完整类型中的显式包限定优先。
+
+共享入口位于根 `langmeta` 包：`ReturnTypeAt` 按槽位读取完整签名；`ReceiverIdentity` 从签名派生接收者名称和包；`ReturnSignature.ReceiverAt` 统一处理槽位、包归属、await 与成功解包证据。完整签名保留指针和泛型，调用方不在 YAML 或运行时 DTO 中另存简化的主返回类型。Rust 的 `Result` 解包必须满足 `content_model.result_projection` 所需的实际成功证据；异步结果不因函数名看起来异步而自动解包。
+
+缺少泛型实参绑定时保留类型参数，例如 Java `HttpResponse<T>.body()` 的返回类型为 `T`，不额外配置 `Object` 作为第二份返回类型事实。
+
 ## 概述
 
 `langmeta` 是多语言代码解析器的**语言元数据层**，提供与具体语法解析无关的语言知识服务。它为 `parser` 引擎的四个核心判断提供支撑：

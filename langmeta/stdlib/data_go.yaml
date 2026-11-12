@@ -137,7 +137,6 @@ symbols:
     - package: strings
       name: NewReader
       kind: factory
-      return_type: Reader
       return_types: ['*strings.Reader']
       arity: {min: 1, max: 1}
       content_model: &content_constructor
@@ -150,14 +149,12 @@ symbols:
     - package: bufio
       name: NewScanner
       kind: factory
-      return_type: Scanner
       return_types: ['*bufio.Scanner']
       arity: {min: 1, max: 1}
       content_model: *content_constructor
     - package: encoding/json
       name: NewDecoder
       kind: factory
-      return_type: Decoder
       return_types: ['*encoding/json.Decoder']
       arity: {min: 1, max: 1}
       content_model: *content_constructor
@@ -197,13 +194,13 @@ symbols:
       receiver: Scanner
       name: Scan
       kind: method
-      return_type: bool
+      return_types: ['bool']
       arity: {min: 0, max: 0}
     - package: bufio
       receiver: Scanner
       name: Text
       kind: method
-      return_type: string
+      return_types: ['string']
       arity: {min: 0, max: 0}
       content_model: &receiver_content_result
         id: go.io.receiver_content_result
@@ -216,14 +213,14 @@ symbols:
       receiver: Scanner
       name: Bytes
       kind: method
-      return_type: '[]byte'
+      return_types: ['[]byte']
       arity: {min: 0, max: 0}
       content_model: *receiver_content_result
     - package: encoding/json
       receiver: Decoder
       name: Decode
       kind: method
-      return_type: error
+      return_types: ['error']
       param_types: ['any']
       arity: {min: 1, max: 1}
       content_model:
@@ -236,7 +233,6 @@ symbols:
     - package: archive/tar
       name: NewReader
       kind: factory
-      return_type: Reader
       return_types:
         - '*archive/tar.Reader'
       arity:
@@ -245,7 +241,6 @@ symbols:
     - package: compress/gzip
       name: NewReader
       kind: factory
-      return_type: Reader
       return_types:
         - '*compress/gzip.Reader'
         - error
@@ -312,7 +307,7 @@ symbols:
     - package: os
       name: OpenFile
       kind: factory
-      return_type: File
+      return_types: ['*os.File', 'error']
       arity:
         min: 3
         max: 3
@@ -356,7 +351,7 @@ symbols:
     - package: regexp
       name: Compile
       kind: factory
-      return_type: Regexp
+      return_types: ['*regexp.Regexp', 'error']
       arity:
         min: 1
         max: 1
@@ -519,7 +514,7 @@ symbols:
     - package: os
       name: Open
       kind: factory
-      return_type: File
+      return_types: ['*os.File', 'error']
       arity:
         min: 1
         max: 1
@@ -538,13 +533,13 @@ symbols:
     - package: os/exec
       name: Command
       kind: factory
-      return_type: Cmd
+      return_types: ['*os/exec.Cmd']
       arity:
         min: 1
     - package: os/exec
       name: CommandContext
       kind: factory
-      return_type: Cmd
+      return_types: ['*os/exec.Cmd']
       arity:
         min: 2
     - package: os/exec
@@ -568,28 +563,28 @@ symbols:
     - package: database/sql
       name: Open
       kind: factory
-      return_type: DB
+      return_types: ['*database/sql.DB', 'error']
       arity:
         min: 2
         max: 2
     - package: database/sql
       name: OpenDB
       kind: factory
-      return_type: DB
+      return_types: ['*database/sql.DB']
       arity:
         min: 1
         max: 1
     - package: html/template
       name: New
       kind: factory
-      return_type: Template
+      return_types: ['*html/template.Template']
       arity:
         min: 1
         max: 1
     - package: text/template
       name: New
       kind: factory
-      return_type: Template
+      return_types: ['*text/template.Template']
       arity:
         min: 1
         max: 1
@@ -645,7 +640,7 @@ symbols:
       receiver: Transport
       name: Clone
       kind: method
-      return_type: net/http.Transport
+      return_types: ['*net/http.Transport']
       arity: {min: 0, max: 0}
     - package: net/http
       receiver: Server
@@ -842,7 +837,7 @@ symbols:
       receiver: DB
       name: QueryContext
       kind: method
-      return_type: database/sql.Rows
+      return_types: ['*database/sql.Rows', 'error']
       arity:
         min: 2
     - package: database/sql
@@ -868,7 +863,6 @@ symbols:
       receiver: Template
       name: Parse
       kind: method
-      return_type: html/template.Template
       return_types:
         - '*html/template.Template'
         - error
@@ -1052,7 +1046,7 @@ symbols:
       receiver: URL
       name: Query
       kind: method
-      return_type: net/url.Values
+      return_types: ['net/url.Values']
       arity:
         min: 0
         max: 0
@@ -1060,7 +1054,7 @@ symbols:
       receiver: Values
       name: Get
       kind: method
-      return_type: string
+      return_types: ['string']
       arity:
         min: 1
         max: 1
@@ -1070,7 +1064,7 @@ symbols:
       receiver: ResponseWriter
       name: Header
       kind: method
-      return_type: net/http.Header
+      return_types: ['net/http.Header']
       arity:
         min: 0
         max: 0
@@ -1249,7 +1243,6 @@ symbols:
       receiver: Template
       name: Parse
       kind: method
-      return_type: text/template.Template
       return_types:
         - '*text/template.Template'
         - error

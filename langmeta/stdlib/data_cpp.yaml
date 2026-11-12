@@ -32,7 +32,7 @@ globals:
 - {package: string, name: string, kind: type, visibility: imported}
 - {package: string, qualifier: std, name: string, kind: type, visibility: qualified}
 symbols:
-    - {package: future, name: async, kind: factory, return_type: future, async_callback_argument: 1, arity: {min: 1, max: 1}}
+    - {package: future, name: async, kind: factory, return_types: ['future'], async_callback_argument: 1, arity: {min: 1, max: 1}}
     - {package: future, receiver: future, name: get, kind: method, async_payload_receiver: true, arity: {min: 0, max: 0}}
     - package: stdio.h
       name: popen

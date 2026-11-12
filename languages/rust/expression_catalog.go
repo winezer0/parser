@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 	"github.com/winezer0/parser/langmeta/stdlib"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsitter"
@@ -23,16 +24,16 @@ func rustCatalogCallType(node *tsitter.Node, target basetypes.ToNode) string {
 	}
 	if target.NodeKind == basetypes.KindFunction {
 		factory, ok := stdlib.LookupFactoryReturn(basetypes.LanguageRust, pkg, name)
-		if ok && factory.ReturnType == receiver && rustCatalogArityMatches(factory.ArgCount, actual) {
+		if ok && langmeta.ReturnTypeAt(factory.ReturnTypes, 0) == receiver && rustCatalogArityMatches(factory.ArgCount, actual) {
 			return target.TypeName
 		}
 		return ""
 	}
 	method, ok := stdlib.LookupReceiverMethod(basetypes.LanguageRust, pkg, receiver, name)
-	if !ok || method.ReturnType == "" || !rustCatalogArityMatches(method.ArgCount, actual) {
+	if !ok || langmeta.ReturnTypeAt(method.ReturnTypes, 0) == "" || !rustCatalogArityMatches(method.ArgCount, actual) {
 		return ""
 	}
-	return pkg + "::" + method.ReturnType
+	return pkg + "::" + langmeta.ReturnTypeAt(method.ReturnTypes, 0)
 }
 
 // rustCatalogArityMatches checks explicit syntax arguments without the graph's implicit self slot.

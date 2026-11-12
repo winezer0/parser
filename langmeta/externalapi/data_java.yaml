@@ -27,19 +27,17 @@ symbols:
     receiver: HttpClients
     name: createDefault
     kind: method
-    return_type: CloseableHttpClient
     return_types: [CloseableHttpClient]
     arity: {min: 0, max: 0}
     content_model:
       id: java.apache.default
       version: 1
       default_return_state: fresh
-  - {package: org.apache.hc.client5.http.impl.classic, receiver: CloseableHttpClient, name: execute, kind: method, return_type: CloseableHttpResponse, return_types: [CloseableHttpResponse], arity: {min: 1, max: 1}}
+  - {package: org.apache.hc.client5.http.impl.classic, receiver: CloseableHttpClient, name: execute, kind: method, return_types: [CloseableHttpResponse], arity: {min: 1, max: 1}}
   - package: org.apache.hc.client5.http.impl.classic
     receiver: CloseableHttpResponse
     name: getEntity
     kind: method
-    return_type: HttpEntity
     return_package: org.apache.hc.core5.http
     return_types: [HttpEntity]
     arity: {min: 0, max: 0}
@@ -61,7 +59,6 @@ symbols:
     receiver: EntityUtils
     name: toString
     kind: method
-    return_type: String
     return_package: java.lang
     return_types: [String]
     arity: {min: 1, max: 1}
@@ -83,7 +80,6 @@ symbols:
     receiver: EntityUtils
     name: toByteArray
     kind: method
-    return_type: byte[]
     return_types: ['byte[]']
     arity: {min: 1, max: 1}
     content_model: *apache_entity_consumer
@@ -91,7 +87,6 @@ symbols:
     receiver: OkHttpClient
     name: OkHttpClient
     kind: method
-    return_type: OkHttpClient
     return_types: [OkHttpClient]
     arity: {min: 0, max: 0}
     content_model:
@@ -102,20 +97,18 @@ symbols:
     receiver: OkHttpClient
     name: newCall
     kind: method
-    return_type: Call
     return_types: [Call]
     arity: {min: 1, max: 1}
     content_model:
       id: java.okhttp.callstate
       version: 1
       preserves_receiver_state: true
-  - {package: okhttp3, receiver: Call, name: execute, kind: method, return_type: Response, return_types: [Response], arity: {min: 0, max: 0}}
-  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_type: Request, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
+  - {package: okhttp3, receiver: Call, name: execute, kind: method, return_types: [Response], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
   - package: okhttp3
     receiver: Response
     name: body
     kind: method
-    return_type: ResponseBody
     return_types: [ResponseBody]
     arity: {min: 0, max: 0}
     content_model:
@@ -142,7 +135,6 @@ symbols:
     receiver: ResponseBody
     name: string
     kind: method
-    return_type: String
     return_package: java.lang
     return_types: [String]
     arity: {min: 0, max: 0}
@@ -164,7 +156,6 @@ symbols:
     receiver: ResponseBody
     name: bytes
     kind: method
-    return_type: byte[]
     return_types: ['byte[]']
     arity: {min: 0, max: 0}
     content_model: *okhttp_body_consumer
@@ -172,7 +163,6 @@ symbols:
     receiver: ResponseBody
     name: byteStream
     kind: method
-    return_type: InputStream
     return_package: java.io
     return_types: [InputStream]
     arity: {min: 0, max: 0}

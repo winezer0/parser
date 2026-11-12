@@ -7,7 +7,6 @@ symbols:
     - package: axios
       name: get
       kind: factory
-      return_type: Promise
       awaited_return_type: AxiosResponse
       return_types: ['Promise<AxiosResponse>']
       arity: {min: 1, max: 1}

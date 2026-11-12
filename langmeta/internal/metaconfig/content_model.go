@@ -93,7 +93,7 @@ func contentExtentValid(symbol SymbolSpec, effect basetypes.ContentEffect) bool 
 
 // contentReturnDeclared rejects unknown result slots instead of assuming an arbitrary tuple shape.
 func contentReturnDeclared(symbol SymbolSpec, slot int) bool {
-	return slot >= 0 && (slot < len(symbol.ReturnTypes) || slot == 0 && symbol.ReturnType != "")
+	return slot >= 0 && slot < len(symbol.ReturnTypes)
 }
 
 // contentPortValid distinguishes independent external content, fields, outputs and callback parameters.

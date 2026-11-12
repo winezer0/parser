@@ -49,7 +49,6 @@ type SymbolSpec struct {
 	Receiver                      string                               `yaml:"receiver,omitempty"`
 	Name                          string                               `yaml:"name"`
 	Kind                          string                               `yaml:"kind"`
-	ReturnType                    string                               `yaml:"return_type,omitempty"`
 	ReturnTypes                   []string                             `yaml:"return_types,omitempty"`
 	Arity                         *Arity                               `yaml:"arity,omitempty"`
 	ParamTypes                    []string                             `yaml:"param_types,omitempty"`
@@ -167,7 +166,6 @@ type CallableSpec struct {
 	Package                       string
 	Name                          string
 	Receiver                      string
-	ReturnType                    string
 	ReturnTypes                   []string
 	Arity                         *basetypes.ArityRange
 	ParamTypes                    []string
@@ -178,6 +176,9 @@ type CallableSpec struct {
 	AsyncCallbackArgument         int
 	AsyncCommunication            basetypes.AsyncCommunicationProtocol
 }
+
+const emptyReturnType = "%s symbol %s.%s has an empty return type at slot %d"
+const factoryReturnTypesRequired = "%s factory requires package, name, and return_types"
 
 const receiverInvocationMethodRequired = "%s receiver invocation requires a method"
 const elementFactoryRequired = "%s argument elements require a factory"
@@ -204,22 +205,25 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		value.Receiver = strings.TrimSpace(value.Receiver)
 		value.Name = strings.TrimSpace(value.Name)
 		value.Kind = strings.TrimSpace(value.Kind)
-		value.ReturnType = strings.TrimSpace(value.ReturnType)
 		value.AwaitedReturnType = strings.TrimSpace(value.AwaitedReturnType)
 		value.ReturnPackage = strings.TrimSpace(value.ReturnPackage)
 		value.ReceiverPackage = strings.TrimSpace(value.ReceiverPackage)
 		if value.ReceiverPackage != "" && (CallableKind(value.Kind) != CallableMethod || value.Receiver == "" || value.Package == "") {
 			return nil, fmt.Errorf(receiverPackageMethodRequired, context)
 		}
-		resultCallable := CallableKind(value.Kind) == CallableFactory || CallableKind(value.Kind) == CallableMethod
-		if value.ReturnPackage != "" && (!resultCallable || value.ReturnType == "") {
-			return nil, fmt.Errorf(returnPackageFactoryRequired, context)
-		}
-		if value.AwaitedReturnType != "" && (!resultCallable || value.ReturnType == "") {
-			return nil, fmt.Errorf(awaitedFactoryRequired, context)
-		}
+		value.ReturnTypes = append([]string(nil), value.ReturnTypes...)
 		for index := range value.ReturnTypes {
 			value.ReturnTypes[index] = strings.TrimSpace(value.ReturnTypes[index])
+			if value.ReturnTypes[index] == "" {
+				return nil, fmt.Errorf(emptyReturnType, context, value.Package, value.Name, index)
+			}
+		}
+		resultCallable := CallableKind(value.Kind) == CallableFactory || CallableKind(value.Kind) == CallableMethod
+		if value.ReturnPackage != "" && (!resultCallable || len(value.ReturnTypes) == 0) {
+			return nil, fmt.Errorf(returnPackageFactoryRequired, context)
+		}
+		if value.AwaitedReturnType != "" && (!resultCallable || len(value.ReturnTypes) != 1) {
+			return nil, fmt.Errorf(awaitedFactoryRequired, context)
 		}
 		key := strings.Join([]string{value.Package, value.Receiver, value.Name}, "\x00")
 		if _, exists := seen[key]; exists {
@@ -264,17 +268,17 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 			seen[key] = struct{}{}
 			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableFunction, Package: value.Package, Name: value.Name, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity})
 		case CallableFactory:
-			if value.Package == "" || value.Name == "" || value.ReturnType == "" && len(value.ReturnTypes) == 0 {
-				return nil, fmt.Errorf("%s factory requires package, name, and return_type", context)
+			if value.Package == "" || value.Name == "" || len(value.ReturnTypes) == 0 {
+				return nil, fmt.Errorf(factoryReturnTypesRequired, context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ElementsFromArguments: value.ElementsFromArguments})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableFactory, Package: value.Package, Name: value.Name, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ElementsFromArguments: value.ElementsFromArguments})
 		case CallableMethod:
 			if value.Package == "" || value.Receiver == "" || value.Name == "" {
 				return nil, fmt.Errorf("%s method requires package, receiver, and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadReceiver: value.AsyncPayloadReceiver, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnType: value.ReturnType, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...), InvokesReceiver: value.InvokesReceiver})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadReceiver: value.AsyncPayloadReceiver, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...), InvokesReceiver: value.InvokesReceiver})
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}

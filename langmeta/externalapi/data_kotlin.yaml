@@ -16,7 +16,6 @@ symbols:
     receiver: HttpClient
     name: HttpClient
     kind: method
-    return_type: HttpClient
     return_types: [HttpClient]
     arity: {min: 0, max: 0}
     content_model:
@@ -28,7 +27,6 @@ symbols:
     receiver: HttpClient
     name: get
     kind: method
-    return_type: HttpResponse
     return_package: io.ktor.client.statement
     return_types: [HttpResponse]
     arity: {min: 1, max: 1}
@@ -37,7 +35,6 @@ symbols:
     receiver: HttpResponse
     name: bodyAsText
     kind: method
-    return_type: String
     return_types: [String]
     arity: {min: 0, max: 0}
     content_model:
@@ -58,21 +55,19 @@ symbols:
     receiver: OkHttpClient
     name: OkHttpClient
     kind: method
-    return_type: OkHttpClient
     return_types: [OkHttpClient]
     arity: {min: 0, max: 0}
     content_model:
       id: kotlin.okhttp.default
       version: 1
       default_return_state: fresh
-  - {package: okhttp3.Request, receiver: Builder, name: Builder, kind: method, return_type: Builder, return_types: [Builder], arity: {min: 0, max: 0}}
-  - {package: okhttp3.Request, receiver: Builder, name: url, kind: method, return_type: Builder, return_types: [Builder], arity: {min: 1, max: 1}}
-  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_type: Request, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: Builder, kind: method, return_types: [Builder], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: url, kind: method, return_types: [Builder], arity: {min: 1, max: 1}}
+  - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
   - package: okhttp3
     receiver: OkHttpClient
     name: newCall
     kind: method
-    return_type: Call
     return_types: [Call]
     arity: {min: 1, max: 1}
     content_model:
@@ -83,7 +78,6 @@ symbols:
     receiver: Call
     name: execute
     kind: method
-    return_type: Response
     return_types: [Response]
     arity: {min: 0, max: 0}
     content_model:
@@ -103,7 +97,6 @@ symbols:
     receiver: ResponseBody
     name: string
     kind: method
-    return_type: String
     return_types: [String]
     arity: {min: 0, max: 0}
     content_model:
@@ -124,7 +117,6 @@ symbols:
     receiver: ResponseBody
     name: bytes
     kind: method
-    return_type: ByteArray
     return_types: [ByteArray]
     arity: {min: 0, max: 0}
     content_model:
@@ -145,7 +137,6 @@ symbols:
     receiver: ResponseBody
     name: byteStream
     kind: method
-    return_type: InputStream
     return_package: java.io
     return_types: [InputStream]
     arity: {min: 0, max: 0}
@@ -168,7 +159,6 @@ symbols:
     receiver: InputStream
     name: readAllBytes
     kind: method
-    return_type: ByteArray
     return_types: [ByteArray]
     arity: {min: 0, max: 0}
     content_model:

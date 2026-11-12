@@ -13,7 +13,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 17
+const CatalogVersion = 18
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -69,7 +69,6 @@ type Factory struct {
 	Function
 	AwaitedReturnType     string
 	ReturnPackage         string
-	ReturnType            string
 	ElementsFromArguments bool
 }
 
@@ -90,7 +89,6 @@ type Method struct {
 	Name                         string
 	Kind                         basetypes.NodeKind
 	ArgCount                     *basetypes.ArityRange
-	ReturnType                   string
 	ReturnTypes                  []string
 	ParamTypes                   []string
 	InvokesReceiver              bool

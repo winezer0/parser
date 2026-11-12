@@ -23,12 +23,12 @@ globals:
 - {package: core::option, name: Option, kind: type, visibility: prelude}
 - {package: core::result, name: Result, kind: type, visibility: prelude}
 symbols:
-    - {package: std::thread, name: spawn, kind: factory, return_type: JoinHandle, async_callback_argument: 1, arity: {min: 1, max: 1}}
+    - {package: std::thread, name: spawn, kind: factory, return_types: ['JoinHandle'], async_callback_argument: 1, arity: {min: 1, max: 1}}
     - {package: std::thread, receiver: JoinHandle, name: join, kind: method, async_payload_receiver: true, arity: {min: 0, max: 0}}
     - package: std::process
       name: new
       kind: factory
-      return_type: Command
+      return_types: ['Command']
       arity:
         min: 1
         max: 1
@@ -36,7 +36,7 @@ symbols:
       receiver: Command
       name: arg
       kind: method
-      return_type: Command
+      return_types: ['Command']
       arity:
         min: 1
         max: 1
@@ -44,7 +44,7 @@ symbols:
       receiver: Command
       name: args
       kind: method
-      return_type: Command
+      return_types: ['Command']
       arity:
         min: 1
         max: 1

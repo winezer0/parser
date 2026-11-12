@@ -6,7 +6,7 @@ import "testing"
 func TestFactoryReturnPackage(t *testing.T) {
 	for _, kind := range []string{"factory", "function", "method"} {
 		t.Run(kind, func(t *testing.T) {
-			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: kind, ReturnType: "Response", ReturnPackage: " other "}
+			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: kind, ReturnTypes: []string{"Response"}, ReturnPackage: " other "}
 			if kind == "method" {
 				symbol.Receiver = "Client"
 			}
@@ -40,7 +40,7 @@ func TestAwaitedFactoryMetadata(t *testing.T) {
 		{"method", "method", "Promise", true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: test.kind, ReturnType: test.carrier, AwaitedReturnType: " Response "}
+			symbol := SymbolSpec{Package: "demo", Name: "load", Kind: test.kind, ReturnTypes: []string{test.carrier}, AwaitedReturnType: " Response "}
 			if test.kind == "method" {
 				symbol.Receiver = "Client"
 			}
@@ -62,7 +62,7 @@ func TestAwaitedFactoryMetadata(t *testing.T) {
 func TestArgumentElementFactoryMetadata(t *testing.T) {
 	for _, kind := range []string{"factory", "function", "method"} {
 		t.Run(kind, func(t *testing.T) {
-			got, err := (SymbolCatalog{Symbols: []SymbolSpec{{Package: "demo", Name: "make", Kind: kind, ReturnType: "Array", ElementsFromArguments: true}}}).Callables("test")
+			got, err := (SymbolCatalog{Symbols: []SymbolSpec{{Package: "demo", Name: "make", Kind: kind, ReturnTypes: []string{"Array"}, ElementsFromArguments: true}}}).Callables("test")
 			if kind != "factory" {
 				if err == nil || err.Error() != "test argument elements require a factory" {
 					t.Fatalf("element contract error=%v", err)
@@ -98,7 +98,7 @@ func TestSymbolCatalogCallables(t *testing.T) {
 	max := 2
 	specs, err := (SymbolCatalog{Symbols: []SymbolSpec{
 		{Package: "fmt", Name: "Println", Kind: "function"},
-		{Package: "net/http", Name: "NewRequest", Kind: "factory", ReturnType: "Request", Arity: &Arity{Min: 2, Max: &max}},
+		{Package: "net/http", Name: "NewRequest", Kind: "factory", ReturnTypes: []string{"Request"}, Arity: &Arity{Min: 2, Max: &max}},
 		{Package: "net/http", Receiver: "Client", Name: "Do", Kind: "method", ParamTypes: []string{"Request"}},
 	}}).Callables("test")
 	if err != nil {

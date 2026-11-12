@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta"
 )
 
 // TestJDKHTTPReturnContracts retains actual carriers without assuming a BodyHandler's content semantics.
@@ -14,22 +15,22 @@ func TestJDKHTTPReturnContracts(t *testing.T) {
 		arity                                      int
 	}{
 		{"java.net.http", "HttpClient", "newHttpClient", "HttpClient", "", 0},
-		{"java.net.http", "HttpClient", "send", "HttpResponse", "", 2},
-		{"java.net.http", "HttpClient", "sendAsync", "CompletableFuture", "java.util.concurrent", 2},
+		{"java.net.http", "HttpClient", "send", "HttpResponse<T>", "", 2},
+		{"java.net.http", "HttpClient", "sendAsync", "CompletableFuture<HttpResponse<T>>", "java.util.concurrent", 2},
 		{"java.net.http", "HttpRequest", "newBuilder", "Builder", "java.net.http.HttpRequest", 1},
 		{"java.net.http.HttpRequest", "Builder", "build", "HttpRequest", "java.net.http", 0},
-		{"java.net.http", "HttpResponse", "body", "Object", "java.lang", 0},
-		{"java.net.http.HttpResponse", "BodyHandlers", "ofString", "BodyHandler", "", 0},
-		{"java.net.http.HttpResponse", "BodyHandlers", "ofByteArray", "BodyHandler", "", 0},
-		{"java.net.http.HttpResponse", "BodyHandlers", "ofInputStream", "BodyHandler", "", 0},
-		{"java.net.http.HttpResponse", "BodyHandlers", "replacing", "BodyHandler", "", 1},
-		{"java.net.http.HttpResponse", "BodyHandlers", "discarding", "BodyHandler", "", 0},
+		{"java.net.http", "HttpResponse", "body", "T", "java.lang", 0},
+		{"java.net.http.HttpResponse", "BodyHandlers", "ofString", "BodyHandler<String>", "", 0},
+		{"java.net.http.HttpResponse", "BodyHandlers", "ofByteArray", "BodyHandler<byte[]>", "", 0},
+		{"java.net.http.HttpResponse", "BodyHandlers", "ofInputStream", "BodyHandler<InputStream>", "", 0},
+		{"java.net.http.HttpResponse", "BodyHandlers", "replacing", "BodyHandler<U>", "", 1},
+		{"java.net.http.HttpResponse", "BodyHandlers", "discarding", "BodyHandler<Void>", "", 0},
 		{"java.io", "InputStream", "readAllBytes", "byte[]", "", 0},
 	} {
 		t.Run(test.receiver+"/"+test.name, func(t *testing.T) {
 			method, found := LookupReceiverMethod(basetypes.LanguageJava, test.pkg, test.receiver, test.name)
 			require.True(t, found)
-			require.Equal(t, test.result, method.ReturnType)
+			require.Equal(t, test.result, langmeta.ReturnTypeAt(method.ReturnTypes, 0))
 			require.Equal(t, test.resultPackage, method.ReturnPackage)
 			require.True(t, method.ArgCount.Contains(test.arity))
 			switch test.name {

@@ -183,8 +183,8 @@ globals:
 - {package: typing, name: Set, kind: type, visibility: imported}
 - {package: typing, name: Optional, kind: type, visibility: imported}
 symbols:
-    - {package: asyncio, name: create_task, kind: factory, return_type: Task, arity: {min: 1, max: 1}, async_payload_argument: 1}
-    - {package: asyncio, name: ensure_future, kind: factory, return_type: Future, arity: {min: 1, max: 1}, async_payload_argument: 1}
+    - {package: asyncio, name: create_task, kind: factory, return_types: ['Task'], arity: {min: 1, max: 1}, async_payload_argument: 1}
+    - {package: asyncio, name: ensure_future, kind: factory, return_types: ['Future'], arity: {min: 1, max: 1}, async_payload_argument: 1}
     - package: builtins
       name: eval
       kind: function
@@ -249,7 +249,7 @@ symbols:
     - package: subprocess
       name: Popen
       kind: factory
-      return_type: Popen
+      return_types: ['Popen']
       arity:
         min: 1
     - package: subprocess

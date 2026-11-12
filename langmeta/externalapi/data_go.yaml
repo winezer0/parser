@@ -162,77 +162,66 @@ symbols:
       name: OnAfterResponse
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: OnBeforeRequest
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: SetPreRequestHook
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: SetTransport
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: SetRetryCount
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: AddRetryHook
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: SetDoNotParseResponse
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Client
       name: SetHeader
       kind: method
       arity: {min: 2, max: 2}
-      return_type: github.com/go-resty/resty/v2.Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
     - package: github.com/go-resty/resty/v2
       receiver: Request
       name: SetHeader
       kind: method
       arity: {min: 2, max: 2}
-      return_type: github.com/go-resty/resty/v2.Request
       return_types: ['*github.com/go-resty/resty/v2.Request']
     - package: github.com/go-resty/resty/v2
       receiver: Request
       name: SetDoNotParseResponse
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Request
       return_types: ['*github.com/go-resty/resty/v2.Request']
     - package: github.com/go-resty/resty/v2
       receiver: Response
       name: SetBody
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Response
       return_types: ['*github.com/go-resty/resty/v2.Response']
     - package: github.com/go-resty/resty/v2
       receiver: Response
@@ -250,7 +239,6 @@ symbols:
       name: New
       kind: factory
       arity: {min: 0, max: 0}
-      return_type: Client
       return_types: ['*github.com/go-resty/resty/v2.Client']
       content_model:
         id: go.resty.v2.client
@@ -265,7 +253,6 @@ symbols:
       name: R
       kind: method
       arity: {min: 0, max: 0}
-      return_type: github.com/go-resty/resty/v2.Request
       return_types: ['*github.com/go-resty/resty/v2.Request']
       content_model:
         id: go.resty.v2.request
@@ -282,7 +269,6 @@ symbols:
       name: Get
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Response
       return_types: ['*github.com/go-resty/resty/v2.Response', error]
       content_model: &resty_response
         id: go.resty.v2.response
@@ -298,7 +284,6 @@ symbols:
       name: Post
       kind: method
       arity: {min: 1, max: 1}
-      return_type: github.com/go-resty/resty/v2.Response
       return_types: ['*github.com/go-resty/resty/v2.Response', error]
       content_model: *resty_response
     - package: github.com/go-resty/resty/v2
@@ -306,7 +291,6 @@ symbols:
       name: Execute
       kind: method
       arity: {min: 2, max: 2}
-      return_type: github.com/go-resty/resty/v2.Response
       return_types: ['*github.com/go-resty/resty/v2.Response', error]
       content_model: *resty_response
     - package: github.com/go-resty/resty/v2
@@ -334,7 +318,6 @@ symbols:
       name: RawBody
       kind: method
       arity: {min: 0, max: 0}
-      return_type: io.ReadCloser
       return_types: [io.ReadCloser]
       content_model: *resty_content
     - package: github.com/gin-contrib/static
@@ -361,35 +344,35 @@ symbols:
       arity:
         min: 0
         max: 0
-      return_type: Engine
+      return_types: ['*github.com/gin-gonic/gin.Engine']
     - package: github.com/gin-gonic/gin
       name: New
       kind: factory
       arity:
         min: 0
         max: 0
-      return_type: Engine
+      return_types: ['*github.com/gin-gonic/gin.Engine']
     - package: github.com/go-redis/redis/v8
       name: NewClient
       kind: factory
       arity:
         min: 1
         max: 1
-      return_type: Client
+      return_types: ['*github.com/go-redis/redis/v8.Client']
     - package: github.com/gorilla/mux
       name: NewRouter
       kind: factory
       arity:
         min: 0
         max: 0
-      return_type: Router
+      return_types: ['*github.com/gorilla/mux.Router']
     - package: gorm.io/gorm
       name: Open
       kind: factory
       arity:
         min: 2
         max: 2
-      return_type: DB
+      return_types: ['*gorm.io/gorm.DB', 'error']
     - package: github.com/gin-gonic/gin
       receiver: Engine
       name: GET
@@ -494,7 +477,7 @@ symbols:
       receiver: ResponseWriter
       name: Header
       kind: method
-      return_type: net/http.Header
+      return_types: ['net/http.Header']
       arity:
         min: 0
         max: 0
