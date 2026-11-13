@@ -40,6 +40,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 	w.bindLocationObject(localID, valueNode, true)
 }
 
+// handleRsAssignment separates definite writes while retaining conditional alternatives.
 func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 	if node.Type() != "assignment_expression" {
 		return
@@ -72,6 +73,9 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 			if localID == "" {
 				return
 			}
+		}
+		if w.controlDepth == 0 {
+			localID = w.ensureRsLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		sources := w.flowSources(right)
 		if rsUnderlyingCallExpression(right) != nil {

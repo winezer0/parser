@@ -169,7 +169,8 @@ func (b *builder) assignment(node *tsitter.Node, scope int) {
 		binding := &b.Snapshot.Bindings[i]
 		if binding.ScopeID == lookup.Binding.ScopeID && binding.Declaration == lookup.Binding.Declaration {
 			state := basetypes.LexicalBound
-			if b.uncertainWrite(node, scope, binding.ScopeID) {
+			// A conditional write cannot uninitialize an already occupied slot.
+			if lookup.State != basetypes.LexicalBound && b.uncertainWrite(node, scope, binding.ScopeID) {
 				state = basetypes.LexicalUnknown
 			}
 			binding.Events = append(binding.Events, basetypes.LexicalBindingEvent{At: position(node, true), State: state})

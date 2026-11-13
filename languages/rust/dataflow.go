@@ -181,16 +181,24 @@ func (w *rsFlowWalker) walk(node *sitter.Node) {
 			scoped[name] = append([]string(nil), ids...)
 		}
 		w.scope.bindings = scoped
-		defer func() { w.scope.bindings = outer }()
+		defer func() {
+			// Assignments to enclosing slots survive a block; its declarations do not.
+			for key := range outer {
+				outer[key] = scoped[key]
+			}
+			w.scope.bindings = outer
+		}()
 	}
 	switch node.Type() {
-	case "assignment_expression":
-		w.handleRsAssignment(node)
 	case "call_expression":
 		w.handleRsCall(node)
 	}
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		w.walk(node.NamedChild(i))
+	}
+	if node.Type() == "assignment_expression" {
+		// The RHS, including call arguments, consumes the preceding definition.
+		w.handleRsAssignment(node)
 	}
 	if node.Type() == "let_declaration" {
 		w.handleRsLetDecl(node)

@@ -38,7 +38,8 @@ func TestRsDataflow_LetDeclValueFlow(t *testing.T) {
 	}
 }
 
-func TestRsDataflow_AssignmentReusesLocal(t *testing.T) {
+// TestRsDataflow_AssignmentVersions separates sequential writes at their source tokens.
+func TestRsDataflow_AssignmentVersions(t *testing.T) {
 	src := []byte(`fn run() {
     let mut x = 1;
     x = 42;
@@ -49,24 +50,20 @@ func TestRsDataflow_AssignmentReusesLocal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var localNode *basetypes.Node
+	locals := map[string]int{}
 	for _, n := range result.Nodes {
 		if n.Kind == basetypes.KindLocal && n.Name == "x" {
-			localNode = n
-			break
+			locals[n.ID] = n.StartLine
 		}
 	}
-	if localNode == nil {
-		t.Fatal("expected local node 'x' not found")
-	}
-	var valueFlowCount int
+	values := map[int][]string{}
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeValueFlow && e.To == localNode.ID {
-			valueFlowCount++
+		if line, ok := locals[e.To]; ok && e.Kind == basetypes.EdgeValueFlow {
+			values[line] = append(values[line], basetypes.ToNodeFromID(e.From).Name)
 		}
 	}
-	if valueFlowCount < 2 {
-		t.Fatalf("expected 2 EdgeValueFlow to x (init + assign), got %d", valueFlowCount)
+	if len(locals) != 2 || len(values[2]) != 1 || values[2][0] != "1" || len(values[3]) != 1 || values[3][0] != "42" {
+		t.Fatalf("unexpected sequential assignment values: %#v", values)
 	}
 }
 
