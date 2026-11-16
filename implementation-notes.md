@@ -1,3 +1,9 @@
+## 2026-11-16 Base Go receiver identities
+
+- Normal Go indexing now uses the existing nested-call result node and endpoint receiver refinement to retain actual receiver object identities. Named variables and chained calls stay separate across source columns and occurrences; return binding metadata also retains those identities.
+- This does not enable full mutable-content extraction in base mode or claim that command arguments determine process output. Existing full-flow models and ValueProof remain authoritative. Go extractor revision 96 requires rebuilding earlier graphs.
+- Go parser and shared endpoint package tests pass, including four distinct Cmd objects in base and full modes; vet passes. The real CodeIndex SQLite/HTTP regression verifies both DigHost Output receivers survive resolution.
+
 ## 2026-11-16 Exact call-result binding origins
 
 - Go and Java reuse basetypes.ReturnBindingOrigin to grade fully located, owned return-slot assignments as ast_resolved. Unresolved endpoints, absent slots/ownership/location, conflicting targets, candidate proof and opaque assumptions retain their original inferred origin. This grades assignment evidence only; ValueProof remains responsible for propagation validity.

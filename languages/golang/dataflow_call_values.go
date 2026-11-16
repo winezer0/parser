@@ -4,11 +4,35 @@ import (
 	"strconv"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 const goCallResultName = "$call_result"
+
+// baseCallReceiverValues records lexical object identity without enabling full mutable-content analysis.
+func (w *goFlowWalker) baseCallReceiverValues(call *sitter.Node, target basetypes.ToNode) []string {
+	if w.mode != goFlowBase {
+		return nil
+	}
+	receiver := w.opaqueCallReceiver(call)
+	if receiver == nil {
+		return nil
+	}
+	values := w.simpleExprSources(receiver)
+	if nested := goUnderlyingCallExpression(receiver); nested != nil {
+		callee := w.calleeRef(nested)
+		if validCalleeTarget(callee) {
+			values = []string{w.nestedCallResult(nested, callee)}
+		}
+	}
+	if len(values) > 0 {
+		endpoints.RefineCallReceiverValues(w.em.Result, basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target),
+			CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}, values)
+	}
+	return values
+}
 
 // nestedCallResult materializes the actual first result consumed by an enclosing expression.
 // Occurrence position and callable ownership prevent two calls from sharing the callee as a value.

@@ -8,6 +8,50 @@ import (
 	"github.com/winezer0/parser/pipeline"
 )
 
+// TestGoBaseCommandReceivers distinguishes named and nested command objects in normal indexing.
+func TestGoBaseCommandReceivers(t *testing.T) {
+	src := []byte(`package p
+import "os/exec"
+func run(x, y string) {
+ a := exec.Command("a", x); b := exec.Command("b", y)
+ _, _ = a.Output(); _, _ = b.Output()
+ _, _ = exec.Command("c", x).Output(); _, _ = exec.Command("d", y).Output()
+}
+`)
+	for _, full := range []bool{false, true} {
+		t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+			extractor := NewGoExtractor()
+			if full {
+				extractor = NewGoExtractorWithOptions(pipeline.FullValueFlowOptions())
+			}
+			result, err := extractor.Extract("commands.go", src, nil)
+			require.NoError(t, err)
+			bindings := make(map[string]bool)
+			for _, edge := range result.Edges {
+				if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.From).Name == "Command" {
+					bindings[edge.To] = true
+				}
+				callee, _ := edge.Meta[basetypes.MetaCalleeTarget].(string)
+				if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(callee).Name == "Command" {
+					bindings[edge.To] = true
+				}
+			}
+			seen := make(map[string]bool)
+			for _, edge := range result.Edges {
+				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "Output" {
+					continue
+				}
+				values := basetypes.CallReceiverValues(edge.Meta)
+				require.Len(t, values, 1)
+				require.True(t, bindings[values[0]], "receiver must refer to its actual Command result")
+				require.False(t, seen[values[0]], "distinct command objects must not share receiver identity")
+				seen[values[0]] = true
+			}
+			require.Len(t, seen, 4)
+		})
+	}
+}
+
 // TestGoChainActualValues keeps nested receiver result occurrences distinct.
 func TestGoChainActualValues(t *testing.T) {
 	src := []byte(`package p

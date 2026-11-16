@@ -56,6 +56,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 	}
 	calleeText := w.em.ToNodeID(calleeToNode)
 	args := w.callArguments(n)
+	receiverValues := w.baseCallReceiverValues(n, calleeToNode)
 	w.emitExistingContentArguments(n, calleeToNode, args)
 	line := int(n.StartPoint().Row) + 1
 	col := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
@@ -118,6 +119,14 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 					fact.ResultTargets = append(fact.ResultTargets, lhs)
 					candidate := len(resultCandidates) > 0 && i < len(resultCandidates[0]) && resultCandidates[0][i]
 					fact.ResultFacts = append(fact.ResultFacts, basetypes.CallResultFact{Target: lhs, Position: i, Meta: goIndexedCandidateMeta(candidate)})
+				}
+			}
+			for index := range fact.ResultFacts {
+				if len(receiverValues) > 0 {
+					if fact.ResultFacts[index].Meta == nil {
+						fact.ResultFacts[index].Meta = make(map[string]any)
+					}
+					fact.ResultFacts[index].Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), receiverValues...)
 				}
 			}
 			w.facts.AddCall(fact)
