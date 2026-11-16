@@ -49,6 +49,7 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 			From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol,
 			Origin: basetypes.OriginASTInferred, Meta: meta,
 		})
+		edge.Origin = basetypes.ReturnBindingOrigin(edge)
 		em.Result.AddEdge(edge)
 	}
 }

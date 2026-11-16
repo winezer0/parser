@@ -1,5 +1,29 @@
 package basetypes
 
+// ReturnBindingOrigin refines only an inferred, fully identified call-result binding.
+// It proves the result slot assignment, not that an argument contributes to the result.
+func ReturnBindingOrigin(edge *Edge) string {
+	if edge == nil {
+		return OriginUnknown
+	}
+	if edge.Kind != EdgeReturnsTo || edge.Origin != OriginASTInferred || IsCandidateValueEdge(edge) ||
+		edge.Meta[MetaValueAssumption] == ValueAssumptionOpaqueCall {
+		return edge.Origin
+	}
+	fact := DataflowFactFromEdge(edge)
+	if IsResolvedTarget(fact.CalleeTarget) && fact.CalleeTarget != edge.From {
+		return edge.Origin
+	}
+	if !fact.ReturnsToCall || !fact.HasReturnIndex || fact.ReturnIndex < 0 || fact.CallerCallable == "" ||
+		edge.From == fact.CallerCallable || !IsResolvedTarget(edge.From) || !IsResolvedTarget(edge.To) {
+		return edge.Origin
+	}
+	if fact.CallSiteID == "" && (edge.SourceFile == "" || edge.Line <= 0 || edge.SourceCol <= 0) {
+		return edge.Origin
+	}
+	return OriginASTResolved
+}
+
 // ArgumentMetadata preserves invocation identity independently of argument-specific evidence.
 func (fact CallFact) ArgumentMetadata(argument CallArgumentFact) map[string]any {
 	meta := fact.invocationMetadata(argument.Meta)

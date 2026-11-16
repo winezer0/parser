@@ -1,3 +1,8 @@
+## 2026-11-16 Exact call-result binding origins
+
+- Go and Java reuse basetypes.ReturnBindingOrigin to grade fully located, owned return-slot assignments as ast_resolved. Unresolved endpoints, absent slots/ownership/location, conflicting targets, candidate proof and opaque assumptions retain their original inferred origin. This grades assignment evidence only; ValueProof remains responsible for propagation validity.
+- No new production package or file is introduced. CodeIndex reuses the same classifier after resolving a return source. Go/Java extractor revisions and the resolver revision invalidate old indexed origins; rebuild affected indexes before comparing displayed weights.
+
 ## 2026-11-12 Unified catalog return signatures
 
 - All languages in stdlib and externalapi now declare direct returns only through return_types. The scalar return_type field was removed from strict YAML specs and runtime catalog DTOs; existing unknown-return entries remain unknown. Entries with existing positional signatures retain those signatures, including generic type parameters. Converted Go factories retain qualified pointer identities and known error slots.

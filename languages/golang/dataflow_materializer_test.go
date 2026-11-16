@@ -7,6 +7,26 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+// TestGoReturnBindingOrigin preserves slot identity while grading exact assignments.
+func TestGoReturnBindingOrigin(t *testing.T) {
+	for _, candidate := range []bool{false, true} {
+		result := &basetypes.ExtractionResult{}
+		em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo, Result: result})
+		callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "read", Language: basetypes.LanguageGo, IsResolved: true}
+		target := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", Language: basetypes.LanguageGo, IsResolved: true}
+		fact := basetypes.CallFact{Caller: "owner", Callee: callee.ToNodeID(), CallLine: 4, CallCol: 8}
+		emitGoReturnsTo(fact, basetypes.CallResultFact{Target: target.ToNodeID(), Position: 1, Meta: map[string]any{basetypes.MetaCandidate: candidate}}, em)
+		want := basetypes.OriginASTResolved
+		if candidate {
+			want = basetypes.OriginASTInferred
+		}
+		edge := result.Edges[0]
+		if edge.Origin != want || edge.From != callee.ToNodeID() || edge.To != target.ToNodeID() || edge.Meta[basetypes.MetaReturnPosition] != 1 {
+			t.Fatalf("return binding = %+v, want origin %s and exact slot 1", edge, want)
+		}
+	}
+}
+
 func TestMaterializeGoBaseFacts(t *testing.T) {
 	tests := []struct {
 		name     string
