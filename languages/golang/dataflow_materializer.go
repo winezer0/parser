@@ -108,7 +108,6 @@ func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, e
 		source = fact.Caller
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})
-	edge.Origin = basetypes.ReturnBindingOrigin(edge)
 	em.Result.AddEdge(edge)
 }
 

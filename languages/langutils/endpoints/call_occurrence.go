@@ -29,6 +29,9 @@ func SelectCallOccurrenceTarget(result *basetypes.ExtractionResult, call basetyp
 	if hasCallableTarget(result, fallback) {
 		return fallback
 	}
+	if target := SelectCallOccurrenceMethod(result, call, fallback.SymbolName()); target != "" {
+		return basetypes.ToNodeFromID(target)
+	}
 	if target := callOccurrenceTarget(result, call); target != "" {
 		return basetypes.ToNodeFromID(target)
 	}

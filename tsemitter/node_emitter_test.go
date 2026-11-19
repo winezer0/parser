@@ -44,6 +44,28 @@ func TestNodeEmitterEdgeUsesTargetResolutionState(t *testing.T) {
 	}
 }
 
+// TestNodeEmitterReturnBindingOrigin grades complete bindings without upgrading opaque results.
+func TestNodeEmitterReturnBindingOrigin(t *testing.T) {
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo})
+	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "read", IsResolved: true}
+	value := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", IsResolved: true}
+	for _, candidate := range []bool{false, true} {
+		meta := map[string]any{basetypes.MetaCallerCallable: "owner", basetypes.MetaCalleeTarget: callee.ToNodeID(),
+			basetypes.MetaReturnsToCall: true, basetypes.MetaReturnPosition: 0}
+		want := basetypes.OriginASTResolved
+		if candidate {
+			meta[basetypes.MetaCandidate] = true
+			meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionOpaqueCall
+			want = basetypes.OriginASTInferred
+		}
+		edge := emitter.Edge(EdgeSpec{From: callee.ToNodeID(), To: value, Kind: basetypes.EdgeReturnsTo,
+			Origin: basetypes.OriginASTInferred, Line: 4, SourceCol: 8, Meta: meta})
+		if edge.Origin != want {
+			t.Fatalf("candidate=%t origin=%q, want %q", candidate, edge.Origin, want)
+		}
+	}
+}
+
 func TestNodeEmitterEdgeMergesMetadata(t *testing.T) {
 	edge := NewNodeEmitter(NodeEmitterConfig{Root: nil, FilePath: "main.go", FileID: "", Language: basetypes.LanguageGo, Result: nil}).Edge(EdgeSpec{
 		To:   basetypes.ToNodeFromID("UNRS::[function]::[helper]::[]::[-1]::[-1]::[Language:go]"),

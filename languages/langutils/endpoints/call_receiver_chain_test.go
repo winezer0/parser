@@ -41,3 +41,22 @@ func TestSelectCallOccurrenceMethod(t *testing.T) {
 	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, TypeName: "other", Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
 	require.Empty(t, SelectCallOccurrenceMethod(result, position, "then"))
 }
+
+// TestSelectCallOccurrenceTargetMatchesNamedNestedCall preserves a bare call inside a chained expression.
+func TestSelectCallOccurrenceTargetMatchesNamedNestedCall(t *testing.T) {
+	function := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "request", PkgName: "client", IsResolved: true}
+	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "consume"}
+	position := basetypes.CallFact{Caller: "owner", CallLine: 1, CallCol: 2}
+	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{
+		{From: "owner", To: function.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
+		{From: "owner", To: method.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
+	}}
+	fallback := basetypes.ToNode{Name: "request"}
+	require.Equal(t, function.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+	other := function
+	other.PkgName = "other"
+	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: other.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
+	require.Equal(t, fallback.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+	position.Caller = "other-owner"
+	require.Equal(t, fallback.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+}
