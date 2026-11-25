@@ -19,12 +19,12 @@ func (h *TSHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	meta := tsExportMeta(def.Node)
-	nodeAuto19 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto19 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto19)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto19.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto19.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto19.ID
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 // emitArrow emits an arrow function node
@@ -36,12 +36,12 @@ func (h *TSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	}
 	meta := tsExportMeta(def.Node)
 	meta[basetypes.MetaFunctionShape] = basetypes.FunctionShapeArrow
-	nodeAuto31 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: tsCallableArity(def.Node, src)})
+	nodeAuto31 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: tsCallableArity(def.Node, src)})
 	em.Result.AddNode(nodeAuto31)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto31.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto31.ID
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	return name
 }
 
@@ -54,12 +54,12 @@ func (h *TSHandler) emitArrowField(m prequery.QueryResult, em *tsemitter.NodeEmi
 		return
 	}
 	container := findEnclosingTSContainer(def.Node, src)
-	nodeAuto42 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: tsCallableArity(arrow.Node, src)})
+	nodeAuto42 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: container, Meta: map[string]any{basetypes.MetaReceiver: container, basetypes.MetaFunctionShape: basetypes.FunctionShapeArrowField}, ArgCount: tsCallableArity(arrow.Node, src)})
 	em.Result.AddNode(nodeAuto42)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto42.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto42.ID
 	h.emitTSFunctionShape(arrow.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, arrow.Node, src, em, def.StartLine+1)
+	h.emitTSFunctionShapeSubGraph(id, arrow.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 // tsCallableArity counts parenthesized and bare arrow parameters.
@@ -83,12 +83,12 @@ func (h *TSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 		meta[basetypes.MetaIsExported] = true
 	}
-	nodeAuto55 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto55 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto55)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto55.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto55.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto55.ID
 	h.emitTSClassHeritage(def.Node, src, em.FilePath, id, em.Result, em)
-	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	return id
 }
 
@@ -101,12 +101,12 @@ func (h *TSHandler) emitInterface(m prequery.QueryResult, em *tsemitter.NodeEmit
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 		meta[basetypes.MetaIsExported] = true
 	}
-	nodeAuto69 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindInterface, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto69 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindInterface, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto69)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto69.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto69.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto69.ID
 	h.emitTSInterfaceHeritage(def.Node, src, em.FilePath, id, em.Result, em)
-	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 // emitTypeAlias emits a type alias node
@@ -118,14 +118,14 @@ func (h *TSHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 		meta[basetypes.MetaIsExported] = true
 	}
-	nodeAuto82 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto82 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto82)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto82.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto82.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto82.ID
-	h.emitTSGenericParamNodes(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSGenericParamNodes(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	for _, target := range tsTypeAliasTargets(def.Node, src) {
 		toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageTypeScript, IsResolved: false}
-		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1, Origin: basetypes.OriginASTInferred})
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeAliases, Line: basetypes.SourceLineFromZeroBased(def.StartLine), Origin: basetypes.OriginASTInferred})
 
 		em.Result.AddEdge(edge)
 	}
@@ -169,9 +169,9 @@ func (h *TSHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter, 
 		meta[basetypes.MetaVisibility] = basetypes.VisibilityPublic
 		meta[basetypes.MetaIsExported] = true
 	}
-	nodeAuto94 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto94 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto94)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto94.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto94.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 }
 
 func tsExportMeta(node *sitter.Node) map[string]any {
@@ -216,16 +216,16 @@ func (h *TSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	meta := tsMethodMeta(def.Node, src, className)
 	meta[basetypes.MetaReceiverBinding] = basetypes.CallReceiverNone
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)}))
 	h.emitTSFunctionShape(def.Node, src, em.Result.Nodes[len(em.Result.Nodes)-1])
-	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitTSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	// find the already emitted type node ID to avoid reconstructing IDs and mismatching actual nodes
 	typeID := tsIndexSignatureOwnerID(def.Node, className, em.Result)
 	if typeID == "" {
 		return id
 	}
 	toNode := basetypes.ToNode{ID: typeID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 	em.Result.AddEdge(edge)
 	return id
 }
@@ -245,9 +245,9 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *tsemitter.Node
 	if v := tsExtractVisibility(def.Node, src); v != "" {
 		meta[basetypes.MetaVisibility] = v
 	}
-	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
+	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
 	if ownerID := tsIndexSignatureOwnerID(def.Node, className, em.Result); ownerID != "" {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	}
 }
 

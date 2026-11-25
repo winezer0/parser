@@ -25,9 +25,9 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	if !em.TryAdd(em.DupeKey(name)) {
 		return
 	}
-	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto25)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto25.ID
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	ktdecl.EmitTypeRelations(def.Node, src, id, em)
@@ -66,9 +66,9 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if !em.TryAdd(em.DupeKey(dedupName)) {
 		return
 	}
-	nodeAuto52 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto52 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto52)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto52.ID
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
@@ -85,7 +85,7 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 			})
 
 		toNode := basetypes.ToNode{ID: id, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeContains, Line: def.StartLine + 1})
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeContains, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 		em.Result.AddEdge(edge)
 	}
 }
@@ -131,11 +131,11 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if ret := kotlinReturnType(def.Node, src); ret != "" {
 		meta[basetypes.MetaReturnType] = ret
 	}
-	nodeAuto107 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
+	nodeAuto107 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: containerName, Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto107)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto107.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto107.ID
-	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	h.emitKotlinGenericParams(id, def.Node, src, em)
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	ownerKind := basetypes.KindType
@@ -161,7 +161,7 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		})
 
 	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 	em.Result.AddEdge(edge)
 }
 
@@ -191,11 +191,11 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			meta[basetypes.MetaReceiver] = receiverName
 		}
 	}
-	nodeAuto155 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
+	nodeAuto155 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: argCount})
 	em.Result.AddNode(nodeAuto155)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto155.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto155.ID
-	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	h.emitKotlinGenericParams(id, def.Node, src, em)
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 }
@@ -238,9 +238,9 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if !em.TryAdd(em.DupeKey(dedupKey)) {
 		return
 	}
-	nodeAuto198 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
+	nodeAuto198 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: typeName, Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto198)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto198.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto198.ID
 	// ConstValues
 	if kind == basetypes.KindConstant {
@@ -273,10 +273,10 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			})
 
 		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 		em.Result.AddEdge(edge)
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
-		h.emitKotlinTypedAsEdge(id, fieldType, def.StartLine+1, em)
+		h.emitKotlinTypedAsEdge(id, fieldType, basetypes.SourceLineFromZeroBased(def.StartLine), em)
 	}
 }

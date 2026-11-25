@@ -19,11 +19,11 @@ func (h *JSHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	stampJSDeclarationMeta(def.Node, src, temp, false, name)
-	nodeAuto18 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto18 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto18)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto18.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto18.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto18.ID
-	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 func (h *JSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) string {
@@ -35,20 +35,20 @@ func (h *JSHandler) emitArrow(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	stampJSDeclarationMeta(def.Node, src, temp, false, name)
-	nodeAuto30 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto30 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto30)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto30.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto30.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto30.ID
-	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	return name
 }
 
 func (h *JSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) string {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
-	nodeAuto38 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto38 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto38)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto38.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto38.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto38.ID
 	if def.Node != nil {
 		// Preserve the explicit superclass named by the class heritage clause.
@@ -70,7 +70,7 @@ func (h *JSHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 					text = text[idx+1:]
 				}
 				toNode := basetypes.ToNode{Name: text, Language: basetypes.LanguageJavaScript, NodeKind: basetypes.KindType, IsResolved: false}
-				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1}))
+				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeExtends, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 			}
 		}
 	}
@@ -83,11 +83,11 @@ func (h *JSHandler) emitArrowField(m prequery.QueryResult, em *tsemitter.NodeEmi
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	stampJSDeclarationMeta(def.Node, src, temp, true, name)
-	nodeAuto71 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto71 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto71)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto71.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto71.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto71.ID
-	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) string {
@@ -106,12 +106,12 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	stampJSDeclarationMeta(def.Node, src, temp, true, name)
-	methodID := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
-	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
+	methodID := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
+	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	if className != "" {
 		// Where is the level
 		if ownerID := em.FindNodeID(basetypes.KindType, className); ownerID != "" {
-			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 			em.Result.AddEdge(edge)
 		}
 	}
@@ -128,11 +128,11 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *tsemitter.No
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src), Meta: map[string]any{basetypes.MetaReceiver: className}}
 	h.emitJSFunctionShape(def.Node, src, temp)
 	stampJSDeclarationMeta(def.Node, src, temp, true, name)
-	methodID := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
-	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, def.StartLine+1)
+	methodID := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: className, Meta: temp.Meta, ArgCount: temp.ArgCount}))
+	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	// Where is the level
 	if ownerID := em.FindNodeID(basetypes.KindType, className); ownerID != "" {
-		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1})
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 		em.Result.AddEdge(edge)
 	}
 }
@@ -148,7 +148,7 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *tsemitter.Nod
 			FilePath:   em.FilePath,
 			Name:       "<anonymous>",
 			NodeKind:   basetypes.KindFunction,
-			StartLine:  def.StartLine + 1,
+			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
 			StartCol:   0,
 			PkgName:    em.PkgName,
 			TypeName:   "",
@@ -161,11 +161,11 @@ func (h *JSHandler) emitAnonymousArrow(m prequery.QueryResult, em *tsemitter.Nod
 	}
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	nodeAuto141 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: "<anonymous>", StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto141 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: "<anonymous>", StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto141)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto141.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto141.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	funcID := nodeAuto141.ID
-	h.emitJSFunctionShapeSubGraph(funcID, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(funcID, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -179,11 +179,11 @@ func (h *JSHandler) emitAnonymousArrowPair(m prequery.QueryResult, em *tsemitter
 	}
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	nodeAuto156 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: key.Text, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto156 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: key.Text, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto156)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto156.ID
-	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -194,11 +194,11 @@ func (h *JSHandler) emitObjectMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	}
 	temp := &jsFunctionShape{ArgCount: jsCallableArgCount(def.Node, src)}
 	h.emitJSFunctionShape(def.Node, src, temp)
-	nodeAuto168 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
+	nodeAuto168 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: temp.Meta, ArgCount: temp.ArgCount})
 	em.Result.AddNode(nodeAuto168)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto168.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto168.ID
-	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitJSFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 // walkClassBodyForFields emits declared class fields.

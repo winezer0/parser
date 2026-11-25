@@ -65,7 +65,7 @@ func detectGoRouterFact(selection goSelectorCallMatch, src []byte, imports map[s
 		ParentRouter: parent, Operation: operation, RawPath: path, NormalizedPath: path,
 		Handlers: handlers, Middlewares: middlewares,
 		Participants: participants,
-		Line:         selection.expr.StartLine + 1, Origin: routerFactOrigin(state), ResolutionState: state,
+		Line:         basetypes.SourceLineFromZeroBased(selection.expr.StartLine), Origin: routerFactOrigin(state), ResolutionState: state,
 	}}, true
 }
 

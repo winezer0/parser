@@ -31,7 +31,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		}
 	}
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: kind, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Kind: kind, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 		Language: basetypes.LanguageGo, Meta: meta,
 	})
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
@@ -43,12 +43,12 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if typeSpecNode != nil {
 		if tparams := goTypeParamNames(typeSpecNode, src); len(tparams) > 0 {
 			node.Meta[basetypes.MetaTypeParams] = tparams
-			h.emitGoGenericParamNodes(node.ID, typeSpecNode, src, em, def.StartLine+1)
+			h.emitGoGenericParamNodes(node.ID, typeSpecNode, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 		}
 	}
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine),
 	}))
 	if isStruct {
 		h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
@@ -63,7 +63,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			}
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, PkgName: alias, Language: basetypes.LanguageGo, IsResolved: false}
 			edgeComposes := em.Edge(tsemitter.EdgeSpec{
-				From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: def.StartLine + 1,
+				From: node.ID, To: toNode, Kind: basetypes.EdgeComposes, Line: basetypes.SourceLineFromZeroBased(def.StartLine),
 				Origin: basetypes.OriginASTInferred,
 				Meta: map[string]any{
 					basetypes.MetaCompositionKind: basetypes.CompositionKindEmbedded,
@@ -80,7 +80,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			if target := canonicalizeGoTypeRef(body.Text); target != "" {
 				toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 				em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-					From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: def.StartLine + 1,
+					From: node.ID, To: toNode, Kind: basetypes.EdgeExtends, Line: basetypes.SourceLineFromZeroBased(def.StartLine),
 					Origin: basetypes.OriginASTInferred, Classification: basetypes.
 
 						// emitTypeAlias ​​handles type aliases type X = Y
@@ -100,7 +100,7 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	seen[name] = true
 	def := m.Captures["alias.def"]
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, EndLine: def.EndLine + 1,
+		Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 		Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaTypeAlias: true},
 	})
 	if doc := ExtractDocAbove(src, def.StartLine, DocLangSlashSlash); doc != "" {
@@ -109,18 +109,18 @@ func (h *GoHandler) emitTypeAlias(m prequery.QueryResult, em *tsemitter.NodeEmit
 	node.Meta[basetypes.MetaVisibility] = VisibilityByCase(name)
 	if tparams := goTypeParamNames(def.Node, src); len(tparams) > 0 {
 		node.Meta[basetypes.MetaTypeParams] = tparams
-		h.emitGoGenericParamNodes(node.ID, def.Node, src, em, def.StartLine+1)
+		h.emitGoGenericParamNodes(node.ID, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	}
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1,
+		From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine),
 	}))
 	// Type alias edge (using ToNode)
 	if aliasType, ok := m.Captures["alias.type"]; ok && aliasType != nil {
 		if target := canonicalizeGoTypeRef(aliasType.Text); target != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: target, Language: basetypes.LanguageGo, IsResolved: false}
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: def.StartLine + 1,
+				From: node.ID, To: toNode, Kind: basetypes.EdgeAliases, Line: basetypes.SourceLineFromZeroBased(def.StartLine),
 				Origin: basetypes.OriginASTInferred, Classification: basetypes.
 
 					// emitVar emit variable node

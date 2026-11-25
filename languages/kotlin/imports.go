@@ -33,7 +33,7 @@ func (h *KtHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if info.alias != "" {
 		aliases[info.alias] = info.importedName
 	}
-	line := def.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(def.StartLine)
 	info.path, info.source = em.ApplyImportContext(info.path, info.source)
 	localName := info.alias
 	if localName == "" {

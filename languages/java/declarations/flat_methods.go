@@ -16,7 +16,7 @@ func (ctx *Context) emitFlatMethod(m prequery.QueryResult, name string, startLin
 	if !em.TryAdd(javaDeclarationDupeKey(em, def.Node)) {
 		return
 	}
-	nodeAuto14 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaReceiverBinding: basetypes.CallReceiverNone}, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
+	nodeAuto14 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindMethod, Name: name, StartLine: startLine1, StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaReceiverBinding: basetypes.CallReceiverNone}, ArgCount: arity.CountFieldParameterRange(def.Node, "parameters", src)})
 	em.Result.AddNode(nodeAuto14)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto14.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine1}))
 	id := nodeAuto14.ID

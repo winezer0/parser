@@ -156,7 +156,7 @@ func handleRustCallMatch(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 		hc.calls = append(hc.calls, rustPathCall(m, src))
 	case m.Captures["call.expr"] != nil:
 		expr := m.Captures["call.expr"]
-		hc.calls = append(hc.calls, rustDeferredCall{name: m.Captures["call.name"].Text, line: expr.StartLine + 1, node: expr.Node})
+		hc.calls = append(hc.calls, rustDeferredCall{name: m.Captures["call.name"].Text, line: basetypes.SourceLineFromZeroBased(expr.StartLine), node: expr.Node})
 	default:
 		return false
 	}
@@ -183,7 +183,7 @@ func rustSelectorCall(m prequery.QueryResult) rustDeferredCall {
 	return rustDeferredCall{
 		name:       m.Captures["callm.method"].Text,
 		receiver:   m.Captures["callm.receiver"].Text,
-		line:       expr.StartLine + 1,
+		line:       basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isSelector: true,
 		node:       expr.Node,
 	}
@@ -191,7 +191,7 @@ func rustSelectorCall(m prequery.QueryResult) rustDeferredCall {
 
 func rustPathCall(m prequery.QueryResult, src []byte) rustDeferredCall {
 	expr := m.Captures["callp.expr"]
-	c := rustDeferredCall{name: m.Captures["callp.name"].Text, line: expr.StartLine + 1, node: expr.Node}
+	c := rustDeferredCall{name: m.Captures["callp.name"].Text, line: basetypes.SourceLineFromZeroBased(expr.StartLine), node: expr.Node}
 	if expr.Node != nil {
 		if fn := expr.Node.ChildByFieldName("function"); fn != nil {
 			c.path = fn.Content(src)
@@ -211,7 +211,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 			node:     m.Captures["read.receiver"].Node,
 			receiver: m.Captures["read.receiver"].Text,
 			field:    m.Captures["read.field"].Text,
-			line:     expr.StartLine + 1,
+			line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 			col:      expr.StartCol,
 		})
 	case m.Captures["write.expr"] != nil:
@@ -220,7 +220,7 @@ func handleRustReadWriteMatch(m prequery.QueryResult, hc *rustHandlerContext) bo
 			node:     m.Captures["write.receiver"].Node,
 			receiver: m.Captures["write.receiver"].Text,
 			field:    m.Captures["write.field"].Text,
-			line:     expr.StartLine + 1,
+			line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 			col:      expr.StartCol,
 		})
 	default:
@@ -252,7 +252,7 @@ func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerC
 	expr := m.Captures["tracing.expr"]
 	macroName := m.Captures["tracing.name"].Text
 	if isRustConsoleMacro(macroName) {
-		hc.calls = append(hc.calls, rustDeferredCall{name: macroName, line: expr.StartLine + 1, isConsole: true, node: expr.Node})
+		hc.calls = append(hc.calls, rustDeferredCall{name: macroName, line: basetypes.SourceLineFromZeroBased(expr.StartLine), isConsole: true, node: expr.Node})
 		return true
 	}
 	hc.tracingMatches = append(hc.tracingMatches, tracingMatch{
@@ -260,7 +260,7 @@ func handleRustTracingMatch(m prequery.QueryResult, src []byte, hc *rustHandlerC
 		argsNode:  m.Captures["tracing.args"].Node,
 		node:      expr.Node,
 		src:       src,
-		line:      expr.StartLine + 1,
+		line:      basetypes.SourceLineFromZeroBased(expr.StartLine),
 	})
 	return true
 }
@@ -294,7 +294,7 @@ func handleRustIndexRead(m prequery.QueryResult, src []byte, hc *rustHandlerCont
 		hc.indexReads = append(hc.indexReads, rustDeferredRead{
 			receiver: valueNode.Content(src),
 			field:    keyNode.Content(src),
-			line:     expr.StartLine + 1,
+			line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 			col:      expr.StartCol,
 		})
 	}
@@ -307,7 +307,7 @@ func handleRustIndexWrite(m prequery.QueryResult, src []byte, hc *rustHandlerCon
 		hc.indexWrites = append(hc.indexWrites, rustDeferredWrite{
 			receiver: valueNode.Content(src),
 			field:    keyNode.Content(src),
-			line:     expr.StartLine + 1,
+			line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 			col:      expr.StartCol,
 		})
 	}

@@ -120,7 +120,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			hc.calls = append(hc.calls, pyDeferredCall{
 				name:     m.Captures["callattr.method"].Text,
 				receiver: m.Captures["callattr.receiver"].Text,
-				line:     m.Captures["callattr.expr"].StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(m.Captures["callattr.expr"].StartLine),
 				isAttr:   true,
 				expr:     m.Captures["callattr.expr"].Node,
 				src:      src,
@@ -130,7 +130,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		case m.Captures["call.expr"] != nil:
 			hc.calls = append(hc.calls, pyDeferredCall{
 				name:     m.Captures["call.name"].Text,
-				line:     m.Captures["call.expr"].StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(m.Captures["call.expr"].StartLine),
 				expr:     m.Captures["call.expr"].Node,
 				src:      src,
 				argCount: pyCallArgCount(m.Captures["call.expr"].Node),
@@ -140,7 +140,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			hc.calls = append(hc.calls, pyDeferredCall{
 				receiver:  m.Captures["subcall.receiver"].Text,
 				key:       m.Captures["subcall.key"].Text,
-				line:      m.Captures["subcall.expr"].StartLine + 1,
+				line:      basetypes.SourceLineFromZeroBased(m.Captures["subcall.expr"].StartLine),
 				isDynamic: true,
 				expr:      m.Captures["subcall.expr"].Node,
 				src:       src,
@@ -150,7 +150,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			hc.calls = append(hc.calls, pyDeferredCall{
 				receiver:  m.Captures["getattr.receiver"].Text,
 				key:       m.Captures["getattr.key"].Text,
-				line:      m.Captures["getattr.expr"].StartLine + 1,
+				line:      basetypes.SourceLineFromZeroBased(m.Captures["getattr.expr"].StartLine),
 				isDynamic: true,
 				mechanism: basetypes.DynamicMechanismReflection,
 				expr:      m.Captures["getattr.expr"].Node,

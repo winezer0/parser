@@ -66,3 +66,18 @@ func TestSourcePositionConvention(t *testing.T) {
 		t.Fatal("zero must remain the unknown public parameter index")
 	}
 }
+
+// TestProtocolLineConversions covers first-line and unknown protocol boundaries.
+func TestProtocolLineConversions(t *testing.T) {
+	for _, test := range []struct{ protocol, source int }{{-1, 0}, {0, 1}, {9, 10}} {
+		if got := SourceColumnFromZeroBased(test.protocol); got != test.source {
+			t.Fatalf("source column = %d, want %d", got, test.source)
+		}
+		if got := SourceLineFromZeroBased(test.protocol); got != test.source {
+			t.Fatalf("source line = %d, want %d", got, test.source)
+		}
+		if got := ZeroBasedLineFromSourceLine(test.source); got != test.protocol {
+			t.Fatalf("protocol line = %d, want %d", got, test.protocol)
+		}
+	}
+}

@@ -27,7 +27,7 @@ func captureCSharpEvent(m prequery.QueryResult, src []byte) csharpEventDecl {
 	}
 	line := 0
 	if def := m.Captures["event.def"]; def != nil {
-		line = def.StartLine + 1
+		line = basetypes.SourceLineFromZeroBased(def.StartLine)
 	}
 	event := csharpEventDecl{name: name, line: line}
 	if def := m.Captures["event.def"]; def != nil {
@@ -46,7 +46,7 @@ func captureCSharpIndexer(m prequery.QueryResult, src []byte) csharpIndexerDecl 
 	}
 	line := 0
 	if def := m.Captures["indexer.def"]; def != nil {
-		line = def.StartLine + 1
+		line = basetypes.SourceLineFromZeroBased(def.StartLine)
 	}
 	indexer := csharpIndexerDecl{typeName: typeName, line: line}
 	if def := m.Captures["indexer.def"]; def != nil {

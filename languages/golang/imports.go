@@ -53,7 +53,7 @@ func collectGoImportAliases(root *sitter.Node, src []byte, em *tsemitter.NodeEmi
 func (h *GoHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter, imports map[string]string) {
 	pathCap := m.Captures["import.path"]
 	importPath := strings.Trim(pathCap.Text, `"`)
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 
 	// Mark file whether to use cgo
 	for _, n := range em.Result.Nodes {

@@ -2324,3 +2324,5 @@ An opted-in syntactic loop records actual location reads and writes with a bound
 PHP output-buffer reads retain bounded, callable-local candidate output from explicit echo/print and possible call effects, using actual call-result nodes and opaque diagnostics. This is an over-approximation, not a buffer lifecycle model; earlier output and calls that do not print may be included. Dynamic buffer-read calls, cross-callable output and exact start, clear and nesting semantics remain incomplete.
 
 PHP structural call facts preserve explicitly written positional boolean literals and simple name spellings as bounded syntax evidence. Named arguments, unpacking, computed values and over-limit calls expose no such facts; consumers reject malformed or contradictory persisted facts. A name is only source spelling, not resolved constant identity. The evidence does not establish function/constant identity, execution, option success or object state and does not discharge conservative fallback.
+
+- Protocol row conversion now uses named public source-line functions across language capture adapters. Negative protocol positions remain unknown.

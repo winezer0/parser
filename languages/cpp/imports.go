@@ -18,7 +18,7 @@ func (h *CppHandler) emitInclude(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	}
 	rawPath := strings.TrimSpace(pathCap.Text)
 	path := strings.Trim(rawPath, "\"<>")
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := cppIncludeSource(rawPath)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{

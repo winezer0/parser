@@ -90,7 +90,7 @@ func (h *TSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if path == "" {
 		return
 	}
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := tsImportBindings(m.Captures["import.def"].Node, src)
@@ -123,7 +123,7 @@ func (h *TSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	} else if pathCap.Node != nil && pathCap.Node.Type() == "template_string" && !strings.Contains(rawPath, "${") && !strings.Contains(rawPath, "\\") {
 		importPath = strings.Trim(rawPath, "`")
 	}
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := tsImportSource(importPath)
 	var unitHint basetypes.CodeUnitHint
 	if importPath != "" {

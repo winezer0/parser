@@ -21,7 +21,7 @@ func (ctx *Context) emitAnonymousClass(m prequery.QueryResult) {
 	if baseType == "" {
 		return
 	}
-	line := def.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(def.StartLine)
 	name := fmt.Sprintf("%s$anon@%d", baseType, line)
 	idNode := basetypes.ToNode{
 		FilePath:   em.FilePath,
@@ -39,7 +39,7 @@ func (ctx *Context) emitAnonymousClass(m prequery.QueryResult) {
 		return
 	}
 	em.Seen[id] = true
-	nodeAuto397 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: line, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, ArgCount: nil})
+	nodeAuto397 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: line, StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaAnonymous: true, basetypes.MetaScopeParent: baseType}, ArgCount: nil})
 	em.Result.AddNode(nodeAuto397)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto397.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line}))
 	id = nodeAuto397.ID

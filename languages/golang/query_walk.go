@@ -66,13 +66,13 @@ func (h *GoHandler) emitGoPlainCall(
 	}
 	state.calls = append(state.calls, goDeferredCall{
 		callName: callName,
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		spawn:    isGoroutineSpawn(expr.Node),
 		callNode: expr.Node,
 	})
 	if path, ok := detectGoWebSocket(expr.Node, "", callName, src); ok {
 		state.wsEvents = append(state.wsEvents, goGinEvent{
-			method: callName, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(),
+			method: callName, path: path, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(),
 		})
 	}
 }
@@ -111,7 +111,7 @@ func (h *GoHandler) goDeferredSelectorCall(sel goSelectorCallMatch, src []byte, 
 		method:       sel.method,
 		receiver:     sel.receiver,
 		receiverType: receiverType,
-		line:         sel.expr.StartLine + 1,
+		line:         basetypes.SourceLineFromZeroBased(sel.expr.StartLine),
 		isSelector:   true,
 		spawn:        isGoroutineSpawn(sel.expr.Node),
 		callNode:     sel.expr.Node,
@@ -253,7 +253,7 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 	if tables, cols, query, ok := detectGoSQLCall(expr.Node, method, src); ok {
 		state.sqlEvents = append(state.sqlEvents, goSQLEvent{
 			method: method, tables: tables, columns: cols,
-			query: query, line: expr.StartLine + 1, offset: expr.Node.StartByte(),
+			query: query, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(),
 		})
 	}
 	// Configuration key detection
@@ -261,14 +261,14 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 		if goConfigSourceImported(source, receiver, imports) {
 			state.configEvents = append(state.configEvents, goConfigEvent{
 				source: source, op: op, method: method,
-				key: key, line: expr.StartLine + 1, node: expr.Node,
+				key: key, line: basetypes.SourceLineFromZeroBased(expr.StartLine), node: expr.Node,
 			})
 		}
 	}
 	// Observability event detection
 	if name, ok := detectGoLogEvent(expr.Node, method, src); ok {
 		state.observabilityEvents = append(state.observabilityEvents, goObservabilityEvent{
-			method: method, name: name, line: expr.StartLine + 1, offset: expr.Node.StartByte(),
+			method: method, name: name, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(),
 		})
 	}
 	// Pub/Sub detection
@@ -278,21 +278,21 @@ func appendGoSelectorFrameworkEvents(sel goSelectorCallMatch, src []byte, import
 	// Function flag detection
 	if provider, name, ok := detectGoFlagCheck(expr.Node, method, src); ok {
 		state.flagEvents = append(state.flagEvents, goFlagEvent{
-			provider: provider, method: method, name: name, line: expr.StartLine + 1, offset: expr.Node.StartByte(),
+			provider: provider, method: method, name: name, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(),
 		})
 	}
 	// Framework route detection requires import and receiver evidence.
 	if path, httpMethod, framework, ok := detectGoFrameworkRoute(expr.Node, receiver, method, src, imports); ok {
 		handlers, middlewares := goRouteParticipants(expr.Node, src, framework)
 		state.ginEvents = append(state.ginEvents, goGinEvent{
-			col: basetypes.SourceColumnFromTreeSitterColumn(expr.Node.StartPoint().Column), method: httpMethod, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(), framework: framework, router: receiver,
+			col: basetypes.SourceColumnFromTreeSitterColumn(expr.Node.StartPoint().Column), method: httpMethod, path: path, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(), framework: framework, router: receiver,
 			handlers: handlers, middlewares: middlewares, participants: goRouteRegistrationArguments(expr.Node, src, framework, method),
 		})
 	}
 	// WebSocket detection
 	if path, ok := detectGoWebSocket(expr.Node, receiver, method, src); ok {
 		state.wsEvents = append(state.wsEvents, goGinEvent{
-			method: method, path: path, line: expr.StartLine + 1, offset: expr.Node.StartByte(),
+			method: method, path: path, line: basetypes.SourceLineFromZeroBased(expr.StartLine), offset: expr.Node.StartByte(),
 		})
 	}
 }

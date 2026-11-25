@@ -49,7 +49,7 @@ func (h *JSHandler) emitDynamicImport(m prequery.QueryResult, em *tsemitter.Node
 	if pathCap.Node != nil && (pathCap.Node.Type() == "string" || pathCap.Node.Type() == "template_string") {
 		importPath = strings.Trim(rawPath, "\"'`")
 	}
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := jsImportSource(importPath)
 	if importPath != "" {
 		importPath, importSource = em.ApplyImportContext(importPath, importSource)

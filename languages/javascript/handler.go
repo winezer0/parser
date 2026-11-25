@@ -171,7 +171,7 @@ func jsMemberCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	return jsDeferredCall{
 		name:     m.Captures["callm.method"].Text,
 		receiver: m.Captures["callm.receiver"].Text,
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isMember: true,
 		expr:     expr.Node,
 		argCount: jsCallArgCount(expr.Node),
@@ -183,7 +183,7 @@ func jsDynamicCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	return jsDeferredCall{
 		key:       m.Captures["callx.key"].Text,
 		receiver:  m.Captures["callx.receiver"].Text,
-		line:      expr.StartLine + 1,
+		line:      basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isDynamic: true,
 		expr:      expr.Node,
 		argCount:  jsCallArgCount(expr.Node),
@@ -195,7 +195,7 @@ func jsPlainCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	expr := m.Captures["call.expr"]
 	return jsDeferredCall{
 		name:     m.Captures["call.name"].Text,
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		expr:     expr.Node,
 		argCount: jsCallArgCount(expr.Node),
 	}
@@ -206,7 +206,7 @@ func jsNewCallFromMatch(m prequery.QueryResult) jsDeferredCall {
 	expr := m.Captures["new.expr"]
 	return jsDeferredCall{
 		name:     m.Captures["new.name"].Text,
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isNew:    true,
 		expr:     expr.Node,
 		argCount: jsCallArgCount(expr.Node),
@@ -219,8 +219,8 @@ func jsVarFromMatch(m prequery.QueryResult, prefix string) jsDeferredVar {
 	return jsDeferredVar{
 		name:    m.Captures[prefix+".name"].Text,
 		defNode: def.Node,
-		line:    def.StartLine + 1,
-		endLine: def.EndLine + 1,
+		line:    basetypes.SourceLineFromZeroBased(def.StartLine),
+		endLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 	}
 }
 

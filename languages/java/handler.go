@@ -184,7 +184,7 @@ func (h *JavaHandler) handleJavaMethodCallMatch(m prequery.QueryResult, src []by
 	dc := javaDeferredCall{
 		name:        method,
 		receiver:    m.Captures["callm.receiver"].Text,
-		line:        expr.StartLine + 1,
+		line:        basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isSelector:  true,
 		returnUsage: returns.ClassifyReturnUsage(expr.Node, src, returns.JavaReturnUsageSpec),
 		callNode:    expr.Node,
@@ -208,7 +208,7 @@ func (h *JavaHandler) handleJavaFieldAccessMatch(m prequery.QueryResult, st *jav
 	st.fieldAccesses = append(st.fieldAccesses, javaDeferredFieldAccess{
 		receiver: m.Captures["fa.object"].Text,
 		field:    m.Captures["fa.field"].Text,
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		faNode:   expr.Node,
 	})
 	return true
@@ -224,7 +224,7 @@ func (h *JavaHandler) handleJavaPlainCallMatch(m prequery.QueryResult, src []byt
 	}
 	st.calls = append(st.calls, javaDeferredCall{
 		name:        m.Captures["call.name"].Text,
-		line:        expr.StartLine + 1,
+		line:        basetypes.SourceLineFromZeroBased(expr.StartLine),
 		returnUsage: returns.ClassifyReturnUsage(expr.Node, src, returns.JavaReturnUsageSpec),
 		callNode:    expr.Node,
 		argCount:    arity.CountFieldArguments(expr.Node, "arguments"),

@@ -54,7 +54,7 @@ type phpFlowWalker struct {
 	ctx                          *basetypes.HandlerCtx
 	fieldWriteSites              map[phpFieldWriteSite]struct{}
 	curlHandleAliases            map[string]string
-	curlReturnTransfer            map[string]bool
+	curlReturnTransfer           map[string]bool
 }
 
 type phpFieldWriteSite struct {

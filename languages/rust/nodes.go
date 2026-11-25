@@ -24,13 +24,13 @@ func (h *RustHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmi
 	}
 	meta, boundaries := rustCallableVisibilityMeta(def.Node, src)
 	h.stampRustFunctionShape(def.Node, src, meta)
-	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: rustArgCount(def.Node)})
+	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindFunction, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, AccessScopes: boundaries, AccessScopeState: basetypes.AccessScopeStateParsed, ArgCount: rustArgCount(def.Node)})
 	em.Result.AddNode(nodeAuto25)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto25.ID
-	h.emitRustFunctionShapeSubGraph(id, def.Node, src, em, def.StartLine+1)
+	h.emitRustFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	if tp := m.Captures["func.type_params"]; tp != nil {
-		declare.EmitGenericParams(id, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(id, tp.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine), "type_parameter")
 	}
 }
 
@@ -59,13 +59,13 @@ func (h *RustHandler) emitStruct(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			meta[basetypes.MetaParams] = genericNames
 		}
 	}
-	nodeAuto57 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
+	nodeAuto57 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto57)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto57.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto57.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	structID := nodeAuto57.ID
 	// Emit generic param nodes
 	if tp := m.Captures["struct.type_params"]; tp != nil {
-		declare.EmitGenericParams(structID, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(structID, tp.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine), "type_parameter")
 	}
 }
 
@@ -75,9 +75,9 @@ func (h *RustHandler) emitEnum(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
-	nodeAuto70 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum}, ArgCount: nil})
+	nodeAuto70 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: map[string]any{basetypes.MetaKind: basetypes.SubKindEnum}, ArgCount: nil})
 	em.Result.AddNode(nodeAuto70)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto70.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto70.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 }
 
 func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -86,12 +86,12 @@ func (h *RustHandler) emitTrait(m prequery.QueryResult, em *tsemitter.NodeEmitte
 	if !em.TryAdd(fmt.Sprintf("%s:%d:%d", name, def.StartLine, def.StartCol)) {
 		return
 	}
-	nodeAuto79 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindInterface, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto79 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindInterface, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto79)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto79.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto79.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	traitID := nodeAuto79.ID
 	if tp := m.Captures["trait.type_params"]; tp != nil {
-		declare.EmitGenericParams(traitID, tp.Node, src, em, def.StartLine+1, "type_parameter")
+		declare.EmitGenericParams(traitID, tp.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine), "type_parameter")
 	}
 	if def.Node == nil {
 		return
@@ -160,7 +160,7 @@ func (h *RustHandler) emitImpl(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		traitName = normalizeRustTypeName(traitCap.Text)
 	}
 	if traitName != "" && ownerID != "" {
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{Name: traitName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindInterface, IsResolved: false}, Kind: basetypes.EdgeImplements, Line: def.StartLine + 1})
+		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNode{Name: traitName, Language: basetypes.LanguageRust, NodeKind: basetypes.KindInterface, IsResolved: false}, Kind: basetypes.EdgeImplements, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 		basetypes.SetRelationSubtype(edge, basetypes.RelationSubtypeInterfaceImpl)
 		em.Result.AddEdge(edge)
 	}
@@ -242,7 +242,7 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindEnumMember,
-			StartLine:  def.StartLine + 1,
+			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
 			StartCol:   def.StartCol,
 			PkgName:    em.PkgName,
 			TypeName:   enumName,
@@ -261,8 +261,8 @@ func (h *RustHandler) emitVariant(m prequery.QueryResult, em *tsemitter.NodeEmit
 			IsResolved: true,
 		})
 
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEnumMember, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: enumName, Meta: map[string]any{basetypes.MetaReceiver: enumName}, ArgCount: nil}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: variantID, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEnumMember, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: enumName, Meta: map[string]any{basetypes.MetaReceiver: enumName}, ArgCount: nil}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: variantID, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 }
 
 func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
@@ -292,7 +292,7 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			FilePath:   em.FilePath,
 			Name:       name,
 			NodeKind:   basetypes.KindField,
-			StartLine:  def.StartLine + 1,
+			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
 			StartCol:   def.StartCol,
 			PkgName:    em.PkgName,
 			TypeName:   structName,
@@ -317,8 +317,8 @@ func (h *RustHandler) emitField(m prequery.QueryResult, em *tsemitter.NodeEmitte
 			meta[basetypes.MetaFieldType] = typeName
 		}
 	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: structName, Meta: meta, ArgCount: nil}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fieldID, To: basetypes.ToNode{ID: structID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: def.StartLine + 1}))
+	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: structName, Meta: meta, ArgCount: nil}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fieldID, To: basetypes.ToNode{ID: structID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 }
 
 func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *tsemitter.NodeEmitter, src []byte) {
@@ -338,9 +338,9 @@ func (h *RustHandler) emitNamed(m prequery.QueryResult, kind string, em *tsemitt
 	if kind == "static" {
 		nodeKind = basetypes.KindVariable
 	}
-	nodeAuto306 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: nodeKind, Name: name, StartLine: def.StartLine + 1, StartCol: def.StartCol, EndLine: def.EndLine + 1, EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
+	nodeAuto306 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: nodeKind, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: nil, ArgCount: nil})
 	em.Result.AddNode(nodeAuto306)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto306.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto306.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto306.ID
 	// Persist constant value to ConstValues
 	if nodeKind == basetypes.KindConstant {

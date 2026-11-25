@@ -40,11 +40,11 @@ func (h *CppHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		meta[basetypes.MetaFriendOwners] = friends
 	}
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: classID, Kind: basetypes.KindType, Name: className, QualName: qualName, StartLine: at.Line, EndLine: def.EndLine + 1,
+		ID: classID, Kind: basetypes.KindType, Name: className, QualName: qualName, StartLine: at.Line, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 		Language: basetypes.LanguageCpp, PkgName: pkgName, StartCol: at.Column, EndCol: def.EndCol, Meta: meta,
 	})
 	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: def.StartLine + 1}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	h.emitCppTemplateParams(def.Node, classID, src, em)
 	h.extractCppInheritance(def.Node, src, classID, em)
 	h.walkClassBody(def.Node, &cppClassProjection{source: src, em: em, name: cppSourcePath(def.Node, src), id: classID})
@@ -202,7 +202,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	meta[basetypes.MetaCPPOutOfLine] = true
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindMethod, Name: name, TypeName: className, QualName: className + "::" + name,
-		StartLine: at.Line, EndLine: def.EndLine + 1,
+		StartLine: at.Line, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: at.Column, EndCol: def.EndCol,
 	})
@@ -211,7 +211,7 @@ func (h *CppHandler) emitClassMethod(m prequery.QueryResult, em *tsemitter.NodeE
 	// file. The declaration/header extraction supplies the canonical type and
 	// method identity; emitting a file-local member_of edge here would create a
 	// dangling persisted endpoint and cause codeindex to reject the whole file.
-	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, def.StartLine+1, em)
+	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, basetypes.SourceLineFromZeroBased(def.StartLine), em)
 }
 func (h *CppHandler) isCppClassMethod(m prequery.QueryResult, src []byte) bool {
 	def := m.Captures["func.def"]

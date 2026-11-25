@@ -162,7 +162,7 @@ func goTypeRef(m prequery.QueryResult, prefix, capture, nameCap string, kind bas
 	name := m.Captures[prefix+"."+nameCap]
 	return goDeferredTypeRef{
 		typeName: name.Text,
-		line:     name.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(name.StartLine),
 		kind:     kind,
 		node:     name.Node,
 	}
@@ -214,7 +214,7 @@ func goValueSelFromCapture(m prequery.QueryResult, prefix, lineCap, receiverCap,
 	return goDeferredValueSel{
 		field:    m.Captures[prefix+"."+fieldCap].Text,
 		receiver: m.Captures[prefix+"."+receiverCap].Text,
-		line:     lineNode.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(lineNode.StartLine),
 		col:      m.Captures[prefix+"."+receiverCap].StartCol,
 		kind:     kind,
 	}
@@ -228,7 +228,7 @@ func goValueIdentFromCapture(m prequery.QueryResult, prefix, lineCap, nameCap st
 	name := m.Captures[prefix+"."+nameCap]
 	return goDeferredValueIdent{
 		name: name.Text,
-		line: name.StartLine + 1,
+		line: basetypes.SourceLineFromZeroBased(name.StartLine),
 		node: name.Node,
 	}
 }

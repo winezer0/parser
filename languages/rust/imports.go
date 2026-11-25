@@ -163,7 +163,7 @@ func (h *RustHandler) emitUse(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 			continue
 		}
 		info.path, info.source = em.ApplyImportContext(info.path, info.source)
-		line := def.StartLine + 1
+		line := basetypes.SourceLineFromZeroBased(def.StartLine)
 		localName := info.alias
 		if localName == "" {
 			localName = info.importedName
@@ -197,7 +197,7 @@ func (h *RustHandler) emitExternalModule(m prequery.QueryResult, em *tsemitter.N
 	if def == nil || def.Node == nil || name == nil || name.Text == "" || def.Node.ChildByFieldName("body") != nil {
 		return
 	}
-	line := def.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(def.StartLine)
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: name.Text, ImportPath: name.Text, LocalName: name.Text,
 		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageRust, name.Text, "", basetypes.ImportBindingKindNamespace),

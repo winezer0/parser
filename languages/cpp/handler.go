@@ -93,7 +93,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			calls = append(calls, cppDeferredCall{
 				receiver: cppMemberCallReceiverText(expr.Node, src),
 				name:     m.Captures["callm.method"].Text,
-				line:     expr.StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 				isMember: true,
 				node:     expr.Node,
 				argCount: cppCallArgCount(expr.Node),
@@ -103,7 +103,7 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			calls = append(calls, cppDeferredCall{
 				receiver: cppQualifiedCallReceiverText(expr.Node, src),
 				name:     cppCallName(expr.Node, src),
-				line:     expr.StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 				isMember: true,
 				node:     expr.Node,
 				argCount: cppCallArgCount(expr.Node),
@@ -112,18 +112,18 @@ func (h *CppHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			expr := m.Captures["call.expr"]
 			calls = append(calls, cppDeferredCall{
 				name:     m.Captures["call.name"].Text,
-				line:     expr.StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 				node:     expr.Node,
 				argCount: cppCallArgCount(expr.Node),
 			})
 		case m.Captures["callany.expr"] != nil:
 			expr := m.Captures["callany.expr"]
-			calls = append(calls, cppDeferredCall{name: cppCallName(expr.Node, src), receiver: cppCallReceiverText(expr.Node, src), line: expr.StartLine + 1, isMember: cppIsMemberCallNode(expr.Node), node: expr.Node, argCount: cppCallArgCount(expr.Node)})
+			calls = append(calls, cppDeferredCall{name: cppCallName(expr.Node, src), receiver: cppCallReceiverText(expr.Node, src), line: basetypes.SourceLineFromZeroBased(expr.StartLine), isMember: cppIsMemberCallNode(expr.Node), node: expr.Node, argCount: cppCallArgCount(expr.Node)})
 		case m.Captures["new.expr"] != nil:
 			expr := m.Captures["new.expr"]
 			calls = append(calls, cppDeferredCall{
 				name:     m.Captures["new.type"].Text,
-				line:     expr.StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 				node:     expr.Node,
 				isNew:    true,
 				argCount: cppNewArgCount(expr.Node),

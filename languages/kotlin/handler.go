@@ -89,7 +89,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			calls = append(calls, kotlinDeferredCall{
 				name:              callName,
 				receiver:          receiver,
-				line:              expr.StartLine + 1,
+				line:              basetypes.SourceLineFromZeroBased(expr.StartLine),
 				isMember:          true,
 				isDynamic:         dynamicKey != "",
 				dynamicKey:        dynamicKey,
@@ -106,7 +106,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			isCtor := len(callName) > 0 && unicode.IsUpper(rune(callName[0]))
 			calls = append(calls, kotlinDeferredCall{
 				name:          callName,
-				line:          expr.StartLine + 1,
+				line:          basetypes.SourceLineFromZeroBased(expr.StartLine),
 				isConstructor: isCtor,
 				node:          expr.Node,
 			})
@@ -124,7 +124,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			reads = append(reads, kotlinDeferredRead{
 				name:     m.Captures["read.field"].Text,
 				receiver: m.Captures["read.receiver"].Text,
-				line:     expr.StartLine + 1,
+				line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 				col:      expr.StartCol,
 				node:     expr.Node,
 			})
@@ -132,7 +132,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			wt := m.Captures["write.target"]
 			_, recv, field := parseKotlinNavExpr(wt.Node, src)
 			if recv != "" && field != "" {
-				writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: wt.StartLine + 1, col: wt.StartCol, node: wt.Node})
+				writes = append(writes, kotlinDeferredWrite{name: field, receiver: recv, line: basetypes.SourceLineFromZeroBased(wt.StartLine), col: wt.StartCol, node: wt.Node})
 			}
 		}
 	})

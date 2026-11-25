@@ -246,7 +246,7 @@ func tsDynamicDeferredCall(m prequery.QueryResult) deferredCall {
 	return deferredCall{
 		key:       m.Captures["callx.key"].Text,
 		receiver:  m.Captures["callx.receiver"].Text,
-		line:      expr.StartLine + 1,
+		line:      basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isDynamic: true,
 		expr:      expr.Node,
 		argCount:  arity.CountFieldArguments(expr.Node, "arguments"),
@@ -256,7 +256,7 @@ func tsDynamicDeferredCall(m prequery.QueryResult) deferredCall {
 func tsDeferredCall(m prequery.QueryResult, prefix string, isNew, isMember bool) deferredCall {
 	expr := m.Captures[prefix+".expr"]
 	dc := deferredCall{
-		line:     expr.StartLine + 1,
+		line:     basetypes.SourceLineFromZeroBased(expr.StartLine),
 		isNew:    isNew,
 		isMember: isMember,
 		expr:     expr.Node,

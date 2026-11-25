@@ -146,7 +146,7 @@ func (h *JSHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitter
 		return
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsImportBindings(m.Captures["import.def"].Node, src)
@@ -171,7 +171,7 @@ func (h *JSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		return
 	}
 	path := strings.Trim(pathCap.Text, "\"'`")
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	for _, binding := range jsReExportBindings(m.Captures["reexport.def"].Node.Content(src)) {
@@ -239,7 +239,7 @@ func (h *JSHandler) emitRequire(m prequery.QueryResult, em *tsemitter.NodeEmitte
 		return
 	}
 	path := strings.Trim(reqCap.Text, "\"'`")
-	line := reqCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(reqCap.StartLine)
 	importSource := jsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	bindings := jsRequireBindings(m.Captures["req.def"].Node, src)

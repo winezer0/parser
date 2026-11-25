@@ -18,7 +18,7 @@ func (h *TSHandler) emitReExport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	if path == "" {
 		return
 	}
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := tsImportSource(path)
 	path, importSource = em.ApplyImportContext(path, importSource)
 	for _, binding := range tsReExportBindings(m.Captures["reexport.def"].Node, src) {

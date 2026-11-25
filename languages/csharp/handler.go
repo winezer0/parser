@@ -123,7 +123,7 @@ func (h *CSharpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx 
 				return
 			}
 			call.node = expr.Node
-			call.line = expr.StartLine + 1
+			call.line = basetypes.SourceLineFromZeroBased(expr.StartLine)
 			call.argCount = csharpArgumentArity(expr.Node)
 			key := buildCSharpCallKey(call)
 			if seenCalls[key] {

@@ -78,3 +78,27 @@ func IsKnownSourceColumn(column int) bool {
 func IsKnownParameterIndex(index int) bool {
 	return index >= ParameterIndexBase
 }
+
+// SourceLineFromZeroBased converts a protocol line to a public line, preserving invalid values as unknown.
+func SourceLineFromZeroBased(line int) int {
+	if line < 0 {
+		return UnknownSourceLine
+	}
+	return line + SourceLineBase
+}
+
+// ZeroBasedLineFromSourceLine converts a public line to a protocol line or -1 when unknown.
+func ZeroBasedLineFromSourceLine(line int) int {
+	if !IsKnownSourceLine(line) {
+		return -1
+	}
+	return line - SourceLineBase
+}
+
+// SourceColumnFromZeroBased converts a protocol column to a public column or unknown.
+func SourceColumnFromZeroBased(column int) int {
+	if column < 0 {
+		return UnknownSourceColumn
+	}
+	return column + SourceColumnBase
+}

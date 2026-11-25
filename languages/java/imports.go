@@ -21,7 +21,7 @@ func (h *JavaHandler) emitImport(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		isStatic = strings.HasPrefix(declaration, "import static")
 		importPath = javaImportPath(declaration, importPath)
 	}
-	line := pathCap.StartLine + 1
+	line := basetypes.SourceLineFromZeroBased(pathCap.StartLine)
 	importSource := javaImportSource(pathCap.Text)
 	importPath, importSource = em.ApplyImportContext(importPath, importSource)
 	packagePath, importedName, bindingKind := javaImportBinding(importPath, isStatic)
