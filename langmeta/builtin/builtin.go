@@ -7,7 +7,6 @@
 package builtin
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"sort"
 	"strconv"
@@ -152,8 +151,7 @@ func CatalogFingerprint() string {
 			fingerprint = "unavailable"
 			return
 		}
-		digest := contenthash.Sum256(payload)
-		fingerprint = hex.EncodeToString(digest[:])
+		fingerprint = contenthash.FullHex(payload)
 	})
 	return fingerprint
 }

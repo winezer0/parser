@@ -16,6 +16,9 @@ func TestSHA256Vectors(t *testing.T) {
 		{"abc", abcDigest},
 	} {
 		t.Run(test.input, func(t *testing.T) {
+			if got := FullHex([]byte(test.input)); got != test.want {
+				t.Fatalf("full hex: %q", got)
+			}
 			sum := Sum256([]byte(test.input))
 			if got := hex.EncodeToString(sum[:]); got != test.want {
 				t.Fatal(got)
@@ -72,6 +75,9 @@ func TestInvalidLengths(t *testing.T) {
 // TestPrefixPreservation never inserts separators, trims text or counts prefix bytes as digest length.
 func TestPrefixPreservation(t *testing.T) {
 	for _, prefix := range []string{"", "submission-", "prefix:", " raw prefix / "} {
+		if got := FullID(prefix, []byte("abc")); got != prefix+abcDigest {
+			t.Fatalf("full id: %q", got)
+		}
 		got, err := ID(prefix, []byte("abc"))
 		if err != nil || got != prefix+abcDigest {
 			t.Fatalf("id: %q %v", got, err)

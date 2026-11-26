@@ -2335,3 +2335,11 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - ID preserves the caller prefix verbatim; length excludes the prefix and separators. Existing integrity digests, cache identities and path serialization remain unchanged. Truncation is opt-in and is not used as a substitute for model reference persistence.
 - Production callers no longer calculate SHA-256 directly outside the shared implementation. Standard-library calls in tests remain independent reference implementations. semantic has no production SHA-256 caller to migrate.
 - The previous mgsast/internal/contenthash implementation is removed. The model reference transport and its outstanding acceptance remain a separate work item.
+
+
+## Full SHA-256 string formatting (2026-11-26)
+
+- The shared parser/contenthash package exposes FullHex(data) and FullID(prefix, data) for complete hexadecimal digests without fallible length parameters. Hex and ID retain explicit length validation and error returns; Hex delegates formatting to FullHex.
+- Pure hexadecimal call sites use the shared string API. Existing digest inputs, hexadecimal lengths, prefixes and letter casing remain unchanged. Fixed truncation converts byte counts into hexadecimal character counts; no canonical identity or storage schema changes.
+- Binary digest comparisons, Base32 encoding, streaming hashes and HMAC retain Sum256 or New because they consume binary digest contracts.
+- No business function signatures, error handling policies or dependency directions change. Existing packages own business identity composition; contenthash owns SHA-256 calculation and hexadecimal formatting.

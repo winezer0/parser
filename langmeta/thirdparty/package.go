@@ -3,7 +3,6 @@
 package thirdparty
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"sort"
 	"strings"
@@ -69,8 +68,7 @@ func PackageRulesFingerprint() string {
 			packageRulesFingerprint = "unavailable"
 			return
 		}
-		digest := contenthash.Sum256(payload)
-		packageRulesFingerprint = hex.EncodeToString(digest[:])
+		packageRulesFingerprint = contenthash.FullHex(payload)
 	})
 	return packageRulesFingerprint
 }

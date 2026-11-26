@@ -1,7 +1,6 @@
 package callable
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,8 +38,7 @@ func AccessScopeFingerprint(node *basetypes.Node) string {
 		State      basetypes.AccessScopeState  `json:"state"`
 		Boundaries []basetypes.AccessScopeFact `json:"boundaries"`
 	}{State: node.AccessScopeState, Boundaries: boundaries})
-	digest := contenthash.Sum256(payload)
-	return hex.EncodeToString(digest[:])
+	return contenthash.FullHex(payload)
 }
 
 // NormalizeAccessScopes trims, deduplicates, and deterministically orders access facts.

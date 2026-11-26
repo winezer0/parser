@@ -1,7 +1,6 @@
 package stdlib
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"sort"
 	"sync"
@@ -37,8 +36,7 @@ func CatalogFingerprint() string {
 			catalogFingerprint = "unavailable"
 			return
 		}
-		digest := contenthash.Sum256(payload)
-		catalogFingerprint = hex.EncodeToString(digest[:])
+		catalogFingerprint = contenthash.FullHex(payload)
 	})
 	return catalogFingerprint
 }

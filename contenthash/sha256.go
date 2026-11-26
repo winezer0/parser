@@ -25,6 +25,15 @@ func Sum256(data []byte) [Size]byte { return sha256.Sum256(data) }
 // New returns an independent streaming SHA-256 calculator.
 func New() hash.Hash { return sha256.New() }
 
+// FullHex returns the complete lowercase hexadecimal digest without length validation.
+func FullHex(data []byte) string {
+	digest := Sum256(data)
+	return hex.EncodeToString(digest[:])
+}
+
+// FullID prepends prefix verbatim to the complete hexadecimal digest.
+func FullID(prefix string, data []byte) string { return prefix + FullHex(data) }
+
 // Hex returns a lowercase hexadecimal digest, optionally truncated to 1-64 characters.
 // Omitting length returns the full digest. An explicit zero is invalid.
 func Hex(data []byte, length ...int) (string, error) {
@@ -38,8 +47,7 @@ func Hex(data []byte, length ...int) (string, error) {
 	if characters < 1 || characters > HexSize {
 		return "", ErrInvalidLength
 	}
-	digest := Sum256(data)
-	return hex.EncodeToString(digest[:])[:characters], nil
+	return FullHex(data)[:characters], nil
 }
 
 // ID prepends prefix verbatim to a digest; length excludes the prefix and its separator.
