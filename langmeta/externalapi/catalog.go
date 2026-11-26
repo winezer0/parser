@@ -6,7 +6,6 @@
 package externalapi
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"sort"
@@ -14,6 +13,8 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+
+	"github.com/winezer0/parser/contenthash"
 )
 
 // CatalogVersion identifies the embedded third-party API catalog.
@@ -144,7 +145,7 @@ func CatalogFingerprint() string {
 			fingerprint = "unavailable"
 			return
 		}
-		digest := sha256.Sum256(payload)
+		digest := contenthash.Sum256(payload)
 		fingerprint = hex.EncodeToString(digest[:])
 	})
 	return fingerprint

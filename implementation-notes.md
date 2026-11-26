@@ -2326,3 +2326,12 @@ PHP output-buffer reads retain bounded, callable-local candidate output from exp
 PHP structural call facts preserve explicitly written positional boolean literals and simple name spellings as bounded syntax evidence. Named arguments, unpacking, computed values and over-limit calls expose no such facts; consumers reject malformed or contradictory persisted facts. A name is only source spelling, not resolved constant identity. The evidence does not establish function/constant identity, execution, option success or object state and does not discharge conservative fallback.
 
 - Protocol row conversion now uses named public source-line functions across language capture adapters. Negative protocol positions remain unknown.
+
+
+## Shared SHA-256 calculation and explicit display length (2026-11-26)
+
+- parser/contenthash is the single public SHA-256 calculation entry for parser, codeindex and mgsast. It depends only on the standard library; no reverse module dependency or additional module is introduced.
+- Sum256 and New retain full binary and streaming contracts. Hex and ID return lowercase strings and accept one optional hexadecimal character count, defaulting to 64. Explicit lengths must be 1 through 64, including odd lengths. Invalid lengths return ErrInvalidLength and an empty result.
+- ID preserves the caller prefix verbatim; length excludes the prefix and separators. Existing integrity digests, cache identities and path serialization remain unchanged. Truncation is opt-in and is not used as a substitute for model reference persistence.
+- Production callers no longer calculate SHA-256 directly outside the shared implementation. Standard-library calls in tests remain independent reference implementations. semantic has no production SHA-256 caller to migrate.
+- The previous mgsast/internal/contenthash implementation is removed. The model reference transport and its outstanding acceptance remain a separate work item.

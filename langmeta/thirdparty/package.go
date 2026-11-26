@@ -3,7 +3,6 @@
 package thirdparty
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"sort"
@@ -11,6 +10,8 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/langmeta/internal/matcher"
+
+	"github.com/winezer0/parser/contenthash"
 )
 
 var packageRules = map[string]matcher.RuleSet{}
@@ -68,7 +69,7 @@ func PackageRulesFingerprint() string {
 			packageRulesFingerprint = "unavailable"
 			return
 		}
-		digest := sha256.Sum256(payload)
+		digest := contenthash.Sum256(payload)
 		packageRulesFingerprint = hex.EncodeToString(digest[:])
 	})
 	return packageRulesFingerprint

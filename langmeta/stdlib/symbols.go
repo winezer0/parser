@@ -1,7 +1,6 @@
 package stdlib
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"sort"
@@ -9,6 +8,8 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/internal/stdlibglobal"
+
+	"github.com/winezer0/parser/contenthash"
 )
 
 // CatalogVersion identifies the standard-library symbol catalog used by
@@ -36,7 +37,7 @@ func CatalogFingerprint() string {
 			catalogFingerprint = "unavailable"
 			return
 		}
-		digest := sha256.Sum256(payload)
+		digest := contenthash.Sum256(payload)
 		catalogFingerprint = hex.EncodeToString(digest[:])
 	})
 	return catalogFingerprint
