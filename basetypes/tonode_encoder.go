@@ -2,7 +2,6 @@ package basetypes
 
 import (
 	"errors"
-	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -87,12 +86,18 @@ func ifElse(s, fallback string) string {
 
 // writeMustField appends one encoded positional field to a ToNode ID.
 func writeMustField(b *strings.Builder, value string) {
-	fmt.Fprintf(b, "::[%s]", encodeField(value))
+	b.WriteString("::[")
+	b.WriteString(encodeField(value))
+	b.WriteByte(']')
 }
 
 // writeOptionField appends one encoded named field to a ToNode ID.
 func writeOptionField(b *strings.Builder, key, value string) {
-	fmt.Fprintf(b, "::[%s:%s]", key, encodeField(value))
+	b.WriteString("::[")
+	b.WriteString(key)
+	b.WriteByte(':')
+	b.WriteString(encodeField(value))
+	b.WriteByte(']')
 }
 
 var (
@@ -194,7 +199,7 @@ var fieldReplacer = strings.NewReplacer(
 
 // encodeField percent‑escapes field content that conflicts with the bracket‑aware ID format.
 func encodeField(value string) string {
-	// Replacer 内部有优化，无匹配时返回原字符串，不需要手动 ContainsAny
+	// Replacer returns the original string when no escaping is needed.
 	return fieldReplacer.Replace(value)
 }
 
