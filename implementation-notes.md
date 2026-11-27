@@ -2349,3 +2349,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 
 - Public candidate support and exclusion readers accept json.Number from exact-number JSON decoding. ResolutionEvidence is parsed as an unsigned 32-bit integer, preserving its existing bitmask contract and rejecting overflow, negative and fractional values to the existing EvidenceNone fallback. Other numeric input behavior is unchanged.
 - Regression uses real CandidateSupport and CandidateExclusion JSON round trips with UseNumber, including combined flags 48 and unsigned boundary values. No graph schema, analysis version, identity or parser emission semantics change.
+
+
+## 2026-11-28 Package initializer reference ownership
+
+- The real target metrics/metrics.go failed extraction because a package-level initializer identifier emitted a reads edge from the file node. Callable read semantics forbid that source. Preserve the initializer use as the existing references relation when its owner is the file; callable reads retain their existing kind. No endpoint validation is relaxed and no fact is dropped.
+- Go extractor package tests and focused race regression pass. Indexing the real metrics directory now succeeds with one successful file, 62 nodes and 200 edges; graph integrity checks complete. CodeIndex Go extractor revision advances from 96 to 97 so old incomplete indexes require rebuilding.

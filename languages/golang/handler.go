@@ -241,6 +241,10 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 			}
 		}
 		kind := basetypes.EdgeReads
+		// Package initialization has a file owner, not a callable read owner.
+		if callerID == em.FileID {
+			kind = basetypes.EdgeReferences
+		}
 		if selected, ok := goLexicalIdentifierTarget(v, em); ok {
 			toNode, kind = selected, basetypes.EdgeReferences
 		}
