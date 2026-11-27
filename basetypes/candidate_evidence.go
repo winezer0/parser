@@ -1,8 +1,10 @@
 package basetypes
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -293,8 +295,15 @@ func candidateString(value any) string {
 	return text
 }
 
+// candidateEvidenceNumber preserves exact JSON bitmasks within their uint32 range.
 func candidateEvidenceNumber(value any) ResolutionEvidence {
 	switch typed := value.(type) {
+	case json.Number:
+		parsed, err := strconv.ParseUint(typed.String(), 10, 32)
+		if err != nil {
+			return EvidenceNone
+		}
+		return ResolutionEvidence(parsed)
 	case float64:
 		return ResolutionEvidence(typed)
 	case int:

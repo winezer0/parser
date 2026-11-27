@@ -1,6 +1,7 @@
 package basetypes
 
 import (
+	"bytes"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -50,6 +51,68 @@ func TestCandidateEvidenceJSONRoundTrip(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("round trip = %#v, want %#v", got, want)
+	}
+}
+
+// TestCandidateEvidenceUseNumberRoundTrip preserves typed support flags in metadata.
+func TestCandidateEvidenceUseNumberRoundTrip(t *testing.T) {
+	want := []CandidateEvidence{{CandidateID: "target", Supports: []CandidateSupport{{
+		Origin: OriginTextMatched, MatchType: CandidateMatchImportPath,
+		ResolutionEvidence: EvidenceExplicitImport | EvidenceModuleBinding,
+		Reason:             ResolverReasonImportAlias, ImportPath: "example/package", ImportedName: "Target",
+	}}}}
+	raw, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shaped []any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&shaped); err != nil {
+		t.Fatal(err)
+	}
+	got, err := DecodeCandidateEvidence(shaped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("UseNumber round trip = %#v, want %#v", got, want)
+	}
+	gotSupports, err := DecodeResolutionSupports(shaped[0].(map[string]any)["supports"])
+	if err != nil || !reflect.DeepEqual(gotSupports, want[0].Supports) {
+		t.Fatalf("UseNumber resolution supports = %#v, err = %v, want %#v", gotSupports, err, want[0].Supports)
+	}
+}
+
+// TestCandidateEvidenceNumber validates exact bounds without changing existing numeric inputs.
+func TestCandidateEvidenceNumber(t *testing.T) {
+	tests := []struct {
+		name  string
+		value any
+		want  ResolutionEvidence
+	}{
+		{name: "JSON zero", value: json.Number("0")},
+		{name: "JSON combined flags", value: json.Number("48"), want: EvidenceExplicitImport | EvidenceModuleBinding},
+		{name: "JSON uint32 maximum", value: json.Number("4294967295"), want: ResolutionEvidence(4294967295)},
+		{name: "JSON uint32 overflow", value: json.Number("4294967296")},
+		{name: "JSON large exact integer", value: json.Number("9007199254740993")},
+		{name: "JSON uint64 overflow", value: json.Number("18446744073709551616")},
+		{name: "JSON negative", value: json.Number("-1")},
+		{name: "JSON fractional", value: json.Number("1.5")},
+		{name: "JSON exponent", value: json.Number("1e3")},
+		{name: "JSON invalid text", value: json.Number("invalid")},
+		{name: "JSON empty", value: json.Number("")},
+		{name: "float64 flags", value: float64(48), want: EvidenceExplicitImport | EvidenceModuleBinding},
+		{name: "int flags", value: int(48), want: EvidenceExplicitImport | EvidenceModuleBinding},
+		{name: "uint32 flags", value: uint32(48), want: EvidenceExplicitImport | EvidenceModuleBinding},
+		{name: "typed flags", value: EvidenceExplicitImport | EvidenceModuleBinding, want: EvidenceExplicitImport | EvidenceModuleBinding},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := candidateEvidenceNumber(test.value); got != test.want {
+				t.Fatalf("candidateEvidenceNumber(%v) = %v, want %v", test.value, got, test.want)
+			}
+		})
 	}
 }
 

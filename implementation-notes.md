@@ -2343,3 +2343,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - Pure hexadecimal call sites use the shared string API. Existing digest inputs, hexadecimal lengths, prefixes and letter casing remain unchanged. Fixed truncation converts byte counts into hexadecimal character counts; no canonical identity or storage schema changes.
 - Binary digest comparisons, Base32 encoding, streaming hashes and HMAC retain Sum256 or New because they consume binary digest contracts.
 - No business function signatures, error handling policies or dependency directions change. Existing packages own business identity composition; contenthash owns SHA-256 calculation and hexadecimal formatting.
+
+
+## Exact candidate evidence numbers during JSON replay (2026-11-27)
+
+- Public candidate support and exclusion readers accept json.Number from exact-number JSON decoding. ResolutionEvidence is parsed as an unsigned 32-bit integer, preserving its existing bitmask contract and rejecting overflow, negative and fractional values to the existing EvidenceNone fallback. Other numeric input behavior is unchanged.
+- Regression uses real CandidateSupport and CandidateExclusion JSON round trips with UseNumber, including combined flags 48 and unsigned boundary values. No graph schema, analysis version, identity or parser emission semantics change.
