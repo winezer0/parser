@@ -112,3 +112,30 @@ func TestLocationValues(t *testing.T) {
 	require.Len(t, result.Quality.Diagnostics, 1)
 	require.Equal(t, basetypes.GapValueBindingBudget, result.Quality.Diagnostics[0].Code)
 }
+
+// TestRepeatedMissingReadKeepsOneOriginalLoss retains evidence while avoiding traversal-count inflation.
+func TestRepeatedMissingReadKeepsOneOriginalLoss(t *testing.T) {
+	parser := sitter.NewParser()
+	t.Cleanup(parser.Close)
+	require.NoError(t, parser.SetLanguage(golang.GetLanguage()))
+	tree, err := parser.ParseCtx(t.Context(), nil, []byte("package sample\nfunc run() {}"))
+	require.NoError(t, err)
+	t.Cleanup(tree.Close)
+	result := &basetypes.ExtractionResult{}
+	values := NewLocationValues(NewNodeEmitter(NodeEmitterConfig{FilePath: "missing.go", Language: basetypes.LanguageGo, Result: result}), nil)
+	access := LocationAccess{Node: tree.RootNode(), OwnerID: "owner", Location: valueflow.Location{ObjectID: "object", OwnerID: "owner", Field: "field"}}
+	id := values.Read(access)
+	values.Read(access)
+	values.Read(access)
+	require.Equal(t, []basetypes.StageDiagnostic{{Code: basetypes.GapValueDefinitionMissing, FilePath: "missing.go", Symbol: "owner", NodeID: id, Line: 1, Column: 1, Count: 1}}, result.Quality.Diagnostics)
+	// A later write must still be processed; memoizing the missing read would lose its reaching definition.
+	write := values.Write(access, nil, false)
+	require.Equal(t, id, values.Read(access))
+	var flows []string
+	for _, edge := range result.Edges {
+		flows = append(flows, edge.From+" -> "+edge.To)
+	}
+	require.Equal(t, []string{write + " -> " + id}, flows)
+	require.Equal(t, basetypes.StageStatusPartial, result.Quality.OverallStatus)
+	require.Len(t, result.Quality.Diagnostics, 1)
+}

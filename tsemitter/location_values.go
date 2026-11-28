@@ -31,6 +31,7 @@ type LocationValues struct {
 	budgetReported bool
 	objects        map[string]string
 	loops          []*locationLoop
+	missingReads   map[string]bool
 }
 
 // NewLocationValues creates one callable's value-emission adapter without owning AST traversal.
@@ -150,8 +151,14 @@ func (values *LocationValues) Read(access LocationAccess) string {
 	if len(definitions) == 0 {
 		quality := &values.emitter.Result.Quality
 		quality.SetOverallStatus(basetypes.StageStatusPartial)
-		quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapValueDefinitionMissing, FilePath: values.emitter.FilePath,
-			Symbol: access.OwnerID, NodeID: result, Line: basetypes.SourceLineFromTreeSitterRow(access.Node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(access.Node.StartPoint().Column), Count: 1})
+		if !values.missingReads[result] {
+			if values.missingReads == nil {
+				values.missingReads = make(map[string]bool)
+			}
+			values.missingReads[result] = true
+			quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapValueDefinitionMissing, FilePath: values.emitter.FilePath,
+				Symbol: access.OwnerID, NodeID: result, Line: basetypes.SourceLineFromTreeSitterRow(access.Node.StartPoint().Row), Column: basetypes.SourceColumnFromTreeSitterColumn(access.Node.StartPoint().Column), Count: 1})
+		}
 	}
 	for _, definition := range definitions {
 		values.Emit(definition.ID, result, access, values.binding(access, basetypes.ValueAccessRead, definition.Candidate))

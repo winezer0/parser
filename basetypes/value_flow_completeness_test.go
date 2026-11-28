@@ -2,10 +2,48 @@ package basetypes
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+// TestBatchedValueDiagnostics preserves ordering, evidence, duplicates and independent slice ownership.
+func TestBatchedValueDiagnostics(t *testing.T) {
+	first := StageDiagnostic{Code: GapValueDefinitionMissing, FilePath: "batch.go", Line: 2, Column: 3, Count: 1}
+	second := first
+	second.Column = 9
+	budget := StageDiagnostic{Code: GapValueBindingBudget, FilePath: "batch.go", Line: 4, Count: 2}
+	backing := make([]StageDiagnostic, 1, 16)
+	backing[0] = first
+	nodes := []*Node{{ID: "left", Meta: map[string]any{MetaValueFlowDiagnostics: backing}}, {ID: "right"}}
+	result := &ExtractionResult{Nodes: nodes}
+	result.Quality.Diagnostics = []StageDiagnostic{first, second, first, budget, second}
+	PersistValueFlowCompleteness(result)
+	for _, node := range nodes {
+		got, err := ValueFlowDiagnostics(node)
+		require.NoError(t, err)
+		require.Equal(t, []StageDiagnostic{first, second, budget}, got)
+		require.Equal(t, []string{GapValueBindingBudget, GapValueDefinitionMissing}, ValueFlowGapCodes(node))
+	}
+	nodes[0].Meta[MetaValueFlowDiagnostics].([]StageDiagnostic)[1].Column = 100
+	require.Equal(t, 9, nodes[1].Meta[MetaValueFlowDiagnostics].([]StageDiagnostic)[1].Column)
+	require.Equal(t, 9, result.Quality.Diagnostics[1].Column)
+	require.Equal(t, first, backing[0])
+	PersistValueFlowCompleteness(&ExtractionResult{Nodes: []*Node{{ID: "clean"}}})
+}
+
+// BenchmarkPersistValueFlowCompleteness measures repeated evidence without reducing its coverage.
+func BenchmarkPersistValueFlowCompleteness(b *testing.B) {
+	for b.Loop() {
+		result := &ExtractionResult{}
+		for i := range 100 {
+			result.Nodes = append(result.Nodes, &Node{ID: fmt.Sprint(i)})
+			result.Quality.Diagnostics = append(result.Quality.Diagnostics, StageDiagnostic{Code: GapValueDefinitionMissing, FilePath: "batch.go", Line: i + 1, Column: 1, Count: 1})
+		}
+		PersistValueFlowCompleteness(result)
+	}
+}
 
 // TestAddValueFlowDiagnostic preserves decoded metadata, identity and corruption signals.
 func TestAddValueFlowDiagnostic(t *testing.T) {

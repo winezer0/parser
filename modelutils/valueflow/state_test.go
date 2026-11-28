@@ -1,11 +1,74 @@
 package valueflow
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
 )
+
+// TestIndexedStateReadsMatchScan keeps aliases, owners, strong kills, copies and clones equivalent.
+func TestIndexedStateReadsMatchScan(t *testing.T) {
+	state := New()
+	for i := range 80 {
+		location := Location{ObjectID: fmt.Sprint(i % 8), OwnerID: fmt.Sprint(i % 3), Field: fmt.Sprint(i % 5)}
+		if i%7 == 0 {
+			location.AliasGroup = "group"
+		}
+		state.Write(location, []Value{{ID: fmt.Sprint(i)}}, i%2 == 0)
+	}
+	state.JoinObjects("1", "1", "3")
+	state.CopyObject("1", "copy", "1")
+	clone := state.Clone()
+	clone.Write(Location{ObjectID: "copy", OwnerID: "1", Field: "2"}, []Value{{ID: "new"}}, false)
+	for _, current := range []*State{state, clone} {
+		for _, object := range []string{"1", "3", "copy", "missing"} {
+			for _, group := range []string{"", "group"} {
+				location := Location{ObjectID: object, OwnerID: "1", Field: "2", AliasGroup: group}
+				got := current.Read(location)
+				want := scanStateValues(current, location)
+				if !reflect.DeepEqual(want, got) {
+					t.Fatalf("read %+v=%+v, want %+v", location, got, want)
+				}
+			}
+		}
+	}
+}
+
+// scanStateValues retains the prior complete scan as an independent read oracle.
+func scanStateValues(state *State, location Location) []Value {
+	var values []Value
+	objects := state.aliases[objectAliasIdentity(location.OwnerID, location.ObjectID)]
+	for _, definition := range state.definitions {
+		other := definition.location
+		aliased := objectsMayAlias(objects, location, other)
+		if aliased {
+			other.ObjectID = location.ObjectID
+		}
+		possible, candidate := locationsIntersect(location, other)
+		if !possible {
+			continue
+		}
+		for _, value := range definition.values {
+			value.Candidate = value.Candidate || candidate || aliased || len(objects) > 1
+			values = append(values, value)
+		}
+	}
+	return uniqueValues(values, false)
+}
+
+// BenchmarkStateRead measures exact object lookup across unrelated stored objects.
+func BenchmarkStateRead(b *testing.B) {
+	state := New()
+	for i := range 800 {
+		state.Write(Location{ObjectID: fmt.Sprint(i), OwnerID: "owner", Field: "value"}, []Value{{ID: fmt.Sprint(i)}}, false)
+	}
+	location := Location{ObjectID: "400", OwnerID: "owner", Field: "value"}
+	for b.Loop() {
+		state.Read(location)
+	}
+}
 
 // TestCopyObject preserves the snapshot while later source writes stay independent.
 func TestCopyObject(t *testing.T) {

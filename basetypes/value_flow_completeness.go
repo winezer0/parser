@@ -21,15 +21,29 @@ func PersistValueFlowCompleteness(result *ExtractionResult) {
 	if result == nil {
 		return
 	}
+	var pending []StageDiagnostic
+	owners := make(map[string]*Node)
 	for _, diagnostic := range result.Quality.Diagnostics {
 		if diagnostic.Code != GapValueBindingBudget && diagnostic.Code != GapValueDefinitionMissing && diagnostic.Code != GapOpaqueValueFlow {
 			continue
 		}
-		owner := result.NodeByID(diagnostic.Symbol)
-		for _, node := range result.Nodes {
-			if node != nil && valueDiagnosticApplies(node, owner) {
-				persistValueDiagnostic(node, diagnostic)
+		pending = append(pending, diagnostic)
+		if _, exists := owners[diagnostic.Symbol]; !exists {
+			owners[diagnostic.Symbol] = result.NodeByID(diagnostic.Symbol)
+		}
+	}
+	for _, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		var applicable []StageDiagnostic
+		for _, diagnostic := range pending {
+			if valueDiagnosticApplies(node, owners[diagnostic.Symbol]) {
+				applicable = append(applicable, diagnostic)
 			}
+		}
+		if len(applicable) > 0 {
+			persistValueDiagnostics(node, applicable)
 		}
 	}
 }
@@ -76,26 +90,44 @@ func valueDiagnosticApplies(node, owner *Node) bool {
 
 // persistValueDiagnostic preserves original positions and identity rather than attributing a loss to every visited node.
 func persistValueDiagnostic(node *Node, diagnostic StageDiagnostic) {
+	persistValueDiagnostics(node, []StageDiagnostic{diagnostic})
+}
+
+// persistValueDiagnostics batches independent evidence without retaining caller-owned slices.
+func persistValueDiagnostics(node *Node, diagnostics []StageDiagnostic) {
 	if node.Meta == nil {
 		node.Meta = map[string]any{}
 	}
 	items, _ := node.Meta[MetaValueFlowDiagnostics].([]StageDiagnostic)
-	found := false
+	seen := make(map[StageDiagnostic]bool, len(items)+len(diagnostics))
 	for _, item := range items {
-		found = found || item == diagnostic
-	}
-	if !found {
-		node.Meta[MetaValueFlowDiagnostics] = append(append([]StageDiagnostic(nil), items...), diagnostic)
+		seen[item] = true
 	}
 	codes := ValueFlowGapCodes(node)
+	knownCodes := make(map[string]bool, len(codes))
 	for _, code := range codes {
-		if code == diagnostic.Code {
-			return
+		knownCodes[code] = true
+	}
+	var added []StageDiagnostic
+	changedCodes := false
+	for _, diagnostic := range diagnostics {
+		if !seen[diagnostic] {
+			seen[diagnostic] = true
+			added = append(added, diagnostic)
+		}
+		if !knownCodes[diagnostic.Code] {
+			knownCodes[diagnostic.Code] = true
+			codes = append(codes, diagnostic.Code)
+			changedCodes = true
 		}
 	}
-	codes = append(codes, diagnostic.Code)
-	sort.Strings(codes)
-	node.Meta[MetaValueFlowGaps] = codes
+	if len(added) > 0 {
+		node.Meta[MetaValueFlowDiagnostics] = append(append([]StageDiagnostic(nil), items...), added...)
+	}
+	if changedCodes {
+		sort.Strings(codes)
+		node.Meta[MetaValueFlowGaps] = codes
+	}
 }
 
 // ValueFlowDiagnostics decodes persisted source diagnostics and reports corrupt metadata instead of hiding losses.

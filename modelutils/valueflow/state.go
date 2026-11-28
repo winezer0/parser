@@ -54,6 +54,7 @@ type definition struct {
 type State struct {
 	limits      Limits
 	definitions map[string]definition
+	objectKeys  map[string][]string
 	aliases     map[string][]string
 	truncated   bool
 }
@@ -71,7 +72,7 @@ func NewBounded(limits Limits) (*State, error) {
 
 // newState initializes independent definition ownership.
 func newState(limits Limits) *State {
-	return &State{limits: limits, definitions: map[string]definition{}, aliases: map[string][]string{}}
+	return &State{limits: limits, definitions: map[string]definition{}, objectKeys: map[string][]string{}, aliases: map[string][]string{}}
 }
 
 // Truncated reports whether any possible definition was rejected by a bound.
@@ -87,6 +88,7 @@ func (state *State) Clone() *State {
 	for key, current := range state.definitions {
 		current.values = append([]Value(nil), current.values...)
 		cloned.definitions[key] = current
+		cloned.objectKeys[current.location.ObjectID] = append(cloned.objectKeys[current.location.ObjectID], key)
 	}
 	return cloned
 }
@@ -112,6 +114,9 @@ func (state *State) Write(location Location, values []Value, weak bool) {
 	if len(values) > state.limits.MaxValues {
 		state.truncated = true
 		values = values[:state.limits.MaxValues]
+	}
+	if _, exists := state.definitions[key]; !exists {
+		state.objectKeys[location.ObjectID] = append(state.objectKeys[location.ObjectID], key)
 	}
 	state.definitions[key] = definition{location: location, values: values}
 }
@@ -140,7 +145,8 @@ func (state *State) SummarizeCandidate(location Location, summary string) bool {
 func (state *State) Read(location Location) []Value {
 	var values []Value
 	objects := state.aliases[objectAliasIdentity(location.OwnerID, location.ObjectID)]
-	for _, definition := range state.definitions {
+	for _, key := range state.readKeys(location, objects) {
+		definition := state.definitions[key]
 		other := definition.location
 		aliased := objectsMayAlias(objects, location, other)
 		if aliased {
@@ -209,13 +215,29 @@ func (state *State) admit(location Location, key string) bool {
 	if len(state.definitions)+len(state.aliases) >= state.limits.MaxStates {
 		return false
 	}
-	count := 0
-	for _, value := range state.definitions {
-		if value.location.ObjectID == location.ObjectID {
-			count++
+	return len(state.objectKeys[location.ObjectID]) < state.limits.MaxLocations
+}
+
+// readKeys narrows exact object reads while retaining group and conditional aliases.
+func (state *State) readKeys(location Location, objects []string) []string {
+	if location.AliasGroup != "" {
+		keys := make([]string, 0, len(state.definitions))
+		for key := range state.definitions {
+			keys = append(keys, key)
+		}
+		return keys
+	}
+	keys := state.objectKeys[location.ObjectID]
+	if len(objects) == 0 {
+		return keys
+	}
+	keys = append([]string(nil), keys...)
+	for _, object := range objects {
+		if object != location.ObjectID {
+			keys = append(keys, state.objectKeys[object]...)
 		}
 	}
-	return count < state.limits.MaxLocations
+	return keys
 }
 
 // locationIdentity includes callable, object, field and typed key without separator ambiguity.
