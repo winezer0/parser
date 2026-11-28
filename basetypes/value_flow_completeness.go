@@ -22,11 +22,16 @@ func PersistValueFlowCompleteness(result *ExtractionResult) {
 		return
 	}
 	var pending []StageDiagnostic
+	seen := make(map[StageDiagnostic]bool)
 	owners := make(map[string]*Node)
 	for _, diagnostic := range result.Quality.Diagnostics {
 		if diagnostic.Code != GapValueBindingBudget && diagnostic.Code != GapValueDefinitionMissing && diagnostic.Code != GapOpaqueValueFlow {
 			continue
 		}
+		if seen[diagnostic] {
+			continue
+		}
+		seen[diagnostic] = true
 		pending = append(pending, diagnostic)
 		if _, exists := owners[diagnostic.Symbol]; !exists {
 			owners[diagnostic.Symbol] = result.NodeByID(diagnostic.Symbol)
@@ -43,9 +48,33 @@ func PersistValueFlowCompleteness(result *ExtractionResult) {
 			}
 		}
 		if len(applicable) > 0 {
-			persistValueDiagnostics(node, applicable)
+			if node.Meta[MetaValueFlowDiagnostics] == nil && node.Meta[MetaValueFlowGaps] == nil {
+				initializeValueDiagnostics(node, applicable)
+			} else {
+				persistValueDiagnostics(node, applicable)
+			}
 		}
 	}
+}
+
+// initializeValueDiagnostics copies already unique evidence into an unannotated node.
+func initializeValueDiagnostics(node *Node, diagnostics []StageDiagnostic) {
+	if node.Meta == nil {
+		node.Meta = map[string]any{}
+	}
+	node.Meta[MetaValueFlowDiagnostics] = append([]StageDiagnostic(nil), diagnostics...)
+	var codes []string
+	for _, diagnostic := range diagnostics {
+		found := false
+		for _, code := range codes {
+			found = found || code == diagnostic.Code
+		}
+		if !found {
+			codes = append(codes, diagnostic.Code)
+		}
+	}
+	sort.Strings(codes)
+	node.Meta[MetaValueFlowGaps] = codes
 }
 
 // AddValueFlowDiagnostic appends original evidence without discarding serialized or corrupt metadata.

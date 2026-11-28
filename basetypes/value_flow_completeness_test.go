@@ -20,6 +20,8 @@ func TestBatchedValueDiagnostics(t *testing.T) {
 	result := &ExtractionResult{Nodes: nodes}
 	result.Quality.Diagnostics = []StageDiagnostic{first, second, first, budget, second}
 	PersistValueFlowCompleteness(result)
+	// Repeated persistence takes the merge path after initializing a fresh node.
+	PersistValueFlowCompleteness(result)
 	for _, node := range nodes {
 		got, err := ValueFlowDiagnostics(node)
 		require.NoError(t, err)
