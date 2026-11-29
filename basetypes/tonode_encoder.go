@@ -115,16 +115,20 @@ func decodeToNodeID(id string) (ToNode, error) {
 	}
 
 	body := s[strings.Index(s, "::")+2:]
-	parts := splitBracketAware(body, 0)
-	if len(parts) < 5 {
-		return ToNode{}, errInvalidToNodeID
+	parts := bracketFieldIterator{source: body}
+	baseFields := [5]string{}
+	for i := range baseFields {
+		part, ok := parts.next()
+		if !ok {
+			return ToNode{}, errInvalidToNodeID
+		}
+		baseFields[i] = part
 	}
 
 	tn := ToNode{ID: id, IsResolved: isResolved}
-	baseFields := [5]string{}
 	for i := range baseFields {
 		var err error
-		baseFields[i], err = decodeField(parts[i])
+		baseFields[i], err = decodeField(baseFields[i])
 		if err != nil {
 			return ToNode{}, err
 		}
@@ -135,8 +139,8 @@ func decodeToNodeID(id string) (ToNode, error) {
 	tn.StartLine, _ = parseInt(baseFields[3])
 	tn.StartCol, _ = parseInt(baseFields[4])
 
-	for i := 5; i < len(parts); i++ {
-		content, err := decodeField(parts[i])
+	for part, ok := parts.next(); ok; part, ok = parts.next() {
+		content, err := decodeField(part)
 		if err != nil {
 			return ToNode{}, err
 		}
@@ -235,26 +239,51 @@ func extractBracketContent(part string) string {
 	return part
 }
 
-// splitBracketAware splits a string on :: while ignoring :: inside [].
-func splitBracketAware(s string, n int) []string {
-	var parts []string
+// bracketFieldIterator scans field boundaries without materializing every part.
+type bracketFieldIterator struct {
+	source string
+	offset int
+	done   bool
+}
+
+// next returns the next field, including the final empty field, exactly once.
+func (fields *bracketFieldIterator) next() (string, bool) {
+	if fields.done {
+		return "", false
+	}
+	start := fields.offset
 	depth := 0
-	start := 0
-	for i := 0; i < len(s)-1 && (n <= 0 || len(parts) < n-1); i++ {
-		if s[i] == '[' {
+	for i := start; i < len(fields.source)-1; i++ {
+		if fields.source[i] == '[' {
 			depth++
-		} else if s[i] == ']' {
+		} else if fields.source[i] == ']' {
 			if depth > 0 {
 				depth--
 			}
-		} else if s[i] == ':' && s[i+1] == ':' && depth == 0 {
-			parts = append(parts, s[start:i])
-			i++
-			start = i + 1
+		} else if fields.source[i] == ':' && fields.source[i+1] == ':' && depth == 0 {
+			fields.offset = i + 2
+			return fields.source[start:i], true
 		}
 	}
-	parts = append(parts, s[start:])
-	return parts
+	fields.done = true
+	return fields.source[start:], true
+}
+
+// splitBracketAware splits a string on :: while ignoring :: inside [].
+func splitBracketAware(s string, n int) []string {
+	var parts []string
+	fields := bracketFieldIterator{source: s}
+	for n <= 0 || len(parts) < n-1 {
+		part, ok := fields.next()
+		if !ok {
+			return parts
+		}
+		parts = append(parts, part)
+		if fields.done {
+			return parts
+		}
+	}
+	return append(parts, fields.source[fields.offset:])
 }
 
 // parseInt parses a string into an int and supports negative values.
