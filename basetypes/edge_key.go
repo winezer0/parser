@@ -48,7 +48,8 @@ func NormalizedEdgeKeyOf(e *Edge) (EdgeKey, bool) {
 		return EdgeKey{}, false
 	}
 	view := *e
-	normalizeEdgeTarget(&view)
+	// Strict target decoding preserves successful input ID bytes; failures also
+	// leave To unchanged. This key-only projection does not validate targets.
 	NormalizeEdgeLocation(&view)
 	return EdgeKeyOf(&view), true
 }

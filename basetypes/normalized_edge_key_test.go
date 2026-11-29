@@ -44,6 +44,41 @@ func assertNormalizedEdgeKey(t testing.TB, edge *Edge, supported bool) {
 	}
 }
 
+// assertNormalizedTargetBytes verifies the target-byte invariant independently of key projection.
+func assertNormalizedTargetBytes(t testing.TB, target string) {
+	t.Helper()
+	decoded, err := decodeCanonicalToNodeID(target)
+	if err == nil && decoded.ID != target {
+		t.Fatalf("decoded target = %q, want original bytes %q", decoded.ID, target)
+	}
+	edge := fullNormalizeEdge(target, OriginASTInferredFallback, nil)
+	key, ok := NormalizedEdgeKeyOf(edge)
+	if !ok || key.To != target {
+		t.Fatalf("key target = %q, supported = %v, want original bytes %q", key.To, ok, target)
+	}
+	edge.NormalizeEdge()
+	if edge.To != target {
+		t.Fatalf("normalized target = %q, want original bytes %q", edge.To, target)
+	}
+}
+
+// TestNormalizedEdgeKeyTargetBytes covers successful, empty-kind, and rejected target decoding.
+func TestNormalizedEdgeKeyTargetBytes(t *testing.T) {
+	var accepted, rejected, emptyKind bool
+	for _, endpoint := range normalizeEndpointCases() {
+		t.Run(endpoint.name, func(t *testing.T) {
+			assertNormalizedTargetBytes(t, endpoint.id)
+		})
+		decoded, err := decodeCanonicalToNodeID(endpoint.id)
+		accepted = accepted || err == nil
+		rejected = rejected || err != nil
+		emptyKind = emptyKind || (err == nil && decoded.NodeKind == "")
+	}
+	if !accepted || !rejected || !emptyKind {
+		t.Fatal("target fixtures must include accepted, rejected, and valid empty-kind IDs")
+	}
+}
+
 // TestNormalizedEdgeKeyMatchesFrozenHelper covers endpoints, source locations, and relation slots.
 func TestNormalizedEdgeKeyMatchesFrozenHelper(t *testing.T) {
 	assertNormalizedEdgeKey(t, nil, false)
@@ -247,6 +282,7 @@ func FuzzNormalizedEdgeKeyOf(f *testing.F) {
 		f.Add(endpoint.id, " ./main.go ", "argument", uint8(index), 8, -3)
 	}
 	f.Fuzz(func(t *testing.T, target, source, name string, mode uint8, line, col int) {
+		assertNormalizedTargetBytes(t, target)
 		values := []any{nil, name, int64(line), uint64(mode), float64(line) / 2, json.Number(name), mode%2 == 0}
 		kinds := []EdgeKind{EdgeCalls, EdgeArgOf, EdgeReturns, EdgeTypeCandidate, EdgeReturnsTo}
 		edge := fullNormalizeEdge(target, OriginASTInferredFallback, map[string]any{
