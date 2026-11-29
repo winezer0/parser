@@ -1,6 +1,7 @@
 package basetypes
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -34,6 +35,34 @@ func EdgeKeyOf(e *Edge) EdgeKey {
 		argCount = e.ArgCount.String()
 	}
 	return EdgeKey{From: e.From, To: e.To, Kind: e.Kind, FilePath: e.SourceFile, Line: e.Line, SourceCol: e.SourceCol, ArgCount: argCount, Alias: CanonicalEdgeAlias(e), RelationIdentity: EdgeRelationIdentity(e)}
+}
+
+// NormalizedEdgeKeyOf computes the persisted key without copying evidence.
+// The boolean reports whether this lightweight path is safe, not whether the
+// edge is valid. A false result requires the full normalization and copy path.
+func NormalizedEdgeKeyOf(e *Edge) (EdgeKey, bool) {
+	if e == nil {
+		return EdgeKey{}, false
+	}
+	if e.Kind == EdgeArgOf && (!pureEdgeKeyValue(e.Meta[MetaArgIndex]) || !pureEdgeKeyValue(e.Meta[MetaArgumentName])) {
+		return EdgeKey{}, false
+	}
+	view := *e
+	normalizeEdgeTarget(&view)
+	NormalizeEdgeLocation(&view)
+	return EdgeKeyOf(&view), true
+}
+
+// pureEdgeKeyValue excludes formatting callbacks that could mutate another
+// identity slot before it is read. Those values need the original Meta snapshot.
+func pureEdgeKeyValue(value any) bool {
+	switch value.(type) {
+	case nil, string, bool, int, int8, int16, int32, int64,
+		uint, uint8, uint16, uint32, uint64, uintptr, float32, float64, json.Number:
+		return true
+	default:
+		return false
+	}
 }
 
 // EdgeRelationIdentity returns the identity-bearing slots of type and argument relations.

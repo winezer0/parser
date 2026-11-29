@@ -43,11 +43,7 @@ func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
 	}
-	target := ToNodeFromID(e.To)
-	if target.NodeKind != "" {
-		// Strict decoding already round-tripped this ID, so retain the verified bytes.
-		e.To = target.ID
-	}
+	target := normalizeEdgeTarget(e)
 	e.Vias = NormalizeVias(e.Vias)
 	if e.Meta != nil && len(e.Meta) == 0 {
 		e.Meta = nil
@@ -70,6 +66,16 @@ func (e *Edge) NormalizeEdge() {
 			}
 		}
 	}
+}
+
+// normalizeEdgeTarget applies target normalization and returns the strict decode result.
+func normalizeEdgeTarget(e *Edge) ToNode {
+	target := ToNodeFromID(e.To)
+	if target.NodeKind != "" {
+		// Strict decoding already round-tripped this ID, so retain the verified bytes.
+		e.To = target.ID
+	}
+	return target
 }
 
 // StableEdgeSignature returns a stable signature for deduplicating logical edges.

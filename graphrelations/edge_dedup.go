@@ -18,9 +18,16 @@ func DeduplicatePersistedEdges(edges []*basetypes.Edge) []*basetypes.Edge {
 		if edge == nil {
 			continue
 		}
-		normalized := normalizedPersistedEdge(edge)
-		key := basetypes.EdgeKeyOf(normalized)
+		key, lightweight := basetypes.NormalizedEdgeKeyOf(edge)
+		var normalized *basetypes.Edge
+		if !lightweight {
+			normalized = normalizedPersistedEdge(edge)
+			key = basetypes.EdgeKeyOf(normalized)
+		}
 		if pos, ok := positions[key]; ok {
+			if normalized == nil {
+				normalized = normalizedPersistedEdge(edge)
+			}
 			if !cloned[pos] {
 				out[pos] = normalizedPersistedEdge(out[pos])
 				cloned[pos] = true
