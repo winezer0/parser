@@ -43,10 +43,10 @@ func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
 	}
-	if target := ToNodeFromID(e.To); target.NodeKind != "" {
-		// Re-encode through ToNode so legacy callers cannot alter the canonical
-		// endpoint representation by assigning a raw ID directly.
-		e.To = target.ToNodeID()
+	target := ToNodeFromID(e.To)
+	if target.NodeKind != "" {
+		// Strict decoding already round-tripped this ID, so retain the verified bytes.
+		e.To = target.ID
 	}
 	e.Vias = NormalizeVias(e.Vias)
 	if e.Meta != nil && len(e.Meta) == 0 {
@@ -55,7 +55,7 @@ func (e *Edge) NormalizeEdge() {
 	if e.Origin == "" {
 		e.Origin = OriginForEdgeEvidence(e.Kind, 0)
 	}
-	if e.Origin == OriginASTInferredFallback && IsResolvedTarget(e.To) {
+	if e.Origin == OriginASTInferredFallback && target.ID != "" && target.IsResolved {
 		e.Origin = OriginASTInferred
 	}
 	if e.Origin == OriginASTInferredFallback || e.Origin == OriginSpeculative {
