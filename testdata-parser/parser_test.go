@@ -118,6 +118,9 @@ func walkTestdata(t *testing.T, relDir string) {
 			return err
 		}
 		if fi.IsDir() {
+			if filepath.Base(root) == "cs" && path != root && (fi.Name() == "obj" || fi.Name() == "bin") {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		src, rerr := os.ReadFile(path)

@@ -33,7 +33,22 @@ func rustCatalogCallType(node *tsitter.Node, target basetypes.ToNode) string {
 	if !ok || langmeta.ReturnTypeAt(method.ReturnTypes, 0) == "" || !rustCatalogArityMatches(method.ArgCount, actual) {
 		return ""
 	}
-	return pkg + "::" + langmeta.ReturnTypeAt(method.ReturnTypes, 0)
+	result := normalizeRustTypeName(langmeta.ReturnTypeAt(method.ReturnTypes, 0))
+	if strings.ContainsAny(result, "<>()[]") {
+		return ""
+	}
+	if result == receiver {
+		return target.TypeName
+	}
+	resultPackage := pkg
+	if separator := strings.LastIndex(result, "::"); separator >= 0 {
+		resultPackage, result = result[:separator], result[separator+2:]
+	}
+	// Only named catalog types provide receiver evidence; wrappers require explicit unwrapping.
+	if _, known := stdlib.LookupType(basetypes.LanguageRust, resultPackage, result); !known {
+		return ""
+	}
+	return resultPackage + "::" + result
 }
 
 // rustCatalogArityMatches checks explicit syntax arguments without the graph's implicit self slot.
