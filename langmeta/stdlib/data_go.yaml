@@ -1348,3 +1348,13 @@ globals:
       name: UTC
       kind: variable
       visibility: qualified
+    - package: time
+      qualifier: time
+      name: Second
+      kind: constant
+      visibility: qualified
+    - package: math
+      qualifier: math
+      name: MaxInt64
+      kind: constant
+      visibility: qualified

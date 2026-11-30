@@ -10,24 +10,13 @@ import (
 
 // goValueSelOwner resolves a selector to its containing AST function body.
 func goValueSelOwner(value goDeferredValueSel, context goValueSelContext) string {
-	if context.functionBodies != nil {
-		for _, id := range context.functionBodies.Order {
-			body := context.functionBodies.ByID[id].Body
-			if body == nil || value.line < int(body.StartPoint().Row)+1 || value.line > int(body.EndPoint().Row)+1 {
-				continue
-			}
-			startCol := basetypes.SourceColumnFromTreeSitterColumn(body.StartPoint().Column)
-			endCol := basetypes.SourceColumnFromTreeSitterColumn(body.EndPoint().Column)
-			if value.line == int(body.StartPoint().Row)+1 && value.col < startCol {
-				continue
-			}
-			if value.line == int(body.EndPoint().Row)+1 && value.col >= endCol {
-				continue
-			}
-			return id
-		}
+	if value.node != nil {
+		return goCallableOwner(value.node, context.functionBodies)
 	}
-	return context.funcRangeIndex.FindEnclosingFunc(value.line)
+	if context.funcRangeIndex != nil {
+		return context.funcRangeIndex.FindEnclosingFunc(value.line)
+	}
+	return ""
 }
 
 // resolveGoValueReceiverChain resolves a selector path after seeding its base from the enclosing callable parameters.

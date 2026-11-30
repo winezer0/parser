@@ -98,6 +98,9 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	h.walkGoQuery(h.qAll, src, em, seenTypeName, paramsByFunc, paramNamesByFunc, imports, tenv, wfAlias, state)
 	collectGoRangeTypes(em.Root, src, tenv)
 	functionBodies := functions.BuildFunctionBodyIndex(em.Root, basetypes.BuildFuncRangeIndex(em.Result), "function_declaration", "method_declaration")
+	closureFacts := h.emitGoClosureDeclarations(src, em, goClosureDeclarationContext{
+		bodies: functionBodies, paramsByFunc: paramsByFunc, paramNamesByFunc: paramNamesByFunc, imports: imports,
+	})
 
 	// Build recvNameByID: method node ID -> receiver variable name
 	recvNameByID := map[string]string{}
@@ -122,6 +125,7 @@ func (h *GoHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	ctx.Set(goRecvNameKey, &recvNameByID)
 	ctx.Set(goRecvTypeKey, &recvTypeByID)
 	ctx.Set(goBodiesKey, functionBodies)
+	ctx.Set(goClosureFactsKey, &closureFacts)
 
 	// PkgName/QualName post-processing has been unified by ExtractPipeline.Run() to be executed after P2
 }
@@ -131,7 +135,7 @@ func (h *GoHandler) emitGoInstantiates(instantiates []goDeferredTypeRef, functio
 	for _, r := range instantiates {
 		callerID := ""
 		if r.node != nil {
-			callerID = functionBodies.FindEnclosingFuncAtByte(r.node.StartByte())
+			callerID = goCallableOwner(r.node, functionBodies)
 		}
 		if callerID == "" {
 			// A package-level composite literal without a variable/function owner has
@@ -148,7 +152,7 @@ func (h *GoHandler) emitGoTypeRefs(typeRefs []goDeferredTypeRef, functionBodies 
 	for _, r := range typeRefs {
 		callerID := ""
 		if r.node != nil {
-			callerID = functionBodies.FindEnclosingFuncAtByte(r.node.StartByte())
+			callerID = goCallableOwner(r.node, functionBodies)
 		}
 		if callerID == "" {
 			callerID = em.FileID
@@ -172,6 +176,7 @@ type goValueSelContext struct {
 	paramsByFunc   map[string]typeEnv
 	imports        map[string]string
 	filePath       string
+	source         []byte
 }
 
 // emitGoValueSels emits value selector reference edges.
@@ -181,9 +186,12 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goVa
 		if callerID == "" {
 			callerID = em.FileID
 		}
-		if importPath, ok := context.imports[v.receiver]; ok {
-			h.emitGoImportedValueSel(callerID, v, importPath, em)
+		if importPath, ok := context.imports[v.receiver]; ok && !goImportAliasShadowedAt(v.node, em.Result.LexicalIndex, v.receiver) {
+			h.emitGoImportedValueSel(callerID, v, importPath, goImportedValueKind(importPath, v, context), em)
 			continue
+		}
+		if callerID == em.FileID {
+			v.kind = basetypes.EdgeReferences
 		}
 		meta := map[string]any{}
 		meta[basetypes.MetaReceiverPath] = v.receiver
@@ -198,16 +206,21 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goVa
 }
 
 // emitGoImportedValueSel emits a qualified reference for an imported package selector.
-func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValueSel, importPath string, em *tsemitter.NodeEmitter) {
+func (h *GoHandler) emitGoImportedValueSel(callerID string, value goDeferredValueSel, importPath string, kind basetypes.NodeKind, em *tsemitter.NodeEmitter) {
 	toNode := basetypes.ToNode{
-		NodeKind:   basetypes.KindFunction,
+		NodeKind:   kind,
 		Name:       value.field,
 		QualName:   value.receiver + "." + value.field,
 		PkgName:    value.receiver,
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, Classification: basetypes.ImportTargetClassification(goImportSource(importPath)), Origin: basetypes.OriginASTInferred})
+	if callerID == em.FileID {
+		value.kind = basetypes.EdgeReferences
+	}
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, SourceNode: value.node, Classification: basetypes.ImportTargetClassification(goImportSource(importPath)), Origin: basetypes.OriginASTInferred,
+		Meta: map[string]any{basetypes.MetaImportPath: importPath, basetypes.MetaImportLocalName: value.receiver},
+	})
 
 	em.Result.AddEdge(edge)
 }
@@ -220,7 +233,7 @@ func (h *GoHandler) emitGoValueIdents(valueIdents []goDeferredValueIdent, funcRa
 		}
 		callerID := ""
 		if v.node != nil {
-			callerID = functionBodies.FindEnclosingFuncAtByte(v.node.StartByte())
+			callerID = goCallableOwner(v.node, functionBodies)
 		} else if funcRangeIndex != nil {
 			callerID = funcRangeIndex.FindEnclosingFunc(v.line)
 		}
@@ -270,7 +283,7 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, context goValueSel
 			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
 		toNode := basetypes.ToNode{Name: w.field, NodeKind: basetypes.KindField}
-		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, SourceCol: w.col, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
+		edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: w.kind, Line: w.line, SourceCol: w.col, SourceNode: w.node, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 		em.Result.AddEdge(edge)
 	}
@@ -363,8 +376,11 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		return t, ok
 	}
 	for _, c := range state.calls {
-		callerID := functionBodies.FindEnclosingFuncAtByte(c.callNode.StartByte())
+		callerID := goCallableOwner(c.callNode, functionBodies)
 		if callerID == "" {
+			callerID = em.FileID
+		}
+		if h.emitGoLiteralCall(c, callerID, goLiteralCallContext{bodies: functionBodies, src: src, em: em}) {
 			continue
 		}
 		if c.isSelector {

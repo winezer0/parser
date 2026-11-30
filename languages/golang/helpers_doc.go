@@ -1,6 +1,12 @@
 package golang
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/winezer0/parser/languages/langutils/docs"
+)
+
+const goDocMaxBytes = 500
 
 const (
 	// VisibilityPublic Public access
@@ -60,11 +66,7 @@ func ExtractDocAbove(src []byte, startRow0 int, lang docCommentLang) string {
 	if len(docLines) == 0 {
 		return ""
 	}
-	doc := strings.Join(docLines, "\n")
-	if len(doc) > 500 {
-		doc = doc[:500]
-	}
-	return doc
+	return docs.UTF8Prefix(strings.Join(docLines, "\n"), goDocMaxBytes)
 }
 
 // VisibilityByCase determines visibility based on naming convention

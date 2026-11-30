@@ -91,6 +91,9 @@ func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.
 
 func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basetypes.Edge, id string) materializationResult {
 	tn := basetypes.ToNodeFromID(id)
+	if isImportedConstantEndpoint(edge, tn) {
+		return materializationResult{ID: id}
+	}
 	if isCallContextEdge(edge.Kind) && m.hasSourceCallable(tn) {
 		return materializationResult{ID: id}
 	}

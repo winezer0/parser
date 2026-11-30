@@ -7,6 +7,11 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
+const (
+	goValueSelectorCapture = "valuesel.expr"
+	goValueSelectorPrefix  = "valuesel"
+)
+
 type goQueryWalkCtx struct {
 	src              []byte
 	em               *tsemitter.NodeEmitter
@@ -86,6 +91,8 @@ func (h *GoHandler) handleGoWrappedCall(m prequery.QueryResult, ctx *goQueryWalk
 		return &prequery.CapturedNode{Node: node, Text: node.Content(ctx.src)}
 	}
 	switch fn.Type() {
+	case operationSyntaxFunctionLiteral:
+		ctx.state.calls = append(ctx.state.calls, goDeferredCall{callNode: expr.Node, line: basetypes.SourceLineFromTreeSitterRow(expr.Node.StartPoint().Row), spawn: isGoroutineSpawn(expr.Node)})
 	case "identifier", "type_identifier":
 		h.emitGoPlainCall(prequery.QueryResult{Captures: map[string]*prequery.CapturedNode{"call.expr": expr, "call.name": capture(fn)}}, ctx.em.FilePath, ctx.src, ctx.state)
 	case "selector_expression", "qualified_type":
@@ -176,14 +183,12 @@ func goQualifiedTypeRef(m prequery.QueryResult, prefix, capture, nameCap string,
 
 func handleGoArgReturnValueMatch(m prequery.QueryResult, state *goQueryState) bool {
 	switch {
-	case m.Captures["selarg.list"] != nil:
-		state.valueSels = append(state.valueSels, goValueSel(m, "selarg", basetypes.EdgeReads))
-	case m.Captures["localread.expr"] != nil:
-		state.valueSels = append(state.valueSels, goValueSelFromCapture(m, "localread", "expr", "receiver", "field", basetypes.EdgeReads))
+	case m.Captures[goValueSelectorCapture] != nil:
+		if goSelectorIsRead(m.Captures[goValueSelectorCapture].Node) {
+			state.valueSels = append(state.valueSels, goValueSelFromCapture(m, goValueSelectorPrefix, "receiver", "field", basetypes.EdgeReads))
+		}
 	case m.Captures["identarg.list"] != nil:
 		state.valueIdents = append(state.valueIdents, goValueIdent(m, "identarg"))
-	case m.Captures["retsel.list"] != nil:
-		state.valueSels = append(state.valueSels, goValueSel(m, "retsel", basetypes.EdgeReads))
 	case m.Captures["retident.list"] != nil:
 		state.valueIdents = append(state.valueIdents, goValueIdent(m, "retident"))
 	default:
@@ -196,8 +201,6 @@ func handleGoFieldValueMatch(m prequery.QueryResult, state *goQueryState) bool {
 	switch {
 	case m.Captures["fieldval.elem"] != nil:
 		state.valueIdents = append(state.valueIdents, goValueIdentFromCapture(m, "fieldval", "elem", "value"))
-	case m.Captures["fieldsel.elem"] != nil:
-		state.valueSels = append(state.valueSels, goValueSelFromCapture(m, "fieldsel", "elem", "receiver", "method", basetypes.EdgeReads))
 	case m.Captures["fieldstr.elem"] != nil:
 		// string literal field value does not generate edges
 		return false
@@ -205,18 +208,20 @@ func handleGoFieldValueMatch(m prequery.QueryResult, state *goQueryState) bool {
 	return true
 }
 
-func goValueSel(m prequery.QueryResult, prefix string, kind basetypes.EdgeKind) goDeferredValueSel {
-	return goValueSelFromCapture(m, prefix, "list", "receiver", "field", kind)
-}
-
-func goValueSelFromCapture(m prequery.QueryResult, prefix, lineCap, receiverCap, fieldCap string, kind basetypes.EdgeKind) goDeferredValueSel {
-	lineNode := m.Captures[prefix+"."+lineCap]
+// goValueSelFromCapture retains the selector AST anchor for ownership and source coordinates.
+func goValueSelFromCapture(m prequery.QueryResult, prefix, receiverCap, fieldCap string, kind basetypes.EdgeKind) goDeferredValueSel {
+	receiver := m.Captures[prefix+"."+receiverCap]
+	selector := receiver.Node
+	if selector != nil && selector.Parent() != nil && selector.Parent().Type() == operationSyntaxSelectorExpression {
+		selector = selector.Parent()
+	}
 	return goDeferredValueSel{
 		field:    m.Captures[prefix+"."+fieldCap].Text,
-		receiver: m.Captures[prefix+"."+receiverCap].Text,
-		line:     basetypes.SourceLineFromZeroBased(lineNode.StartLine),
-		col:      m.Captures[prefix+"."+receiverCap].StartCol,
+		receiver: receiver.Text,
+		line:     basetypes.SourceLineFromZeroBased(receiver.StartLine),
+		col:      receiver.StartCol,
 		kind:     kind,
+		node:     selector,
 	}
 }
 
@@ -236,19 +241,19 @@ func goValueIdentFromCapture(m prequery.QueryResult, prefix, lineCap, nameCap st
 func handleGoWriteMatch(m prequery.QueryResult, state *goQueryState) bool {
 	switch {
 	case m.Captures["assign.def"] != nil:
-		selection := goValueSelFromCapture(m, "assign", "def", "receiver", "field", basetypes.EdgeWrites)
+		selection := goValueSelFromCapture(m, "assign", "receiver", "field", basetypes.EdgeWrites)
 		state.writes = append(state.writes, selection)
 		if operator := m.Captures["assign.def"].Node.ChildByFieldName("operator"); operator != nil && operator.Type() != "=" {
 			selection.kind = basetypes.EdgeReads
 			state.valueSels = append(state.valueSels, selection)
 		}
 	case m.Captures["incsel.def"] != nil:
-		selection := goValueSelFromCapture(m, "incsel", "def", "receiver", "field", basetypes.EdgeWrites)
+		selection := goValueSelFromCapture(m, "incsel", "receiver", "field", basetypes.EdgeWrites)
 		state.writes = append(state.writes, selection)
 		selection.kind = basetypes.EdgeReads
 		state.valueSels = append(state.valueSels, selection)
 	case m.Captures["decsel.def"] != nil:
-		selection := goValueSelFromCapture(m, "decsel", "def", "receiver", "field", basetypes.EdgeWrites)
+		selection := goValueSelFromCapture(m, "decsel", "receiver", "field", basetypes.EdgeWrites)
 		state.writes = append(state.writes, selection)
 		selection.kind = basetypes.EdgeReads
 		state.valueSels = append(state.valueSels, selection)

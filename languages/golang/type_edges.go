@@ -217,7 +217,7 @@ func (h *GoHandler) emitValueRefEdge(callerID string, value goDeferredValueSel, 
 	if meta == nil {
 		meta = map[string]any{}
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
+	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: value.kind, Line: value.line, SourceCol: value.col, SourceNode: value.node, Meta: meta, Classification: basetypes.TargetClassification{ModuleClass: basetypes.ModuleLocalProject}})
 
 	em.Result.AddEdge(edge)
 }

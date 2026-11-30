@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// docMaxLen caps the stored doc comment length. 400 chars covers a
+// docMaxLen caps the stored doc comment prefix at 400 bytes, which covers a
 // typical first paragraph (~80 tokens) without bloating GCX1 responses.
 const docMaxLen = 400
 
@@ -356,9 +356,5 @@ func truncateDoc(s string) string {
 	if len(s) <= docMaxLen {
 		return s
 	}
-	cut := docMaxLen
-	for cut > 0 && (s[cut]&0xC0) == 0x80 {
-		cut--
-	}
-	return s[:cut] + "…"
+	return UTF8Prefix(s, docMaxLen) + "…"
 }

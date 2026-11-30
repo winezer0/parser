@@ -23,6 +23,7 @@ type goDeferredValueSel struct {
 	line     int
 	col      int
 	kind     basetypes.EdgeKind
+	node     *sitter.Node
 }
 
 // goDeferredValueIdent is a deferred identifier value reference

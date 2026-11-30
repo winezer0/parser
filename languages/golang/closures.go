@@ -2,66 +2,14 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	langnaming "github.com/winezer0/parser/languages/langutils/closure"
-	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitGoClosureNodes traverses func_literals in the function body and emits for each closure:
-//   - KindClosure node (with is_closure meta)
-//   - EdgeMemberOf pointing to the outer function
-//   - EdgeSpawns when the closure is launched via go func() {...}()
-//   - EdgeCaptures for captured external variables
-//
-// imports is used to filter package names, avoiding false positives like fmt as captured variables
-func (h *GoHandler) emitGoClosureNodes(ownerID string, ownerName string, ownerStartLine int, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter, imports map[string]string) {
-	if body == nil {
-		return
-	}
-	walkGoNodes(body, func(n *sitter.Node) bool {
-		if n.Type() != "func_literal" {
-			return true
-		}
-		startLine := int(n.StartPoint().Row) + 1
-		startCol := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
-		closureName := langnaming.MakeClosureName(startLine)
-		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			Kind: basetypes.KindClosure, Name: closureName, TypeName: ownerName,
-			StartLine: startLine, EndLine: int(n.EndPoint().Row) + 1, StartCol: startCol,
-			EndCol:   basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
-			Language: basetypes.LanguageGo, Meta: map[string]any{basetypes.MetaIsClosure: true},
-		})
-		em.Result.AddNode(node)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: node.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true},
-			Kind: basetypes.EdgeMemberOf, Line: startLine, Origin: basetypes.OriginASTResolved,
-		}))
-		if isGoroutineSpawnedClosure(n) {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: ownerID, To: basetypes.ToNode{ID: node.ID, IsResolved: true},
-				Kind: basetypes.EdgeSpawns, Line: startLine, Origin: basetypes.OriginASTResolved,
-				Meta: map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine},
-			}))
-		}
-		params := n.ChildByFieldName("parameters")
-		h.emitGoParamNodes(node.ID, params, src, em, startLine, imports)
-		locals := emitGoClosureLocals(node.ID, n, src, em)
-		endpoints.RewriteNestedCallableEdges(endpoints.NestedCallableRewrite{
-			OwnerID: ownerID, Callable: node, Locals: locals,
-		}, em.Result)
-		h.emitGoClosureCaptures(node.ID, n, src, em, imports)
-		// Traverse the literal body separately so nested closures belong to this closure.
-		h.emitGoClosureNodes(node.ID, closureName, startLine, n.ChildByFieldName("body"), src, em, imports)
-		return false
-	})
-}
-
 // emitGoClosureLocals materializes closure-local declarations before base dataflow runs.
-func emitGoClosureLocals(closureID string, funcLit *sitter.Node, src []byte, em *tsemitter.NodeEmitter) map[string][]endpoints.NestedLocalBinding {
-	locals := make(map[string][]endpoints.NestedLocalBinding)
+func emitGoClosureLocals(closureID string, funcLit *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	if funcLit == nil || em == nil {
-		return locals
+		return
 	}
 	bound := closureParamNames(funcLit, src)
 	body := funcLit.ChildByFieldName("body")
@@ -78,12 +26,12 @@ func emitGoClosureLocals(closureID string, funcLit *sitter.Node, src []byte, em 
 		default:
 			return true
 		}
-		emitGoClosureBindingNodes(closureID, bindings, src, em, bound, locals)
+		emitGoClosureBindingNodes(closureID, bindings, src, em, bound)
 		return true
 	})
-	return locals
 }
 
+// closureParamNames collects parameters that already have canonical declarations.
 func closureParamNames(funcLit *sitter.Node, src []byte) map[string]bool {
 	names := make(map[string]bool)
 	if funcLit == nil {
@@ -99,7 +47,8 @@ func closureParamNames(funcLit *sitter.Node, src []byte) map[string]bool {
 	return names
 }
 
-func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []byte, em *tsemitter.NodeEmitter, bound map[string]bool, locals map[string][]endpoints.NestedLocalBinding) {
+// emitGoClosureBindingNodes creates canonical locals before structural and dataflow stages.
+func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []byte, em *tsemitter.NodeEmitter, bound map[string]bool) {
 	walkGoNodes(bindings, func(identifier *sitter.Node) bool {
 		if identifier.Type() != "identifier" {
 			return true
@@ -113,7 +62,6 @@ func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []by
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindLocal, Name: name, FilePath: em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(identifier.EndPoint().Column), Language: basetypes.LanguageGo})
 		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(closureID), Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
-		locals[name] = append(locals[name], endpoints.NestedLocalBinding{ID: node.ID, Line: line, Col: col})
 		return true
 	})
 }
@@ -149,7 +97,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 			return true
 		}
 		name := n.Content(src)
-		if name == "" || name == "_" || locals[name] || isGoBuiltinOrKeyword(name) || pkgNames[name] {
+		if name == "" || name == "_" || locals[name] || isGoBuiltinOrKeyword(name) || pkgNames[name] && !goImportAliasShadowedAt(n, em.Result.LexicalIndex, name) {
 			return true
 		}
 		if seen[name] {
@@ -165,7 +113,7 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 			To:         basetypes.ToNode{NodeKind: kind, Name: name, IsResolved: false},
 			Kind:       basetypes.EdgeCaptures,
 			SourceFile: em.FilePath,
-			Line:       int(n.StartPoint().Row) + 1,
+			SourceNode: n,
 			Origin:     basetypes.OriginASTInferred,
 			Meta:       map[string]any{basetypes.MetaName: name},
 		}))
@@ -321,22 +269,6 @@ func isGoClosureValueRef(n *sitter.Node) bool {
 		case "func_literal":
 			return true
 		}
-	}
-	return true
-}
-
-// isGoroutineSpawnedClosure determines if a func_literal follows the go func() {...}() pattern
-func isGoroutineSpawnedClosure(funcLit *sitter.Node) bool {
-	if funcLit == nil {
-		return false
-	}
-	call := funcLit.Parent()
-	if call == nil || call.Type() != "call_expression" {
-		return false
-	}
-	stmt := call.Parent()
-	if stmt == nil || stmt.Type() != "go_statement" {
-		return false
 	}
 	return true
 }

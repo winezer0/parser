@@ -40,6 +40,9 @@ const qGoAll = `
     function: (parenthesized_expression) @callwrap.function) @callwrap.expr
 
   (call_expression
+    function: (func_literal) @callwrap.function) @callwrap.expr
+
+  (call_expression
     function: (selector_expression
       operand: (_) @callm.receiver
       field: (field_identifier) @callm.method)) @callm.expr
@@ -85,16 +88,9 @@ const qGoAll = `
       package: (package_identifier) @assertq.pkg
       name: (type_identifier) @assertq.name)) @assertq.decl
 
-  (argument_list
-    (selector_expression
-      operand: (_) @selarg.receiver
-      field: (field_identifier) @selarg.field)) @selarg.list
-
-  (short_var_declaration
-    right: (expression_list
-      (selector_expression
-        operand: (_) @localread.receiver
-        field: (field_identifier) @localread.field) @localread.expr))
+  (selector_expression
+    operand: (_) @valuesel.receiver
+    field: (field_identifier) @valuesel.field) @valuesel.expr
 
   (argument_list
     (identifier) @identarg.name) @identarg.list
@@ -106,13 +102,6 @@ const qGoAll = `
   (keyed_element
     (literal_element (identifier) @fieldstr.key)
     (literal_element (interpreted_string_literal) @fieldstr.val)) @fieldstr.elem
-
-  (keyed_element
-    (literal_element (identifier) @fieldsel.key)
-    (literal_element
-      (selector_expression
-        operand: (_) @fieldsel.receiver
-        field: (field_identifier) @fieldsel.method))) @fieldsel.elem
 
   (assignment_statement
     left: (expression_list
@@ -129,12 +118,6 @@ const qGoAll = `
     (selector_expression
       operand: (_) @decsel.receiver
       field: (field_identifier) @decsel.field)) @decsel.def
-
-  (return_statement
-    (expression_list
-      (selector_expression
-        operand: (_) @retsel.receiver
-        field: (field_identifier) @retsel.field)) @retsel.list)
 
   (return_statement
     (expression_list

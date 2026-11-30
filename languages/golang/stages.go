@@ -24,13 +24,13 @@ func (h *GoHandler) ProcessStructuralFacts(src []byte, em *tsemitter.NodeEmitter
 	h.emitGoTypeRefs(state.typeRefs, functionBodies, em.FilePath, imports, em.PkgName, em)
 	h.emitGoValueSels(state.valueSels, goValueSelContext{
 		funcRangeIndex: funcRangeIndex, functionBodies: functionBodies, tenv: tenv, paramsByFunc: paramsByFunc,
-		imports: imports, filePath: em.FilePath,
+		imports: imports, filePath: em.FilePath, source: src,
 	}, em)
 	h.emitGoValueIdents(state.valueIdents, funcRangeIndex, functionBodies, em.FilePath, em)
 	valueContext := goValueSelContext{funcRangeIndex: funcRangeIndex, functionBodies: functionBodies, tenv: tenv, paramsByFunc: paramsByFunc, imports: imports, filePath: em.FilePath}
 	h.emitGoWrites(state.writes, valueContext, em)
 	callableBodies := goCallableBodies(em, ctx)
-	ownerAt := func(node *sitter.Node) string { return callableBodies.FindEnclosingFuncAtByte(node.StartByte()) }
+	ownerAt := func(node *sitter.Node) string { return goCallableOwner(node, callableBodies) }
 	langreferences.CaptureFnValueCandidates(em, src, ownerAt)
 	langreferences.CaptureValueRefCandidates(em, src, ownerAt)
 }

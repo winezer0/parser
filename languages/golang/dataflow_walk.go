@@ -134,7 +134,9 @@ func (w *goFlowWalker) handleVarSpec(n *sitter.Node) {
 		w.bindAssignment(nameNode, value, true, line)
 	} else {
 		for _, name := range w.expressionList(nameNode) {
-			w.declareTarget(name, true, line)
+			if id, ok := w.declareTarget(name, true, line); ok {
+				w.initializeDeclaredZero(id, n.ChildByFieldName("type"), name)
+			}
 		}
 	}
 	w.emitLocalDeclaredTypes(n, nameNode, line)

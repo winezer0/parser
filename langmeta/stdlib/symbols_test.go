@@ -95,6 +95,43 @@ func TestGoQualifiedGlobalCatalog(t *testing.T) {
 	}
 }
 
+// TestGoQualifiedConstantCatalog preserves constant kinds and exact package identities.
+func TestGoQualifiedConstantCatalog(t *testing.T) {
+	for _, test := range []struct{ packagePath, name string }{
+		{"time", "Second"},
+		{"math", "MaxInt64"},
+	} {
+		t.Run(test.packagePath+"/"+test.name, func(t *testing.T) {
+			got, ok := LookupGlobal(basetypes.LanguageGo, test.packagePath, test.name)
+			want := Global{
+				Language: basetypes.LanguageGo, PackagePath: test.packagePath,
+				Qualifier: test.packagePath, Name: test.name, Kind: basetypes.KindConstant,
+				Visibility: VisibilityQualified, CanonicalName: test.packagePath + "." + test.name,
+			}
+			if !ok || !reflect.DeepEqual(got, want) {
+				t.Fatalf("LookupGlobal() = %#v, %v, want %#v, true", got, ok, want)
+			}
+			if function, exists := LookupFunction(basetypes.LanguageGo, test.packagePath, test.name); exists {
+				t.Fatalf("constant must not be catalogued as a function: %#v", function)
+			}
+		})
+	}
+	for _, test := range []struct{ packagePath, name string }{
+		{"math", "Second"},
+		{"time", "MaxInt64"},
+		{"time", "second"},
+		{"math", "maxInt64"},
+		{"", "Second"},
+		{"", "MaxInt64"},
+	} {
+		t.Run("reject/"+test.packagePath+"/"+test.name, func(t *testing.T) {
+			if got, ok := LookupGlobal(basetypes.LanguageGo, test.packagePath, test.name); ok {
+				t.Fatalf("unqualified or mismatched global unexpectedly matched: %#v", got)
+			}
+		})
+	}
+}
+
 func TestGoPositionalReturnCatalog(t *testing.T) {
 	factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "archive/tar", "NewReader")
 	if !ok || len(factory.ReturnTypes) != 1 || factory.ReturnTypes[0] != "*archive/tar.Reader" {

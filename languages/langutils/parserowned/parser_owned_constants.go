@@ -4,8 +4,24 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/system"
 	"github.com/winezer0/parser/tsemitter"
 )
+
+// isImportedConstantEndpoint keeps explicitly imported values owned by the resolver.
+// Import metadata must match this endpoint because source endpoints share target metadata.
+func isImportedConstantEndpoint(edge *basetypes.Edge, tn basetypes.ToNode) bool {
+	if tn.NodeKind != basetypes.KindConstant || tn.PkgName == "inline" || edge == nil {
+		return false
+	}
+	for _, key := range []string{basetypes.MetaImportPath, basetypes.MetaImportLocalName} {
+		identity := strings.TrimSpace(metaString(edge.Meta, key))
+		if identity != "" && (tn.PkgName == identity || tn.QualName == system.CanonicalName(tn.Language, identity, tn.Name)) {
+			return true
+		}
+	}
+	return tn.ID == edge.To && tn.PkgName != "" && edge.ResolutionEvidence&basetypes.EvidenceExplicitImport != 0
+}
 
 func (m *parserOwnedNodeMaterializer) constantNodeID(edge *basetypes.Edge, tn basetypes.ToNode) string {
 	line := positiveOr(tn.StartLine, edgeLine(edge))
