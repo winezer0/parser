@@ -2438,3 +2438,21 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - Close joins concurrent closers and replacement attempts. A process created after closure is reclaimed before Close completes. TestCloseJoinsLateReplacement verifies this with the real worker entry point.
 - Dependencies remain Parser -> processkit; no Semantic or CodeIndex dependency was introduced. Fixed workspace Go caches are reused.
 - go test ./crashpool -race -count=1 -cover -timeout=120s passes at 83.7%; targeted vet passes.
+
+
+## 2026-11-30 processkit v0.2.0 API consolidation
+
+- Invocation owns Limits and HideWindow. Run, Start and StartStdio retain distinct execution contracts and share one internal lifecycle implementation. Removed the parallel startup entry points and their redundant options type; no compatibility shims remain.
+- This supersedes the v0.1.10 positional-layout compatibility decision. Keyed Invocation literals are required when migrating positional literals; Runner and AsyncRunner method sets remain unchanged. Resource enforcement, fail-closed Windows Job creation, bounded cleanup and platform guarantees are unchanged.
+- Parser, Semantic, CodeIndex and MGSAST require v0.2.0 with the existing adjacent-source replacements. API growth rules are recorded in the workspace AGENTS.common.md.
+- Verification: go test ./crashpool -race -count=1 -timeout=120s and go vet ./crashpool PASS.
+
+## 2026-11-30 processkit dependency verification
+
+- Select v0.2.1 while retaining the repository-convention adjacent-source replacement. The replacement includes the unpublished Darwin lifecycle repair; a subsequent release version is intentionally undecided. No new public API or compatibility adapter was added.
+- Targeted go test ./crashpool -race -count=1 -timeout=180s and matching explicit-package go vet PASS. No full module/workspace tests were run. Fixed workspace GOCACHE/GOMODCACHE remain in use.
+
+## 2026-11-30 published processkit v0.2.2 migration
+
+- Select v0.2.2, published by the user, retaining the established adjacent-source replacement. The downloaded tag resolves to afd24f9cde7765a91c2994701bf5bd0a35ab4ed0 and includes the accepted Darwin group-exit repair; all local processrunner production Go sources match the released sources. No API adapter or parallel startup entry point was added.
+- GOWORK=off go test -mod=readonly -race -count=1 -timeout=240s ./crashpool and matching explicit-package go vet PASS. Semantic real-language tests require installed servers and did not use unavailable-server skips. Fixed workspace Go caches were reused. No full module/workspace tests were run.

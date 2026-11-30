@@ -34,7 +34,7 @@ require (
 	github.com/tree-sitter/tree-sitter-rust v0.24.2
 	github.com/tree-sitter/tree-sitter-scala v0.26.0
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
-	github.com/winezer0/processkit v0.1.10
+	github.com/winezer0/processkit v0.2.2
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -54,5 +54,3 @@ require (
 // allowing only one goroutine to parse at a time, limiting throughput.
 // See internal/replace/go-pointer for the implementation.
 replace github.com/mattn/go-pointer => ./go-pointer
-
-replace github.com/winezer0/processkit => ../../processkit
