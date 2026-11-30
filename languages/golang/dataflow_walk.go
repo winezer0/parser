@@ -10,15 +10,18 @@ import (
 // col is the starting column number (0-based) of the identifier in the source code, used to generate accurate node IDs
 func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	id := w.localID(name, line, col)
-	if _, ok := w.emittedLocals[id]; ok {
-		return w.scope.bindings[name][0]
+	if emittedID, ok := w.emittedLocals[id]; ok {
+		// Replayed spawned closures have fresh bindings but share emitted nodes.
+		w.scope.bindings[name] = []string{emittedID}
+		return emittedID
 	}
-	w.emittedLocals[id] = struct{}{}
+	localKey := id
 	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageGo,
 	})
 	id = node.ID
+	w.emittedLocals[localKey] = id
 	w.scope.bindings[name] = []string{id}
 	w.em.Result.AddNode(node)
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{

@@ -2462,3 +2462,15 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - Rejected repair attempts: requiring every result in LookupType lost fluent Command evidence because callable metadata and the exported type catalog have different coverage; resolveRustTypeForMembers erased generic wrapper structure and incorrectly admitted Result. Keep normalizeRustTypeName and reject compound syntax before qualification instead.
 - The shared C# fixture walker included compiler-generated obj/Debug files after real toolchain tests. Skip obj and bin subdirectories in the C# fixture root without deleting generated files or relaxing symbol assertions. TestCsharpVulnScenarios and TestBasedemoProjects pass in full mode.
 - Full Rust package tests pass with 90.2% statement coverage. Focused Rust catalog regression and targeted parser vet pass. No workspace-wide rerun was requested for these repairs.
+
+## 2026-11-30 Go spawned-loop replay binding repair
+
+- Loop replay revisits spawned closures with a fresh lexical binding map but a shared emitted-local registry. bindLocal previously indexed an absent binding and panicked. Retain the canonical emitted node ID in that registry and restore the current binding on replay; node emission remains unique.
+- Inline regression covers base/full value flow, unique inner range declaration and its argument use. Targeted TestGoroutine and TestGoDataflow tests pass; git diff --check passes. No full workspace suite or Enola performance comparison was run in this repair step.
+
+### External Enola baseline acceptance
+
+- The concrete trigger is Enola internal/parallel/parallel.go: MapFiles replays an outer loop containing a spawned closure whose body binds a range variable. An external overlay restoring only dataflow.go and dataflow_walk.go makes TestGoroutineLoopReplayLocalBinding fail with the original index-out-of-range panic; the working implementation passes. Registry entries now retain canonical emitted IDs rather than assuming a binding exists in each new closure scope.
+- Full, non-short golang and pipeline package tests pass with 90.1% and 82.5% statement coverage. Both packages and CodeIndex analysiscontract pass race; corresponding targeted vet plus cmd/indexdiagnostic passes. CodeIndex Go extractor revision advances from 97 to 98 to invalidate prior cached facts. No dependency direction or public Go API changes.
+- Three complete Enola index runs terminate normally after this repair. Remaining file-node reads contract failures and invalid doc bytes are separate baseline quality limitations, not fixed by this binding repair. Measurements and exact source identities are maintained in the root performance ledger and external benchmark evidence, rather than duplicated here.
+- Verification transport note: the first negative-overlay invocation was rejected before compilation because Windows PowerShell emitted a UTF-8 BOM in overlay JSON. Rewrite that external JSON without a BOM; the subsequent run reproduces the expected parser panic. Do not treat the transport error as a parser regression.
