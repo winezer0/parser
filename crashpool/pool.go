@@ -1,13 +1,14 @@
 package crashpool
 
 import (
+	"context"
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"github.com/winezer0/processkit/processrunner"
 	"io"
 	"log/slog"
 	"os"
-	"os/exec"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +24,8 @@ import (
 const defaultRequestTimeout = 45 * time.Second
 
 const maxConsecutiveFailures int64 = 10
+
+const workerCleanupFailureMessage = "parser worker cleanup failed"
 
 // Config configures the parsing task process pool.
 type Config struct {
@@ -50,7 +53,9 @@ type Pool struct {
 	done            chan struct{}    // Closed when the pool stops accepting work.
 	mu              sync.Mutex       // Mutex protecting close state and other critical sections.
 	closed          bool             // Whether the pool has been closed.
-	seq             atomic.Uint64    // Monotonically increasing request sequence number for matching requests to responses.
+	closeDone       chan struct{}
+	replacements    sync.WaitGroup
+	seq             atomic.Uint64 // Monotonically increasing request sequence number for matching requests to responses.
 	active          map[*procWorker]struct{}
 	workers         map[*procWorker]struct{}
 	unavailable     chan struct{} // Closed when a worker slot cannot be rebuilt.
@@ -67,11 +72,11 @@ type Pool struct {
 
 // procWorker wraps one worker subprocess and its gob pipes.
 type procWorker struct {
-	mu    sync.Mutex
-	cmd   *exec.Cmd
-	enc   *gob.Encoder
-	dec   *gob.Decoder
-	stdin io.Closer
+	mu     sync.Mutex
+	handle *processrunner.Handle
+	enc    *gob.Encoder
+	dec    *gob.Decoder
+	stdin  io.Closer
 }
 
 // NewPool creates and starts the configured number of parsing worker subprocesses,
@@ -88,6 +93,7 @@ func NewPool(cfg Config) (*Pool, error) {
 		cfg:         cfg,
 		free:        make(chan *procWorker, cfg.Workers),
 		done:        make(chan struct{}),
+		closeDone:   make(chan struct{}),
 		active:      make(map[*procWorker]struct{}, cfg.Workers),
 		workers:     make(map[*procWorker]struct{}, cfg.Workers),
 		unavailable: make(chan struct{}),
@@ -126,48 +132,36 @@ func (p *Pool) Stats() (spawns, crashes int64) {
 // spawn starts a single parsing worker subprocess and returns the worker instance.
 func (p *Pool) spawn() (*procWorker, error) {
 	p.spawns.Add(1)
-	cmd := exec.Command(p.cfg.Argv[0], p.cfg.Argv[1:]...) //nolint:gosec // argv is internal, not user-derived
-	cmd.Stderr = os.Stderr
-	if len(p.cfg.Env) > 0 {
-		cmd.Env = append(os.Environ(), p.cfg.Env...)
-	}
-	stdin, err := cmd.StdinPipe()
+	env, err := processrunner.ParseEnvironment(p.cfg.Env)
 	if err != nil {
 		return nil, err
 	}
-	stdout, err := cmd.StdoutPipe()
+	handle, streams, err := processrunner.StartStdio(context.Background(), processrunner.Invocation{
+		Binary: p.cfg.Argv[0], Args: p.cfg.Argv[1:], Environment: env, Stderr: os.Stderr,
+	})
 	if err != nil {
-		_ = stdin.Close()
 		return nil, err
 	}
-	if err := cmd.Start(); err != nil {
-		_ = stdin.Close()
-		return nil, err
-	}
-	return &procWorker{
-		cmd:   cmd,
-		enc:   gob.NewEncoder(stdin),
-		dec:   gob.NewDecoder(stdout),
-		stdin: stdin,
-	}, nil
+	return &procWorker{handle: handle, enc: gob.NewEncoder(streams.Stdin), dec: gob.NewDecoder(streams.Stdout), stdin: streams.Stdin}, nil
 }
 
-// kill forcibly terminates a worker subprocess and reaps resources to avoid zombies.
+// kill joins tree cleanup before releasing a worker slot.
 func (w *procWorker) kill() {
 	if w == nil {
 		return
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.cmd == nil {
+	if w.handle == nil {
 		return
 	}
 	_ = w.stdin.Close()
-	if w.cmd.Process != nil {
-		_ = w.cmd.Process.Kill()
+	w.handle.Stop()
+	_, err := w.handle.Wait(context.Background())
+	if cleanup := w.handle.CleanupError(); cleanup != nil {
+		slog.Error(workerCleanupFailureMessage, "error", errors.Join(err, cleanup))
 	}
-	_ = w.cmd.Wait()
-	w.cmd = nil
+	w.handle = nil
 }
 
 // roundTrip sends a parsing request and reads the matching response.
@@ -280,6 +274,15 @@ func (p *Pool) Submit(relPath, language string, content []byte, pc *basetypes.Pa
 // replace handles a failed worker, retries replacement within the circuit-breaker budget,
 // and marks the pool unavailable when the worker slot cannot be rebuilt.
 func (p *Pool) replace(dead *procWorker, reason string) Result {
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		dead.kill()
+		return Result{Crashed: true, Err: reason}
+	}
+	p.replacements.Add(1)
+	p.mu.Unlock()
+	defer p.replacements.Done()
 	p.crashes.Add(1)
 	dead.kill()
 	if p.cfg.Logger != nil {
@@ -364,9 +367,11 @@ func (p *Pool) Close() {
 	p.mu.Lock()
 	if p.closed {
 		p.mu.Unlock()
+		<-p.closeDone
 		return
 	}
 	p.closed = true
+	defer close(p.closeDone)
 	close(p.done)
 	workers := make([]*procWorker, 0, len(p.active)+len(p.free))
 	for w := range p.active {
@@ -384,6 +389,7 @@ func (p *Pool) Close() {
 			for _, w := range workers {
 				w.kill()
 			}
+			p.replacements.Wait()
 			return
 		}
 	}

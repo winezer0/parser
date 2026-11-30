@@ -34,6 +34,7 @@ require (
 	github.com/tree-sitter/tree-sitter-rust v0.24.2
 	github.com/tree-sitter/tree-sitter-scala v0.26.0
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
+	github.com/winezer0/processkit v0.1.10
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -43,7 +44,7 @@ require (
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
-	go.uber.org/multierr v1.11.0 // indirect
+	golang.org/x/sys v0.47.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 )
 
@@ -53,3 +54,5 @@ require (
 // allowing only one goroutine to parse at a time, limiting throughput.
 // See internal/replace/go-pointer for the implementation.
 replace github.com/mattn/go-pointer => ./go-pointer
+
+replace github.com/winezer0/processkit => ../../processkit
