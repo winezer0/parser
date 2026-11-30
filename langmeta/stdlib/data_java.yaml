@@ -1,6 +1,11 @@
 schema_version: 1
 types:
     - {package: java.io, name: InputStream}
+    - {package: java.lang, name: Object}
+    - {package: java.lang, name: Class}
+    - {package: java.lang, name: Process}
+    - {package: java.lang, name: Runtime}
+    - {package: java.lang.reflect, name: Method}
     - {package: java.net.http, name: HttpClient}
     - {package: java.net.http, name: HttpRequest}
     - {package: java.net.http, name: HttpResponse}
@@ -134,12 +139,15 @@ symbols:
     - package: java.io
       name: ObjectInputStream.readObject
       kind: function
+      return_types: [java.lang.Object]
     - package: java.lang
       name: Class.forName
       kind: function
-    - package: java.lang
+      return_types: [Class]
+    - package: java.lang.reflect
       name: Method.invoke
       kind: function
+      return_types: [java.lang.Object]
     - package: java.lang
       name: getRuntime
       kind: factory
@@ -151,6 +159,7 @@ symbols:
       receiver: Class
       name: forName
       kind: method
+      return_types: [Class]
     - package: java.lang
       receiver: Process
       name: destroy
@@ -162,6 +171,7 @@ symbols:
       receiver: Process
       name: waitFor
       kind: method
+      return_types: [int]
       arity:
         min: 0
         max: 0
@@ -169,6 +179,7 @@ symbols:
       receiver: ProcessBuilder
       name: start
       kind: method
+      return_types: [Process]
       arity:
         min: 0
         max: 0
@@ -176,6 +187,7 @@ symbols:
       receiver: Runtime
       name: exec
       kind: method
+      return_types: [Process]
       arity:
         min: 1
         max: 6

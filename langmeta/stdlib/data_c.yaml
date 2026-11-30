@@ -32,11 +32,13 @@ symbols:
     - package: pthread.h
       name: pthread_create
       kind: function
+      return_types: [int]
       arity: {min: 4, max: 4}
       async_communication: {callback_argument: 3, input_argument: 4, input_parameter: 1, handle_argument: 1}
     - package: pthread.h
       name: pthread_join
       kind: function
+      return_types: [int]
       arity: {min: 2, max: 2}
       async_communication: {handle_argument: 1, result_argument: 2}
     - package: stdio.h
@@ -45,6 +47,7 @@ symbols:
     - package: stdlib.h
       name: system
       kind: function
+      return_types: [int]
     - package: unistd.h
       name: execve
       kind: function

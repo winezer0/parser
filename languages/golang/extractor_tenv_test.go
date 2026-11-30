@@ -280,8 +280,8 @@ func run() {
 				t.Fatalf("primary receiver metadata = %#v", edge.Meta)
 			}
 		case "Error":
-			if _, exists := edge.Meta[basetypes.MetaReceiverType]; exists {
-				t.Fatalf("secondary result inherited primary type: %#v", edge.Meta)
+			if receiverType := edge.Meta[basetypes.MetaReceiverType]; receiverType != "error" {
+				t.Fatalf("secondary result receiver type = %#v, want error", receiverType)
 			}
 		}
 	}

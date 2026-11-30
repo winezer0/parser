@@ -2,34 +2,72 @@ schema_version: 1
 types:
     - package: archive/tar
       name: Header
+    - package: archive/tar
+      name: Reader
+    - package: bufio
+      name: Scanner
+    - package: bufio
+      name: Writer
+    - package: bytes
+      name: Buffer
+    - package: compress/gzip
+      name: Reader
+    - package: context
+      name: Context
+    - package: database/sql
+      name: DB
+    - package: database/sql
+      name: Rows
+    - package: encoding/json
+      name: Decoder
     - package: html/template
       name: Template
+    - package: io
+      name: PipeWriter
     - package: io
       name: ReadCloser
     - package: io
       name: Reader
-    - package: strings
-      name: Reader
-    - package: bufio
-      name: Scanner
-    - package: encoding/json
-      name: Decoder
+    - package: io
+      name: Writer
     - package: net
       name: IP
-    - package: os
-      name: File
-    - package: regexp
-      name: Regexp
     - package: net/http
       name: Client
+    - package: net/http
+      name: Header
     - package: net/http
       name: Request
     - package: net/http
       name: Response
     - package: net/http
+      name: ResponseWriter
+    - package: net/http
+      name: ServeMux
+    - package: net/http
       name: Server
     - package: net/http
       name: Transport
+    - package: net/url
+      name: URL
+    - package: net/url
+      name: Values
+    - package: os
+      name: File
+    - package: os/exec
+      name: Cmd
+    - package: regexp
+      name: Regexp
+    - package: strings
+      name: Builder
+    - package: strings
+      name: Reader
+    - package: sync
+      name: Mutex
+    - package: testing
+      name: T
+    - package: text/template
+      name: Template
 package_rules:
     - pattern: archive/
       match: prefix
@@ -250,6 +288,7 @@ symbols:
     - package: context
       name: Background
       kind: function
+      return_types: [context.Context]
       arity:
         min: 0
         max: 0
@@ -330,7 +369,7 @@ symbols:
       name: Notify
       kind: function
       arity:
-        min: 2
+        min: 1
     - package: path/filepath
       name: Clean
       kind: function
@@ -452,6 +491,7 @@ symbols:
     - package: net/http
       name: Head
       kind: function
+      return_types: ['*net/http.Response', error]
       arity:
         min: 1
         max: 1
@@ -470,12 +510,14 @@ symbols:
     - package: net/http
       name: NewRequest
       kind: function
+      return_types: ['*net/http.Request', error]
       arity:
         min: 3
         max: 3
     - package: net/http
       name: NewRequestWithContext
       kind: function
+      return_types: ['*net/http.Request', error]
       arity:
         min: 4
         max: 4
@@ -775,13 +817,15 @@ symbols:
       receiver: Rows
       name: Next
       kind: method
+      return_types: [bool]
       arity: {min: 0, max: 0}
     - package: database/sql
       receiver: Rows
       name: Scan
       kind: method
+      return_types: [error]
       arity:
-        min: 1
+        min: 0
     - package: io
       receiver: ReadCloser
       name: Close
@@ -909,6 +953,7 @@ symbols:
       receiver: Client
       name: Head
       kind: method
+      return_types: ['*net/http.Response', error]
       arity:
         min: 1
         max: 1
@@ -1144,6 +1189,7 @@ symbols:
       receiver: Cmd
       name: CombinedOutput
       kind: method
+      return_types: ['[]byte', error]
       arity:
         min: 0
         max: 0
@@ -1151,6 +1197,7 @@ symbols:
       receiver: Cmd
       name: Output
       kind: method
+      return_types: ['[]byte', error]
       arity:
         min: 0
         max: 0
@@ -1269,7 +1316,7 @@ fields:
     - package: net/http
       receiver: Request
       name: URL
-      type: net/url.URL
+      type: '*net/url.URL'
 globals:
     - package: syscall
       qualifier: syscall

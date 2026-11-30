@@ -1,4 +1,8 @@
 schema_version: 1
+types:
+    - {package: java.lang, name: Process}
+    - {package: java.lang, name: ProcessBuilder}
+    - {package: java.lang, name: Runtime}
 package_rules:
     - pattern: kotlin.
       match: prefix
@@ -54,6 +58,7 @@ symbols:
       receiver: Process
       name: waitFor
       kind: method
+      return_types: [Int]
       arity:
         min: 0
         max: 0
@@ -61,6 +66,7 @@ symbols:
       receiver: ProcessBuilder
       name: start
       kind: method
+      return_types: [Process]
       arity:
         min: 0
         max: 0
@@ -68,6 +74,7 @@ symbols:
       receiver: Runtime
       name: exec
       kind: method
+      return_types: [Process]
       arity:
         min: 1
         max: 6

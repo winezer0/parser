@@ -1,5 +1,10 @@
 schema_version: 1
 normalization: rust_root
+types:
+    - {package: std::io, name: Result}
+    - {package: std::process, name: Child}
+    - {package: std::process, name: ExitStatus}
+    - {package: std::process, name: Output}
 package_rules:
     - pattern: alloc
       match: prefix
@@ -49,9 +54,10 @@ symbols:
         min: 1
         max: 1
     - package: std::process
-      receiver: Command
+      receiver: Child
       name: kill
       kind: method
+      return_types: ['std::io::Result<()>']
       arity:
         min: 0
         max: 0
@@ -59,6 +65,7 @@ symbols:
       receiver: Command
       name: output
       kind: method
+      return_types: ['std::io::Result<std::process::Output>']
       arity:
         min: 0
         max: 0
@@ -66,6 +73,7 @@ symbols:
       receiver: Command
       name: spawn
       kind: method
+      return_types: ['std::io::Result<std::process::Child>']
       arity:
         min: 0
         max: 0
@@ -73,13 +81,15 @@ symbols:
       receiver: Command
       name: status
       kind: method
+      return_types: ['std::io::Result<std::process::ExitStatus>']
       arity:
         min: 0
         max: 0
     - package: std::process
-      receiver: Command
+      receiver: Child
       name: wait
       kind: method
+      return_types: ['std::io::Result<std::process::ExitStatus>']
       arity:
         min: 0
         max: 0

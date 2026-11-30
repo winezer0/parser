@@ -81,18 +81,22 @@ symbols:
     - package: File
       name: read
       kind: function
+      return_types: [String]
     - package: File
       name: write
       kind: function
+      return_types: [Integer]
     - package: IO
       name: popen
       kind: function
     - package: IO
       name: read
       kind: function
+      return_types: [String]
     - package: IO
       name: write
       kind: function
+      return_types: [Integer]
     - package: JSON
       name: parse
       kind: function

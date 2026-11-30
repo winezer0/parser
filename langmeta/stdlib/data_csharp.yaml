@@ -4,6 +4,7 @@ types:
     - {package: System.Net.Http, name: HttpResponseMessage}
     - {package: System.Net.Http, name: HttpContent}
     - {package: System.IO, name: Stream}
+    - {package: System, name: Object}
 fields:
     - {package: System.Net.Http, receiver: HttpResponseMessage, name: Content, type: System.Net.Http.HttpContent}
 package_rules:
@@ -82,6 +83,8 @@ symbols:
       receiver: SqlCommand
       name: ExecuteNonQuery
       kind: method
+      return_package: System
+      return_types: [Int32]
     - package: System.Data.SqlClient
       receiver: SqlConnection
       name: Open
@@ -94,10 +97,14 @@ symbols:
       receiver: File
       name: ReadAllBytes
       kind: method
+      return_package: System
+      return_types: ['Byte[]']
     - package: System.IO
       receiver: File
       name: ReadAllText
       kind: method
+      return_package: System
+      return_types: [String]
     - package: System.IO
       receiver: File
       name: WriteAllBytes
@@ -110,11 +117,17 @@ symbols:
       receiver: StreamReader
       name: ReadToEnd
       kind: method
+      return_package: System
+      return_types: [String]
     - package: System.Reflection
       receiver: MethodInfo
       name: Invoke
       kind: method
+      return_package: System
+      return_types: [Object]
     - package: System.Runtime.Serialization.Formatters.Binary
       receiver: BinaryFormatter
       name: Deserialize
       kind: method
+      return_package: System
+      return_types: [Object]

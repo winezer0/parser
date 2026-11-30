@@ -1,5 +1,8 @@
 schema_version: 1
 normalization: top_level
+types:
+    - {package: subprocess, name: CompletedProcess}
+    - {package: subprocess, name: Popen}
 package_rules:
     - pattern: abc
       match: prefix
@@ -218,17 +221,20 @@ symbols:
     - package: os
       name: system
       kind: function
+      return_types: [int]
       arity:
         min: 1
         max: 1
     - package: subprocess
       name: call
       kind: function
+      return_types: [int]
       arity:
         min: 1
     - package: subprocess
       name: check_call
       kind: function
+      return_types: [int]
       arity:
         min: 1
     - package: subprocess
@@ -239,6 +245,7 @@ symbols:
     - package: subprocess
       name: run
       kind: function
+      return_types: [CompletedProcess]
       arity:
         min: 1
     - package: urllib.request
@@ -291,6 +298,7 @@ symbols:
       receiver: Popen
       name: wait
       kind: method
+      return_types: [int]
       arity:
         min: 0
         max: 1

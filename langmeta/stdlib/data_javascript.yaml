@@ -1,5 +1,7 @@
 schema_version: 1
 normalization: node_core
+types:
+    - {package: child_process, name: ChildProcess}
 package_rules:
     - pattern: assert
       match: prefix
@@ -131,12 +133,14 @@ symbols:
     - package: child_process
       name: exec
       kind: function
+      return_types: [ChildProcess]
       arity:
         min: 1
         max: 3
     - package: child_process
       name: execFile
       kind: function
+      return_types: [ChildProcess]
       arity:
         min: 1
         max: 4
@@ -155,12 +159,14 @@ symbols:
     - package: child_process
       name: fork
       kind: function
+      return_types: [ChildProcess]
       arity:
         min: 1
         max: 3
     - package: child_process
       name: spawn
       kind: function
+      return_types: [ChildProcess]
       arity:
         min: 1
         max: 3

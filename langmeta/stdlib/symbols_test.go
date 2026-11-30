@@ -2,6 +2,7 @@ package stdlib
 
 import (
 	"io/fs"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -109,6 +110,58 @@ func TestGoPositionalReturnCatalog(t *testing.T) {
 	}
 }
 
+func TestGoKnownReturnTypesAndReferencedTypes(t *testing.T) {
+	for _, test := range []struct {
+		packagePath, receiver, name string
+		want                        []string
+	}{
+		{"context", "", "Background", []string{"context.Context"}},
+		{"net/http", "", "Head", []string{"*net/http.Response", "error"}},
+		{"net/http", "", "NewRequest", []string{"*net/http.Request", "error"}},
+		{"net/http", "", "NewRequestWithContext", []string{"*net/http.Request", "error"}},
+		{"net/http", "Client", "Head", []string{"*net/http.Response", "error"}},
+		{"database/sql", "Rows", "Next", []string{"bool"}},
+		{"database/sql", "Rows", "Scan", []string{"error"}},
+		{"os/exec", "Cmd", "Output", []string{"[]byte", "error"}},
+		{"os/exec", "Cmd", "CombinedOutput", []string{"[]byte", "error"}},
+	} {
+		testName := test.packagePath + "/" + test.name
+		if test.receiver != "" {
+			testName += "/" + test.receiver
+		}
+		t.Run(testName, func(t *testing.T) {
+			var got []string
+			var ok bool
+			if test.receiver == "" {
+				function, found := LookupFunction(basetypes.LanguageGo, test.packagePath, test.name)
+				got, ok = function.ReturnTypes, found
+			} else {
+				method, found := LookupReceiverMethod(basetypes.LanguageGo, test.packagePath, test.receiver, test.name)
+				got, ok = method.ReturnTypes, found
+			}
+			if !ok || !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("return types = %#v, %v; want %#v", got, ok, test.want)
+			}
+		})
+	}
+
+	for _, test := range []struct{ packagePath, name string }{
+		{"archive/tar", "Reader"}, {"bufio", "Writer"}, {"bytes", "Buffer"},
+		{"compress/gzip", "Reader"}, {"context", "Context"}, {"database/sql", "DB"},
+		{"database/sql", "Rows"}, {"io", "PipeWriter"}, {"io", "Writer"},
+		{"net/http", "Header"}, {"net/http", "ResponseWriter"}, {"net/http", "ServeMux"},
+		{"net/url", "URL"}, {"net/url", "Values"}, {"os/exec", "Cmd"},
+		{"strings", "Builder"}, {"sync", "Mutex"}, {"testing", "T"},
+		{"text/template", "Template"},
+	} {
+		t.Run(test.packagePath+"."+test.name, func(t *testing.T) {
+			if _, ok := LookupType(basetypes.LanguageGo, test.packagePath, test.name); !ok {
+				t.Fatalf("missing Go stdlib type %s.%s", test.packagePath, test.name)
+			}
+		})
+	}
+}
+
 func TestLookupStandardLibrarySymbolsRequiresExactIdentity(t *testing.T) {
 	if _, ok := LookupReceiverMethod(basetypes.LanguageGo, "example.com/net/http", "ResponseWriter", "Write"); ok {
 		t.Fatal("unrelated package matched standard-library API")
@@ -123,7 +176,7 @@ func TestLookupFieldTypeAndMethodReturnType(t *testing.T) {
 	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "Body"); !ok || fieldType != "io.ReadCloser" {
 		t.Fatalf("net/http.Request.Body = %q, %v", fieldType, ok)
 	}
-	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "URL"); !ok || fieldType != "net/url.URL" {
+	if fieldType, ok := LookupFieldType(basetypes.LanguageGo, "net/http", "Request", "URL"); !ok || fieldType != "*net/url.URL" {
 		t.Fatalf("Request.URL field = %q, %v", fieldType, ok)
 	}
 	method, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/url", "URL", "Query")
@@ -166,6 +219,14 @@ func TestStandardLibraryCallableArity(t *testing.T) {
 	}
 	if command.ArgCount.Contains(0) {
 		t.Fatal("Command must require a command name")
+	}
+	notify, ok := LookupFunction(basetypes.LanguageGo, "os/signal", "Notify")
+	if !ok || notify.ArgCount == nil || !notify.ArgCount.Contains(1) || notify.ArgCount.Contains(0) {
+		t.Fatalf("Notify arity = %#v, want at least one argument", notify.ArgCount)
+	}
+	scan, ok := LookupReceiverMethod(basetypes.LanguageGo, "database/sql", "Rows", "Scan")
+	if !ok || scan.ArgCount == nil || !scan.ArgCount.Contains(0) {
+		t.Fatalf("Rows.Scan arity = %#v, want variadic zero-or-more arguments", scan.ArgCount)
 	}
 	write, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/http", "ResponseWriter", "Write")
 	if !ok || write.ArgCount == nil || !write.ArgCount.IsExact() || !write.ArgCount.Contains(1) {
@@ -393,5 +454,129 @@ func TestStandardLibraryCatalogCoversAdditionalAuditAPIs(t *testing.T) {
 func TestCanonicalPackagePathNormalizesNodePrefix(t *testing.T) {
 	if got := CanonicalPackagePath(basetypes.LanguageTypeScript, "node:child_process"); got != "child_process" {
 		t.Fatalf("CanonicalPackagePath() = %q, want %q", got, "child_process")
+	}
+}
+
+func TestCrossLanguageStableReturnTypes(t *testing.T) {
+	tests := []struct {
+		language, packagePath, receiver, name string
+		method                                bool
+		want                                  []string
+	}{
+		{language: basetypes.LanguageC, packagePath: "pthread.h", name: "pthread_create", want: []string{"int"}},
+		{language: basetypes.LanguageC, packagePath: "pthread.h", name: "pthread_join", want: []string{"int"}},
+		{language: basetypes.LanguageC, packagePath: "stdlib.h", name: "system", want: []string{"int"}},
+		{language: basetypes.LanguageCpp, packagePath: "cstdlib", name: "system", want: []string{"int"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.Data.SqlClient", receiver: "SqlCommand", name: "ExecuteNonQuery", method: true, want: []string{"Int32"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.IO", receiver: "File", name: "ReadAllBytes", method: true, want: []string{"Byte[]"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.IO", receiver: "File", name: "ReadAllText", method: true, want: []string{"String"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.IO", receiver: "StreamReader", name: "ReadToEnd", method: true, want: []string{"String"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.Reflection", receiver: "MethodInfo", name: "Invoke", method: true, want: []string{"Object"}},
+		{language: basetypes.LanguageCSharp, packagePath: "System.Runtime.Serialization.Formatters.Binary", receiver: "BinaryFormatter", name: "Deserialize", method: true, want: []string{"Object"}},
+		{language: basetypes.LanguageJava, packagePath: "java.io", name: "ObjectInputStream.readObject", want: []string{"java.lang.Object"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang", name: "Class.forName", want: []string{"Class"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang.reflect", name: "Method.invoke", want: []string{"java.lang.Object"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang", receiver: "Class", name: "forName", method: true, want: []string{"Class"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang", receiver: "Process", name: "waitFor", method: true, want: []string{"int"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang", receiver: "ProcessBuilder", name: "start", method: true, want: []string{"Process"}},
+		{language: basetypes.LanguageJava, packagePath: "java.lang", receiver: "Runtime", name: "exec", method: true, want: []string{"Process"}},
+		{language: basetypes.LanguageJavaScript, packagePath: "child_process", name: "exec", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageJavaScript, packagePath: "child_process", name: "execFile", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageJavaScript, packagePath: "child_process", name: "fork", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageJavaScript, packagePath: "child_process", name: "spawn", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageTypeScript, packagePath: "child_process", name: "exec", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageTypeScript, packagePath: "child_process", name: "execFile", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageTypeScript, packagePath: "child_process", name: "fork", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageTypeScript, packagePath: "child_process", name: "spawn", want: []string{"ChildProcess"}},
+		{language: basetypes.LanguageKotlin, packagePath: "java.lang", receiver: "Process", name: "waitFor", method: true, want: []string{"Int"}},
+		{language: basetypes.LanguageKotlin, packagePath: "java.lang", receiver: "ProcessBuilder", name: "start", method: true, want: []string{"Process"}},
+		{language: basetypes.LanguageKotlin, packagePath: "java.lang", receiver: "Runtime", name: "exec", method: true, want: []string{"Process"}},
+		{language: basetypes.LanguagePython, packagePath: "os", name: "system", want: []string{"int"}},
+		{language: basetypes.LanguagePython, packagePath: "subprocess", name: "call", want: []string{"int"}},
+		{language: basetypes.LanguagePython, packagePath: "subprocess", name: "check_call", want: []string{"int"}},
+		{language: basetypes.LanguagePython, packagePath: "subprocess", name: "run", want: []string{"CompletedProcess"}},
+		{language: basetypes.LanguagePython, packagePath: "subprocess", receiver: "Popen", name: "wait", method: true, want: []string{"int"}},
+		{language: basetypes.LanguageRuby, packagePath: "File", name: "read", want: []string{"String"}},
+		{language: basetypes.LanguageRuby, packagePath: "File", name: "write", want: []string{"Integer"}},
+		{language: basetypes.LanguageRuby, packagePath: "IO", name: "read", want: []string{"String"}},
+		{language: basetypes.LanguageRuby, packagePath: "IO", name: "write", want: []string{"Integer"}},
+		{language: basetypes.LanguageRust, packagePath: "std::process", receiver: "Command", name: "output", method: true, want: []string{"std::io::Result<std::process::Output>"}},
+		{language: basetypes.LanguageRust, packagePath: "std::process", receiver: "Command", name: "spawn", method: true, want: []string{"std::io::Result<std::process::Child>"}},
+		{language: basetypes.LanguageRust, packagePath: "std::process", receiver: "Command", name: "status", method: true, want: []string{"std::io::Result<std::process::ExitStatus>"}},
+		{language: basetypes.LanguageRust, packagePath: "std::process", receiver: "Child", name: "kill", method: true, want: []string{"std::io::Result<()>"}},
+		{language: basetypes.LanguageRust, packagePath: "std::process", receiver: "Child", name: "wait", method: true, want: []string{"std::io::Result<std::process::ExitStatus>"}},
+	}
+
+	for _, test := range tests {
+		t.Run(strings.Join([]string{test.language, test.packagePath, test.receiver, test.name}, "/"), func(t *testing.T) {
+			var got []string
+			var ok bool
+			if test.method {
+				method, found := LookupReceiverMethod(test.language, test.packagePath, test.receiver, test.name)
+				got, ok = method.ReturnTypes, found
+			} else {
+				function, found := LookupFunction(test.language, test.packagePath, test.name)
+				got, ok = function.ReturnTypes, found
+			}
+			if !ok || !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("return_types = %#v, %v; want %#v", got, ok, test.want)
+			}
+		})
+	}
+}
+
+func TestCrossLanguageUncertainOrNoReturnSignaturesRemainUnknown(t *testing.T) {
+	functions := []struct{ language, packagePath, name string }{
+		{basetypes.LanguageC, "stdio.h", "popen"},
+		{basetypes.LanguageC, "unistd.h", "execve"},
+		{basetypes.LanguageCpp, "cstdlib", "popen"},
+		{basetypes.LanguageJavaScript, "child_process", "execSync"},
+		{basetypes.LanguageJavaScript, "child_process", "spawnSync"},
+		{basetypes.LanguageTypeScript, "child_process", "execFileSync"},
+		{basetypes.LanguagePython, "os", "execve"},
+		{basetypes.LanguagePython, "subprocess", "check_output"},
+		{basetypes.LanguagePHP, "builtins", "exec"},
+		{basetypes.LanguagePHP, "builtins", "passthru"},
+		{basetypes.LanguagePHP, "builtins", "popen"},
+		{basetypes.LanguagePHP, "builtins", "proc_open"},
+		{basetypes.LanguagePHP, "builtins", "shell_exec"},
+		{basetypes.LanguagePHP, "builtins", "system"},
+		{basetypes.LanguageRuby, "YAML", "load"},
+	}
+	for _, test := range functions {
+		t.Run(strings.Join([]string{test.language, test.packagePath, test.name}, "/"), func(t *testing.T) {
+			function, ok := LookupFunction(test.language, test.packagePath, test.name)
+			if !ok || len(function.ReturnTypes) != 0 {
+				t.Fatalf("uncertain return_types = %#v, %v; want unknown", function.ReturnTypes, ok)
+			}
+		})
+	}
+}
+
+func TestCrossLanguageReturnTypesHaveCataloguedObjectTypes(t *testing.T) {
+	types := []struct{ language, packagePath, name string }{
+		{basetypes.LanguageCSharp, "System", "Object"},
+		{basetypes.LanguageJava, "java.lang", "Object"},
+		{basetypes.LanguageJava, "java.lang", "Class"},
+		{basetypes.LanguageJava, "java.lang", "Process"},
+		{basetypes.LanguageJava, "java.lang", "Runtime"},
+		{basetypes.LanguageJavaScript, "child_process", "ChildProcess"},
+		{basetypes.LanguageTypeScript, "child_process", "ChildProcess"},
+		{basetypes.LanguageKotlin, "java.lang", "Process"},
+		{basetypes.LanguageKotlin, "java.lang", "ProcessBuilder"},
+		{basetypes.LanguageKotlin, "java.lang", "Runtime"},
+		{basetypes.LanguagePython, "subprocess", "CompletedProcess"},
+		{basetypes.LanguagePython, "subprocess", "Popen"},
+		{basetypes.LanguageRust, "std::io", "Result"},
+		{basetypes.LanguageRust, "std::process", "Child"},
+		{basetypes.LanguageRust, "std::process", "ExitStatus"},
+		{basetypes.LanguageRust, "std::process", "Output"},
+	}
+	for _, test := range types {
+		t.Run(strings.Join([]string{test.language, test.packagePath, test.name}, "/"), func(t *testing.T) {
+			if _, ok := LookupType(test.language, test.packagePath, test.name); !ok {
+				t.Fatalf("missing returned type %s.%s", test.packagePath, test.name)
+			}
+		})
 	}
 }

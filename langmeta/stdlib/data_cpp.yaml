@@ -46,6 +46,7 @@ symbols:
     - package: cstdlib
       name: system
       kind: function
+      return_types: [int]
       arity:
         min: 1
         max: 1
