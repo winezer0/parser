@@ -54,10 +54,18 @@ func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []by
 			return true
 		}
 		name := identifier.Content(src)
-		if name == "" || name == "_" || bound[name] {
+		key := name
+		if em.Result.LexicalSnapshot != nil && em.Result.LexicalSnapshot.Complete {
+			declaration, exists := goDeclaredBinding(em, goLexicalPositionAt(identifier))
+			if !exists || declaration.Kind != basetypes.LexicalVariable && declaration.Kind != basetypes.LexicalConstant {
+				return true
+			}
+			key = goBindingKey(declaration)
+		}
+		if name == "" || name == "_" || bound[key] {
 			return true
 		}
-		bound[name] = true
+		bound[key] = true
 		line, col := int(identifier.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(identifier.StartPoint().Column)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindLocal, Name: name, FilePath: em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(identifier.EndPoint().Column), Language: basetypes.LanguageGo})
 		em.Result.AddNode(node)
@@ -74,6 +82,10 @@ func (h *GoHandler) emitGoClosureCaptures(closureID string, funcLit *sitter.Node
 	}
 	body := funcLit.ChildByFieldName("body")
 	if body == nil {
+		return
+	}
+	if em.Result.LexicalSnapshot != nil && em.Result.LexicalSnapshot.Complete && em.Result.LexicalIndex != nil {
+		emitGoLexicalClosureCaptures(closureID, funcLit, src, em)
 		return
 	}
 	locals := map[string]bool{}

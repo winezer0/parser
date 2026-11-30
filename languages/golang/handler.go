@@ -177,6 +177,7 @@ type goValueSelContext struct {
 	imports        map[string]string
 	filePath       string
 	source         []byte
+	localTypes     []goTypeBinding
 }
 
 // emitGoValueSels emits value selector reference edges.
@@ -195,9 +196,10 @@ func (h *GoHandler) emitGoValueSels(valueSels []goDeferredValueSel, context goVa
 		}
 		meta := map[string]any{}
 		meta[basetypes.MetaReceiverPath] = v.receiver
-		if recvType := resolveReceiverTypeWithParams(v.receiver, context.tenv, context.paramsByFunc, callerID); recvType != "" {
+		scoped := scopedGoSelectorContext(v, context, em)
+		if recvType := resolveReceiverTypeWithParams(v.receiver, scoped.tenv, scoped.paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
-		} else if chain, ok := resolveGoValueReceiverChain(v.receiver, callerID, context); ok {
+		} else if chain, ok := resolveGoValueReceiverChain(v.receiver, callerID, scoped); ok {
 			meta[basetypes.MetaReceiverType] = chain.name
 			meta[basetypes.MetaImportPath] = chain.packagePath
 		}
@@ -276,9 +278,10 @@ func (h *GoHandler) emitGoWrites(writes []goDeferredValueSel, context goValueSel
 		}
 		meta := map[string]any{}
 		meta[basetypes.MetaReceiverPath] = w.receiver
-		if recvType := resolveReceiverTypeWithParams(w.receiver, context.tenv, context.paramsByFunc, callerID); recvType != "" {
+		scoped := scopedGoSelectorContext(w, context, em)
+		if recvType := resolveReceiverTypeWithParams(w.receiver, scoped.tenv, scoped.paramsByFunc, callerID); recvType != "" {
 			meta[basetypes.MetaReceiverType] = recvType
-		} else if chain, ok := resolveGoValueReceiverChain(w.receiver, callerID, context); ok {
+		} else if chain, ok := resolveGoValueReceiverChain(w.receiver, callerID, scoped); ok {
 			meta[basetypes.MetaReceiverType] = chain.name
 			meta[basetypes.MetaImportPath] = chain.packagePath
 		}

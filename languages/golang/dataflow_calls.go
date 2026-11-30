@@ -90,7 +90,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg)})
+					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg) || w.hasAlternativeValues(arg)})
 				}
 			}
 		}
@@ -104,7 +104,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 				if sources := w.simpleExprSources(arg); len(sources) > 0 {
 					for _, source := range sources {
 						meta := goCallArgumentMeta(cs, queryKey, statementCall)
-						if goContainsIndexedAccess(arg) {
+						if goContainsIndexedAccess(arg) || w.hasAlternativeValues(arg) {
 							meta[basetypes.MetaCandidate] = true
 						}
 						fact.Arguments = append(fact.Arguments, source)

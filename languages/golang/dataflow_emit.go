@@ -23,8 +23,12 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int, candidate ...boo
 	w.em.Result.AddEdge(edge)
 }
 
-func (w *goFlowWalker) importPathFor(name string) string {
-	if name == "" || w.imports == nil {
+func (w *goFlowWalker) importPathFor(use *tsitter.Node) string {
+	if use == nil || w.imports == nil {
+		return ""
+	}
+	name := use.Content(w.src)
+	if w.em != nil && w.em.Result != nil && w.em.Result.LexicalIndex != nil && goImportAliasShadowedAt(use, w.em.Result.LexicalIndex, name) {
 		return ""
 	}
 	return w.imports[name]
@@ -47,7 +51,7 @@ func (w *goFlowWalker) calleeRefClassification(call *tsitter.Node) basetypes.Tar
 			recv = fn.ChildByFieldName("package")
 		}
 		if recv != nil && (recv.Type() == "identifier" || recv.Type() == "package_identifier") {
-			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
+			if importPath := w.importPathFor(recv); importPath != "" {
 				return basetypes.ImportTargetClassification(basetypes.ModuleUnknown)
 			}
 		}

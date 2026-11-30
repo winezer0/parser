@@ -7,7 +7,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// goFlowScope tracks the latest source ID for each named binding within a function body
+// goFlowScope tracks reaching values by lexical declaration, independently of shadowing.
 type goFlowScope struct {
 	bindings map[string][]string
 }
@@ -57,14 +57,6 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		return
 	}
 	scope := newGoFlowScope()
-	for name, ids := range paramsByName {
-		if name == "" || name == "_" {
-			continue
-		}
-		if len(ids) > 0 {
-			scope.bindings[name] = append([]string(nil), ids...)
-		}
-	}
 	walker := &goFlowWalker{
 		handler:        h,
 		ownerID:        ownerID,
@@ -81,6 +73,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		mode:           mode,
 		facts:          facts,
 	}
+	walker.seedParameterBindings(paramsByName)
 	walker.walk(body)
 }
 

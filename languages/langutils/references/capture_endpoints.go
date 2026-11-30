@@ -27,8 +27,10 @@ func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil || edge.Kind != basetypes.EdgeCaptures {
 			continue
 		}
-		if target := lexicalCaptureEndpoint(em, index, edge); target != "" {
-			edge.To = target
+		if target, authoritative := lexicalCaptureEndpoint(em, index, edge); authoritative {
+			if target != "" {
+				edge.To = target
+			}
 			continue
 		}
 		edge.To = resolveCaptureEndpoint(edge.To, edge, bindings)
@@ -36,9 +38,9 @@ func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 }
 
 // lexicalCaptureEndpoint selects the exact captured declaration across repeated local names.
-func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edge *basetypes.Edge) string {
-	if index == nil {
-		return ""
+func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edge *basetypes.Edge) (string, bool) {
+	if index == nil || em.Result.LexicalSnapshot == nil || !em.Result.LexicalSnapshot.Complete {
+		return "", false
 	}
 	var owner *basetypes.Node
 	for _, node := range em.Result.Nodes {
@@ -48,12 +50,16 @@ func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edg
 		}
 	}
 	if owner == nil || owner.StartCol <= 0 {
-		return ""
+		return "", false
 	}
 	name := captureName(edge.To, edge)
-	lookup := index.Lookup(name, basetypes.LexicalPosition{Line: owner.StartLine, Column: owner.StartCol})
+	at := basetypes.LexicalPosition{Line: edge.Line, Column: edge.SourceCol}
+	if at.Line <= 0 || at.Column <= 0 {
+		at = basetypes.LexicalPosition{Line: owner.StartLine, Column: owner.StartCol}
+	}
+	lookup := index.Lookup(name, at)
 	if lookup.Dynamic || lookup.Binding.Name == "" {
-		return ""
+		return "", true
 	}
 	var selected *basetypes.Node
 	for _, node := range em.Result.Nodes {
@@ -65,9 +71,9 @@ func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edg
 		}
 	}
 	if selected != nil {
-		return selected.ID
+		return selected.ID, true
 	}
-	return ""
+	return "", true
 }
 
 func collectCaptureBindings(em *tsemitter.NodeEmitter) []captureBinding {

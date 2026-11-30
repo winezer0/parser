@@ -118,7 +118,7 @@ func (w *goFlowWalker) opaqueCallReceiver(call *sitter.Node) *sitter.Node {
 		return nil
 	}
 	receiver := function.ChildByFieldName(operationSyntaxOperandField)
-	if receiver == nil || w.importPathFor(receiver.Content(w.src)) != "" {
+	if receiver == nil || w.importPathFor(receiver) != "" {
 		return nil
 	}
 	return receiver

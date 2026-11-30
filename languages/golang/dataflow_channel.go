@@ -91,10 +91,7 @@ func (w *goFlowWalker) walkSpawn(node *sitter.Node) {
 		w.channelReads = map[string][]string{}
 	}
 	child := *w
-	child.scope = newGoFlowScope()
-	for name, ids := range w.scope.bindings {
-		child.scope.bindings[name] = append([]string(nil), ids...)
-	}
+	child.scope = w.scope.clone()
 	child.ownerID = w.literalCallableID(literal)
 	child.asyncDepth++
 	w.bindSpawnArguments(&child, call)
@@ -114,7 +111,8 @@ func (w *goFlowWalker) bindSpawnArguments(child *goFlowWalker, call *sitter.Node
 			continue
 		}
 		argument := arguments.NamedChild(position - 1)
-		child.scope.bindings[parameter.Name] = []string{parameter.ID}
+		key := child.storageKeyAt(parameter.Name, basetypes.LexicalPosition{Line: parameter.StartLine, Column: parameter.StartCol})
+		child.scope.bindings[key] = []string{parameter.ID}
 		if object, bound := w.objectBinding(argument); bound {
 			child.objects[parameter.ID] = object
 		}

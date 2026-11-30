@@ -152,7 +152,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 			return basetypes.ToNode{}
 		}
 		if recv != nil && (recv.Type() == "identifier" || recv.Type() == "package_identifier") {
-			if importPath := w.importPathFor(recv.Content(w.src)); importPath != "" {
+			if importPath := w.importPathFor(recv); importPath != "" {
 				toNode := basetypes.ToNode{
 					NodeKind: basetypes.KindFunction, Name: method, PkgName: importPath,
 					FilePath: w.filePath, StartLine: int(call.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), ScopeID: w.em.ScopeID(),
@@ -233,7 +233,7 @@ func (w *goFlowWalker) exprSourcesIdentifier(n *sitter.Node) []string {
 	if name == "" || name == "_" {
 		return nil
 	}
-	if bindings, ok := w.scope.bindings[name]; ok {
+	if bindings := w.identifierValues(n); len(bindings) > 0 {
 		out := make([]string, len(bindings))
 		copy(out, bindings)
 		return out
@@ -259,7 +259,7 @@ func (w *goFlowWalker) exprSourcesSelector(n *sitter.Node) []string {
 	}
 	operand := n.ChildByFieldName("operand")
 	if operand != nil && operand.Type() == "identifier" {
-		if importPath := w.importPathFor(operand.Content(w.src)); importPath != "" {
+		if importPath := w.importPathFor(operand); importPath != "" {
 			return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: fieldName, PkgName: importPath, QualName: "extern", IsResolved: false})}
 		}
 	}

@@ -10,10 +10,7 @@ const goControlLoop = "for_statement"
 
 // walkConditional retains entry definitions when a branch or loop may execute zero times.
 func (w *goFlowWalker) walkConditional(node *sitter.Node) {
-	entry := map[string][]string{}
-	for name, ids := range w.scope.bindings {
-		entry[name] = append([]string(nil), ids...)
-	}
+	entry := w.scope.clone().bindings
 	w.controlDepth++
 	replay := node.Type() == goControlLoop && w.loopDepth == 0
 	if node.Type() == goControlLoop {

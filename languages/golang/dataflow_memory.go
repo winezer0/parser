@@ -44,7 +44,7 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 		}
 		return object, ok
 	case "identifier", basetypes.GoNilLiteral:
-		ids := w.scope.bindings[node.Content(w.src)]
+		ids := w.identifierValues(node)
 		if len(ids) > 1 {
 			return w.mergedObjectBinding(ids, node)
 		}
@@ -162,7 +162,7 @@ func (w *goFlowWalker) accessLocation(node *sitter.Node) (valueflow.Location, bo
 		return valueflow.Location{}, false
 	}
 	operand := node.ChildByFieldName("operand")
-	if operand != nil && operand.Type() == "identifier" && w.importPathFor(operand.Content(w.src)) != "" {
+	if operand != nil && operand.Type() == "identifier" && w.importPathFor(operand) != "" {
 		return valueflow.Location{}, false
 	}
 	location, ok := w.accessReceiverLocation(operand)

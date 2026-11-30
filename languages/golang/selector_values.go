@@ -1,9 +1,12 @@
 package golang
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -100,4 +103,26 @@ func goSelectorIsRouteCallable(selector *sitter.Node, context goValueSelContext)
 	}
 	callableArgs := framework == basetypes.FrameworkGin || framework == basetypes.FrameworkEcho || framework == basetypes.FrameworkFiber || method.Content(context.source) == goRouteFunctionHandlerMethod
 	return callableArgs && arguments.NamedChildCount() > 1 && !arguments.NamedChild(0).Equal(selector)
+}
+
+// scopedGoSelectorContext reuses declaration-owned type evidence and masks shadowed file-wide hints.
+func scopedGoSelectorContext(value goDeferredValueSel, context goValueSelContext, em *tsemitter.NodeEmitter) goValueSelContext {
+	root := strings.SplitN(stripGoChainArguments(value.receiver), ".", 2)[0]
+	declared, bound := lookupGoTypeBinding(em.Result.LexicalIndex, context.localTypes, value.node, root)
+	if !bound {
+		return context
+	}
+	env := make(typeEnv, len(context.tenv)+1)
+	for name, typ := range context.tenv {
+		env[name] = typ
+	}
+	env[root] = normalizeGoParamTypeName(declared)
+	imports := make(map[string]string, len(context.imports))
+	for name, path := range context.imports {
+		if name != root {
+			imports[name] = path
+		}
+	}
+	context.tenv, context.imports, context.paramsByFunc = env, imports, nil
+	return context
 }

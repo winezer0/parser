@@ -14,7 +14,8 @@ func (w *goFlowWalker) capturedCallEffects(call *sitter.Node, closure string) ([
 			continue
 		}
 		name, _ := edge.Meta[basetypes.MetaName].(string)
-		values := w.scope.bindings[name]
+		key := w.storageKeyAt(name, basetypes.LexicalPosition{Line: edge.Line, Column: edge.SourceCol})
+		values := w.scope.bindings[key]
 		inputs = append(inputs, values...)
 		for _, id := range values {
 			object, ok := w.objects[id]

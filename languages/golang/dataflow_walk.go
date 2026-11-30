@@ -7,12 +7,13 @@ import (
 )
 
 // bindLocal computes the canonical local binding ID, registers it with the scope, and emits the KindLocal node when first seen
-// col is the starting column number (0-based) of the identifier in the source code, used to generate accurate node IDs
+// col is the one-based identifier column at the declaration or assignment occurrence.
 func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	id := w.localID(name, line, col)
+	storage := w.storageKeyAt(name, basetypes.LexicalPosition{Line: line, Column: col})
 	if emittedID, ok := w.emittedLocals[id]; ok {
 		// Replayed spawned closures have fresh bindings but share emitted nodes.
-		w.scope.bindings[name] = []string{emittedID}
+		w.scope.bindings[storage] = []string{emittedID}
 		return emittedID
 	}
 	localKey := id
@@ -22,7 +23,7 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	})
 	id = node.ID
 	w.emittedLocals[localKey] = id
-	w.scope.bindings[name] = []string{id}
+	w.scope.bindings[storage] = []string{id}
 	w.em.Result.AddNode(node)
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,
@@ -124,31 +125,31 @@ func (w *goFlowWalker) handleAssignment(n *sitter.Node) {
 }
 
 func (w *goFlowWalker) handleVarSpec(n *sitter.Node) {
-	nameNode := n.ChildByFieldName("name")
+	names := goVarSpecNames(n)
 	value := n.ChildByFieldName("value")
-	if nameNode == nil {
+	if len(names) == 0 {
 		return
 	}
 	line := int(n.StartPoint().Row) + 1
 	if value != nil {
-		w.bindAssignment(nameNode, value, true, line)
+		w.bindAssignmentItems(names, w.expressionList(value), true, line)
 	} else {
-		for _, name := range w.expressionList(nameNode) {
+		for _, name := range names {
 			if id, ok := w.declareTarget(name, true, line); ok {
 				w.initializeDeclaredZero(id, n.ChildByFieldName("type"), name)
 			}
 		}
 	}
-	w.emitLocalDeclaredTypes(n, nameNode, line)
+	w.emitLocalDeclaredTypes(n, names)
 }
 
 // emitLocalDeclaredTypes binds each local declared by a var spec to its explicit named type.
-func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int) {
+func (w *goFlowWalker) emitLocalDeclaredTypes(spec *sitter.Node, names []*sitter.Node) {
 	typeNode := spec.ChildByFieldName("type")
 	if !isGoDirectNamedType(typeNode) {
 		return
 	}
-	for _, name := range w.expressionList(names) {
+	for _, name := range names {
 		if name == nil || name.Type() != "identifier" && name.Type() != basetypes.GoNilLiteral {
 			continue
 		}
@@ -156,6 +157,7 @@ func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int
 		if localName == "" || localName == "_" {
 			continue
 		}
+		line := basetypes.SourceLineFromTreeSitterRow(name.StartPoint().Row)
 		localID := w.localID(localName, line, basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column))
 		w.handler.emitGoTypedAsEdge(localID, typeNode.Content(w.src), w.filePath, line, w.imports, w.em)
 	}
@@ -163,10 +165,14 @@ func (w *goFlowWalker) emitLocalDeclaredTypes(spec, names *sitter.Node, line int
 
 // bindAssignment is a shared LHS↔RHS handler for short_var, var_spec, and normal assignments
 func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line int) {
-	leftItems := w.expressionList(left)
-	rightItems := w.expressionList(right)
+	w.bindAssignmentItems(w.expressionList(left), w.expressionList(right), decl, line)
+}
+
+// bindAssignmentItems binds real declaration tokens independently of AST list wrappers.
+func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node, decl bool, line int) {
 
 	if len(rightItems) == 1 && w.assignmentResultCall(rightItems[0]) != nil {
+		inputScope := w.scope.clone()
 		callExpr := w.assignmentResultCall(rightItems[0])
 		lhsLocals := make([]string, 0, len(leftItems))
 		candidateResults := make([]bool, 0, len(leftItems))
@@ -184,19 +190,23 @@ func (w *goFlowWalker) bindAssignment(left, right *sitter.Node, decl bool, line 
 			lhsLocals = append(lhsLocals, id)
 			w.bindCallMemoryObject(id, position, callExpr, previous)
 		}
+		outputScope := w.scope
+		w.scope = inputScope
 		w.handleCall(callExpr, lhsLocals, false, candidateResults)
+		w.scope = outputScope
 		return
 	}
 
+	sources := w.assignmentSources(rightItems)
 	for i, lhs := range leftItems {
 		var rhsSources []string
 		candidate := w.unboundIndexedAccess(lhs)
 		var object goObjectBinding
 		var hasObject bool
-		if i < len(rightItems) {
-			rhsSources = w.flowSources(rightItems[i])
-			candidate = candidate || w.unboundIndexedAccess(rightItems[i])
-			object, hasObject = w.objectBinding(rightItems[i])
+		if i < len(sources) {
+			rhsSources = sources[i].values
+			candidate = candidate || sources[i].candidate
+			object, hasObject = sources[i].object, sources[i].hasObject
 		}
 		if w.writeAccess(lhs, rhsSources) {
 			continue
@@ -238,7 +248,7 @@ func (w *goFlowWalker) declareTarget(lhs *sitter.Node, decl bool, line int) (str
 		if name == "" || name == "_" {
 			return "", false
 		}
-		return w.bindLocal(name, line, basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column)), true
+		return w.bindLocal(name, basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column)), true
 	case "selector_expression":
 		if w.writeAccess(lhs, nil) {
 			return w.accessValueNode(lhs, basetypes.ValueAccessWrite), true
@@ -323,10 +333,10 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(e))})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(e) || w.hasAlternativeValues(e))})
 				continue
 			}
-			meta := goIndexedCandidateMeta(goContainsIndexedAccess(e))
+			meta := goIndexedCandidateMeta(goContainsIndexedAccess(e) || w.hasAlternativeValues(e))
 			if meta == nil {
 				meta = make(map[string]any)
 			}
@@ -358,7 +368,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 		if name == "" || name == "_" {
 			continue
 		}
-		id := w.bindLocal(name, line, basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column))
+		id := w.bindLocal(name, basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column))
 		for _, src := range rhsSources {
 			if src == "" || src == id {
 				continue
