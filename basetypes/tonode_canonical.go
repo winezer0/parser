@@ -2,20 +2,32 @@ package basetypes
 
 import "strings"
 
-// canonicalIDWriter either builds an identity or compares its canonical chunks in place.
-type canonicalIDWriter struct {
-	builder   strings.Builder
+// canonicalIDFieldCapacity covers the five positional and thirteen optional identity fields.
+const canonicalIDFieldCapacity = 18
+
+type canonicalIDField struct{ key, value string }
+
+// canonicalIDFields keeps the encoder and validator on one ordered field schema.
+type canonicalIDFields struct {
+	prefix string
+	values [canonicalIDFieldCapacity]canonicalIDField
+	count  int
+}
+
+// add records one canonical field without heap allocation or shared mutable state.
+func (f *canonicalIDFields) add(key, value string) {
+	f.values[f.count] = canonicalIDField{key: key, value: value}
+	f.count++
+}
+
+// canonicalIDMatcher consumes canonical chunks without constructing an output string.
+type canonicalIDMatcher struct {
 	remaining string
-	comparing bool
 	mismatch  bool
 }
 
-// appendString consumes the next canonical chunk without building a validation string.
-func (w *canonicalIDWriter) appendString(value string) {
-	if !w.comparing {
-		w.builder.WriteString(value)
-		return
-	}
+// appendString compares the next canonical chunk in place.
+func (w *canonicalIDMatcher) appendString(value string) {
 	if w.mismatch {
 		return
 	}
@@ -27,12 +39,8 @@ func (w *canonicalIDWriter) appendString(value string) {
 	w.remaining = remaining
 }
 
-// appendByte consumes the next canonical delimiter.
-func (w *canonicalIDWriter) appendByte(value byte) {
-	if !w.comparing {
-		w.builder.WriteByte(value)
-		return
-	}
+// appendByte compares the next canonical delimiter.
+func (w *canonicalIDMatcher) appendByte(value byte) {
 	if w.mismatch {
 		return
 	}
@@ -43,9 +51,20 @@ func (w *canonicalIDWriter) appendByte(value byte) {
 	w.remaining = w.remaining[1:]
 }
 
-// matchesCanonicalID applies the encoder's rules without allocating a complete encoded ID.
+// matchesCanonicalID applies the shared schema without allocating a complete encoded ID.
 func (t ToNode) matchesCanonicalID(id string) bool {
-	w := canonicalIDWriter{remaining: id, comparing: true}
-	t.writeCanonicalID(&w)
+	var fields canonicalIDFields
+	t.canonicalFields(&fields)
+	w := canonicalIDMatcher{remaining: id}
+	w.appendString(fields.prefix)
+	for _, field := range fields.values[:fields.count] {
+		w.appendString("::[")
+		if field.key != "" {
+			w.appendString(field.key)
+			w.appendByte(':')
+		}
+		w.appendString(encodeField(field.value))
+		w.appendByte(']')
+	}
 	return !w.mismatch && w.remaining == ""
 }

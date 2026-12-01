@@ -53,3 +53,18 @@ func FuzzCanonicalValidationEquivalent(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, id string) { checkCanonicalEquivalent(t, id) })
 }
+
+// TestCanonicalCompleteSchema freezes the public encoding with every optional field present.
+func TestCanonicalCompleteSchema(t *testing.T) {
+	target := ToNode{IsResolved: true, NodeKind: KindFunction, Name: "Run", FilePath: "main.go", StartLine: 1, StartCol: 2,
+		QualName: "pkg.Run", PkgName: "pkg", SystemLayer: SystemLayer("custom"), ScopeID: "scope", TypeName: "T",
+		Method: "M", ImportType: "I", Language: "go", Ecosys: "eco", PosIndex: 3, ArgCount: ArityPtr(ExactArity(2)), Alias: "A", Version: "V"}
+	const expected = "NODE::[function]::[Run]::[main.go]::[1]::[2]::[QualName:pkg.Run]::[PkgName:pkg]::[SystemLayer:custom]::[ScopeID:scope]::[TypeName:T]::[Method:M]::[ImportType:I]::[Language:go]::[Ecosys:eco]::[PosIndex:3]::[ArgCount:2]::[Alias:A]::[Version:V]"
+	if got := target.InitToNodeID(); got != expected {
+		t.Fatalf("encoding = %q, want %q", got, expected)
+	}
+	target.ID = expected
+	if got := ToNodeFromID(expected); !reflect.DeepEqual(got, target) {
+		t.Fatalf("decoded = %#v, want %#v", got, target)
+	}
+}

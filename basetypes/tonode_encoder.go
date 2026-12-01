@@ -7,19 +7,38 @@ import (
 	"strings"
 )
 
-// encodeToNode encodes a ToNode into the unified format.
+// encodeToNode encodes a ToNode with one precisely sized output allocation.
 func (t ToNode) encodeToNode() string {
-	var b canonicalIDWriter
-	t.writeCanonicalID(&b)
-	return b.builder.String()
+	var fields canonicalIDFields
+	t.canonicalFields(&fields)
+	size := len(fields.prefix)
+	for i := 0; i < fields.count; i++ {
+		field := &fields.values[i]
+		field.value = encodeField(field.value)
+		size += len("::[]") + len(field.value)
+		if field.key != "" {
+			size += len(field.key) + len(":")
+		}
+	}
+	var b strings.Builder
+	b.Grow(size)
+	b.WriteString(fields.prefix)
+	for _, field := range fields.values[:fields.count] {
+		if field.key == "" {
+			writeMustField(&b, field.value)
+		} else {
+			writeOptionField(&b, field.key, field.value)
+		}
+	}
+	return b.String()
 }
 
-// writeCanonicalID shares the exact field order and omission rules with canonical validation.
-func (t ToNode) writeCanonicalID(b *canonicalIDWriter) {
+// canonicalFields defines the shared canonical field order and omission rules.
+func (t ToNode) canonicalFields(fields *canonicalIDFields) {
 	if t.IsResolved {
-		b.appendString(strings.TrimSuffix(ResolvedNodePrefix, "::"))
+		fields.prefix = strings.TrimSuffix(ResolvedNodePrefix, "::")
 	} else {
-		b.appendString(strings.TrimSuffix(UnresolvedNodePrefix, "::"))
+		fields.prefix = strings.TrimSuffix(UnresolvedNodePrefix, "::")
 	}
 
 	line := t.StartLine
@@ -33,50 +52,50 @@ func (t ToNode) writeCanonicalID(b *canonicalIDWriter) {
 		}
 	}
 	filepath := ifElse(t.FilePath, "")
-	writeMustField(b, string(t.NodeKind))
-	writeMustField(b, t.Name)
-	writeMustField(b, filepath)
-	writeMustField(b, strconv.Itoa(line))
-	writeMustField(b, strconv.Itoa(col))
+	fields.add("", string(t.NodeKind))
+	fields.add("", t.Name)
+	fields.add("", filepath)
+	fields.add("", strconv.Itoa(line))
+	fields.add("", strconv.Itoa(col))
 
 	if t.QualName != "" {
-		writeOptionField(b, QualNameMark, t.QualName)
+		fields.add(QualNameMark, t.QualName)
 	}
 	if t.PkgName != "" {
-		writeOptionField(b, PkgNameMark, t.PkgName)
+		fields.add(PkgNameMark, t.PkgName)
 	}
 	if t.SystemLayer != SystemLayerNone {
-		writeOptionField(b, SystemLayerMark, string(t.SystemLayer))
+		fields.add(SystemLayerMark, string(t.SystemLayer))
 	}
 	if t.ScopeID != "" {
-		writeOptionField(b, ScopeIDMark, t.ScopeID)
+		fields.add(ScopeIDMark, t.ScopeID)
 	}
 	if t.TypeName != "" {
-		writeOptionField(b, TypeNameMark, t.TypeName)
+		fields.add(TypeNameMark, t.TypeName)
 	}
 	if t.Method != "" {
-		writeOptionField(b, MethodMark, t.Method)
+		fields.add(MethodMark, t.Method)
 	}
 	if t.ImportType != "" {
-		writeOptionField(b, ImportTypeMark, t.ImportType)
+		fields.add(ImportTypeMark, t.ImportType)
 	}
 	if t.Language != "" {
-		writeOptionField(b, LanguageMark, t.Language)
+		fields.add(LanguageMark, t.Language)
 	}
 	if t.Ecosys != "" {
-		writeOptionField(b, EcosysMark, t.Ecosys)
+		fields.add(EcosysMark, t.Ecosys)
 	}
 	if t.PosIndex > 0 {
-		writeOptionField(b, PosIndexMark, strconv.Itoa(t.PosIndex))
+		fields.add(PosIndexMark, strconv.Itoa(t.PosIndex))
 	}
 	if t.ArgCount != nil {
-		writeOptionField(b, ArgCountMark, t.ArgCount.String())
+		fields.add(ArgCountMark, t.ArgCount.String())
 	}
 	if t.Alias != "" {
-		writeOptionField(b, AliasMark, t.Alias)
+		fields.add(AliasMark, t.Alias)
 	}
 	if t.Version != "" {
-		writeOptionField(b, VersionMark, t.Version)
+		fields.add(VersionMark, t.Version)
 	}
 }
 
@@ -88,20 +107,20 @@ func ifElse(s, fallback string) string {
 	return fallback
 }
 
-// writeMustField appends one encoded positional field to a ToNode ID.
-func writeMustField(b *canonicalIDWriter, value string) {
-	b.appendString("::[")
-	b.appendString(encodeField(value))
-	b.appendByte(']')
+// writeMustField appends one already escaped positional field to a ToNode ID.
+func writeMustField(b *strings.Builder, value string) {
+	b.WriteString("::[")
+	b.WriteString(value)
+	b.WriteByte(']')
 }
 
-// writeOptionField appends one encoded named field to a ToNode ID.
-func writeOptionField(b *canonicalIDWriter, key, value string) {
-	b.appendString("::[")
-	b.appendString(key)
-	b.appendByte(':')
-	b.appendString(encodeField(value))
-	b.appendByte(']')
+// writeOptionField appends one already escaped named field to a ToNode ID.
+func writeOptionField(b *strings.Builder, key, value string) {
+	b.WriteString("::[")
+	b.WriteString(key)
+	b.WriteByte(':')
+	b.WriteString(value)
+	b.WriteByte(']')
 }
 
 var (
