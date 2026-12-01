@@ -171,7 +171,8 @@ func goRouterExportFacts(src []byte, result *basetypes.ExtractionResult, bodies 
 		if len(match) != 2 {
 			continue
 		}
-		events = append(events, goRouterFactEvent{offset: entry.Declaration.StartByte(), fact: basetypes.RouterFact{
+		// Resolve ownership inside the function body, where caller lookup includes the function.
+		events = append(events, goRouterFactEvent{offset: entry.Body.StartByte(), fact: basetypes.RouterFact{
 			FrameworkProof: "function_return", RouterSymbol: node.Name, ParentRouter: match[1],
 			ScopeID: node.ID, Operation: basetypes.RouterOperationExport, Line: node.StartLine,
 			Origin: basetypes.OriginASTInferredFallback, ResolutionState: basetypes.RouterResolutionCandidate,
