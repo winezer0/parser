@@ -53,7 +53,7 @@ func RescopeToNodeID(id, scopeID string) string {
 	return toNode.InitToNodeID()
 }
 
-// isCanonicalID verifies canonical form by decoding and re-encoding the ID.
+// isCanonicalID verifies canonical form with the shared encoding rules.
 func isCanonicalID(id string) bool {
 	_, err := decodeCanonicalToNodeID(id)
 	return err == nil
@@ -75,7 +75,7 @@ func ToNodeFromID(id string) ToNode {
 // decodeCanonicalToNodeID parses a unified ToNode ID and reports malformed fields.
 func decodeCanonicalToNodeID(id string) (ToNode, error) {
 	node, err := decodeToNodeID(id)
-	if err != nil || node.encodeToNode() != id {
+	if err != nil || !node.matchesCanonicalID(id) {
 		return ToNode{}, errInvalidToNodeID
 	}
 	return node, nil
