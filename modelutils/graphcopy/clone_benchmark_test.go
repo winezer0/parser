@@ -23,6 +23,7 @@ func BenchmarkCloneMeta(b *testing.B) {
 			"items":  []any{map[string]any{"name": "first"}, "second"},
 		}},
 		{name: "typed", value: map[string]any{"value": namedMetadataFixture()}},
+		{name: "diagnostics", value: map[string]any{"value": []basetypes.StageDiagnostic{{Code: basetypes.DiagnosticReadFailed, Message: "original", FilePath: "pkg/example.go", Line: 19}}}},
 		{name: "candidates", value: map[string]any{
 			basetypes.MetaCandidateEvidence: []basetypes.CandidateEvidence{{
 				CandidateID: "candidate", Supports: []basetypes.CandidateSupport{{Reason: "local", MatchType: "exact"}},

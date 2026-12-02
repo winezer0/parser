@@ -46,18 +46,23 @@ func cloneMetadataReflect(value reflect.Value, parent *metadataAncestor) reflect
 	case reflect.Slice:
 		return cloneMetadataSlice(value, parent)
 	case reflect.Array:
+		if metadataPlanFor(value.Type()).valueOnly {
+			return value
+		}
 		cloned := reflect.New(value.Type()).Elem()
 		for index := 0; index < value.Len(); index++ {
 			cloned.Index(index).Set(cloneMetadataReflect(value.Index(index), parent))
 		}
 		return cloned
 	case reflect.Struct:
+		plan := metadataPlanFor(value.Type())
+		if plan.valueOnly {
+			return value
+		}
 		cloned := reflect.New(value.Type()).Elem()
 		cloned.Set(value)
-		for index := 0; index < value.NumField(); index++ {
-			if value.Type().Field(index).IsExported() {
-				cloned.Field(index).Set(cloneMetadataReflect(value.Field(index), parent))
-			}
+		for _, index := range plan.fields {
+			cloned.Field(index).Set(cloneMetadataReflect(value.Field(index), parent))
 		}
 		return cloned
 	default:
@@ -96,6 +101,11 @@ func cloneMetadataReference(value reflect.Value, parent *metadataAncestor) refle
 func cloneMetadataSlice(value reflect.Value, parent *metadataAncestor) reflect.Value {
 	if value.IsNil() {
 		return reflect.Zero(value.Type())
+	}
+	if metadataPlanFor(value.Type().Elem()).valueOnly {
+		cloned := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+		reflect.Copy(cloned, value)
+		return cloned
 	}
 	identity := metadataSliceIdentity(value)
 	if cloned, ok := findMetadataAncestor(parent, identity); ok {
