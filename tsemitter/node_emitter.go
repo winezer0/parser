@@ -99,7 +99,8 @@ func NewNodeEmitter(config NodeEmitterConfig) *NodeEmitter {
 		asyncLimit = basetypes.DefaultMaxAsyncBindings
 	}
 	filePath := basetypes.NormalizePhysicalPath(config.FilePath)
-	fileID := basetypes.NormalizePhysicalPath(config.FileID)
+	// FileID is an encoded identity; its namespace and symbol fields are not paths.
+	fileID := config.FileID
 	return &NodeEmitter{
 		Root:              config.Root,
 		FilePath:          filePath,

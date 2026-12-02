@@ -2593,3 +2593,11 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 完整查询指纹验收发现 SQLite 节点原始摘要不一致。独立节点对照定位到 clients.php 的 lexical_snapshot：foreach 合并后的两个不同名称绑定在数组中交换位置，全部查询结果和边事实一致。根因是 join 和 unknownWrites 将 map 遍历顺序直接写入有序快照；没有删除诊断或将数组比较改为集合比较。
 - 用户选择修复后重新冻结验收。两处 map 输出改为按名称稳定排序，同名变量的源码顺序及绑定版本保持原流程。新增 foreach、if、for、短路、异常和 switch 六类完整快照字节一致性回归，修复前复现失败，修复后连续20次通过。原有控制流类型／未知状态回归继续通过。
 - PHP 根包／lexical、共享 lexical 和 CodeIndex analysiscontract 定向测试通过；覆盖率分别90.5%／91.5%／未测量／88.1%，相关 vet 和 whitespace 检查通过。PHP extractor revision70→71，拒绝复用不确定顺序的旧快照。原始失败指纹和节点差异保留在仓库外 final-acceptance-20261202；重新冻结后的完整验收尚待执行，不沿用旧候选的通过声明。
+
+### 2026-12-02 共享发射器文件身份修复
+
+- 冻结后完整indexer验收暴露Laravel路由别名失败。新增文件完整性断言定位为两个控制器文件写入失败，而非控制器名称匹配不到：NodeEmitter构造函数对已经编码的FileID调用NormalizePhysicalPath，将PkgName／QualName中的PHP命名空间反斜杠变成斜杠，定义边From失去真实端点。本轮显式package隔离使旧的宽松端点补救不再掩盖损坏。
+- FilePath继续规范化物理路径，FileID直接保留输入身份。没有修改节点ID编码器，没有放宽语言／package隔离规则。新增含PHP命名空间、Unicode及百分号／方括号的完整身份字节回归，先复现失败后通过。检索相关NormalizePhysicalPath调用，未发现其他将编码ID作为路径传入的生产入口。
+- tsemitter／Pipeline／PHP相关包测试通过，tsemitter单包覆盖率89.5%，相关vet通过。CodeIndex Laravel测试扩展到Memory／SQLite初次索引及重开，要求3文件全部成功写入、精确handler及唯一正确provider，排除两个同名错误控制器。SQLite metadata数组按原始JSON完整比较，保留全部字段与顺序，不将仅内存[]string类型当作持久化契约。
+- 共享Parser contract126→127，PHP extractor保留71。全语言正式覆盖率及新的冻结后完整验收待执行。修复前的完整包失败与慢测数据保留，不把定向通过写成完整包通过。
+- 随后重新执行正式go-test-language-coverage.ps1，通过全部12个脚本包门槛；PHP90.7172%、TypeScript90.0753%，其余语言与上一轮正式值一致。共享发射器修复没有引入语言覆盖率回退。新的完整indexer及性能验收仍待冻结后执行。
