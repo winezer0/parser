@@ -25,7 +25,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		if h.emitJavaReflectionTypeLookup(c, callerID, src, em, receiverCtx) {
 			continue
 		}
-		if h.emitJavaReflectionCall(c, callerID, src, em) {
+		if !h.javaSourceReflectionLookup(c, receiverCtx, em.FilePath) && h.emitJavaReflectionCall(c, callerID, src, em) {
 			continue
 		}
 		if h.emitJavaTemporalInvoker(c, callerID, hc.valueFields, src, em) {

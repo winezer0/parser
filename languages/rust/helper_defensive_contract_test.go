@@ -49,14 +49,6 @@ func TestRustHelperDefensiveContracts(t *testing.T) {
 	if _, ok := rustDynamicSymbolKey("plain_call()"); ok {
 		t.Fatal("plain call classified as dynamic symbol")
 	}
-	for _, name := range []string{"fp_run", "callback", "worker_fn"} {
-		if !rustFunctionPointerName(name) {
-			t.Fatalf("function pointer name=%q", name)
-		}
-	}
-	if rustFunctionPointerName("run") {
-		t.Fatal("ordinary function classified as pointer")
-	}
 	if got := rustImportModulePath("crate::api::Client", "Client"); got != "crate::api" {
 		t.Fatalf("import module=%q", got)
 	}

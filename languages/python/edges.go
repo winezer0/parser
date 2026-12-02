@@ -21,6 +21,7 @@ type pyDeferredCall struct {
 	isDynamic bool
 	mechanism basetypes.DynamicCallMechanism
 	key       string
+	keyNode   *sitter.Node
 	expr      *sitter.Node
 	src       []byte
 	argCount  *basetypes.ArityRange
@@ -56,9 +57,17 @@ func (h *PyHandler) resolveDynamicCall(
 	em *tsemitter.NodeEmitter, callerID, scopeID string, c pyDeferredCall, filePath string,
 	result *basetypes.ExtractionResult,
 ) {
+	if c.mechanism == basetypes.DynamicMechanismReflection {
+		reflected, ok := pyReflectionCall(c, result)
+		if !ok {
+			h.resolveOpaqueReturnedCall(em, callerID, c)
+			return
+		}
+		c = reflected
+	}
 	toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, "*", "")
 	toNode.ArgCount = c.argCount
-	key, keyKind := normalizeDynamicKey(c.key)
+	key, keyKind := pyDynamicKey(c)
 	mechanism := c.mechanism
 	if mechanism == "" {
 		mechanism = basetypes.DynamicMechanismDynamicProperty

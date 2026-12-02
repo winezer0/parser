@@ -7,6 +7,11 @@ import (
 	"github.com/winezer0/parser/tsitter"
 )
 
+const (
+	rustCallableIdentifierSyntax = "identifier"
+	rustCallableClosureSyntax    = "closure_expression"
+)
+
 // pattern distinguishes binding positions from paths, labels, and constants.
 func (b *builder) pattern(node *tsitter.Node, scope int, spec bindingSpec) {
 	if node == nil {
@@ -93,14 +98,40 @@ func (b *builder) let(node *tsitter.Node, scope int) {
 	b.visit(value, scope)
 	spec := bindingSpec{kind: basetypes.LexicalVariable, typeName: b.text(node.ChildByFieldName("type")), initialized: value != nil, ordered: true, stable: !strings.Contains(b.text(node), "let mut "), visible: position(node, true)}
 	pattern := node.ChildByFieldName("pattern")
-	if value != nil && value.Type() == "closure_expression" && spec.stable && pattern != nil && pattern.Type() == "identifier" {
-		at := position(value, false)
-		spec.callableDeclaration = &at
+	if spec.stable && pattern != nil && pattern.Type() == "identifier" {
+		spec.callableDeclaration = b.callableInitializer(value)
 	}
 	b.pattern(pattern, scope, spec)
 	if alternative := node.ChildByFieldName("alternative"); alternative != nil {
 		b.visit(alternative, scope)
 	}
+}
+
+// callableInitializer preserves a selected immutable function value for persisted consumers.
+func (b *builder) callableInitializer(value *tsitter.Node) *basetypes.LexicalPosition {
+	if value == nil {
+		return nil
+	}
+	if value.Type() == rustCallableClosureSyntax {
+		at := position(value, false)
+		return &at
+	}
+	if value.Type() != rustCallableIdentifierSyntax {
+		return nil
+	}
+	query, err := sharedIndex(b.Snapshot)
+	if err != nil {
+		return nil
+	}
+	lookup := query.Lookup(b.text(value), position(value, false))
+	if lookup.State != basetypes.LexicalBound || lookup.Dynamic || lookup.Deferred || !lookup.Binding.Stable {
+		return nil
+	}
+	if lookup.Binding.Kind == basetypes.LexicalFunction {
+		at := lookup.Binding.Declaration
+		return &at
+	}
+	return lookup.Binding.CallableDeclaration
 }
 
 // conditional confines if-let and while-let bindings to their successful body.

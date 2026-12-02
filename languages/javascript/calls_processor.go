@@ -1,8 +1,6 @@
 package javascript
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	langimports "github.com/winezer0/parser/languages/langutils/imports"
 	"github.com/winezer0/parser/languages/langutils/jsts"
@@ -138,7 +136,7 @@ func jsRemoveRouteRegistrationCalls(result *basetypes.ExtractionResult) {
 }
 
 func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tsemitter.NodeEmitter) {
-	key, keyKind := dynamicJSKey(call.key)
+	key, keyKind := jsts.DynamicPropertyKey(call.expr, src)
 	toNode := basetypes.ToNode{Method: key, NodeKind: basetypes.KindMethod, Language: basetypes.LanguageJavaScript, IsResolved: false, ArgCount: call.argCount}
 	if key == "" {
 		toNode.Method = "*"
@@ -162,14 +160,6 @@ func emitJSDynamicCall(callerID string, call jsDeferredCall, src []byte, em *tse
 		Receiver: call.receiver, FilePath: em.FilePath, Line: call.line,
 	})
 	em.Result.AddEdge(edge)
-}
-
-func dynamicJSKey(raw string) (string, basetypes.DynamicKeyKind) {
-	value := strings.TrimSpace(raw)
-	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
-		return value[1 : len(value)-1], basetypes.DynamicKeyLiteral
-	}
-	return value, basetypes.DynamicKeyUnknown
 }
 
 func boundedJSExpression(node *sitter.Node, src []byte) string {

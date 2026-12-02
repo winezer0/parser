@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/returns"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/pipeline"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -39,7 +40,7 @@ func phpCaptureFunctionCall(node *sitter.Node, src []byte) phpDeferredCall {
 		node:     node,
 		argCount: phpCountArguments(argsNode),
 	}
-	if key, mechanism, ok := phpDynamicFunctionCall(name, node.Content(src)); ok {
+	if key, mechanism, ok := phpDynamicFunctionCall(name, node, src); ok {
 		call.isDynamic = true
 		call.dynamicKey = key
 		call.dynamicMechanism = mechanism
@@ -126,7 +127,8 @@ func (h *PhpHandler) emitPhpCallEdges(em *tsemitter.NodeEmitter, calls []phpDefe
 		stampPhpBooleanArguments(meta, call.node, src)
 		stampPhpSymbolArguments(meta, call.node, src, expressions)
 		meta = returns.MergeReturnUsageMeta(meta, call.node, src, returns.ExplicitReturnUsageSpec)
-		if target.ID == "" && emitPhpDynamicCall(em, call, owner, src, meta) {
+		proof := dynamicdispatch.SourceCallEvidence{TargetID: target.ID, SourceFile: em.FilePath}
+		if !dynamicdispatch.PreferSourceCall(em.Result, proof) && emitPhpDynamicCall(em, call, owner, src, meta) {
 			continue
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: owner, To: target, Kind: basetypes.EdgeCalls, SourceNode: call.node, Line: call.line, Meta: meta}))

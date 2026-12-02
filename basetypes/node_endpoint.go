@@ -208,7 +208,7 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 }
 
 func nodeMatchesToNodeIgnoringColumn(node *Node, parsed ToNode) bool {
-	if node == nil || parsed.NodeKind != node.Kind {
+	if !nodeEndpointContextMatches(node, parsed) {
 		return false
 	}
 	if name := parsed.SymbolName(); name != "" && node.Name != name {
@@ -226,7 +226,7 @@ func nodeMatchesToNodeIgnoringColumn(node *Node, parsed ToNode) bool {
 }
 
 func nodeMatchesToNode(node *Node, parsed ToNode) bool {
-	if node == nil || parsed.NodeKind != node.Kind {
+	if !nodeEndpointContextMatches(node, parsed) {
 		return false
 	}
 	if name := parsed.SymbolName(); name != "" && node.Name != name {
@@ -254,4 +254,11 @@ func nodeMatchesToNode(node *Node, parsed ToNode) bool {
 		return false
 	}
 	return parsed.ArgCount == nil || reflect.DeepEqual(parsed.ArgCount, node.ArgCount)
+}
+
+// nodeEndpointContextMatches preserves explicit language and package constraints during canonicalization.
+func nodeEndpointContextMatches(node *Node, parsed ToNode) bool {
+	return node != nil && parsed.NodeKind == node.Kind &&
+		(parsed.Language == "" || parsed.Language == node.Language) &&
+		(parsed.PkgName == "" || parsed.PkgName == node.PkgName)
 }

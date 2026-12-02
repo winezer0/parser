@@ -37,10 +37,10 @@ func (h *CHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *base
 		if callerID == "" {
 			continue
 		}
-		if cDynamicSymbolPattern.MatchString(cl.node.Content(src)) && emitCDynamicCall(em, cl, callerID, src) {
+		toNode, meta := cCallBinding(em.Result, cl.node, cl.name)
+		if meta[basetypes.MetaLexicalState] == basetypes.LexicalAbsent && emitCDynamicCall(em, cl, callerID, src) {
 			continue
 		}
-		toNode, meta := cCallBinding(em.Result, cl.node, cl.name)
 		meta = returns.MergeReturnUsageMeta(meta, cl.node, src, returns.ExplicitReturnUsageSpec)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: cl.line, SourceNode: cl.node, Meta: meta}))
 	}

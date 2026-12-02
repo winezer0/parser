@@ -9,9 +9,10 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// removeValueBindingExtensions isolates historical lexical migrations from independently gated value bindings.
-func removeValueBindingExtensions(t *testing.T, result *basetypes.ExtractionResult) {
+// removeHistoricalGraphExtensions isolates legacy migrations from independently gated graph extensions.
+func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionResult) {
 	t.Helper()
+	removeCallSourceSpanExtensions(t, result)
 	removeEmptyCallableEventExtensions(t, result)
 	removed := map[string]bool{}
 	for _, node := range result.Nodes {
@@ -47,6 +48,20 @@ func removeValueBindingExtensions(t *testing.T, result *basetypes.ExtractionResu
 				delete(edge.Meta, basetypes.MetaCallerCallable)
 			}
 		}
+	}
+}
+
+// removeCallSourceSpanExtensions keeps historical graph digests independent of occurrence metadata.
+func removeCallSourceSpanExtensions(t *testing.T, result *basetypes.ExtractionResult) {
+	t.Helper()
+	for _, edge := range result.Edges {
+		if _, exists := edge.Meta[basetypes.MetaCallSourceSpan]; !exists {
+			continue
+		}
+		require.Equal(t, basetypes.EdgeCalls, edge.Kind)
+		_, valid := basetypes.CallSourceSpanFromMeta(edge.Meta)
+		require.True(t, valid, "source occurrence metadata must be valid before historical projection")
+		delete(edge.Meta, basetypes.MetaCallSourceSpan)
 	}
 }
 

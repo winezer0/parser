@@ -7,15 +7,45 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
+	"github.com/winezer0/parser/tsitter"
 )
+
+const (
+	csharpReflectionInvokeName = "Invoke"
+	csharpReflectionLookupName = "GetMethod"
+)
+
+// csharpReflectionLookup selects GetMethod from the actual Invoke receiver.
+func csharpReflectionLookup(call *tsitter.Node, src []byte) *tsitter.Node {
+	if call == nil {
+		return nil
+	}
+	lookup, _ := csharpCallMemberParts(call.ChildByFieldName(operationFunctionField))
+	if lookup == nil || lookup.Type() != operationSyntaxInvocationExpression {
+		return nil
+	}
+	_, name := csharpCallMemberParts(lookup.ChildByFieldName(operationFunctionField))
+	if name == nil || name.Content(src) != csharpReflectionLookupName {
+		return nil
+	}
+	return lookup
+}
 
 // emitCSharpReflectionCall emits GetMethod(...).Invoke(...) as one dynamic fact.
 func (h *CSharpHandler) emitCSharpReflectionCall(c csharpDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter) bool {
-	if c.node == nil || !c.isMember || c.name != "Invoke" {
+	if c.node == nil || !c.isMember || c.name != csharpReflectionInvokeName {
 		return false
 	}
 	expression := c.node.Content(src)
-	key, keyKind, ok := csharpReflectionKey(expression)
+	lookup := csharpReflectionLookup(c.node, src)
+	if lookup == nil {
+		return false
+	}
+	arguments := lookup.ChildByFieldName(operationArgumentsField)
+	if arguments == nil {
+		return false
+	}
+	key, keyKind, ok := csharpReflectionKey(csharpReflectionLookupName + arguments.Content(src))
 	if !ok {
 		return false
 	}

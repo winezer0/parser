@@ -2558,3 +2558,32 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - Five-repeat micro medians: complete-with-grants192.6 ->67.18ns,288 ->32B,5 ->1alloc; incomplete221.6 ->61.72ns,408 ->24B,5 ->1alloc. Native Phase2 same-input snapshot allocation900965304 ->875888040B for this trial alone (-2.78%). These are local metrics, not whole-index or peak claims.
 - Combined with the independent CodeIndex endpoint-collection trial, allocation827527728B (-8.15%) and all native input/source/fact hashes match. Full fresh no-Semantic Enola B1/O1/O2/B2 wall265.618/267.481/269.760/265.549s, sampled CPU472.484375/489.53125/487.3125/473.390625s, Job peaks3796647936/4325261312/4066775040/3777142784B. Median wall+1.14%, CPU+3.27%, peak+10.80%; paired CPU+3.61%/+2.94%, peak+13.92%/+7.67%. Original3% CPU/5% peak gates fail. All eight facts, quality, FTS, scopes and integrity pass; candidate raw facts match the retained type-plan version. This rejects the combined candidate, not either change independently; GC scheduling remains an unproved hypothesis.
 - Preserve731505a and complete source/tests in verified attempt-parser.bundle and complete-attempt.patch under LocalAppData/mgcodesec/benchmark-results/snapshot-validation-20261202, together with every sample/manifest/diagnostic. Restore the pre-trial production source and remove the trial-only test. Restored callable and metadata ownership regressions pass; earlier type-plan isolation repair remains. No module/workspace-wide or race run, main merge or push. Do not reintroduce this as a proved peak-memory fix from its micro result.
+
+## 2026-12-02 动态调用证据统一
+
+- `modelutils/dynamicdispatch` 统一源码调用证据优先级和函数／闭包声明身份匹配。语言适配器提取实际 AST、词法和类型证据；Resolver 保留作用域过滤、预算及跨文件裁决职责，不新增缓存或持久化字段。
+- PHP 只从实际 callback 参数提取目标；Rust 不再根据变量拼写猜测函数指针。PHP／Rust 的稳定初始化值沿用 `CallableDeclaration`。Go、Java、C#、Kotlin 的反射识别读取实际查找接收者，源码目标优先。未知调用按用户选择保留有界候选。
+- 只删除 Rust 名称启发式不足以修复问题：共享文件端点回退仍可能误提升同名函数，现已检查局部变量／参数占位。Parser 单独确认别名也不足以通过 Resolver，双方现共用持久化声明身份。共享选择器必须同时支持函数和闭包，不能只处理命名函数。
+- 跨模块回归共用 `vulndemo/others/dynamic-call-evidence`，覆盖六种语言；CodeIndex 的 26 组内存／SQLite 场景包含初次索引及重开验证，全部通过。最终 indexer 包完整模式测试通过，耗时 616.902 秒；未进行配对性能验收，不据此宣称提速比例。
+- 六种相关语言根包实测覆盖率均超过 90%，dynamicdispatch 为 91.3%。共享 endpoints 为 79.6%，主工作区基线为 78.9%，仍未达到 80% 门槛。
+- Pipeline 的 Kotlin／Rust 提取快照及 Kotlin wire 迁移共 3 个子测试失败；未修改主工作区复现完全相同的实际摘要，属于存量问题，未改写期望值。证据位于 LocalAppData/mgcodesec/benchmark-results/indexer-package-20261202-184122。未执行 workspace 全量或 race 测试，未合并或推送。
+
+### 2026-12-02 全提取器证据检查
+
+- 用户要求先补齐全部解析器检查，再做性能优化。新增注册入口矩阵，集合必须等于 Registry 的实际语言集合：11 种 Tree-sitter 语言及独立 XML MyBatis 提取器。普通构建和 full tag 均检查相同语义场景；JS／TS 单独覆盖 JS、JSX、TS、TSX。矩阵与源码唯一维护在 vulndemo/others/dynamic-call-evidence，各模块独立验证所属阶段，不以调用共享包作为完成证据。
+- Python 原查询把任意两参数工厂返回调用认作 getattr 反射。现在按实际 callee 的词法选择校验内置 getattr 或稳定 builtins 导入，读取实际位置参数而非无锚点 query 捕获；参数／源码同名函数／重绑定／动态 namespace 写入不产生反射事实，保留 opaque unresolved 调用。默认参数、内置导入别名及模块别名有正向回归；关键字／展开／错误参数数量保守处理。动态键必须是实际字符串或名称 AST；拼接、条件表达式、f-string 和暂不解码的三引号字符串保持 unknown。
+- C／C++ 共用 callsutils.CSymbolLookupKey，只检查直接 lookup callee 和实际第二字符串参数；语言层先排除已占用的词法名称。删除整段文本正则，普通实参中的 lookup 不改变外层调用。非普通字符串、拼接字面量及运行时键不据此确认符号。
+- JS／TS 共用 jsts.DynamicPropertyKey，只有实际 string AST 才可提供字面量键，保留字面量内部空格；拼接、模板和暂未解码的转义保持原表达式与 unknown。后两种保守降级不代表支持完整 JavaScript 字符串求值。
+- MyBatis 的新增存储矩阵复现 foreign namespace 的 columns 被误绑定到本文件同名片段。第一步只修 Parser 仍被 Resolver 名称回退重新误连，因此同时修两层：XML 适配器保存 PkgName，按 namespace＋kind＋name 绑定唯一单文件声明，未知 include／resultMap 保留 unresolved；Resolver 的语言适配器实施精确 namespace 与现有 scope/project/workspace/repo 约束，不走普通名称回退。片段和 resultMap 均覆盖外部缺失、唯一跨文件、同 namespace 重复歧义及重开。
+- 共享 CanonicalizeKnownNodeEndpoints 的精确和忽略列号路径统一保留显式语言／package 约束；这项通用规则不读取 MyBatis metadata，也不在公共包解释 XML。相应 Parser contract 为126；语言适配细节继续留在语言包及 Resolver 适配器。
+- 11 种语言根包及 MyBatis 的完整模式定向包测试通过。单包覆盖率：C91.0%、C++90.4%、C#90.2%、Go90.4%、Java91.6%、JavaScript90.2%、Kotlin90.2%、PHP90.5%、Python90.2%、Rust90.2%、TypeScript89.9%、MyBatis91.2%；不是官方合并 profile 语言覆盖率门禁。shared jsts95.6%、dynamicdispatch90.7%、endpoints79.6%、basetypes77.7%、callsutils18.0%，后三者未达80%，不宣称全覆盖率达标。callsutils 原有调用链推断函数未被本轮孤立单元充分覆盖。
+- Registry 包完整模式回归通过；Pipeline 仍为此前原分支已复现的3个 Kotlin／Rust 快照子测试失败，实际摘要与此前完全相同，没有改写期望。相关 vet、定向存储回归通过；本轮未重跑整个 indexer 包、workspace、race 或性能实验。性能优化尚未开始。
+
+### 2026-12-02 验收欠项收口与身份编码分配优化
+
+- 上节的3个 Pipeline 快照失败已归因并修复测试投影：历史摘要漏排除后来新增的 MetaCallSourceSpan。新增独立回归精确断言 Kotlin println 和 Rust macro 的 AST 类型、绝对字节、行列范围及 JSON round-trip，再由 removeHistoricalGraphExtensions 校验并移除该独立扩展。保留原摘要期望，所有旧摘要恢复一致；重复提取的原始结果仍在投影前完整比较，没有删除生产事实或放宽源码范围验证。
+- 补充共享调用链的完整／未知返回类型、接收者不符及 FileFactIndex 有无的行为回归，补充闭包归属、到达定义及 unresolved reason 保留回归。callsutils 单包覆盖率18.0%→97.0%，endpoints79.6%→85.4%。本轮未修改这两处共享包的生产规则。
+- 项目 go-test-language-coverage.ps1 正式完整模式验收通过：C91.0460%、C++90.4441%、C#90.5224%、Go90.9665%、Java91.6279%、JavaScript90.4887%、JS routing92.3581%、Kotlin90.3007%、PHP90.7172%、Python90.7834%、Rust90.3213%、TypeScript90.0753%。这是脚本合并语言包、Pipeline 和指定索引测试 profile 的口径；TypeScript 独立根包89.9%的事实未被改写。
+- basetypes 的本包＋Pipeline＋Registry 定向联合覆盖率为85.1%，本包单独仍为77.7%；不把联合口径写成单包单元覆盖率。全部相关包测试通过，未扩大为 workspace、前端或 race 验收。
+- 新剖析显示查询身份编码存在大量临时分配。ValueFlowDiagnosticIdentity 用一次字符串连接替代通用格式化，保留原分隔符、字段顺序、空／负／极限整数和 Unicode/NUL 字节；差分测试与旧 fmt 编码逐字节对照。无新增缓存、协议或分析版本变更。整体性能只引用 CodeIndex 实际同输入对照，不能用微基准推断整体索引提速。
+- 覆盖率准备曾因 PowerShell 未引用原生命令参数而将 coverpkg 拆成 github 与 .com，并产生字面文件名；已改为显式引用参数、使用仓库外 profile 路径并移出临时文件。失败准备未作为验收结果，工作区未保留测试输出文件。

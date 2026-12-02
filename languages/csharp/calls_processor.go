@@ -3,6 +3,7 @@ package csharp
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/returns"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -19,10 +20,15 @@ func (h *CSharpHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if owner == "" {
 			continue
 		}
-		if h.emitCSharpReflectionCall(call, owner, src, em) {
-			continue
+		expressions := hc.expressions.forCaller(owner)
+		if call.isMember && call.name == csharpReflectionInvokeName {
+			target, _, _ := expressions.callTarget(call)
+			proof := dynamicdispatch.SourceCallEvidence{TargetID: target.ID, SourceFile: em.FilePath}
+			if !dynamicdispatch.PreferSourceCall(em.Result, proof) && h.emitCSharpReflectionCall(call, owner, src, em) {
+				continue
+			}
 		}
-		hc.expressions.forCaller(owner).emitCall(call, em)
+		expressions.emitCall(call, em)
 	}
 }
 

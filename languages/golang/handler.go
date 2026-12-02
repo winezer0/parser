@@ -406,7 +406,16 @@ func (h *GoHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			em.Result.AddEdge(edge)
 			continue
 		}
-		if h.emitGoDynamicCallEdge(c, callerID, tenv, src, em) {
+		sourceReflection := false
+		if c.isSelector && c.method == goReflectionCallName {
+			root := strings.SplitN(stripGoChainArguments(c.receiver), ".", 2)[0]
+			typeName, _ := lookupRecvType(callerID, root)
+			if selected, known := lookupGoTypeBinding(state.lexical, state.localTypes, c.callNode, root); known {
+				typeName = selected
+			}
+			sourceReflection = goSourceReflectionLookup(c, typeName, em)
+		}
+		if !sourceReflection && h.emitGoDynamicCallEdge(c, callerID, tenv, src, em) {
 			continue
 		}
 		callTypes := goLexicalChainTypes(c, state, tenv)

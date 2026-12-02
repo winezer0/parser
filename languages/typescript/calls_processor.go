@@ -178,7 +178,7 @@ func tsCallOwner(hc *tsHandlerContext, result *basetypes.ExtractionResult, call 
 }
 
 func emitTSDynamicCall(callerID string, call deferredCall, hc *tsHandlerContext, src []byte, em *tsemitter.NodeEmitter) {
-	key, keyKind := dynamicTSKey(call.key)
+	key, keyKind := jsts.DynamicPropertyKey(call.expr, src)
 	toNode := basetypes.ToNode{Method: key, NodeKind: basetypes.KindMethod, Language: basetypes.LanguageTypeScript, IsResolved: false, ArgCount: call.argCount}
 	if key == "" {
 		toNode.Method = "*"
@@ -317,14 +317,6 @@ func tsVisibleCallBindingType(call *sitter.Node, name string, src []byte, querie
 		return "", true
 	}
 	return normalizeTypeName(strings.TrimPrefix(strings.TrimSpace(selected.Binding.TypeName), ":")), true
-}
-
-func dynamicTSKey(raw string) (string, basetypes.DynamicKeyKind) {
-	value := strings.TrimSpace(raw)
-	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
-		return strings.TrimSpace(value[1 : len(value)-1]), basetypes.DynamicKeyLiteral
-	}
-	return value, basetypes.DynamicKeyUnknown
 }
 
 func boundedTSExpression(node *sitter.Node, src []byte) string {

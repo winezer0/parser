@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/languages/langutils/returns"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
 )
 
@@ -62,10 +63,11 @@ func (h *RustHandler) emitRustDeferredCalls(em *tsemitter.NodeEmitter, hc *rustH
 			continue
 		}
 		call = hc.expressions.dynamicCall(call)
-		if !hc.expressions.lexicalCallable(call) && h.emitRustDynamicCall(em, call, owner, src) {
+		target, meta := hc.expressions.callTarget(call)
+		proof := dynamicdispatch.SourceCallEvidence{TargetID: target.ID, SourceFile: em.FilePath}
+		if !dynamicdispatch.PreferSourceCall(em.Result, proof) && h.emitRustDynamicCall(em, call, owner, src) {
 			continue
 		}
-		target, meta := hc.expressions.callTarget(call)
 		meta = returns.MergeReturnUsageMeta(meta, call.node, src, returns.RustReturnUsageSpec)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: owner, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, Meta: meta}))
 	}

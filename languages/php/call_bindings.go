@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -65,7 +66,7 @@ func (context *phpExpressionContext) callTarget(call phpDeferredCall) (basetypes
 		return context.typedCallTarget(call, target, meta)
 	}
 	if namespace == "" {
-		if id := context.closureTarget(lookup); id != "" {
+		if id := context.callableTarget(lookup); id != "" {
 			return basetypes.ToNode{ID: id, IsResolved: true, ArgCount: call.argCount}, meta
 		}
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
@@ -83,6 +84,17 @@ func (context *phpExpressionContext) callTarget(call phpDeferredCall) (basetypes
 		}
 	}
 	return target, meta
+}
+
+// callableTarget projects persisted initializer evidence to a unique local callable.
+func (context *phpExpressionContext) callableTarget(lookup basetypes.LexicalLookup) string {
+	if lookup.State != basetypes.LexicalBound || !lookup.Binding.Stable || lookup.Binding.CallableDeclaration == nil {
+		return ""
+	}
+	if selected := dynamicdispatch.SourceCallableValue(context.result, lookup.Binding); selected != nil {
+		return selected.ID
+	}
+	return ""
 }
 
 // typedCallTarget keeps member semantics separate from occupancy of the base variable or type slot.
@@ -136,20 +148,6 @@ func (context *phpExpressionContext) qualifiedFunction(raw string, site *tsitter
 		return strings.Join(parts, "\\")
 	}
 	return strings.Trim(context.namespaceAt(site)+"\\"+raw, "\\")
-}
-
-// closureTarget accepts only the exact stable callable initializer recorded by the producer.
-func (context *phpExpressionContext) closureTarget(lookup basetypes.LexicalLookup) string {
-	if lookup.State != basetypes.LexicalBound || !lookup.Binding.Stable || lookup.Binding.CallableDeclaration == nil {
-		return ""
-	}
-	at := *lookup.Binding.CallableDeclaration
-	for _, node := range context.result.Nodes {
-		if node.Kind == basetypes.KindClosure && node.StartLine == at.Line && node.StartCol == at.Column {
-			return node.ID
-		}
-	}
-	return ""
 }
 
 // phpCreationType projects the explicit type syntax of an object creation expression.

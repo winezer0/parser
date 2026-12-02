@@ -2,7 +2,6 @@ package rust
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
@@ -20,11 +19,6 @@ func rustDynamicSymbolKey(expression string) (string, bool) {
 	return "", false
 }
 
-func rustFunctionPointerName(name string) bool {
-	name = strings.ToLower(strings.TrimSpace(name))
-	return strings.HasPrefix(name, "fp") || strings.Contains(name, "callback") || strings.HasSuffix(name, "_fn")
-}
-
 func rustDynamicCall(call rustDeferredCall, src []byte) (basetypes.DynamicCallMechanism, string, bool) {
 	if call.isDynamic && call.dynamicKey != "" {
 		return basetypes.DynamicMechanismSymbolLookup, call.dynamicKey, true
@@ -35,9 +29,6 @@ func rustDynamicCall(call rustDeferredCall, src []byte) (basetypes.DynamicCallMe
 	expression := call.node.Content(src)
 	if key, ok := rustDynamicSymbolKey(expression); ok && call.isSelector && call.name == "call" {
 		return basetypes.DynamicMechanismSymbolLookup, key, true
-	}
-	if call.name != "" && !call.isSelector && rustFunctionPointerName(call.name) {
-		return basetypes.DynamicMechanismFunctionPointer, call.name, true
 	}
 	return "", "", false
 }

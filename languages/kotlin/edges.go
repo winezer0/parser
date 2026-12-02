@@ -76,7 +76,7 @@ func (h *KtHandler) emitDeferredCalls(src []byte, em *tsemitter.NodeEmitter, ali
 		if callerID == "" {
 			callerID = em.FileID
 		}
-		if call.isDynamic {
+		if call.isDynamic && !kotlinSourceReflectionLookup(call, src, aliases, em) {
 			h.emitKotlinDynamicCall(em, call, callerID)
 			continue
 		}

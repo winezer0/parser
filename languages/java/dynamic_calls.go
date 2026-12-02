@@ -7,7 +7,47 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
+
+const (
+	javaReflectionInvokeName         = "invoke"
+	javaReflectionLookupName         = "getMethod"
+	javaReflectionDeclaredLookupName = "getDeclaredMethod"
+)
+
+// javaReflectionLookup admits only the actual lookup receiver of the invocation.
+func javaReflectionLookup(call *sitter.Node, src []byte) *sitter.Node {
+	if call == nil {
+		return nil
+	}
+	lookup := call.ChildByFieldName(sourceAccessObject)
+	if lookup == nil || lookup.Type() != operationSyntaxMethodInvocation {
+		return nil
+	}
+	name := lookup.ChildByFieldName(operationNameField)
+	if name == nil || (name.Content(src) != javaReflectionLookupName && name.Content(src) != javaReflectionDeclaredLookupName) {
+		return nil
+	}
+	return lookup
+}
+
+// javaSourceReflectionLookup supplies typed lookup evidence to the shared priority policy.
+func (h *JavaHandler) javaSourceReflectionLookup(call javaDeferredCall, context javaCallReceiverContext, file string) bool {
+	lookup := javaReflectionLookup(call.callNode, context.src)
+	if lookup == nil {
+		return false
+	}
+	receiver := lookup.ChildByFieldName(sourceAccessObject)
+	if receiver == nil {
+		return false
+	}
+	typeName, evidence := h.resolveJavaCallReceiverType(receiver.Content(context.src), lookup, context)
+	return dynamicdispatch.PreferSourceCall(context.result, dynamicdispatch.SourceCallEvidence{
+		SourceFile: file, ReceiverType: typeName, ReceiverEvidence: evidence,
+		Method: lookup.ChildByFieldName(operationNameField).Content(context.src),
+	})
+}
 
 func (h *JavaHandler) emitJavaReflectionTypeLookup(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter, receiverCtx javaCallReceiverContext) bool {
 	if c.callNode == nil || !c.isSelector || c.name != "forName" || (c.receiver != "Class" && c.receiver != "java.lang.Class") {
@@ -62,11 +102,19 @@ func javaReflectionClassShadowed(result *basetypes.ExtractionResult) bool {
 
 // emitJavaReflectionCall emits getMethod(...).invoke(...) as one dynamic fact.
 func (h *JavaHandler) emitJavaReflectionCall(c javaDeferredCall, callerID string, src []byte, em *tsemitter.NodeEmitter) bool {
-	if c.callNode == nil || !c.isSelector || c.name != "invoke" {
+	if c.callNode == nil || !c.isSelector || c.name != javaReflectionInvokeName {
+		return false
+	}
+	lookup := javaReflectionLookup(c.callNode, src)
+	if lookup == nil {
 		return false
 	}
 	expression := c.callNode.Content(src)
-	key, keyKind, ok := javaReflectionKey(expression)
+	arguments := lookup.ChildByFieldName(operationArgumentsField)
+	if arguments == nil {
+		return false
+	}
+	key, keyKind, ok := javaReflectionKey(lookup.ChildByFieldName(operationNameField).Content(src) + arguments.Content(src))
 	if !ok {
 		return false
 	}

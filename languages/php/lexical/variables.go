@@ -39,9 +39,8 @@ func (b *builder) write(name, value, statement *tsitter.Node, scope int) {
 		}
 		fact.Stable = false
 	}
-	if value != nil && (value.Type() == "anonymous_function" || value.Type() == "arrow_function") && fact.Stable {
-		start := position(value, false)
-		fact.CallableDeclaration = &start
+	if fact.Stable {
+		fact.CallableDeclaration = b.callableInitializer(value)
 	}
 	b.add(fact)
 }

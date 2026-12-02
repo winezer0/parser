@@ -14,3 +14,8 @@
 - Unit regressions cover sequential and same-line overwrites, earlier reads, call arguments, nested blocks, shadowing and conditional/loop writes in base, combined and full-only extraction modes. Shared async fixtures remain in `vulndemo`; CodeIndex, MGSAST adapter and WebUI retain independent integration assertions.
 - CodeIndex Rust extractor revision 69 rejects persisted graphs with the previous merged write identities. This is bounded syntactic reaching-definition handling, not a complete control-flow SSA model.
 - Acceptance: all Rust parser/lexical package tests passed (451 parent/subtest events), as did the Memory/SQLite value-flow baseline and the MGSAST adapter/WebUI matrices across all 11 existing languages. No integration test or fixture was removed; the former assignment-node reuse assertion was replaced with definition and read-order assertions. Parser `go vet` and whitespace checks passed. Full workspace retesting remains outside this targeted increment.
+
+## 2026-12-02 函数值目标证据
+
+- 删除按 fp、callback 或 _fn 等变量拼写识别函数指针的启发式；不可变函数值及稳定别名通过 `CallableDeclaration` 选择实际函数／闭包，未知或可变值保持未确认。
+- 仅删除启发式仍会被文件端点回退误提升为同名函数，现已统一检查词法占位。Parser 与 Resolver 共用声明身份，详见 [dynamicdispatch](../../modelutils/dynamicdispatch/README.md)。

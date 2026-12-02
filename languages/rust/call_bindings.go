@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
+	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -122,13 +123,27 @@ func (context rustExpressionContext) callTarget(call rustDeferredCall) (basetype
 			}
 		}
 		if lookup.Binding.Kind == basetypes.LexicalVariable {
-			if id := context.closureDeclaration(lookup.Binding); id != "" {
+			if id := context.callableTarget(lookup.Binding); id != "" {
 				return basetypes.ToNode{ID: id, IsResolved: true, ArgCount: target.ArgCount}, meta
 			}
 		}
 		return target, meta
 	}
 	return context.memberCallTarget(call, target, meta, base)
+}
+
+// callableTarget consumes immutable initializer evidence without reinterpreting variable names.
+func (context rustExpressionContext) callableTarget(binding basetypes.LexicalBindingFact) string {
+	if binding.Kind != basetypes.LexicalVariable || !binding.Stable {
+		return ""
+	}
+	if id := context.closureDeclaration(binding); id != "" {
+		return id
+	}
+	if selected := dynamicdispatch.SourceCallableValue(context.result, binding); selected != nil {
+		return selected.ID
+	}
+	return ""
 }
 
 // memberCallTarget applies typed dispatch only after the root lexical slot is selected.
@@ -180,22 +195,10 @@ func (context rustExpressionContext) closureDeclaration(binding basetypes.Lexica
 	if at != *binding.CallableDeclaration {
 		return ""
 	}
-	for _, node := range context.result.Nodes {
-		if node.Kind == basetypes.KindClosure && node.StartLine == at.Line && node.StartCol == at.Column {
-			return node.ID
-		}
+	if selected := dynamicdispatch.SourceCallableValue(context.result, binding); selected != nil && selected.Kind == basetypes.KindClosure {
+		return selected.ID
 	}
 	return ""
-}
-
-// lexicalCallable prevents name heuristics from replacing explicit function and callback bindings.
-func (context rustExpressionContext) lexicalCallable(call rustDeferredCall) bool {
-	if call.node == nil || call.isSelector || call.path != "" || call.isDynamic {
-		return false
-	}
-	lookup := context.lookup(call.name, "", call.node)
-	return lookup.State == basetypes.LexicalBound && !lookup.Dynamic && !lookup.Deferred &&
-		(lookup.Binding.Kind == basetypes.LexicalFunction || lookup.Binding.Kind == basetypes.LexicalParameter || lookup.Binding.CallableDeclaration != nil)
 }
 
 // dynamicCall obtains symbol-loader evidence only from the selected receiver declaration.

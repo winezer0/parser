@@ -73,10 +73,10 @@ func TestPHPAdapterMissingAuthorityAndAmbiguousProjection(t *testing.T) {
 	require.Equal(t, basetypes.LexicalUnknown, meta[basetypes.MetaLexicalState])
 	context.result.Nodes = []*basetypes.Node{{ID: "left", Meta: map[string]any{basetypes.MetaLexicalDeclaration: "1:3"}}, {ID: "right", Meta: map[string]any{basetypes.MetaLexicalDeclaration: "1:3"}}}
 	require.Empty(t, context.graphDeclaration(basetypes.LexicalBindingFact{Declaration: basetypes.LexicalPosition{Line: 1, Column: 3}}))
-	require.Empty(t, context.closureTarget(basetypes.LexicalLookup{State: basetypes.LexicalBound}))
+	require.Empty(t, context.callableTarget(basetypes.LexicalLookup{State: basetypes.LexicalBound}))
 	require.Empty(t, phpExactFunctionBodies(nil, nil).Order)
 	require.Empty(t, context.valueType(nil))
-	require.Empty(t, context.closureTarget(basetypes.LexicalLookup{State: basetypes.LexicalUnknown}))
+	require.Empty(t, context.callableTarget(basetypes.LexicalLookup{State: basetypes.LexicalUnknown}))
 	require.Empty(t, (&phpFlowWalker{}).selectedSources(nil))
 }
 

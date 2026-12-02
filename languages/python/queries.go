@@ -36,10 +36,7 @@ const qPyAll = `
 
   (call
     function: (call
-      function: (identifier) @getattr.name
-      arguments: (argument_list
-        (_) @getattr.receiver
-        (_) @getattr.key))) @getattr.expr
+      function: [(identifier) (attribute)] @getattr.name)) @getattr.expr
 
   (assignment
     left: (identifier) @var.name) @var.def

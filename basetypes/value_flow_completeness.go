@@ -2,18 +2,20 @@ package basetypes
 
 import (
 	"encoding/json"
-	"fmt"
 	"sort"
+	"strconv"
 )
 
-const valueFlowDiagnosticIdentityFormat = "%s\x00%s\x00%s\x00%s\x00%d\x00%d"
+const valueFlowDiagnosticIdentitySeparator = "\x00"
 
 // ValueFlowDiagnosticIdentity distinguishes original losses independently of how many query nodes observe them.
 func ValueFlowDiagnosticIdentity(diagnostic *StageDiagnostic) string {
 	if diagnostic == nil {
 		return ""
 	}
-	return fmt.Sprintf(valueFlowDiagnosticIdentityFormat, diagnostic.Code, diagnostic.FilePath, diagnostic.Symbol, diagnostic.NodeID, diagnostic.Line, diagnostic.Column)
+	return diagnostic.Code + valueFlowDiagnosticIdentitySeparator + diagnostic.FilePath + valueFlowDiagnosticIdentitySeparator +
+		diagnostic.Symbol + valueFlowDiagnosticIdentitySeparator + diagnostic.NodeID + valueFlowDiagnosticIdentitySeparator +
+		strconv.Itoa(diagnostic.Line) + valueFlowDiagnosticIdentitySeparator + strconv.Itoa(diagnostic.Column)
 }
 
 // PersistValueFlowCompleteness retains parser losses on graph nodes for storage and overlays.

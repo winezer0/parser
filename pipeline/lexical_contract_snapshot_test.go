@@ -70,7 +70,7 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 	const source = "class Main { int run() { int value = 1; return value; } }\n"
 	result, err := java.NewJavaExtractor().Extract("Main.java", []byte(source), nil)
 	require.NoError(t, err)
-	removeValueBindingExtensions(t, result)
+	removeHistoricalGraphExtensions(t, result)
 	require.True(t, result.LexicalSnapshot.Complete)
 	require.Empty(t, result.LexicalSnapshot.Diagnostics)
 	query, ok := result.LexicalIndex.(basetypes.LexicalNamespaceQuery)
@@ -119,7 +119,7 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
-			removeValueBindingExtensions(t, result)
+			removeHistoricalGraphExtensions(t, result)
 			require.NotNil(t, result.LexicalSnapshot)
 			require.Equal(t, basetypes.LexicalVersion, result.LexicalSnapshot.Version)
 			found := false
@@ -159,7 +159,7 @@ func TestLexicalSnapshotContractMigration(t *testing.T) {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
-			removeValueBindingExtensions(t, result)
+			removeHistoricalGraphExtensions(t, result)
 			for _, node := range result.Nodes {
 				if node.Language == basetypes.LanguageGo && node.Kind == basetypes.KindFunction {
 					// Keep the historical wire migration baseline independent of new callable metadata.

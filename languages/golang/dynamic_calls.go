@@ -8,22 +8,72 @@ import (
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/modelutils/dynamicdispatch"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
+
+const (
+	goReflectionCallName   = "Call"
+	goReflectionLookupName = "MethodByName"
+)
+
+// goReflectionLookup selects the actual method-lookup receiver of Call.
+func goReflectionLookup(call *sitter.Node, src []byte) *sitter.Node {
+	if call == nil {
+		return nil
+	}
+	function := call.ChildByFieldName(operationSyntaxFunctionField)
+	if function == nil || function.Type() != operationSyntaxSelectorExpression {
+		return nil
+	}
+	lookup := function.ChildByFieldName(operationSyntaxOperandField)
+	if lookup == nil || lookup.Type() != operationSyntaxCallExpression {
+		return nil
+	}
+	selector := lookup.ChildByFieldName(operationSyntaxFunctionField)
+	if selector == nil || selector.Type() != operationSyntaxSelectorExpression {
+		return nil
+	}
+	name := selector.ChildByFieldName(sourceAccessField)
+	if name == nil || name.Content(src) != goReflectionLookupName {
+		return nil
+	}
+	return lookup
+}
+
+// goSourceReflectionLookup preserves a declared source method with a reflection-like name.
+func goSourceReflectionLookup(call goDeferredCall, typeName string, em *tsemitter.NodeEmitter) bool {
+	_, method, _ := strings.Cut(stripGoChainArguments(call.receiver), ".")
+	if typeName == "" || method != goReflectionLookupName {
+		return false
+	}
+	return dynamicdispatch.PreferSourceCall(em.Result, dynamicdispatch.SourceCallEvidence{
+		SourceFile: em.FilePath, ReceiverType: strings.TrimPrefix(typeName, "*"),
+		ReceiverEvidence: basetypes.ReceiverEvidenceTyped, Method: goReflectionLookupName,
+	})
+}
 
 // emitGoDynamicCallEdge emits a reflection fact for MethodByName(...).Call(...).
 func (h *GoHandler) emitGoDynamicCallEdge(c goDeferredCall, callerID string, tenv typeEnv, src []byte, em *tsemitter.NodeEmitter) bool {
-	if c.callNode == nil || !c.isSelector || c.method != "Call" {
+	if c.callNode == nil || !c.isSelector || c.method != goReflectionCallName {
 		return false
 	}
 	expression := c.callNode.Content(src)
-	key, keyKind, ok := goMethodByNameKey(expression)
+	lookup := goReflectionLookup(c.callNode, src)
+	if lookup == nil {
+		return false
+	}
+	arguments := lookup.ChildByFieldName(operationSyntaxArgumentsField)
+	if arguments == nil {
+		return false
+	}
+	key, keyKind, ok := goMethodByNameKey(goReflectionLookupName + arguments.Content(src))
 	if !ok {
 		return false
 	}
 	toNode := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Method: key, Name: key,
 		Language: basetypes.LanguageGo, ScopeID: em.ScopeID(), IsResolved: false,
-		ArgCount: arity.CountFieldArguments(c.callNode, "arguments"),
+		ArgCount: arity.CountFieldArguments(c.callNode, operationSyntaxArgumentsField),
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: c.line, SourceNode: c.callNode, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved}})
 

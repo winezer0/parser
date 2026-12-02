@@ -10,6 +10,7 @@ import (
 )
 
 type callableEndpointIndex struct {
+	lexicalQuery      basetypes.LexicalQuery
 	functions         map[string]string
 	ambiguousFunction map[string]bool
 	methods           map[methodEndpointKey]string
@@ -151,6 +152,7 @@ func ResolveFileCallableEndpoints(em *tsemitter.NodeEmitter) {
 
 func buildCallableEndpointIndex(em *tsemitter.NodeEmitter) *callableEndpointIndex {
 	index := &callableEndpointIndex{
+		lexicalQuery:      em.Result.LexicalIndex,
 		functions:         map[string]string{},
 		ambiguousFunction: map[string]bool{},
 		methods:           map[methodEndpointKey]string{},
@@ -231,7 +233,7 @@ func (idx *callableEndpointIndex) recordLocalType(localID, typeID string) {
 }
 
 func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
-	if dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge) {
+	if dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge, index.lexicalQuery) {
 		return
 	}
 	edge.From = resolveCallableEndpoint(edge.From, edge, index)
@@ -280,20 +282,32 @@ func resolveCallableCallTargetsFromResultSources(result *basetypes.ExtractionRes
 		return
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge) {
+		if edge == nil || edge.Kind != basetypes.EdgeCalls || dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge, result.LexicalIndex) {
 			continue
 		}
 		edge.To = resolveCallableCallTargetFromLine(edge.To, edge, lineIndex, endpointIndex)
 	}
 }
 
-// Unknown lexical evidence must survive file-local name promotion.
-func lexicalCallableBlocked(edge *basetypes.Edge) bool {
+// lexicalCallableBlocked preserves unknown targets and local values that occupy a callable name.
+func lexicalCallableBlocked(edge *basetypes.Edge, query basetypes.LexicalQuery) bool {
 	if edge == nil {
 		return false
 	}
 	state, _ := edge.Meta[basetypes.MetaLexicalState].(string)
-	return state == string(basetypes.LexicalUnknown) || state == string(basetypes.LexicalUninitialized)
+	if state == string(basetypes.LexicalUnknown) || state == string(basetypes.LexicalUninitialized) {
+		return true
+	}
+	if query == nil || edge.Kind != basetypes.EdgeCalls || !basetypes.IsUnresolvedTarget(edge.To) {
+		return false
+	}
+	target := basetypes.ToNodeFromID(edge.To)
+	name, _ := edge.Meta[basetypes.MetaLexicalName].(string)
+	if target.NodeKind != basetypes.KindFunction || name == "" || name != target.Name {
+		return false
+	}
+	lookup := query.Lookup(name, basetypes.LexicalPosition{Line: edge.Line, Column: edge.SourceCol})
+	return lookup.Binding.Kind == basetypes.LexicalVariable || lookup.Binding.Kind == basetypes.LexicalParameter
 }
 
 func resolveCallableCallTargetFromLine(id string, edge *basetypes.Edge, lineIndex map[callableLineKey]string, endpointIndex *callableEndpointIndex) string {
