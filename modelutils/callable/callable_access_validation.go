@@ -110,18 +110,18 @@ func ValidateIndexedAccessScopes(node *basetypes.Node) error {
 		return err
 	}
 	if node.AccessScopeState == basetypes.AccessScopeStateComplete {
-		for _, boundary := range AccessScopes(node) {
+		for _, boundary := range node.AccessScopes {
 			if boundary.Scope != basetypes.AccessScopeUnrestricted && (boundary.Identity == "" || (boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "")) {
 				return fmt.Errorf("%w: %s", ErrAccessScopeIdentityIncomplete, scopeKey(boundary))
 			}
 		}
-	} else if len(AccessScopes(node)) == 0 {
+	} else if len(node.AccessScopes) == 0 {
 		return fmt.Errorf("%w: no fact", ErrAccessScopeIdentityIncomplete)
 	} else if !hasIncompleteScope(node) {
 		return fmt.Errorf("%w: no incomplete fact", ErrAccessScopeIdentityIncomplete)
 	}
 	if node.AccessScopeState == basetypes.AccessScopeStateIncomplete {
-		for _, boundary := range AccessScopes(node) {
+		for _, boundary := range node.AccessScopes {
 			if boundary.Scope == basetypes.AccessScopeDirectorySubtree {
 				if err := validateIndexedScopeRoot(boundary.Root); err != nil {
 					return err
@@ -133,7 +133,11 @@ func ValidateIndexedAccessScopes(node *basetypes.Node) error {
 }
 
 func validateScopeFacts(node *basetypes.Node, indexed bool) error {
-	boundaries := AccessScopes(node)
+	if node == nil {
+		return nil
+	}
+	// Validation borrows facts without mutating or retaining them.
+	boundaries := node.AccessScopes
 	seen := make(map[string]struct{}, len(boundaries))
 	for _, boundary := range boundaries {
 		if err := validateScopeShape(boundary); err != nil {
@@ -312,7 +316,10 @@ func scopeKey(boundary basetypes.AccessScopeFact) string {
 }
 
 func hasIncompleteScope(node *basetypes.Node) bool {
-	for _, boundary := range AccessScopes(node) {
+	if node == nil {
+		return false
+	}
+	for _, boundary := range node.AccessScopes {
 		if boundary.Scope != basetypes.AccessScopeUnrestricted && (boundary.Identity == "" || (boundary.Scope == basetypes.AccessScopeDirectorySubtree && boundary.Root == "")) {
 			return true
 		}
