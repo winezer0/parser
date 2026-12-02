@@ -267,10 +267,31 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		edge.ArgCount = spec.To.ArgCount
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
+	applyCallSourceSpan(edge, spec.SourceNode)
 	basetypes.ApplyParserContextToEdge(edge, e.context)
 	basetypes.EnsureCallSiteIdentity(edge)
 	edge.Origin = basetypes.ReturnBindingOrigin(edge)
 	return edge
+}
+
+// applyCallSourceSpan preserves the exact original AST occurrence without changing call identity.
+func applyCallSourceSpan(edge *basetypes.Edge, node *sitter.Node) {
+	if edge.Kind != basetypes.EdgeCalls || node == nil {
+		return
+	}
+	span := basetypes.SyntaxFact{
+		Type: node.Type(), StartByte: node.StartByte(), EndByte: node.EndByte(),
+		StartLine: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row),
+		StartCol:  basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		EndLine:   basetypes.SourceLineFromTreeSitterRow(node.EndPoint().Row),
+		EndCol:    basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column),
+	}
+	if metadata, ok := basetypes.CallSourceSpanMetadata(span); ok {
+		if edge.Meta == nil {
+			edge.Meta = make(map[string]any)
+		}
+		edge.Meta[basetypes.MetaCallSourceSpan] = metadata
+	}
 }
 
 // DupeKey builds a file-local deduplication key in the form filePath::name.
