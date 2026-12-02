@@ -2587,3 +2587,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - basetypes 的本包＋Pipeline＋Registry 定向联合覆盖率为85.1%，本包单独仍为77.7%；不把联合口径写成单包单元覆盖率。全部相关包测试通过，未扩大为 workspace、前端或 race 验收。
 - 新剖析显示查询身份编码存在大量临时分配。ValueFlowDiagnosticIdentity 用一次字符串连接替代通用格式化，保留原分隔符、字段顺序、空／负／极限整数和 Unicode/NUL 字节；差分测试与旧 fmt 编码逐字节对照。无新增缓存、协议或分析版本变更。整体性能只引用 CodeIndex 实际同输入对照，不能用微基准推断整体索引提速。
 - 覆盖率准备曾因 PowerShell 未引用原生命令参数而将 coverpkg 拆成 github 与 .com，并产生字面文件名；已改为显式引用参数、使用仓库外 profile 路径并移出临时文件。失败准备未作为验收结果，工作区未保留测试输出文件。
+
+### 2026-12-02 PHP 词法快照确定性修复
+
+- 完整查询指纹验收发现 SQLite 节点原始摘要不一致。独立节点对照定位到 clients.php 的 lexical_snapshot：foreach 合并后的两个不同名称绑定在数组中交换位置，全部查询结果和边事实一致。根因是 join 和 unknownWrites 将 map 遍历顺序直接写入有序快照；没有删除诊断或将数组比较改为集合比较。
+- 用户选择修复后重新冻结验收。两处 map 输出改为按名称稳定排序，同名变量的源码顺序及绑定版本保持原流程。新增 foreach、if、for、短路、异常和 switch 六类完整快照字节一致性回归，修复前复现失败，修复后连续20次通过。原有控制流类型／未知状态回归继续通过。
+- PHP 根包／lexical、共享 lexical 和 CodeIndex analysiscontract 定向测试通过；覆盖率分别90.5%／91.5%／未测量／88.1%，相关 vet 和 whitespace 检查通过。PHP extractor revision70→71，拒绝复用不确定顺序的旧快照。原始失败指纹和节点差异保留在仓库外 final-acceptance-20261202；重新冻结后的完整验收尚待执行，不沿用旧候选的通过声明。

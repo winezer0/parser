@@ -1,6 +1,9 @@
 package lexical
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -112,7 +115,8 @@ func (b *builder) join(node *tsitter.Node, parent int, states []map[string]baset
 			names[name] = true
 		}
 	}
-	for name := range names {
+	// Different names have independent lookup slots; emit them in a stable wire order.
+	for _, name := range slices.Sorted(maps.Keys(names)) {
 		b.joinName(node, parent, name, states, exhaustive)
 	}
 }

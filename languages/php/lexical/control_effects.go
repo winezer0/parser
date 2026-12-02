@@ -1,6 +1,9 @@
 package lexical
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -33,7 +36,9 @@ func collectAssignments(node *tsitter.Node, result map[string]*tsitter.Node, sou
 
 // unknownWrites creates query-visible uncertainty for potentially skipped or exceptional effects.
 func (b *builder) unknownWrites(node *tsitter.Node, scope int, at basetypes.LexicalPosition) {
-	for _, name := range assignmentNames(node, b.source) {
+	names := assignmentNames(node, b.source)
+	for _, key := range slices.Sorted(maps.Keys(names)) {
+		name := names[key]
 		selected := b.lookup(b.text(name), "", name).Binding
 		if selected.Name == "" {
 			selected = basetypes.LexicalBindingFact{Name: b.text(name), Kind: basetypes.LexicalVariable, Declaration: position(name, false)}
