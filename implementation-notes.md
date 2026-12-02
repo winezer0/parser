@@ -2601,3 +2601,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - tsemitter／Pipeline／PHP相关包测试通过，tsemitter单包覆盖率89.5%，相关vet通过。CodeIndex Laravel测试扩展到Memory／SQLite初次索引及重开，要求3文件全部成功写入、精确handler及唯一正确provider，排除两个同名错误控制器。SQLite metadata数组按原始JSON完整比较，保留全部字段与顺序，不将仅内存[]string类型当作持久化契约。
 - 共享Parser contract126→127，PHP extractor保留71。全语言正式覆盖率及新的冻结后完整验收待执行。修复前的完整包失败与慢测数据保留，不把定向通过写成完整包通过。
 - 随后重新执行正式go-test-language-coverage.ps1，通过全部12个脚本包门槛；PHP90.7172%、TypeScript90.0753%，其余语言与上一轮正式值一致。共享发射器修复没有引入语言覆盖率回退。新的完整indexer及性能验收仍待冻结后执行。
+
+### 2026-12-02 最终冻结候选验收结果
+
+- 冻结根bf95766／Parserb97abef／CodeIndex92874344，保持独立工作区。Memory／SQLite各376条完整查询与图事实指纹一致。普通完整indexer包测试通过，包耗时831.617秒，命令wall834.174秒；该时间不能与上一轮JSON输出的失败运行直接比较提速比例。正式语言覆盖率门禁、相关定向测试及vet通过，未执行workspace全量或race。
+- 固定Enola3095dbdf LF四轮全量索引的八张完整事实表、诊断计数和完整性检查一致。两种身份编码的字节等价得到完整输入验收；基线也保留所有正确性修复，不是与历史92cb版本的事实比较。PHP Memory／SQLite查询测试的新配对中位耗时分别下降36.1284%／14.1759%；纯索引结论和资源口径见CodeIndex对应记录。
+- 此验收保留8个部分解析文件及3114条value_definition_missing诊断；不能把事实一致或测试通过解释为所有值流均已完整证明。新的WAL生命周期热点只完成定位与范围讨论，尚未修改相关生产逻辑。
