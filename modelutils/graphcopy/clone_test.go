@@ -180,7 +180,7 @@ type recursiveMetadata struct {
 	Next *recursiveMetadata
 }
 
-// TestCloneMetaMemoizesRecursiveReferences checks defensive cycle handling and shared clone identity.
+// TestCloneMetaMemoizesRecursiveReferences checks active cycles and independent sibling ownership.
 func TestCloneMetaMemoizesRecursiveReferences(t *testing.T) {
 	shared := &recursiveMetadata{Name: "original"}
 	shared.Next = shared
@@ -190,12 +190,13 @@ func TestCloneMetaMemoizesRecursiveReferences(t *testing.T) {
 	source["self"] = source
 	cloned := CloneMeta(source)
 	first := cloned["first"].(*recursiveMetadata)
-	if first == shared || first != cloned["second"].(*recursiveMetadata) || first.Next != first {
-		t.Fatal("clone lost shared pointer identity or retained the source pointer")
+	second := cloned["second"].(*recursiveMetadata)
+	if first == shared || second == shared || first == second || first.Next != first || second.Next != second {
+		t.Fatal("clone shared sibling pointers, lost a cycle or retained the source pointer")
 	}
 	first.Name = "clone"
-	if shared.Name != "original" {
-		t.Fatal("recursive pointer clone aliases source")
+	if shared.Name != "original" || second.Name != "original" {
+		t.Fatal("recursive pointer clone aliases source or sibling")
 	}
 	cloned["self"].(map[string]any)["added"] = true
 	if cloned["added"] != true {

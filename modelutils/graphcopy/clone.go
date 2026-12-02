@@ -26,104 +26,106 @@ func CloneEdge(edge *basetypes.Edge) *basetypes.Edge {
 	return &cloned
 }
 
-// CloneMeta detaches JSON-compatible metadata containers while preserving their Go types.
-// Structs are copied by value and their exported fields are recursively detached.
-// Unexported fields (including nested references), map keys and non-JSON values such as
-// channels and functions retain their values, outside the independently mutable metadata contract.
+// CloneMeta detaches metadata containers and keeps sibling ownership independent.
+// Only references to active ancestors reuse a clone, so cycles terminate without
+// retaining aliases between completed sibling fields. Named types are preserved.
+// Unexported fields, map keys and opaque values remain outside this contract.
 func CloneMeta(value map[string]any) map[string]any {
+	return cloneMetadataMap(value, nil)
+}
+
+// cloneMetadataMap uses ordinary map operations on the common graph metadata path.
+func cloneMetadataMap(value map[string]any, parent *metadataAncestor) map[string]any {
 	if value == nil {
 		return nil
 	}
-	cloner := metadataCloner{
-		references: make(map[reflect.Value]reflect.Value),
-		slices:     make(map[metadataSlice]reflect.Value),
+	identity := metadataIdentity{reference: reflect.ValueOf(value)}
+	if cloned, ok := findMetadataAncestor(parent, identity); ok {
+		return cloned.Interface().(map[string]any)
 	}
-	return cloner.cloneValue(reflect.ValueOf(value)).Interface().(map[string]any)
-}
-
-type metadataCloner struct {
-	references map[reflect.Value]reflect.Value
-	slices     map[metadataSlice]reflect.Value
-}
-
-type metadataSlice struct {
-	typeOf   reflect.Type
-	pointer  uintptr
-	length   int
-	capacity int
-}
-
-// cloneValue recursively copies exported data and memoizes containers before following children.
-func (cloner metadataCloner) cloneValue(value reflect.Value) reflect.Value {
-	switch value.Kind() {
-	case reflect.Interface:
-		if value.IsNil() {
-			return reflect.Zero(value.Type())
+	cloned := make(map[string]any, len(value))
+	var ancestor *metadataAncestor
+	for key, child := range value {
+		if leaf, ok := cloneMetadataLeaf(child); ok {
+			cloned[key] = leaf
+			continue
 		}
-		cloned := reflect.New(value.Type()).Elem()
-		cloned.Set(cloner.cloneValue(value.Elem()))
-		return cloned
-	case reflect.Pointer, reflect.Map:
-		return cloner.cloneReference(value)
-	case reflect.Slice:
-		return cloner.cloneSlice(value)
-	case reflect.Array:
-		cloned := reflect.New(value.Type()).Elem()
-		for index := 0; index < value.Len(); index++ {
-			cloned.Index(index).Set(cloner.cloneValue(value.Index(index)))
+		if ancestor == nil {
+			ancestor = &metadataAncestor{identity: identity, cloned: reflect.ValueOf(cloned), parent: parent}
 		}
-		return cloned
-	case reflect.Struct:
-		cloned := reflect.New(value.Type()).Elem()
-		cloned.Set(value)
-		for index := 0; index < value.NumField(); index++ {
-			if value.Type().Field(index).IsExported() {
-				cloned.Field(index).Set(cloner.cloneValue(value.Field(index)))
-			}
-		}
-		return cloned
-	default:
-		return value
-	}
-}
-
-// cloneReference uses comparable reflection handles without converting references to unsafe pointers.
-func (cloner metadataCloner) cloneReference(value reflect.Value) reflect.Value {
-	if value.IsNil() {
-		return reflect.Zero(value.Type())
-	}
-	identity := reflect.ValueOf(value.Interface())
-	if cloned, ok := cloner.references[identity]; ok {
-		return cloned
-	}
-	if value.Kind() == reflect.Pointer {
-		cloned := reflect.New(value.Type().Elem()).Convert(value.Type())
-		cloner.references[identity] = cloned
-		cloned.Elem().Set(cloner.cloneValue(value.Elem()))
-		return cloned
-	}
-	cloned := reflect.MakeMapWithSize(value.Type(), value.Len())
-	cloner.references[identity] = cloned
-	iterator := value.MapRange()
-	for iterator.Next() {
-		cloned.SetMapIndex(iterator.Key(), cloner.cloneValue(iterator.Value()))
+		cloned[key] = cloneMetadataValue(child, ancestor)
 	}
 	return cloned
 }
 
-// cloneSlice keeps distinct views separate while retaining cycles through identical slice headers.
-func (cloner metadataCloner) cloneSlice(value reflect.Value) reflect.Value {
-	if value.IsNil() {
-		return reflect.Zero(value.Type())
+// cloneMetadataLeaf copies values that cannot reference an ancestor without allocating traversal state.
+func cloneMetadataLeaf(value any) (any, bool) {
+	switch typed := value.(type) {
+	case nil, string, bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, uintptr, float32, float64:
+		return value, true
+	case []string:
+		if typed == nil {
+			return []string(nil), true
+		}
+		cloned := make([]string, len(typed))
+		copy(cloned, typed)
+		return cloned, true
+	case map[string]string:
+		if typed == nil {
+			return map[string]string(nil), true
+		}
+		cloned := make(map[string]string, len(typed))
+		for key, child := range typed {
+			cloned[key] = child
+		}
+		return cloned, true
+	case []basetypes.CandidateEvidence:
+		if typed == nil {
+			return []basetypes.CandidateEvidence(nil), true
+		}
+		// Retain the local fast path; candidate support fields are scalar values.
+		cloned := make([]basetypes.CandidateEvidence, len(typed))
+		copy(cloned, typed)
+		for index := range cloned {
+			if typed[index].Supports != nil {
+				cloned[index].Supports = make([]basetypes.CandidateSupport, len(typed[index].Supports))
+				copy(cloned[index].Supports, typed[index].Supports)
+			}
+		}
+		return cloned, true
+	default:
+		return nil, false
 	}
-	identity := metadataSlice{typeOf: value.Type(), pointer: value.Pointer(), length: value.Len(), capacity: value.Cap()}
-	if cloned, ok := cloner.slices[identity]; ok {
-		return cloned
+}
+
+// cloneMetadataValue copies common recursive containers or delegates named types to reflection.
+func cloneMetadataValue(value any, parent *metadataAncestor) any {
+	if leaf, ok := cloneMetadataLeaf(value); ok {
+		return leaf
 	}
-	cloned := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-	cloner.slices[identity] = cloned
-	for index := 0; index < value.Len(); index++ {
-		cloned.Index(index).Set(cloner.cloneValue(value.Index(index)))
+	switch typed := value.(type) {
+	case map[string]any:
+		return cloneMetadataMap(typed, parent)
+	case []any:
+		return cloneMetadataValues(typed, parent)
+	default:
+		return cloneMetadataReflect(reflect.ValueOf(value), parent).Interface()
+	}
+}
+
+// cloneMetadataValues preserves interface-slice cycles without sharing sibling copies.
+func cloneMetadataValues(value []any, parent *metadataAncestor) []any {
+	if value == nil {
+		return nil
+	}
+	identity := metadataSliceIdentity(reflect.ValueOf(value))
+	if cloned, ok := findMetadataAncestor(parent, identity); ok {
+		return cloned.Interface().([]any)
+	}
+	cloned := make([]any, len(value))
+	ancestor := metadataAncestor{identity: identity, cloned: reflect.ValueOf(cloned), parent: parent}
+	for index, child := range value {
+		cloned[index] = cloneMetadataValue(child, &ancestor)
 	}
 	return cloned
 }
