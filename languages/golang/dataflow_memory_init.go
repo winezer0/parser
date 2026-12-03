@@ -46,6 +46,30 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 	}
 }
 
+// initializeInlineZeroFields seeds omitted fields only when local type and keyed literal evidence are exact.
+func (w *goFlowWalker) initializeInlineZeroFields(object string, literal *sitter.Node) {
+	if literal == nil {
+		return
+	}
+	typeNode := literal.ChildByFieldName("type")
+	structure := w.localStructType(typeNode)
+	body := literal.ChildByFieldName("body")
+	if structure == nil || body == nil {
+		return
+	}
+	explicitFields := make(map[string]bool, body.NamedChildCount())
+	for i := 0; i < int(body.NamedChildCount()); i++ {
+		element := body.NamedChild(i)
+		if element.Type() != "keyed_element" {
+			return
+		}
+		if key := goLiteralElement(element.ChildByFieldName("key")); key != nil {
+			explicitFields[key.Content(w.src)] = true
+		}
+	}
+	w.initializeZeroFieldsExcept(object, structure, literal, explicitFields)
+}
+
 // markZeroInitialization records only an actual empty struct literal, independently of library semantics.
 func (w *goFlowWalker) markZeroInitialization(object string) {
 	for _, node := range w.em.Result.Nodes {

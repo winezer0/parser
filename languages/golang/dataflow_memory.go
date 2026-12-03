@@ -39,7 +39,11 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 	case "parenthesized_expression":
 		return w.objectBinding(node.NamedChild(0))
 	case "unary_expression", "slice_expression":
-		object, ok := w.objectBinding(node.ChildByFieldName("operand"))
+		operand := node.ChildByFieldName("operand")
+		if node.Type() == "unary_expression" && strings.HasPrefix(node.Content(w.src), "&") && operand != nil && operand.Type() == "composite_literal" {
+			return w.inlineCompositeBinding(operand)
+		}
+		object, ok := w.objectBinding(operand)
 		if node.Type() == "slice_expression" || strings.HasPrefix(node.Content(w.src), "&") {
 			object.reference = true
 		}
@@ -84,6 +88,21 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 		return goObjectBinding{id: reference.ObjectID, aliasGroup: reference.AliasGroup, reference: true, candidate: reference.Candidate}, true
 	}
 	return goObjectBinding{}, false
+}
+
+// inlineCompositeBinding gives an address-of literal one source-anchored allocation per callable site.
+func (w *goFlowWalker) inlineCompositeBinding(literal *sitter.Node) (goObjectBinding, bool) {
+	w.memoryState()
+	key := w.ownerID + "\x00inline@" + strconv.Itoa(basetypes.SourceLineFromTreeSitterRow(literal.StartPoint().Row)) + ":" + strconv.Itoa(basetypes.SourceColumnFromTreeSitterColumn(literal.StartPoint().Column))
+	if object, ok := w.objects[key]; ok {
+		return object, true
+	}
+	w.locationValues.BindConditionalObject(key, "", w.ownerID, tsemitter.LocationAccess{Node: literal, Conditional: w.controlDepth > 0})
+	object := goObjectBinding{id: w.locationValues.ObjectID(key), reference: true, candidate: w.controlDepth > 0}
+	w.objects[key] = object
+	w.initializeInlineZeroFields(object.id, literal)
+	w.initializeObjectValues(object.id, literal)
+	return object, true
 }
 
 // mergedObjectBinding retains actual storage alternatives with consistent reference semantics.

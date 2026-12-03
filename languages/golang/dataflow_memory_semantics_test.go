@@ -84,6 +84,106 @@ func run(input, replacement string) {
 	}
 }
 
+func TestGoInlinePointerLiteralBindsAllocationAndPreservesOldAlias(t *testing.T) {
+	const source = `package sample
+type Nested struct{ F string }
+type Box struct{ P *Nested }
+func sink(string) {}
+func run(first, second, third string, flag bool) {
+ x := Box{P: &Nested{F: first}}
+ sink(x.P.F)
+ old := x.P
+ x.P = &Nested{F: second}
+ sink(x.P.F)
+ sink(old.F)
+ x.P = &Nested{F: third}
+ sink(x.P.F)
+ if flag { x.P = &Nested{F: second} }
+ sink(x.P.F)
+}`
+	for _, full := range []bool{false, true} {
+		t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+			result := extractLexicalFlow(t, source, full)
+			for _, test := range []struct {
+				line int
+				want []goReadValueSource
+			}{
+				{line: 7, want: []goReadValueSource{{line: 6}}},
+				{line: 10, want: []goReadValueSource{{line: 9}}},
+				{line: 11, want: []goReadValueSource{{line: 6}}},
+				{line: 13, want: []goReadValueSource{{line: 12}}},
+				{line: 15, want: []goReadValueSource{{line: 12, candidate: true}, {line: 14, candidate: true}}},
+			} {
+				if got := goReadValueSourcesAt(result, test.line); !reflect.DeepEqual(got, test.want) {
+					t.Errorf("read at line %d sources=%+v, want %+v", test.line, got, test.want)
+				}
+			}
+		})
+	}
+}
+
+func TestGoInlinePointerLiteralZeroInitializesOnlyProvenFields(t *testing.T) {
+	tests := []struct {
+		name        string
+		source      string
+		wantSource  []goReadValueSource
+		wantMissing bool
+	}{
+		{
+			name: "known keyed struct",
+			source: `package sample
+type Nested struct{ F, G string }
+func sink(string) {}
+func run(input string) {
+ value := &Nested{F: input}
+ sink(value.G)
+}`,
+			wantSource: []goReadValueSource{{line: 5}},
+		},
+		{
+			name: "unknown external type",
+			source: `package sample
+import "other"
+func sink(string) {}
+func run(input string) {
+ value := &other.Nested{F: input}
+ sink(value.G)
+}`,
+			wantMissing: true,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			for _, full := range []bool{false, true} {
+				t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+					result := extractLexicalFlow(t, test.source, full)
+					if test.wantSource != nil {
+						if got := goReadValueSourcesAt(result, 6); !reflect.DeepEqual(got, test.wantSource) {
+							t.Fatalf("zero-field read sources=%+v, want %+v", got, test.wantSource)
+						}
+						foundZero := false
+						for _, node := range result.Nodes {
+							if node.Name == goZeroValueName && node.Meta[basetypes.MetaFieldPath] == "G" && node.Meta[basetypes.MetaValueZeroInitialized] == true {
+								foundZero = true
+							}
+						}
+						if !foundZero {
+							t.Fatal("proven omitted field has no source-anchored zero definition")
+						}
+					}
+					missing := false
+					for _, diagnostic := range result.Quality.Diagnostics {
+						missing = missing || diagnostic.Code == basetypes.GapValueDefinitionMissing
+					}
+					if missing != test.wantMissing {
+						t.Fatalf("missing=%t, want %t: %+v", missing, test.wantMissing, result.Quality.Diagnostics)
+					}
+				})
+			}
+		})
+	}
+}
+
 type goReadValueSource struct {
 	line      int
 	candidate bool

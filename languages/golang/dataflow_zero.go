@@ -25,6 +25,11 @@ func (w *goFlowWalker) initializeDeclaredZero(object string, typeNode, declarati
 // initializeZeroFields seeds real zero definitions before subsequent strong or conditional writes.
 // Nested fields remain unknown until ancestor replacement has an explicit storage model.
 func (w *goFlowWalker) initializeZeroFields(object string, structure, declaration *sitter.Node) {
+	w.initializeZeroFieldsExcept(object, structure, declaration, nil)
+}
+
+// initializeZeroFieldsExcept seeds proven zero fields except fields explicitly supplied by a literal.
+func (w *goFlowWalker) initializeZeroFieldsExcept(object string, structure, declaration *sitter.Node, excluded map[string]bool) {
 	fields := goStructDeclarationFieldList(structure)
 	if fields == nil {
 		return
@@ -32,10 +37,11 @@ func (w *goFlowWalker) initializeZeroFields(object string, structure, declaratio
 	for i := 0; i < int(fields.NamedChildCount()); i++ {
 		field := parseGoStructFieldDecl(fields.NamedChild(i), w.src)
 		for _, name := range field.nameNodes {
-			if name.Content(w.src) == "_" {
+			fieldName := name.Content(w.src)
+			if fieldName == "_" || excluded[fieldName] {
 				continue
 			}
-			path := name.Content(w.src)
+			path := fieldName
 			location := valueflow.Location{ObjectID: object, OwnerID: w.ownerID, Field: path}
 			binding := basetypes.ValueBinding{ObjectID: object, OwnerID: w.ownerID, Field: path, Access: basetypes.ValueAccessWrite}
 			meta := binding.Metadata()
