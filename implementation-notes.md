@@ -2616,3 +2616,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 新增强／弱父覆盖、兄弟字段、未知根与别名写入、字段前缀边界、目标旧字段清理、条件复制、指针别名与值字段隔离、旧指针 alias 及引用边界回归。Go 提取回归覆盖 base/full 两种模式；CodeIndex 端到端用例分别写入 Memory 与 SQLite，关闭并只读重开 SQLite 后精确比较相关值流、缺口诊断及完整节点/边 JSON 指纹。
 - 完整语言／共享状态定向测试 `go test ./languages/... ./modelutils/... ./tsemitter/... -count=1` 通过；`valueflow`、Go、`tsemitter` 覆盖率分别94.4%、90.5%、89.5%；对应全范围 `go vet` 通过。未运行 workspace 全量或 race。Direct `&Nested{}` 直接放入结构体指针字段时尚不形成已知 allocation binding，保持 missing/unknown 保守证据；本轮别名回归通过具名指针变量覆盖该语义，不声称内联字面量别名已恢复。
 - ParserContractRevision 127→128，因为 `State` 是多语言共享值流契约；Go extractor revision 保持102。旧契约图必须重建。固定 Enola LF 源提交3095dbd、1365个输入文件、429个索引文件完整索引成功，424.564秒，Job commit峰值4,083,826,688字节；8个既有生成文件解析错误与原快照相同，failed files为空、无超时。相对精确的预修复 O1，变化限于 Go 节点/边/诊断：65个新 local、81条新增及13条移除边（value_flow净增43，arg_of净增18，returns_to新增7），`value_definition_missing` 3114→3101；导入、常量、候选目标、文件时间戳表不变。SQLite integrity/FK/端点/Origin/scope/FTS/投影检查通过。此为单次正确性索引和跨版本事实差异，不是性能对照，也不据此宣称提速。证据保存在 `LocalAppData/mgcodesec/benchmark-results/valueflow-e02-e03-enola-20261203`。
+
+## 2026-12-04 Go 标准库与外部 API 符号元数据补全
+
+- GoSec 真值 fixture 中的 UNRS 证据来自符号 catalog 缺项：补充 `errors.New` 返回类型、`io.EOF`、`os.O_CREATE/O_RDWR`、`archive/tar.TypeDir`、`net/http.DefaultTransport`，以及 `archive/tar.Header.Typeflag`、`mime/multipart.FileHeader.Filename` 字段。包身份使用规范导入路径，避免别名和全限定类型被当成不同符号。
+- Gin `Context.FormFile` 显式声明返回 `*mime/multipart.FileHeader` 和 `error`，使后续 `Filename` 字段解析依赖类型事实而非局部名称猜测；GoSec fixture 因该类型事实转为已解析，移除旧的“仍应 unresolved”断言并增加精确目标真值。
+- 定向 catalog 测试通过（stdlib 与 externalapi 共 408 项）；GoSec resolution truth fixture 的 26 个用例通过。根仓库正式全量脚本中 parser 完整测试与 vet 通过，模块测试用时 161.72 秒。

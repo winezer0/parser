@@ -83,6 +83,11 @@ func TestGoQualifiedGlobalCatalog(t *testing.T) {
 	}{
 		{packagePath: "syscall", name: "SIGINT", kind: basetypes.KindConstant},
 		{packagePath: "os", name: "ModePerm", kind: basetypes.KindConstant},
+		{packagePath: "os", name: "O_CREATE", kind: basetypes.KindConstant},
+		{packagePath: "os", name: "O_RDWR", kind: basetypes.KindConstant},
+		{packagePath: "archive/tar", name: "TypeDir", kind: basetypes.KindConstant},
+		{packagePath: "io", name: "EOF", kind: basetypes.KindVariable},
+		{packagePath: "net/http", name: "DefaultTransport", kind: basetypes.KindVariable},
 		{packagePath: "net/http", name: "ErrUseLastResponse", kind: basetypes.KindVariable},
 	}
 	for _, test := range tests {
@@ -133,6 +138,10 @@ func TestGoQualifiedConstantCatalog(t *testing.T) {
 }
 
 func TestGoPositionalReturnCatalog(t *testing.T) {
+	newError, ok := LookupFunction(basetypes.LanguageGo, "errors", "New")
+	if !ok || newError.ArgCount == nil || !newError.ArgCount.Contains(1) || len(newError.ReturnTypes) != 1 || newError.ReturnTypes[0] != "error" {
+		t.Fatalf("errors.New metadata = %#v, %v", newError, ok)
+	}
 	factory, ok := LookupFactoryReturn(basetypes.LanguageGo, "archive/tar", "NewReader")
 	if !ok || len(factory.ReturnTypes) != 1 || factory.ReturnTypes[0] != "*archive/tar.Reader" {
 		t.Fatalf("tar.NewReader returns = %#v, %v", factory.ReturnTypes, ok)
@@ -144,6 +153,24 @@ func TestGoPositionalReturnCatalog(t *testing.T) {
 	next, ok := LookupReceiverMethod(basetypes.LanguageGo, "archive/tar", "Reader", "Next")
 	if !ok || len(next.ReturnTypes) != 2 || next.ReturnTypes[0] != "*archive/tar.Header" || next.ReturnTypes[1] != "error" {
 		t.Fatalf("tar.Reader.Next returns = %#v, %v", next.ReturnTypes, ok)
+	}
+}
+
+// TestGoStandardFieldCatalog includes the selector and upload fields used by the GoSec fixture.
+func TestGoStandardFieldCatalog(t *testing.T) {
+	for _, test := range []struct{ packagePath, receiver, name, want string }{
+		{"archive/tar", "Header", "Typeflag", "byte"},
+		{"mime/multipart", "FileHeader", "Filename", "string"},
+	} {
+		t.Run(test.packagePath+"/"+test.receiver+"/"+test.name, func(t *testing.T) {
+			got, ok := LookupFieldType(basetypes.LanguageGo, test.packagePath, test.receiver, test.name)
+			if !ok || got != test.want {
+				t.Fatalf("LookupFieldType() = %q, %v; want %q", got, ok, test.want)
+			}
+		})
+	}
+	if _, ok := LookupType(basetypes.LanguageGo, "mime/multipart", "FileHeader"); !ok {
+		t.Fatal("mime/multipart.FileHeader type is missing")
 	}
 }
 

@@ -54,6 +54,14 @@ func TestLookupMethodAndArity(t *testing.T) {
 	}
 }
 
+// TestGinFormFileDeclaresTypedReturn preserves the multipart result needed for field resolution.
+func TestGinFormFileDeclaresTypedReturn(t *testing.T) {
+	method, ok := LookupReceiverMethod(basetypes.LanguageGo, "github.com/gin-gonic/gin", "Context", "FormFile")
+	if !ok || len(method.ReturnTypes) != 2 || method.ReturnTypes[0] != "*mime/multipart.FileHeader" || method.ReturnTypes[1] != "error" {
+		t.Fatalf("Gin Context.FormFile metadata = %#v, %v", method, ok)
+	}
+}
+
 // TestFindReceiverMethodCandidatesByName verifies third-party method candidate discovery.
 func TestFindReceiverMethodCandidatesByName(t *testing.T) {
 	methods := FindReceiverMethodCandidatesByName(basetypes.LanguageGo, "Set")
