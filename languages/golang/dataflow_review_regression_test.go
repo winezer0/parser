@@ -212,7 +212,11 @@ func run(first, second, third string) {
 		want         []goReadValueSource
 	}{
 		{"read only", " for _, item := range values { sink(item.F) }\n", []goReadValueSource{{line: 6}}},
+		{"single slot is index", " for index := range values { _ = index }\n", []goReadValueSource{{line: 6}}},
+		{"no binding", " for range values { sink(first) }\n", []goReadValueSource{{line: 6}}},
 		{"saved local", " p := a\n for _, item := range values { p = item; sink(p.F) }\n", []goReadValueSource{{line: 6}}},
+		{"saved candidate after loop", " p := a\n for _, item := range values { p = item }\n sink(p.F)\n", []goReadValueSource{{line: 6}}},
+		{"saved candidate after branch", " p := a\n if first != \"\" { p = b }\n sink(p.F)\n", []goReadValueSource{{line: 6}}},
 		{"saved field", " box := Box{P:a}\n for _, item := range values { box.P = item; sink(box.P.F) }\n", []goReadValueSource{{line: 6}}},
 		{"later independent write", " for _, item := range values { sink(item.F) }\n b.F = third\n", []goReadValueSource{{line: 6}}},
 		{"strong overwrite", " for _, item := range values { sink(item.F) }\n a.F = third\n", []goReadValueSource{{line: 10}}},
@@ -225,6 +229,12 @@ func run(first, second, third string) {
 				result := extractLexicalFlow(t, source, full)
 				if got := goReadValueSourcesAt(result, readLine); !reflect.DeepEqual(got, test.want) {
 					t.Fatalf("full=%t saved a field=%+v, want %+v", full, got, test.want)
+				}
+				if strings.Contains(test.middle, " sink(p.F)\n") {
+					want := []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}}
+					if got := goReadValueSourcesAt(result, readLine-1); !reflect.DeepEqual(got, want) {
+						t.Fatalf("full=%t saved selection=%+v, want %+v", full, got, want)
+					}
 				}
 			}
 		})
