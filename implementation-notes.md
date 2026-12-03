@@ -2639,3 +2639,11 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 所有对应返回语句必须是 keyed struct literal；位置式、递归/转发、跨文件、方法/动态目标、局部变量/计算表达式等形状不推断，仍保留缺口。字段强覆写沿现有 location write 清理旧来源。返回形状和参数绑定不会只按 callee 名或类型猜测。
 - 回归覆盖同变量 call 结果重赋值、字段强覆写、同一行不同 callsite 隔离、多结果槽位置、递归返回和当前文件外 callee 保守缺口；CodeIndex Memory/SQLite 关闭重开结果一致。Go、`tsemitter`、`valueflow` 整包测试，Go coverage 90.1%，后端集成、extractor revision invalidation 与相关 vet 通过。
 - Go extractor revision 104→105，ParserContract 保持128。固定 Enola 完整组合验收尚待 E06 后执行；本轮没有性能样本。
+
+### 2026-12-04 包级初始化 IIFE 数据流
+
+- 根因：包级初始化调用壳虽有结构 `calls` 边，但值流阶段只遍历 callable body；`ProcessBaseValueFlow` 和 `ProcessFullValueFlow` 没有处理文件级 `var_spec` 的 IIFE 实参及结果槽。
+- 新增独立包级初始化遍历，只接受真正位于 package scope 且 RHS 直接调用 `func_literal` 的 var spec。调用 owner 为文件节点；参数由现有 lexical index 绑定到真实 package Variable，返回槽也只指向已证明的规范 Variable 节点。普通 callable walker 仍跳过闭包边界，闭包 body 继续由 closure owner 单独遍历。
+- FullValueFlow 提供候选集合时，仅选中闭包的初始化调用进入该阶段；未识别的 lhs、非 IIFE、函数体内 var spec 和动态形状不生成新绑定。回归覆盖 Base/Full 模式，并检查不把全局变量误建为 Local。
+- `go test ./parser/languages/golang ./parser/tsemitter ./parser/modelutils/valueflow -count=1 -cover` 通过，coverage 分别90.1%、89.5%、92.2%。CodeIndex Memory/SQLite 关闭只读重开回归及版本失效测试通过；完整 Enola 组合验收待后续候选完成后执行。
+- Go extractor revision 105→106、ParserContractRevision 128→129，使旧图不会复用缺少 package initializer arg/return facts 的图身份。

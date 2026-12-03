@@ -54,6 +54,7 @@ func (h *GoHandler) ProcessFullValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	}
 	functionBodies := goCallableBodies(em, ctx)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, *tenvPtr, *paramsByFuncPtr, em, goFlowFull, facts, candidates, functionBodies)
+	h.emitGoPackageInitializerDataflows(src, em, *importsPtr, *tenvPtr, *paramsByFuncPtr, functionBodies, goFlowFull, facts, candidates)
 }
 
 // ProcessBaseValueFlow emits bounded assignments, direct arguments, and call returns.
@@ -74,5 +75,6 @@ func (h *GoHandler) ProcessBaseValueFlow(src []byte, em *tsemitter.NodeEmitter, 
 	}
 	functionBodies := goCallableBodies(em, ctx)
 	h.emitGoFuncDataflows(em.Result, src, *paramNamesByFuncPtr, *importsPtr, *tenvPtr, *paramsByFuncPtr, em, goFlowBase, facts, nil, functionBodies)
+	h.emitGoPackageInitializerDataflows(src, em, *importsPtr, *tenvPtr, *paramsByFuncPtr, functionBodies, goFlowBase, facts, nil)
 	materializeGoBaseFacts(facts, em)
 }
