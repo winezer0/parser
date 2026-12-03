@@ -93,7 +93,7 @@ func (values *LocationValues) BindCopyObject(target, source, owner string, acces
 	sourceObject := values.ObjectID(source)
 	values.BindConditionalObject(target, "", owner, access)
 	if sourceObject != "" {
-		values.State.CopyObject(sourceObject, values.ObjectID(target), owner)
+		values.State.CopyObjectWithWeakUpdate(sourceObject, values.ObjectID(target), owner, access.Conditional)
 	}
 	access.OwnerID = owner
 	values.ReportBudget(access)
@@ -204,7 +204,7 @@ func (values *LocationValues) ReportBudget(access LocationAccess) {
 
 // binding derives uncertainty from actual key, alias and control-flow evidence.
 func (values *LocationValues) binding(access LocationAccess, operation string, weak bool) basetypes.ValueBinding {
-	weak = weak || access.Conditional
+	weak = weak || access.Conditional || access.Location.Candidate
 	location := access.Location
 	binding := basetypes.ValueBinding{ObjectID: location.ObjectID, OwnerID: access.OwnerID, Field: location.Field, Key: location.Key, Access: operation, Candidate: weak}
 	if weak {

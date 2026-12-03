@@ -15,6 +15,7 @@ const goAccessValueName = "$access_value"
 type goObjectBinding struct {
 	id, aliasGroup string
 	reference      bool
+	candidate      bool
 	callableID     string
 }
 
@@ -70,6 +71,17 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 			}
 		}
 		return object, true
+	case "selector_expression", "index_expression":
+		location, ok := w.accessLocation(node)
+		if !ok {
+			return goObjectBinding{}, false
+		}
+		references := w.memory.References(location)
+		if len(references) == 0 {
+			return goObjectBinding{}, false
+		}
+		reference := references[0]
+		return goObjectBinding{id: reference.ObjectID, aliasGroup: reference.AliasGroup, reference: true, candidate: reference.Candidate}, true
 	}
 	return goObjectBinding{}, false
 }
@@ -105,7 +117,7 @@ func (w *goFlowWalker) bindMemoryObject(target string, object goObjectBinding, h
 	w.memoryState()
 	if hasObject {
 		if !object.reference {
-			w.memory.CopyObject(object.id, target, w.ownerID)
+			w.memory.CopyObjectWithWeakUpdate(object.id, target, w.ownerID, w.controlDepth > 0)
 			object.id = target
 			object.aliasGroup = ""
 		}
@@ -187,6 +199,9 @@ func (w *goFlowWalker) accessLocation(node *sitter.Node) (valueflow.Location, bo
 // accessReceiverLocation preserves nested field paths on one lexical allocation.
 func (w *goFlowWalker) accessReceiverLocation(operand *sitter.Node) (valueflow.Location, bool) {
 	if operand != nil && operand.Type() == operationSyntaxSelectorExpression {
+		if object, ok := w.objectBinding(operand); ok && object.reference {
+			return valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: object.candidate}, true
+		}
 		location, ok := w.accessLocation(operand)
 		if ok && location.Key.Kind == "" {
 			return location, true
@@ -286,6 +301,20 @@ func (w *goFlowWalker) writeAccess(lhs *sitter.Node, sources []string) bool {
 	}
 	w.writeLocation(location, lhs, sources)
 	return true
+}
+
+// bindWrittenReference follows a pointer-like value stored in a field or indexed element.
+func (w *goFlowWalker) bindWrittenReference(lhs *sitter.Node, object goObjectBinding, hasObject, weak bool) {
+	location, ok := w.accessLocation(lhs)
+	if !ok {
+		return
+	}
+	target := valueflow.Location{}
+	if hasObject && object.reference {
+		target = valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+		weak = weak || object.candidate
+	}
+	w.memory.BindReference(location, target, weak)
 }
 
 // reportMemoryBudget keeps rejected local work visible in extraction completeness.

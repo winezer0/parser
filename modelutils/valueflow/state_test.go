@@ -89,6 +89,37 @@ func TestCopyObject(t *testing.T) {
 	}
 }
 
+// TestCopyObjectReplacesStaleTargetSubtree verifies value assignment clears fields absent from its source.
+func TestCopyObjectReplacesStaleTargetSubtree(t *testing.T) {
+	state := New()
+	state.Write(Location{ObjectID: "target", OwnerID: "owner", Field: "P.F"}, []Value{{ID: "stale-pointer-field"}}, false)
+	state.BindReference(Location{ObjectID: "target", OwnerID: "owner", Field: "P"}, Location{ObjectID: "old-pointer", OwnerID: "owner"}, false)
+	state.Write(Location{ObjectID: "source", OwnerID: "owner", Field: "G"}, []Value{{ID: "source-field"}}, false)
+	state.CopyObject("source", "target", "owner")
+	if got := state.Read(Location{ObjectID: "target", OwnerID: "owner", Field: "P.F"}); len(got) != 0 {
+		t.Fatalf("overwritten target retained stale child: %+v", got)
+	}
+	if got := state.References(Location{ObjectID: "target", OwnerID: "owner", Field: "P"}); len(got) != 0 {
+		t.Fatalf("overwritten target retained stale pointer: %+v", got)
+	}
+}
+
+// TestConditionalCopyRetainsTargetFactsAsCandidates verifies a maybe-executed copy joins both states.
+func TestConditionalCopyRetainsTargetFactsAsCandidates(t *testing.T) {
+	state := New()
+	state.Write(Location{ObjectID: "source", OwnerID: "owner", Field: "F"}, []Value{{ID: "new-value"}}, false)
+	state.Write(Location{ObjectID: "target", OwnerID: "owner", Field: "F"}, []Value{{ID: "old-value"}}, false)
+	state.Write(Location{ObjectID: "target", OwnerID: "owner", Field: "G"}, []Value{{ID: "old-sibling"}}, false)
+	state.CopyObjectWithWeakUpdate("source", "target", "owner", true)
+	wantF := []Value{{ID: "new-value", Candidate: true}, {ID: "old-value", Candidate: true}}
+	if got := state.Read(Location{ObjectID: "target", OwnerID: "owner", Field: "F"}); !reflect.DeepEqual(got, wantF) {
+		t.Fatalf("conditional field copy=%+v, want %+v", got, wantF)
+	}
+	if got := state.Read(Location{ObjectID: "target", OwnerID: "owner", Field: "G"}); !reflect.DeepEqual(got, []Value{{ID: "old-sibling", Candidate: true}}) {
+		t.Fatalf("conditional copy lost absent source field: %+v", got)
+	}
+}
+
 // TestCopyConditionalObjects snapshots all actual alternatives without retaining source aliases.
 func TestCopyConditionalObjects(t *testing.T) {
 	state := New()
@@ -172,6 +203,130 @@ func TestStateUpdates(t *testing.T) {
 	state.Write(Location{ObjectID: "object", OwnerID: "owner"}, []Value{{ID: "unknown"}}, false)
 	if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "1"}}); !reflect.DeepEqual(got, []Value{{ID: "unknown", Candidate: true}}) {
 		t.Fatal(got)
+	}
+}
+
+// TestParentLocationWritesInvalidateOnlyAffectedDescendants verifies hierarchical field updates.
+func TestParentLocationWritesInvalidateOnlyAffectedDescendants(t *testing.T) {
+	t.Run("strong parent replacement kills old children", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "old-input"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N"}, []Value{{ID: "new-parent"}}, false)
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}); len(got) != 0 {
+			t.Fatalf("stale child survived parent replacement: %+v", got)
+		}
+	})
+
+	t.Run("weak parent replacement retains only candidates", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "old-input"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N"}, []Value{{ID: "new-parent"}}, true)
+		want := []Value{{ID: "old-input", Candidate: true}}
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}); !reflect.DeepEqual(got, want) {
+			t.Fatalf("weak replacement children=%+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("sibling updates remain independent", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "field-f"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.G"}, []Value{{ID: "field-g"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "replacement-f"}}, false)
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "N.G"}); !reflect.DeepEqual(got, []Value{{ID: "field-g"}}) {
+			t.Fatalf("sibling was affected: %+v", got)
+		}
+	})
+
+	t.Run("unknown root update keeps descendants as candidates", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "field-f"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner"}, []Value{{ID: "unknown-root"}}, false)
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}); !reflect.DeepEqual(got, []Value{{ID: "field-f", Candidate: true}}) {
+			t.Fatalf("unknown root update lost possible child definition: %+v", got)
+		}
+	})
+
+	t.Run("aliased parent update keeps descendants as candidates", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}, []Value{{ID: "field-f"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N", AliasGroup: "may-alias"}, []Value{{ID: "new-parent"}}, false)
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "N.F"}); !reflect.DeepEqual(got, []Value{{ID: "field-f", Candidate: true}}) {
+			t.Fatalf("aliased parent update lost possible child definition: %+v", got)
+		}
+	})
+
+	t.Run("field prefix boundaries stay independent", func(t *testing.T) {
+		state := New()
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "Nested.F"}, []Value{{ID: "nested-field"}}, false)
+		state.Write(Location{ObjectID: "object", OwnerID: "owner", Field: "N"}, []Value{{ID: "short-name"}}, false)
+		if got := state.Read(Location{ObjectID: "object", OwnerID: "owner", Field: "Nested.F"}); !reflect.DeepEqual(got, []Value{{ID: "nested-field"}}) {
+			t.Fatalf("non-descendant prefix was affected: %+v", got)
+		}
+	})
+}
+
+// TestObjectReferencesCopyWithoutRetargetingExistingAliases verifies reference snapshots remain independent.
+func TestObjectReferencesCopyWithoutRetargetingExistingAliases(t *testing.T) {
+	state := New()
+	field := Location{ObjectID: "source", OwnerID: "owner", Field: "P"}
+	oldTarget := Location{ObjectID: "old-target", OwnerID: "owner"}
+	newTarget := Location{ObjectID: "new-target", OwnerID: "owner"}
+	state.Write(field, []Value{{ID: "old-reference"}}, false)
+	state.BindReference(field, oldTarget, false)
+	state.Write(Location{ObjectID: oldTarget.ObjectID, OwnerID: "owner", Field: "F"}, []Value{{ID: "old-value"}}, false)
+	state.CopyObject("source", "copy", "owner")
+
+	state.Write(field, []Value{{ID: "new-reference"}}, false)
+	state.BindReference(field, newTarget, false)
+	state.Write(Location{ObjectID: oldTarget.ObjectID, OwnerID: "owner", Field: "F"}, []Value{{ID: "updated-old-value"}}, false)
+	wantOld := []Value{{ID: "updated-old-value"}}
+	if got := state.Read(Location{ObjectID: "old-target", OwnerID: "owner", Field: "F"}); !reflect.DeepEqual(got, wantOld) {
+		t.Fatalf("saved alias lost its old target: %+v", got)
+	}
+	copyField := field
+	copyField.ObjectID = "copy"
+	if got := state.References(copyField); !reflect.DeepEqual(got, []ObjectReference{{ObjectID: "old-target"}}) {
+		t.Fatalf("copied reference changed with source: %+v", got)
+	}
+	if got := state.References(field); !reflect.DeepEqual(got, []ObjectReference{{ObjectID: "new-target"}}) {
+		t.Fatalf("replacement reference not installed: %+v", got)
+	}
+}
+
+// TestWeakUnknownReferenceRetainsOnlyCandidateTargets verifies incomplete pointer writes do not overstate certainty.
+func TestWeakUnknownReferenceRetainsOnlyCandidateTargets(t *testing.T) {
+	state := New()
+	field := Location{ObjectID: "source", OwnerID: "owner", Field: "P"}
+	state.Write(field, []Value{{ID: "old-reference"}}, false)
+	state.BindReference(field, Location{ObjectID: "target", OwnerID: "owner"}, false)
+	state.Write(Location{ObjectID: "target", OwnerID: "owner", Field: "F"}, []Value{{ID: "old-value"}}, false)
+	state.Write(field, []Value{{ID: "unknown-reference"}}, true)
+	state.BindReference(field, Location{}, true)
+	references := state.References(field)
+	if !reflect.DeepEqual(references, []ObjectReference{{ObjectID: "target", Candidate: true}}) {
+		t.Fatalf("weak unknown reference=%+v", references)
+	}
+	target := Location{ObjectID: references[0].ObjectID, OwnerID: "owner", Candidate: references[0].Candidate}
+	if got := state.Read(Location{ObjectID: target.ObjectID, OwnerID: target.OwnerID, Field: "F", Candidate: target.Candidate}); !reflect.DeepEqual(got, []Value{{ID: "old-value", Candidate: true}}) {
+		t.Fatalf("weak reference child=%+v", got)
+	}
+}
+
+// TestReferenceAlternativesRespectValueBudget keeps stored alias alternatives bounded.
+func TestReferenceAlternativesRespectValueBudget(t *testing.T) {
+	state, err := NewBounded(Limits{MaxStates: 8, MaxLocations: 4, MaxValues: 1, MaxPathDepth: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	field := Location{ObjectID: "source", OwnerID: "owner", Field: "P"}
+	state.Write(field, []Value{{ID: "reference"}}, false)
+	state.BindReference(field, Location{ObjectID: "first", OwnerID: "owner"}, false)
+	state.BindReference(field, Location{ObjectID: "second", OwnerID: "owner"}, true)
+	if got := state.References(field); len(got) != 1 {
+		t.Fatalf("reference alternatives=%+v, want one bounded target", got)
+	}
+	if !state.Truncated() {
+		t.Fatal("dropped reference alternative was not reported")
 	}
 }
 

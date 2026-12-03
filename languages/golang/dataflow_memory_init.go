@@ -39,6 +39,10 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 			continue
 		}
 		w.writeLocation(location, element, w.exprSources(value))
+		if object, ok := w.objectBinding(value); ok && object.reference {
+			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
+		}
 	}
 }
 

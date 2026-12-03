@@ -37,6 +37,13 @@ func NormalizeLimits(limits Limits) (Limits, error) {
 type Location struct {
 	ObjectID, OwnerID, Field, AliasGroup string
 	Key                                  basetypes.ValueKey
+	Candidate                            bool
+}
+
+// ObjectReference identifies a known object reached through a stored reference.
+type ObjectReference struct {
+	ObjectID, AliasGroup string
+	Candidate            bool
 }
 
 // Value carries a real graph value and whether its definition is conditional.
@@ -46,8 +53,14 @@ type Value struct {
 }
 
 type definition struct {
-	location Location
-	values   []Value
+	location  Location
+	values    []Value
+	reference *objectReference
+}
+
+type objectReference struct {
+	targets   []ObjectReference
+	candidate bool
 }
 
 // State stores reaching location definitions with explicit truncation.
@@ -87,6 +100,7 @@ func (state *State) Clone() *State {
 	}
 	for key, current := range state.definitions {
 		current.values = append([]Value(nil), current.values...)
+		current.reference = cloneObjectReference(current.reference)
 		cloned.definitions[key] = current
 		cloned.objectKeys[current.location.ObjectID] = append(cloned.objectKeys[current.location.ObjectID], key)
 	}
@@ -95,17 +109,24 @@ func (state *State) Clone() *State {
 
 // Write replaces only a unique exact location; conditional writes preserve reaching values.
 func (state *State) Write(location Location, values []Value, weak bool) {
-	weak = weak || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1
+	weak = weak || location.Candidate || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1
+	if location.Key.Identity() == "" && location.Field == "" || location.AliasGroup != "" {
+		weak = true
+	}
 	key := locationIdentity(location)
+	if location.ObjectID != "" && location.OwnerID != "" && len(strings.Split(location.Field, ".")) <= state.limits.MaxPathDepth {
+		state.updateDescendants(location, weak)
+	}
 	if !state.admit(location, key) {
 		state.truncated = true
 		return
 	}
-	if location.Key.Identity() == "" && location.Field == "" {
-		weak = true
-	}
-	if location.AliasGroup != "" {
-		weak = true
+	var reference *objectReference
+	if weak {
+		reference = cloneObjectReference(state.definitions[key].reference)
+		if reference != nil {
+			reference.candidate = true
+		}
 	}
 	if weak {
 		values = append(append([]Value(nil), state.definitions[key].values...), values...)
@@ -118,7 +139,68 @@ func (state *State) Write(location Location, values []Value, weak bool) {
 	if _, exists := state.definitions[key]; !exists {
 		state.objectKeys[location.ObjectID] = append(state.objectKeys[location.ObjectID], key)
 	}
-	state.definitions[key] = definition{location: location, values: values}
+	state.definitions[key] = definition{location: location, values: values, reference: reference}
+}
+
+// BindReference records the object reached through one exact field or element location.
+func (state *State) BindReference(location, target Location, weak bool) {
+	key := locationIdentity(location)
+	current, exists := state.definitions[key]
+	if !exists {
+		if !state.admit(location, key) {
+			state.truncated = true
+			return
+		}
+		current = definition{location: location}
+		state.objectKeys[location.ObjectID] = append(state.objectKeys[location.ObjectID], key)
+	}
+	if target.ObjectID == "" || target.OwnerID != "" && target.OwnerID != location.OwnerID {
+		if weak && current.reference != nil {
+			current.reference.candidate = true
+			state.definitions[key] = current
+		} else {
+			current.reference = nil
+			state.definitions[key] = current
+		}
+		return
+	}
+	if target.OwnerID == "" {
+		target.OwnerID = location.OwnerID
+	}
+	reference := &objectReference{targets: []ObjectReference{{ObjectID: target.ObjectID, AliasGroup: target.AliasGroup}}, candidate: target.Candidate}
+	if weak {
+		reference.candidate = true
+		if current.reference != nil {
+			reference.targets = append(reference.targets, current.reference.targets...)
+			reference.candidate = reference.candidate || current.reference.candidate
+		}
+	}
+	reference.targets = uniqueObjectReferences(reference.targets)
+	if len(reference.targets) > state.limits.MaxValues {
+		state.truncated = true
+		reference.targets = reference.targets[:state.limits.MaxValues]
+	}
+	if len(reference.targets) > 1 {
+		reference.candidate = true
+		for _, previous := range reference.targets[1:] {
+			state.JoinObjects(location.OwnerID, reference.targets[0].ObjectID, previous.ObjectID)
+		}
+	}
+	current.reference = reference
+	state.definitions[key] = current
+}
+
+// References returns detached targets for a known reference-valued location.
+func (state *State) References(location Location) []ObjectReference {
+	definition, exists := state.definitions[locationIdentity(location)]
+	if !exists || definition.reference == nil {
+		return nil
+	}
+	targets := append([]ObjectReference(nil), definition.reference.targets...)
+	for i := range targets {
+		targets[i].Candidate = targets[i].Candidate || definition.reference.candidate || len(targets) > 1
+	}
+	return targets
 }
 
 // SummarizeCandidate replaces a content location's representations after its graph summary preserves every prior definition.
@@ -153,7 +235,7 @@ func (state *State) Read(location Location) []Value {
 			other.ObjectID = location.ObjectID
 		}
 		possible, candidate := locationsIntersect(location, other)
-		candidate = candidate || aliased || len(objects) > 1
+		candidate = candidate || location.Candidate || aliased || len(objects) > 1
 		if !possible {
 			continue
 		}
@@ -172,6 +254,14 @@ func (state *State) Read(location Location) []Value {
 
 // CopyObject snapshots value-type fields without sharing subsequent writes.
 func (state *State) CopyObject(from, to, owner string) {
+	state.CopyObjectWithWeakUpdate(from, to, owner, false)
+}
+
+// CopyObjectWithWeakUpdate snapshots fields and retains the target only when assignment may not execute.
+func (state *State) CopyObjectWithWeakUpdate(from, to, owner string, weak bool) {
+	if from == to {
+		return
+	}
 	var copies []definition
 	objects := state.PossibleObjects(owner, from)
 	if len(objects) == 0 {
@@ -184,14 +274,140 @@ func (state *State) CopyObject(from, to, owner string) {
 		definition.location.ObjectID = to
 		definition.location.AliasGroup = ""
 		definition.values = append([]Value(nil), definition.values...)
+		definition.reference = cloneObjectReference(definition.reference)
 		copies = append(copies, definition)
+	}
+	if weak {
+		state.markObjectCandidate(to, owner)
+	} else {
+		state.clearObject(to, owner)
 	}
 	sort.Slice(copies, func(i, j int) bool {
 		return locationIdentity(copies[i].location) < locationIdentity(copies[j].location)
 	})
 	for _, definition := range copies {
-		state.Write(definition.location, definition.values, len(objects) > 1)
+		writeWeak := weak || len(objects) > 1
+		state.Write(definition.location, definition.values, writeWeak)
+		if definition.reference != nil {
+			for _, target := range definition.reference.targets {
+				target.Candidate = target.Candidate || definition.reference.candidate
+				state.BindReference(definition.location, Location{ObjectID: target.ObjectID, OwnerID: owner, AliasGroup: target.AliasGroup, Candidate: target.Candidate}, writeWeak || target.Candidate)
+			}
+		}
 	}
+}
+
+// clearObject drops every stored field fact when a definite copy replaces its target value.
+func (state *State) clearObject(object, owner string) {
+	for _, key := range append([]string(nil), state.objectKeys[object]...) {
+		current, exists := state.definitions[key]
+		if exists && current.location.OwnerID == owner {
+			state.removeDefinition(key, object)
+		}
+	}
+}
+
+// markObjectCandidate downgrades every prior target fact for a conditional copy.
+func (state *State) markObjectCandidate(object, owner string) {
+	for _, key := range state.objectKeys[object] {
+		current := state.definitions[key]
+		if current.location.OwnerID != owner {
+			continue
+		}
+		for i := range current.values {
+			current.values[i].Candidate = true
+		}
+		if current.reference != nil {
+			current.reference.candidate = true
+		}
+		state.definitions[key] = current
+	}
+}
+
+// updateDescendants removes invalid child facts after strong writes and downgrades them after weak writes.
+func (state *State) updateDescendants(location Location, weak bool) {
+	for key, current := range state.definitions {
+		if key == locationIdentity(location) || !locationContains(location, current.location) {
+			continue
+		}
+		if !weak {
+			state.removeDefinition(key, current.location.ObjectID)
+			continue
+		}
+		for i := range current.values {
+			current.values[i].Candidate = true
+		}
+		if current.reference != nil {
+			current.reference.candidate = true
+		}
+		state.definitions[key] = current
+	}
+}
+
+// removeDefinition also releases its per-object location slot.
+func (state *State) removeDefinition(key, object string) {
+	delete(state.definitions, key)
+	keys := state.objectKeys[object]
+	for i, existing := range keys {
+		if existing == key {
+			keys = append(keys[:i], keys[i+1:]...)
+			break
+		}
+	}
+	if len(keys) == 0 {
+		delete(state.objectKeys, object)
+	} else {
+		state.objectKeys[object] = keys
+	}
+}
+
+// locationContains reports whether a location write replaces a descendant field or element.
+func locationContains(parent, child Location) bool {
+	if parent.OwnerID != child.OwnerID || parent.ObjectID != child.ObjectID {
+		return false
+	}
+	parentKey, childKey := parent.Key.Identity(), child.Key.Identity()
+	if parent.Field == child.Field {
+		return parentKey == "" && childKey != ""
+	}
+	if parentKey != "" {
+		return false
+	}
+	if parent.Field == "" {
+		return child.Field != "" || childKey != ""
+	}
+	return strings.HasPrefix(child.Field, parent.Field+".")
+}
+
+// cloneObjectReference detaches a reference alternative set.
+func cloneObjectReference(reference *objectReference) *objectReference {
+	if reference == nil {
+		return nil
+	}
+	return &objectReference{targets: append([]ObjectReference(nil), reference.targets...), candidate: reference.candidate}
+}
+
+// uniqueObjectReferences keeps reference alternatives deterministic and distinct.
+func uniqueObjectReferences(targets []ObjectReference) []ObjectReference {
+	byIdentity := make(map[string]ObjectReference, len(targets))
+	for _, target := range targets {
+		key := fmt.Sprintf("%q|%q", target.ObjectID, target.AliasGroup)
+		if previous, exists := byIdentity[key]; exists {
+			target.Candidate = target.Candidate || previous.Candidate
+		}
+		byIdentity[key] = target
+	}
+	result := make([]ObjectReference, 0, len(byIdentity))
+	for _, target := range byIdentity {
+		result = append(result, target)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].ObjectID != result[j].ObjectID {
+			return result[i].ObjectID < result[j].ObjectID
+		}
+		return result[i].AliasGroup < result[j].AliasGroup
+	})
+	return result
 }
 
 // containsObject checks an admitted object identity without broadening the snapshot scope.

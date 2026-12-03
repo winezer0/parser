@@ -209,6 +209,7 @@ func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node,
 			object, hasObject = sources[i].object, sources[i].hasObject
 		}
 		if w.writeAccess(lhs, rhsSources) {
+			w.bindWrittenReference(lhs, object, hasObject, w.controlDepth > 0 || candidate)
 			continue
 		}
 		previous, _ := w.objectBinding(lhs)

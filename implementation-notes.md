@@ -2607,3 +2607,12 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 冻结根bf95766／Parserb97abef／CodeIndex92874344，保持独立工作区。Memory／SQLite各376条完整查询与图事实指纹一致。普通完整indexer包测试通过，包耗时831.617秒，命令wall834.174秒；该时间不能与上一轮JSON输出的失败运行直接比较提速比例。正式语言覆盖率门禁、相关定向测试及vet通过，未执行workspace全量或race。
 - 固定Enola3095dbdf LF四轮全量索引的八张完整事实表、诊断计数和完整性检查一致。两种身份编码的字节等价得到完整输入验收；基线也保留所有正确性修复，不是与历史92cb版本的事实比较。PHP Memory／SQLite查询测试的新配对中位耗时分别下降36.1284%／14.1759%；纯索引结论和资源口径见CodeIndex对应记录。
 - 此验收保留8个部分解析文件及3114条value_definition_missing诊断；不能把事实一致或测试通过解释为所有值流均已完整证明。新的WAL生命周期热点只完成定位与范围讨论，尚未修改相关生产逻辑。
+
+### 2026-12-03 E02/E03 字段覆盖与浅复制修复
+
+- 根因一：`valueflow.State` 只按精确扁平路径覆盖，强写父字段 `N` 后仍可从旧 `N.F` 读取已验证来源；弱写父字段也没有把旧后代降为候选。根因二：Go 结构体复制直接复制所有扁平后代，既把指针字段复制成独立值，也没有清除目标中源对象不存在的旧字段。
+- `State.Write` 现在按同一 owner、object 和字段路径边界更新后代：强写删除受影响后代，弱写保留并标记 candidate，兄弟字段和相似前缀字段独立；无字段未知位置与 AliasGroup 写入在后代处理前就按弱更新处理。未知父值不会合成完整子字段定义。
+- 引用绑定随有界 State 定义一起克隆、分支和替换，不另设跨图缓存。Go 字段里的已知指针对象保留共同 allocation identity；结构体值字段仍复制为独立状态。指针字段替换只改该字段绑定，已保存的旧 alias 仍指向原对象。确定赋值会清掉目标旧子树；条件赋值保留旧事实为候选。对象引用备选仍受 `MaxValues` 限制，超限显式标记 Truncated。
+- 新增强／弱父覆盖、兄弟字段、未知根与别名写入、字段前缀边界、目标旧字段清理、条件复制、指针别名与值字段隔离、旧指针 alias 及引用边界回归。Go 提取回归覆盖 base/full 两种模式；CodeIndex 端到端用例分别写入 Memory 与 SQLite，关闭并只读重开 SQLite 后精确比较相关值流、缺口诊断及完整节点/边 JSON 指纹。
+- 完整语言／共享状态定向测试 `go test ./languages/... ./modelutils/... ./tsemitter/... -count=1` 通过；`valueflow`、Go、`tsemitter` 覆盖率分别94.4%、90.5%、89.5%；对应全范围 `go vet` 通过。未运行 workspace 全量或 race。Direct `&Nested{}` 直接放入结构体指针字段时尚不形成已知 allocation binding，保持 missing/unknown 保守证据；本轮别名回归通过具名指针变量覆盖该语义，不声称内联字面量别名已恢复。
+- ParserContractRevision 127→128，因为 `State` 是多语言共享值流契约；Go extractor revision 保持102。旧契约图必须重建。固定 Enola LF 源提交3095dbd、1365个输入文件、429个索引文件完整索引成功，424.564秒，Job commit峰值4,083,826,688字节；8个既有生成文件解析错误与原快照相同，failed files为空、无超时。相对精确的预修复 O1，变化限于 Go 节点/边/诊断：65个新 local、81条新增及13条移除边（value_flow净增43，arg_of净增18，returns_to新增7），`value_definition_missing` 3114→3101；导入、常量、候选目标、文件时间戳表不变。SQLite integrity/FK/端点/Origin/scope/FTS/投影检查通过。此为单次正确性索引和跨版本事实差异，不是性能对照，也不据此宣称提速。证据保存在 `LocalAppData/mgcodesec/benchmark-results/valueflow-e02-e03-enola-20261203`。
