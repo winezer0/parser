@@ -17,6 +17,7 @@ import (
 // construction and edge creation code from language extractors.
 // Usage: create a NodeEmitter in each language Extract() flow and pass it to emitXxx helpers.
 type NodeEmitter struct {
+	missingValueReads map[string]bool
 	FilePath          string // Current file path.
 	FileID            string // File node ID.
 	Language          string // Language identifier, such as "go", "python", or "csharp".

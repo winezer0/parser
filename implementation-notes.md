@@ -2610,6 +2610,8 @@ PHP structural call facts preserve explicitly written positional boolean literal
 
 ### 2026-12-03 E02/E03 字段覆盖与浅复制修复
 
+后续Q03重复诊断候选：同一文件的goroutine重放与普通闭包walker分别拥有LocationValues，原missingReads仅实例内去重，导致dashboard.go:180:28完全相同的缺失诊断被累计两次。将已报告读取身份交给同一个NodeEmitter所有，不跨文件／图保存，继续执行状态读取、后续写入及边发射。跨两个adapter的回归修复前失败、修复后通过；全languages/...、valueflow、tsemitter、pipeline测试及tsemitter／Go vet通过，tsemitter覆盖率89.3%。冻结dashboard.go同默认选项配对提取的Nodes、Edges、词法快照／索引、Pending、常量及导入事实完全相同，文件诊断48→47，唯一诊断集合相同，仅一条重复被移除；Timing差异不计语义变化。原始JSON在LocalAppData/mgcodesec/benchmark-results/remaining-valueflow-review-20261203。尚未做完整Enola候选验收，不宣称整体诊断或性能改善；不改变通用AddDiagnostic的计数语义。
+
 - 根因一：`valueflow.State` 只按精确扁平路径覆盖，强写父字段 `N` 后仍可从旧 `N.F` 读取已验证来源；弱写父字段也没有把旧后代降为候选。根因二：Go 结构体复制直接复制所有扁平后代，既把指针字段复制成独立值，也没有清除目标中源对象不存在的旧字段。
 - `State.Write` 现在按同一 owner、object 和字段路径边界更新后代：强写删除受影响后代，弱写保留并标记 candidate，兄弟字段和相似前缀字段独立；无字段未知位置与 AliasGroup 写入在后代处理前就按弱更新处理。未知父值不会合成完整子字段定义。
 - 引用绑定随有界 State 定义一起克隆、分支和替换，不另设跨图缓存。Go 字段里的已知指针对象保留共同 allocation identity；结构体值字段仍复制为独立状态。指针字段替换只改该字段绑定，已保存的旧 alias 仍指向原对象。确定赋值会清掉目标旧子树；条件赋值保留旧事实为候选。对象引用备选仍受 `MaxValues` 限制，超限显式标记 Truncated。

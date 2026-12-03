@@ -127,6 +127,8 @@ func TestRepeatedMissingReadKeepsOneOriginalLoss(t *testing.T) {
 	id := values.Read(access)
 	values.Read(access)
 	values.Read(access)
+	// A second traversal adapter still belongs to the same file extraction.
+	NewLocationValues(values.emitter, nil).Read(access)
 	require.Equal(t, []basetypes.StageDiagnostic{{Code: basetypes.GapValueDefinitionMissing, FilePath: "missing.go", Symbol: "owner", NodeID: id, Line: 1, Column: 1, Count: 1}}, result.Quality.Diagnostics)
 	// A later write must still be processed; memoizing the missing read would lose its reaching definition.
 	write := values.Write(access, nil, false)

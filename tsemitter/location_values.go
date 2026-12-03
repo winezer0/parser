@@ -42,7 +42,14 @@ func NewLocationValues(emitter *NodeEmitter, state *valueflow.State) *LocationVa
 			state = emitter.valueFlowState.Clone()
 		}
 	}
-	return &LocationValues{emitter: emitter, State: state, objects: map[string]string{}}
+	var missingReads map[string]bool
+	if emitter != nil {
+		if emitter.missingValueReads == nil {
+			emitter.missingValueReads = make(map[string]bool)
+		}
+		missingReads = emitter.missingValueReads
+	}
+	return &LocationValues{emitter: emitter, State: state, objects: map[string]string{}, missingReads: missingReads}
 }
 
 // ObjectID follows an adapter's lexical reference binding to its allocation identity.
