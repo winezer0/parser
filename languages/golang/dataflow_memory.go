@@ -17,6 +17,24 @@ type goObjectBinding struct {
 	reference      bool
 	candidate      bool
 	callableID     string
+	alternatives   []valueflow.ObjectReference
+}
+
+// location carries candidate selection with the binding, never on the target allocations.
+func (object goObjectBinding) location(owner string) valueflow.Location {
+	return valueflow.Location{ObjectID: object.id, OwnerID: owner, AliasGroup: object.aliasGroup,
+		Candidate: object.candidate, Alternatives: object.alternatives}
+}
+
+// goReferenceBinding preserves every admitted target of a pointer-valued expression.
+func goReferenceBinding(references []valueflow.ObjectReference) goObjectBinding {
+	first := references[0]
+	object := goObjectBinding{id: first.ObjectID, aliasGroup: first.AliasGroup, reference: true, candidate: first.Candidate}
+	if len(references) > 1 {
+		object.candidate = true
+		object.alternatives = references
+	}
+	return object
 }
 
 // memoryState lazily owns bounded definitions for one callable and extraction pass.
@@ -84,8 +102,7 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 		if len(references) == 0 {
 			return goObjectBinding{}, false
 		}
-		reference := references[0]
-		return goObjectBinding{id: reference.ObjectID, aliasGroup: reference.AliasGroup, reference: true, candidate: reference.Candidate}, true
+		return goReferenceBinding(references), true
 	}
 	return goObjectBinding{}, false
 }
@@ -117,6 +134,27 @@ func (w *goFlowWalker) mergedObjectBinding(ids []string, node *sitter.Node) (goO
 		}
 	}
 	object := w.objects[ids[0]]
+	if object.reference {
+		var references []valueflow.ObjectReference
+		for _, id := range ids {
+			other := w.objects[id]
+			if len(other.alternatives) > 0 {
+				references = append(references, other.alternatives...)
+			} else {
+				references = append(references, valueflow.ObjectReference{ObjectID: other.id, AliasGroup: other.aliasGroup, Candidate: true})
+			}
+		}
+		location := w.memory.LocationWithAlternatives(object.location(w.ownerID), references)
+		w.reportMemoryBudget(node)
+		binding := goReferenceBinding(location.Alternatives)
+		binding.callableID = object.callableID
+		for _, id := range ids[1:] {
+			if w.objects[id].callableID != binding.callableID {
+				binding.callableID = ""
+			}
+		}
+		return binding, true
+	}
 	for _, id := range ids[1:] {
 		other := w.objects[id]
 		w.memory.JoinObjects(w.ownerID, object.id, other.id)
@@ -175,16 +213,21 @@ func (w *goFlowWalker) bindMemoryObject(target string, object goObjectBinding, h
 	w.storeMemoryObject(target, object, rhs, previous)
 }
 
-// storeMemoryObject persists actual reference bindings and joins only previous branch targets.
+// storeMemoryObject records reference evidence while lexical versions own branch alternatives.
 func (w *goFlowWalker) storeMemoryObject(target string, object goObjectBinding, rhs *sitter.Node, previous goObjectBinding) {
 	w.objects[target] = object
 	if !object.reference && !previous.reference {
 		return
 	}
-	w.locationValues.BindConditionalObject(target, object.id, w.ownerID, tsemitter.LocationAccess{
-		Node: rhs, Conditional: w.controlDepth > 0 && previous.id != "",
-		Location: valueflow.Location{ObjectID: previous.id},
-	})
+	// Lexical reaching versions retain conditional reference selections. The
+	// allocations themselves remain independent, including saved aliases outside
+	// a loop (TestGoRangeCandidateBindingsKeepSavedPointersIndependent).
+	access := tsemitter.LocationAccess{Node: rhs, Location: object.location(w.ownerID)}
+	if !object.reference {
+		access.Conditional = w.controlDepth > 0 && previous.id != ""
+		access.Location.ObjectID = previous.id
+	}
+	w.locationValues.BindConditionalObject(target, object.id, w.ownerID, access)
 }
 
 // accessLocation binds a real member or index operation to its receiver instance.
@@ -219,7 +262,7 @@ func (w *goFlowWalker) accessLocation(node *sitter.Node) (valueflow.Location, bo
 func (w *goFlowWalker) accessReceiverLocation(operand *sitter.Node) (valueflow.Location, bool) {
 	if operand != nil && operand.Type() == operationSyntaxSelectorExpression {
 		if object, ok := w.objectBinding(operand); ok && object.reference {
-			return valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: object.candidate}, true
+			return object.location(w.ownerID), true
 		}
 		location, ok := w.accessLocation(operand)
 		if ok && location.Key.Kind == "" {
@@ -231,7 +274,7 @@ func (w *goFlowWalker) accessReceiverLocation(operand *sitter.Node) (valueflow.L
 	if !ok {
 		return valueflow.Location{}, false
 	}
-	return valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: object.candidate}, true
+	return object.location(w.ownerID), true
 }
 
 // goAccessKey keeps literal types and empty keys distinct from dynamic expressions.
@@ -330,7 +373,7 @@ func (w *goFlowWalker) bindWrittenReference(lhs *sitter.Node, object goObjectBin
 	}
 	target := valueflow.Location{}
 	if hasObject && object.reference {
-		target = valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+		target = object.location(w.ownerID)
 		weak = weak || object.candidate
 	}
 	w.memory.BindReference(location, target, weak)

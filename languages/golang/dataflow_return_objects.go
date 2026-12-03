@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/modelutils/valueflow"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -26,6 +27,7 @@ func (w *goFlowWalker) bindReturnedObjectFields(target string, position int, cal
 	}
 	arguments := w.callArguments(call)
 	params := w.em.Result.FileFactIndex.ParamsByOwners()[calleeID]
+	modified := w.modifiedReturnParameters(entry.Body)
 	returnObject := fmt.Sprintf("%s\x00return@%d:%d:%d", w.ownerID,
 		basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
 		basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), position)
@@ -33,7 +35,7 @@ func (w *goFlowWalker) bindReturnedObjectFields(target string, position int, cal
 	for _, fields := range returns {
 		for _, field := range fields {
 			formal, ok := w.returnParameter(field.expr, params)
-			if !ok {
+			if !ok || modified[formal.ID] {
 				continue
 			}
 			parameterPosition, ok := formal.Meta[basetypes.MetaPosition].(int)
@@ -54,7 +56,9 @@ func (w *goFlowWalker) bindReturnedObjectFields(target string, position int, cal
 				}
 			}
 			if object, bound := w.objectBinding(argument); bound && object.reference {
-				w.memory.BindReference(location, valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: true}, true)
+				reference := object.location(w.ownerID)
+				reference.Candidate = true
+				w.memory.BindReference(location, reference, true)
 			}
 		}
 	}
@@ -65,29 +69,25 @@ func (w *goFlowWalker) bindReturnedObjectFields(target string, position int, cal
 
 // localReturnBody accepts only one same-file function declaration, never name-matches across files.
 func (w *goFlowWalker) localReturnBody(call *sitter.Node) (string, functions.FunctionBody, bool) {
-	if call == nil || w.functionBodies == nil || w.em.Result == nil || w.em.Result.FileFactIndex == nil {
+	if call == nil || w.functionBodies == nil || w.em.Result == nil || w.em.Result.FileFactIndex == nil || w.em.Result.LexicalIndex == nil || w.em.Result.LexicalSnapshot == nil || !w.em.Result.LexicalSnapshot.Complete {
 		return "", functions.FunctionBody{}, false
 	}
-	target := w.calleeRef(call)
-	if target.ID != "" {
-		if entry, ok := w.functionBodies.ByID[target.ID]; ok {
-			node := w.em.Result.FileFactIndex.Node(target.ID)
-			return target.ID, entry, node != nil && node.Kind == basetypes.KindFunction && node.FilePath == w.filePath
-		}
+	function := goCallableBase(call.ChildByFieldName(operationSyntaxFunctionField))
+	if function == nil || function.Type() != goBindingIdentifier {
 		return "", functions.FunctionBody{}, false
 	}
-	name := target.Name
-	if name == "" {
-		function := goCallableBase(call.ChildByFieldName("function"))
-		if function == nil || function.Type() != "identifier" {
-			return "", functions.FunctionBody{}, false
-		}
-		name = function.Content(w.src)
+	name := function.Content(w.src)
+	lookup := w.em.Result.LexicalIndex.Lookup(name, goLexicalPositionAt(function))
+	// Declaration identity, not a matching name, proves the callee. A callback,
+	// method or imported selector must never borrow a local function's summary.
+	// TestReviewShadowedFunctionReturn guards this boundary.
+	if lookup.Dynamic || lookup.State != basetypes.LexicalBound || lookup.Binding.Kind != basetypes.LexicalFunction {
+		return "", functions.FunctionBody{}, false
 	}
 	candidates := w.em.Result.FileFactIndex.FunctionsNamed(name)
 	var matched *basetypes.Node
 	for _, candidate := range candidates {
-		if candidate == nil || candidate.Kind != basetypes.KindFunction || candidate.FilePath != w.filePath {
+		if candidate == nil || candidate.Kind != basetypes.KindFunction || candidate.FilePath != w.filePath || !lexical.ContainsDeclaration(candidate, []basetypes.LexicalPosition{lookup.Binding.Declaration}) {
 			continue
 		}
 		if matched != nil {

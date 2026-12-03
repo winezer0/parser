@@ -40,7 +40,7 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 		}
 		w.writeLocation(location, element, w.exprSources(value))
 		if object, ok := w.objectBinding(value); ok && object.reference {
-			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+			target := object.location(w.ownerID)
 			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
 		} else if container && value != nil && value.Type() == "composite_literal" && goStructCompositeLiteral(value) {
 			w.initializeContainerValueFields(location, value)
@@ -71,7 +71,7 @@ func (w *goFlowWalker) initializeContainerValueFields(element valueflow.Location
 		location.Field = key.Content(w.src)
 		w.writeLocation(location, entry, w.exprSources(value))
 		if object, ok := w.objectBinding(value); ok && object.reference {
-			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+			target := object.location(w.ownerID)
 			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
 		} else if value.Type() == "composite_literal" {
 			w.initializeContainerValueFields(location, value)

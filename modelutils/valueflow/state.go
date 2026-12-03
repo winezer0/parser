@@ -38,6 +38,8 @@ type Location struct {
 	ObjectID, OwnerID, Field, AliasGroup string
 	Key                                  basetypes.ValueKey
 	Candidate                            bool
+	// Alternatives belongs to this access, never to the independent target allocations.
+	Alternatives []ObjectReference
 }
 
 // ObjectReference identifies a known object reached through a stored reference.
@@ -109,6 +111,12 @@ func (state *State) Clone() *State {
 
 // Write replaces only a unique exact location; conditional writes preserve reaching values.
 func (state *State) Write(location Location, values []Value, weak bool) {
+	if len(location.Alternatives) > 0 {
+		for _, target := range state.alternativeLocations(location) {
+			state.Write(target, values, weak || target.Candidate)
+		}
+		return
+	}
 	weak = weak || location.Candidate || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1
 	if location.Key.Identity() == "" && location.Field == "" || location.AliasGroup != "" {
 		weak = true
@@ -144,6 +152,14 @@ func (state *State) Write(location Location, values []Value, weak bool) {
 
 // BindReference records the object reached through one exact field or element location.
 func (state *State) BindReference(location, target Location, weak bool) {
+	if len(location.Alternatives) > 0 || len(target.Alternatives) > 0 {
+		for _, receiver := range state.alternativeLocations(location) {
+			for _, object := range state.alternativeLocations(target) {
+				state.BindReference(receiver, object, weak || receiver.Candidate || object.Candidate)
+			}
+		}
+		return
+	}
 	key := locationIdentity(location)
 	current, exists := state.definitions[key]
 	if !exists {
@@ -182,9 +198,8 @@ func (state *State) BindReference(location, target Location, weak bool) {
 	}
 	if len(reference.targets) > 1 {
 		reference.candidate = true
-		for _, previous := range reference.targets[1:] {
-			state.JoinObjects(location.OwnerID, reference.targets[0].ObjectID, previous.ObjectID)
-		}
+		// A stored pointer may select either object; that does not make the allocations aliases.
+		// TestReferenceAlternativesDoNotJoinAllocations guards reads through saved pointers.
 	}
 	current.reference = reference
 	state.definitions[key] = current
@@ -192,13 +207,23 @@ func (state *State) BindReference(location, target Location, weak bool) {
 
 // References returns detached targets for a known reference-valued location.
 func (state *State) References(location Location) []ObjectReference {
+	if len(location.Alternatives) > 0 {
+		var references []ObjectReference
+		for _, target := range state.alternativeLocations(location) {
+			for _, reference := range state.References(target) {
+				reference.Candidate = reference.Candidate || target.Candidate
+				references = append(references, reference)
+			}
+		}
+		return state.boundedReferences(references)
+	}
 	definition, exists := state.definitions[locationIdentity(location)]
 	if !exists || definition.reference == nil {
 		return nil
 	}
 	targets := append([]ObjectReference(nil), definition.reference.targets...)
 	for i := range targets {
-		targets[i].Candidate = targets[i].Candidate || definition.reference.candidate || len(targets) > 1
+		targets[i].Candidate = targets[i].Candidate || location.Candidate || definition.reference.candidate || len(targets) > 1
 	}
 	return targets
 }
@@ -206,6 +231,13 @@ func (state *State) References(location Location) []ObjectReference {
 // ElementReferences returns reference targets stored in this object's keyed elements.
 // Iteration cannot identify which runtime element is selected, so every result is a candidate.
 func (state *State) ElementReferences(location Location) []ObjectReference {
+	if len(location.Alternatives) > 0 {
+		var references []ObjectReference
+		for _, target := range state.alternativeLocations(location) {
+			references = append(references, state.ElementReferences(target)...)
+		}
+		return state.boundedReferences(references)
+	}
 	objects := state.aliases[objectAliasIdentity(location.OwnerID, location.ObjectID)]
 	keys := state.readKeys(location, objects)
 	targets := make([]ObjectReference, 0)
@@ -228,11 +260,18 @@ func (state *State) ElementReferences(location Location) []ObjectReference {
 			targets = append(targets, target)
 		}
 	}
-	return uniqueObjectReferences(targets)
+	return state.boundedReferences(targets)
 }
 
 // CopyElementFields joins keyed value fields into one uncertain iteration value.
 func (state *State) CopyElementFields(from, to Location) bool {
+	if len(from.Alternatives) > 0 {
+		copied := false
+		for _, target := range state.alternativeLocations(from) {
+			copied = state.CopyElementFields(target, to) || copied
+		}
+		return copied
+	}
 	if from.OwnerID == "" || from.OwnerID != to.OwnerID || from.ObjectID == "" || to.ObjectID == "" {
 		return false
 	}
@@ -296,7 +335,7 @@ func (state *State) CopyElementFields(from, to Location) bool {
 
 // SummarizeCandidate replaces a content location's representations after its graph summary preserves every prior definition.
 func (state *State) SummarizeCandidate(location Location, summary string) bool {
-	if summary == "" || state.truncated || location.AliasGroup != "" || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1 || location.Field != basetypes.ContentStorageField || location.Key.Identity() != "" {
+	if summary == "" || state.truncated || len(location.Alternatives) > 0 || location.AliasGroup != "" || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1 || location.Field != basetypes.ContentStorageField || location.Key.Identity() != "" {
 		return false
 	}
 	key := locationIdentity(location)
@@ -316,6 +355,18 @@ func (state *State) SummarizeCandidate(location Location, summary string) bool {
 
 // Read returns only definitions with an actual same-location or bounded may-alias basis.
 func (state *State) Read(location Location) []Value {
+	if len(location.Alternatives) > 0 {
+		var values []Value
+		for _, target := range state.alternativeLocations(location) {
+			values = append(values, state.Read(target)...)
+		}
+		values = uniqueValues(values, location.Candidate || len(location.Alternatives) > 1)
+		if len(values) > state.limits.MaxValues {
+			state.truncated = true
+			values = values[:state.limits.MaxValues]
+		}
+		return values
+	}
 	var values []Value
 	objects := state.aliases[objectAliasIdentity(location.OwnerID, location.ObjectID)]
 	for _, key := range state.readKeys(location, objects) {

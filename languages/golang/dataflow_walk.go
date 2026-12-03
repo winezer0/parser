@@ -192,10 +192,14 @@ func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node,
 			}
 			lhsLocals = append(lhsLocals, id)
 			w.bindCallMemoryObject(id, position, callExpr, previous)
-			w.bindReturnedObjectFields(id, position, callExpr)
 		}
 		outputScope := w.scope
 		w.scope = inputScope
+		for position, id := range lhsLocals {
+			if id != "" {
+				w.bindReturnedObjectFields(id, position, callExpr)
+			}
+		}
 		w.handleCall(callExpr, lhsLocals, false, candidateResults)
 		w.scope = outputScope
 		return
@@ -399,7 +403,8 @@ func (w *goFlowWalker) bindRangeElementReference(target string, containerNode *s
 	}
 	containerType := w.tenv[strings.TrimSpace(containerNode.Content(w.src))]
 	isChannel := strings.HasPrefix(containerType, "chan ") || strings.HasPrefix(containerType, "<-chan ")
-	if slots < 2 && !strings.HasPrefix(containerType, "[]") && !strings.HasPrefix(containerType, "[") && !isChannel {
+	// A single array/slice range slot is the index; only channels yield a value in slot zero.
+	if slots < 2 && !isChannel {
 		return
 	}
 	var references []valueflow.ObjectReference
@@ -408,19 +413,17 @@ func (w *goFlowWalker) bindRangeElementReference(target string, containerNode *s
 			references = w.memory.References(location)
 		}
 	} else {
-		references = w.memory.ElementReferences(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup})
+		references = w.memory.ElementReferences(container.location(w.ownerID))
 	}
 	if len(references) == 0 {
-		w.memory.CopyElementFields(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup}, valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
+		w.memory.CopyElementFields(container.location(w.ownerID), valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
 		w.reportMemoryBudget(containerNode)
 		return
 	}
-	first := references[0]
-	for _, reference := range references[1:] {
-		w.memory.JoinObjects(w.ownerID, first.ObjectID, reference.ObjectID)
-	}
-	w.objects[target] = goObjectBinding{id: first.ObjectID, aliasGroup: first.AliasGroup, reference: true, candidate: true}
-	w.memory.CopyElementFields(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup}, valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
+	// Candidate selection belongs to item. Joining the allocations here contaminates
+	// saved pointers even for a read-only loop (TestReviewRangeDoesNotAliasIndependentElements).
+	w.objects[target] = goReferenceBinding(references)
+	w.memory.CopyElementFields(container.location(w.ownerID), valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
 	w.reportMemoryBudget(containerNode)
 }
 

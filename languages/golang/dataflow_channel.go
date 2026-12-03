@@ -22,7 +22,9 @@ func (w *goFlowWalker) channelLocation(node *sitter.Node) (valueflow.Location, b
 	if w.channelReads == nil {
 		w.channelReads = map[string][]string{}
 	}
-	return valueflow.Location{ObjectID: object.id, OwnerID: w.channelOwner, Field: goChannelMessageField}, true
+	location := object.location(w.channelOwner)
+	location.Field = goChannelMessageField
+	return location, true
 }
 
 // sendChannelValue records actual sent values as uncertain message alternatives.
@@ -39,7 +41,8 @@ func (w *goFlowWalker) sendChannelValue(node *sitter.Node) {
 	w.memoryState().Write(location, []valueflow.Value{{ID: value, Candidate: true}}, true)
 	if w.ownerID == location.OwnerID {
 		if object, ok := w.objectBinding(node.ChildByFieldName("value")); ok && object.reference {
-			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: true}
+			target := object.location(w.ownerID)
+			target.Candidate = true
 			w.memory.BindReference(location, target, true)
 		}
 	}

@@ -2647,3 +2647,10 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - FullValueFlow 提供候选集合时，仅选中闭包的初始化调用进入该阶段；未识别的 lhs、非 IIFE、函数体内 var spec 和动态形状不生成新绑定。回归覆盖 Base/Full 模式，并检查不把全局变量误建为 Local。
 - `go test ./parser/languages/golang ./parser/tsemitter ./parser/modelutils/valueflow -count=1 -cover` 通过，coverage 分别90.1%、89.5%、92.2%。CodeIndex Memory/SQLite 关闭只读重开回归及版本失效测试通过；完整 Enola 组合验收待后续候选完成后执行。
 - Go extractor revision 105→106、ParserContractRevision 128→129，使旧图不会复用缺少 package initializer arg/return facts 的图身份。
+## 2026-12-04 E04/E05 源码复审修复
+
+- 复审通过仓库外 overlay 先复现三个错误：range 只读遍历后独立指针字段互相污染；callee 形参已覆盖仍被视为原实参透传；同名回调参数借用了顶层函数的返回摘要。Base/Full 六项均失败，记录在 LocalAppData/mgcodesec/benchmark-results/remaining-review-20261204/review-test.log。先前固定 Enola 和夹具未覆盖这些边界，不能证明其不存在。
+- 根因是混淆“一个引用可选择两个独立对象”与“对象本身互为别名”，以及混淆词法声明身份与返回时到达值。采用 access/binding 所有的有界 reference alternatives，复用共享 State 的 Read/Write/BindReference/References，写入逐目标弱更新，不给分配安装全局 alias；Go 成员访问、赋值、容器、channel、opaque effects 与返回引用使用同一 location 适配。普通确定对象后续仍可强覆盖。候选集合受 MaxValues 约束，截断诊断保留；无新全局缓存。
+- 返回摘要只接受 complete lexical snapshot 中精确绑定到同文件函数声明的标识符调用；selector/import/method/运行时 callback 不能按名字借用摘要。对所有 callee 形参统一扫描真实声明对应的写入、inc/dec、range 赋值和地址暴露；存在此类变更的字段不再构造“未修改实参透传”证据，保持原有 missing/opaque fallback。此边界尚不扩展为一般 callee 控制流/堆分析。
+- 返回摘要在调用前的 RHS scope 中求值，避免新 LHS 遮蔽原参数。新增正反回归包含局部/回调遮蔽、地址逃逸、闭包写入与闭包遮蔽、条件/并行/短声明/range/inc/dec 写入、只读遍历、保存到局部/字段、候选弱写回和后续独立强覆盖。新增共享 State 回归验证候选集合所有权、嵌套指针、复制、跨 owner 隔离、Clone 与预算。
+- 相关 Go/valueflow/tsemitter/pipeline 整包测试通过，初轮覆盖率 90.0%/94.5%/88.5%/82.5%；相关 vet 通过。CodeIndex Memory/SQLite 只读重开逐事实 parity 通过；集成用例第一次因新增源行号断言偏移失败，第二次确认默认索引有 opaque_field_content 回退，因此断言应检查其 candidate/assumption，不应错误要求回退边不存在。未为通过测试而删回退证据。生产语义变化对应 Go extractor revision 106→107。

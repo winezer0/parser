@@ -81,6 +81,7 @@ func (values *LocationValues) BindConditionalObject(target, source, owner string
 	reference.Meta[basetypes.MetaValueBindingTarget] = target
 	reference.Meta[basetypes.MetaValueAccess] = basetypes.ValueAccessBind
 	values.recordPossibleObjects(reference.Meta, owner, object)
+	values.recordReferenceAlternatives(reference.Meta, access.Location)
 	access.OwnerID = owner
 	values.ReportBudget(access)
 }
@@ -127,6 +128,7 @@ func (values *LocationValues) ValueNode(access LocationAccess, operation string)
 	}
 	values.emitter.Result.AddNode(node)
 	values.recordPossibleObjects(node.Meta, access.OwnerID, access.Location.ObjectID)
+	values.recordReferenceAlternatives(node.Meta, access.Location)
 	return node.ID
 }
 
@@ -135,6 +137,18 @@ func (values *LocationValues) recordPossibleObjects(meta map[string]any, owner, 
 	if objects := values.State.PossibleObjects(owner, object); len(objects) > 1 {
 		meta[basetypes.MetaValuePossibleObjects] = objects
 	}
+}
+
+// recordReferenceAlternatives retains access-owned target evidence without changing global aliases.
+func (values *LocationValues) recordReferenceAlternatives(meta map[string]any, location valueflow.Location) {
+	if len(location.Alternatives) <= 1 {
+		return
+	}
+	objects := make([]string, 0, len(location.Alternatives))
+	for _, target := range location.Alternatives {
+		objects = append(objects, target.ObjectID)
+	}
+	meta[basetypes.MetaValuePossibleObjects] = objects
 }
 
 // Read binds only reaching values, retaining candidate external-parameter reads.
@@ -210,7 +224,7 @@ func (values *LocationValues) binding(access LocationAccess, operation string, w
 	if weak {
 		binding.Assumption = basetypes.ValueAssumptionControlFlow
 	}
-	if location.AliasGroup != "" || len(values.State.PossibleObjects(access.OwnerID, location.ObjectID)) > 1 {
+	if location.AliasGroup != "" || len(location.Alternatives) > 1 || len(values.State.PossibleObjects(access.OwnerID, location.ObjectID)) > 1 {
 		binding.Candidate, binding.Assumption = true, basetypes.ValueAssumptionMayAlias
 	}
 	if location.Field == "" && location.Key.Identity() == "" {

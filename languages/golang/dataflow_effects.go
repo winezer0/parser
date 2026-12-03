@@ -85,8 +85,10 @@ func (w *goFlowWalker) recordOpaqueEffects(call *sitter.Node) {
 // contentAccess identifies mutable object content independently of its variable declaration and fields.
 func (w *goFlowWalker) contentAccess(node *sitter.Node, object goObjectBinding) tsemitter.LocationAccess {
 	w.memoryState()
+	location := object.location(w.ownerID)
+	location.Field = basetypes.ContentStorageField
 	return tsemitter.LocationAccess{Node: node, OwnerID: w.ownerID, Conditional: w.controlDepth > 0,
-		Location:   valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, Field: basetypes.ContentStorageField, AliasGroup: object.aliasGroup},
+		Location:   location,
 		Assumption: basetypes.ValueAssumptionOpaqueOutput}
 }
 
