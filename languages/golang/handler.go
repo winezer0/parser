@@ -331,7 +331,7 @@ func (h *GoHandler) emitGoFuncDataflows(result *basetypes.ExtractionResult, src 
 				paramsByName[name] = paramIDsByFunc[n.ID][name]
 			}
 		}
-		h.emitGoDataflow(n.ID, entry.StartLine, entry.Body, paramsByName, imports, tenv, paramsByFunc, topLevelFuncs, src, em, mode, facts)
+		h.emitGoDataflow(n.ID, entry.StartLine, entry.Body, paramsByName, imports, tenv, paramsByFunc, topLevelFuncs, functionBodies, src, em, mode, facts)
 	}
 }
 

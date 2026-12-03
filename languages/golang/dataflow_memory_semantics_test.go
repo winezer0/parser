@@ -357,6 +357,97 @@ func run(first, replacement string) {
 	}
 }
 
+func TestGoCallResultCompositeFieldsReachExactCallsiteSlots(t *testing.T) {
+	const source = `package sample
+type Item struct{ F string }
+func sink(string) {}
+func makeN(input string) Item { return Item{F: input} }
+func makePair(left, right string) (Item, Item) { return Item{F: left}, Item{F: right} }
+func run(
+	first string,
+	second string,
+) {
+	value := makeN(first)
+	sink(value.F)
+	value.F = second
+	sink(value.F)
+	value = makeN(second)
+	sink(value.F)
+	left := makeN(first); right := makeN(second)
+	sink(left.F)
+	sink(right.F)
+	pairLeft, pairRight := makePair(first, second)
+	sink(pairLeft.F)
+	sink(pairRight.F)
+}`
+	for _, full := range []bool{false, true} {
+		t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+			result := extractLexicalFlow(t, source, full)
+			for _, test := range []struct {
+				readLine   int
+				sourceLine int
+			}{{11, 7}, {13, 12}, {15, 8}, {17, 7}, {18, 8}, {20, 7}, {21, 8}} {
+				want := []goReadValueSource{{line: test.sourceLine, candidate: test.readLine != 13}}
+				if got := goReadValueSourcesAt(result, test.readLine); !reflect.DeepEqual(got, want) {
+					t.Errorf("call result read line %d sources=%+v, want %+v", test.readLine, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestGoCallResultFieldSummaryKeepsUnsupportedReturnsConservative(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		readLine  int
+		inputLine int
+	}{
+		{
+			name: "recursive return",
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func makeN(input string, again bool) Item {
+	if again { return makeN(input, false) }
+	return Item{F: input}
+}
+func run(
+	input string,
+) {
+	value := makeN(input, true)
+	sink(value.F)
+}`,
+			readLine: 11, inputLine: 9,
+		},
+		{
+			name: "callee body outside file",
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(
+	input string,
+) {
+	value := makeN(input)
+	sink(value.F)
+}`,
+			readLine: 8, inputLine: 5,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			for _, full := range []bool{false, true} {
+				t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+					result := extractLexicalFlow(t, test.source, full)
+					if got := goReadValueSourcesAt(result, test.readLine); hasGoReadSourceLine(got, test.inputLine) {
+						t.Fatalf("unsupported return shape was treated as a proven field source: %+v", got)
+					}
+				})
+			}
+		})
+	}
+}
+
 type goReadValueSource struct {
 	line      int
 	candidate bool

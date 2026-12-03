@@ -2,6 +2,7 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/functions"
 	"github.com/winezer0/parser/modelutils/valueflow"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -49,10 +50,11 @@ type goFlowWalker struct {
 	channelReads         map[string][]string
 	asyncDepth           int
 	effectsSeen          map[goCallSpan]bool
+	functionBodies       *functions.FunctionBodyIndex
 }
 
 // emitGoDataflow emits CPG-lite dataflow primitives: EdgeValueFlow, EdgeArgOf, EdgeReturnsTo
-func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, tenv typeEnv, paramsByFunc map[string]typeEnv, topLevelFuncs map[string]struct{}, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder) {
+func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sitter.Node, paramsByName map[string][]string, imports map[string]string, tenv typeEnv, paramsByFunc map[string]typeEnv, topLevelFuncs map[string]struct{}, functionBodies *functions.FunctionBodyIndex, src []byte, em *tsemitter.NodeEmitter, mode goFlowMode, facts *basetypes.FlowFactBuilder) {
 	if body == nil {
 		return
 	}
@@ -72,6 +74,7 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		topLevelFuncs:  topLevelFuncs,
 		mode:           mode,
 		facts:          facts,
+		functionBodies: functionBodies,
 	}
 	walker.seedParameterBindings(paramsByName)
 	walker.walk(body)

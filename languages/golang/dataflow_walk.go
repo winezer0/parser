@@ -192,6 +192,7 @@ func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node,
 			}
 			lhsLocals = append(lhsLocals, id)
 			w.bindCallMemoryObject(id, position, callExpr, previous)
+			w.bindReturnedObjectFields(id, position, callExpr)
 		}
 		outputScope := w.scope
 		w.scope = inputScope

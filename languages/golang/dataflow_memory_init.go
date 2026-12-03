@@ -42,7 +42,7 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 		if object, ok := w.objectBinding(value); ok && object.reference {
 			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
 			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
-		} else if container && value != nil && value.Type() == "composite_literal" {
+		} else if container && value != nil && value.Type() == "composite_literal" && goStructCompositeLiteral(value) {
 			w.initializeContainerValueFields(location, value)
 		}
 	}
@@ -50,6 +50,9 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 
 // initializeContainerValueFields stores keyed struct literal fields at their actual element locations.
 func (w *goFlowWalker) initializeContainerValueFields(element valueflow.Location, literal *sitter.Node) {
+	if !goStructCompositeLiteral(literal) {
+		return
+	}
 	body := literal.ChildByFieldName("body")
 	if body == nil {
 		return
@@ -61,7 +64,7 @@ func (w *goFlowWalker) initializeContainerValueFields(element valueflow.Location
 		}
 		key := goLiteralElement(entry.ChildByFieldName("key"))
 		value := goLiteralElement(entry.ChildByFieldName("value"))
-		if key == nil || value == nil {
+		if key == nil || key.Type() != "identifier" || value == nil {
 			continue
 		}
 		location := element
@@ -73,6 +76,22 @@ func (w *goFlowWalker) initializeContainerValueFields(element valueflow.Location
 		} else if value.Type() == "composite_literal" {
 			w.initializeContainerValueFields(location, value)
 		}
+	}
+}
+
+func goStructCompositeLiteral(literal *sitter.Node) bool {
+	if literal == nil || literal.Type() != "composite_literal" {
+		return false
+	}
+	typeNode := literal.ChildByFieldName("type")
+	if typeNode == nil {
+		return false
+	}
+	switch typeNode.Type() {
+	case "map_type", "slice_type", "array_type", "channel_type":
+		return false
+	default:
+		return true
 	}
 }
 

@@ -2631,3 +2631,11 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 内联 keyed struct value 的字段事实存放在真实容器 element location；range variable 接收候选字段副本。指针元素 range variable 则保留可能对象集合，字段写入沿现有共享 allocation 与 weak loop update 语义传播。位置式 struct 元素、无来源动态元素与无法证明的消息继续保留缺口；不把整个容器内容直接当作字段值。
 - 回归覆盖 base/full 的 slice 与 array 指针多候选、slice/map struct value 副本、map value 与单 key 槽、同 callable channel 多消息、range 内指针写回共享 allocation、值副本字段更新隔离，以及 state 的 owner/alias/key/field 筛选。Go extractor coverage 90.5%；Go、`tsemitter`、`valueflow` 整包测试，Memory/SQLite 关闭重开 parity、Go revision invalidation 与相关 vet 通过。
 - Go extractor revision 103→104，ParserContract 保持128。固定 Enola 完整验收尚待与 E05/E06 变更合并后执行；本轮没有性能样本，不宣称提速。
+
+### 2026-12-04 同文件直接返回对象字段交接
+
+- 根因：Go 调用结果路径只把 `returns_to` 结果槽绑定到 caller local；字段读取访问 caller 的对象状态，但没有把 direct `return T{F: parameter}` 的字段来源按实际调用参数映射到该槽。
+- `goFlowWalker` 复用既有 `FunctionBodyIndex` 与 `FileFactIndex`，只对唯一解析到的同文件普通函数、精确返回位置和 keyed struct value literal 建立内部返回对象快照；字段值仅在 callee lexical index 证明为形参且参数位置映射到本次调用实参时传入。每个 callsite 列、结果槽和 caller owner 隔离；再经 bounded State 的 CopyObject 语义写入目标值，分支/循环目标保留 weak candidate 更新。
+- 所有对应返回语句必须是 keyed struct literal；位置式、递归/转发、跨文件、方法/动态目标、局部变量/计算表达式等形状不推断，仍保留缺口。字段强覆写沿现有 location write 清理旧来源。返回形状和参数绑定不会只按 callee 名或类型猜测。
+- 回归覆盖同变量 call 结果重赋值、字段强覆写、同一行不同 callsite 隔离、多结果槽位置、递归返回和当前文件外 callee 保守缺口；CodeIndex Memory/SQLite 关闭重开结果一致。Go、`tsemitter`、`valueflow` 整包测试，Go coverage 90.1%，后端集成、extractor revision invalidation 与相关 vet 通过。
+- Go extractor revision 104→105，ParserContract 保持128。固定 Enola 完整组合验收尚待 E06 后执行；本轮没有性能样本。
