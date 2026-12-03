@@ -207,6 +207,17 @@ func inferTypeFromGoExprAtPosition(node *sitter.Node, src []byte, tenv typeEnv, 
 			}
 		}
 	case "call_expression":
+		function := node.ChildByFieldName("function")
+		if function != nil && function.Type() == "identifier" && function.Content(src) == "make" {
+			arguments := node.ChildByFieldName("arguments")
+			if arguments != nil && arguments.NamedChildCount() > 0 {
+				typeNode := arguments.NamedChild(0)
+				switch typeNode.Type() {
+				case "channel_type", "map_type", "slice_type":
+					return typeNode.Content(src)
+				}
+			}
+		}
 		if typeName := catalogCallReturnTypeAtPosition(node, src, tenv, imports, position); typeName != "" {
 			return typeName
 		}

@@ -37,6 +37,12 @@ func (w *goFlowWalker) sendChannelValue(node *sitter.Node) {
 		w.emitAccessValue(source, value, node, binding)
 	}
 	w.memoryState().Write(location, []valueflow.Value{{ID: value, Candidate: true}}, true)
+	if w.ownerID == location.OwnerID {
+		if object, ok := w.objectBinding(node.ChildByFieldName("value")); ok && object.reference {
+			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: true}
+			w.memory.BindReference(location, target, true)
+		}
+	}
 	for _, read := range w.channelReads[location.ObjectID] {
 		binding.Access = basetypes.ValueAccessRead
 		w.emitAccessValue(value, read, node, binding)

@@ -144,6 +144,44 @@ func TestCopyConditionalObjects(t *testing.T) {
 }
 
 // TestStateLocations verifies exact, unknown and potentially aliased reaching definitions.
+func TestElementReferencesReturnsOnlySameOwnerKeyedElementsAsCandidates(t *testing.T) {
+	state := New()
+	container := Location{ObjectID: "container", OwnerID: "owner"}
+	state.JoinObjects("owner", "container", "may-alias")
+	state.BindReference(Location{ObjectID: "container", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "0"}}, Location{ObjectID: "left", OwnerID: "owner"}, false)
+	state.BindReference(Location{ObjectID: "container", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyString, Value: "right"}}, Location{ObjectID: "right", OwnerID: "owner"}, false)
+	state.BindReference(Location{ObjectID: "may-alias", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "1"}}, Location{ObjectID: "possible", OwnerID: "owner"}, false)
+	state.BindReference(Location{ObjectID: "unrelated", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "2"}}, Location{ObjectID: "foreign-object", OwnerID: "owner"}, false)
+	state.BindReference(Location{ObjectID: "container", OwnerID: "owner", Field: "field"}, Location{ObjectID: "field", OwnerID: "owner"}, false)
+	state.BindReference(Location{ObjectID: "container", OwnerID: "other", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "1"}}, Location{ObjectID: "foreign", OwnerID: "other"}, false)
+	want := []ObjectReference{{ObjectID: "left", Candidate: true}, {ObjectID: "possible", Candidate: true}, {ObjectID: "right", Candidate: true}}
+	if got := state.ElementReferences(container); !reflect.DeepEqual(got, want) {
+		t.Fatalf("element references=%+v, want %+v", got, want)
+	}
+}
+
+func TestCopyElementFieldsJoinsOnlyKeyedFieldsAsCandidates(t *testing.T) {
+	state := New()
+	from := Location{ObjectID: "container", OwnerID: "owner"}
+	state.JoinObjects("owner", "container", "may-alias")
+	state.Write(Location{ObjectID: "container", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "0"}, Field: "F"}, []Value{{ID: "first"}}, false)
+	state.Write(Location{ObjectID: "container", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "1"}, Field: "F"}, []Value{{ID: "second"}}, false)
+	state.Write(Location{ObjectID: "may-alias", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "2"}, Field: "F"}, []Value{{ID: "possible"}}, false)
+	state.Write(Location{ObjectID: "unrelated", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "3"}, Field: "F"}, []Value{{ID: "foreign-object"}}, false)
+	state.Write(Location{ObjectID: "container", OwnerID: "owner", Field: "outside"}, []Value{{ID: "not-element"}}, false)
+	to := Location{ObjectID: "iteration", OwnerID: "owner"}
+	if !state.CopyElementFields(from, to) {
+		t.Fatal("expected element field definitions to be copied")
+	}
+	want := []Value{{ID: "first", Candidate: true}, {ID: "possible", Candidate: true}, {ID: "second", Candidate: true}}
+	if got := state.Read(Location{ObjectID: "iteration", OwnerID: "owner", Field: "F"}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("copied iteration fields=%+v, want %+v", got, want)
+	}
+	if got := state.Read(Location{ObjectID: "iteration", OwnerID: "owner", Field: "outside"}); len(got) != 0 {
+		t.Fatalf("non-element field leaked: %+v", got)
+	}
+}
+
 func TestStateLocations(t *testing.T) {
 	location := Location{ObjectID: "object", OwnerID: "owner", Key: basetypes.ValueKey{Kind: basetypes.ValueKeyString, Value: ""}}
 	for _, test := range []struct {

@@ -231,7 +231,7 @@ func (w *goFlowWalker) accessReceiverLocation(operand *sitter.Node) (valueflow.L
 	if !ok {
 		return valueflow.Location{}, false
 	}
-	return valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}, true
+	return valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup, Candidate: object.candidate}, true
 }
 
 // goAccessKey keeps literal types and empty keys distinct from dynamic expressions.

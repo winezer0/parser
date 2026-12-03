@@ -184,6 +184,179 @@ func run(input string) {
 	}
 }
 
+func TestGoRangePointerElementsPreserveCandidateFieldSources(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		source      string
+		readLine    int
+		forbid      int
+		allowOpaque bool
+		want        []goReadValueSource
+	}{
+		{
+			name:     "slice",
+			readLine: 10,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := []*Item{
+		&Item{F: first},
+		&Item{F: second},
+	}
+	for _, item := range values {
+		sink(item.F)
+	}
+	}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+		{
+			name:     "array",
+			readLine: 10,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := [2]*Item{
+		&Item{F: first},
+		&Item{F: second},
+	}
+	for _, item := range values {
+		sink(item.F)
+	}
+}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+		{
+			name:     "slice value copies",
+			readLine: 10,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := []Item{
+		Item{F: first},
+		Item{F: second},
+	}
+	for _, item := range values {
+		sink(item.F)
+	}
+}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+		{
+			name:     "map value",
+			readLine: 10,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := map[string]*Item{
+		"a": &Item{F: first},
+		"b": &Item{F: second},
+	}
+	for _, item := range values {
+		sink(item.F)
+	}
+}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+		{
+			name:     "map struct value copies",
+			readLine: 10,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := map[string]Item{
+		"a": Item{F: first},
+		"b": Item{F: second},
+	}
+	for _, item := range values {
+		sink(item.F)
+	}
+}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+		{
+			name:        "map single slot is key",
+			readLine:    9,
+			forbid:      6,
+			allowOpaque: true,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first string) {
+	values := map[*Item]string{
+		&Item{F: first}: "value",
+	}
+	for item := range values {
+		sink(item.F)
+	}
+}`,
+		},
+		{
+			name:     "channel",
+			readLine: 9,
+			source: `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, second string) {
+	values := make(chan *Item, 2)
+	values <- &Item{F: first}
+	values <- &Item{F: second}
+	for item := range values {
+		sink(item.F)
+	}
+}`,
+			want: []goReadValueSource{{line: 6, candidate: true}, {line: 7, candidate: true}},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, full := range []bool{false, true} {
+				t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+					result := extractLexicalFlow(t, test.source, full)
+					got := goReadValueSourcesAt(result, test.readLine)
+					if test.forbid != 0 && hasGoReadSourceLine(got, test.forbid) {
+						t.Fatalf("map key was incorrectly treated as an element value: %+v", got)
+					}
+					if test.allowOpaque {
+						return
+					}
+					if !reflect.DeepEqual(got, test.want) {
+						t.Fatalf("range element field sources=%+v, want %+v", got, test.want)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestGoRangePointerElementWritesReachTheSharedAllocation(t *testing.T) {
+	const source = `package sample
+type Item struct{ F string }
+func sink(string) {}
+func run(first, replacement string) {
+	values := []*Item{&Item{F: first}}
+	for _, item := range values {
+		item.F = replacement
+		sink(item.F)
+	}
+	sink(values[0].F)
+}`
+	for _, full := range []bool{false, true} {
+		t.Run(map[bool]string{false: "base", true: "full"}[full], func(t *testing.T) {
+			result := extractLexicalFlow(t, source, full)
+			want := []goReadValueSource{{line: 5, candidate: true}, {line: 7, candidate: true}}
+			for _, line := range []int{8, 10} {
+				if got := goReadValueSourcesAt(result, line); !reflect.DeepEqual(got, want) {
+					t.Fatalf("shared pointer read at line %d=%+v, want %+v", line, got, want)
+				}
+			}
+		})
+	}
+}
+
 type goReadValueSource struct {
 	line      int
 	candidate bool

@@ -21,7 +21,7 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 	}
 	for i := 0; i < int(body.NamedChildCount()); i++ {
 		element := body.NamedChild(i)
-		value := element
+		value := goLiteralElement(element)
 		location := valueflow.Location{ObjectID: object, OwnerID: w.ownerID}
 		if container {
 			location.Key = basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: strconv.Itoa(i)}
@@ -42,6 +42,36 @@ func (w *goFlowWalker) initializeObjectValues(object string, literal *sitter.Nod
 		if object, ok := w.objectBinding(value); ok && object.reference {
 			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
 			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
+		} else if container && value != nil && value.Type() == "composite_literal" {
+			w.initializeContainerValueFields(location, value)
+		}
+	}
+}
+
+// initializeContainerValueFields stores keyed struct literal fields at their actual element locations.
+func (w *goFlowWalker) initializeContainerValueFields(element valueflow.Location, literal *sitter.Node) {
+	body := literal.ChildByFieldName("body")
+	if body == nil {
+		return
+	}
+	for index := 0; index < int(body.NamedChildCount()); index++ {
+		entry := body.NamedChild(index)
+		if entry.Type() != "keyed_element" {
+			continue
+		}
+		key := goLiteralElement(entry.ChildByFieldName("key"))
+		value := goLiteralElement(entry.ChildByFieldName("value"))
+		if key == nil || value == nil {
+			continue
+		}
+		location := element
+		location.Field = key.Content(w.src)
+		w.writeLocation(location, entry, w.exprSources(value))
+		if object, ok := w.objectBinding(value); ok && object.reference {
+			target := valueflow.Location{ObjectID: object.id, OwnerID: w.ownerID, AliasGroup: object.aliasGroup}
+			w.memory.BindReference(location, target, w.controlDepth > 0 || object.candidate)
+		} else if value.Type() == "composite_literal" {
+			w.initializeContainerValueFields(location, value)
 		}
 	}
 }

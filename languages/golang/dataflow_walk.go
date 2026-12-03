@@ -1,7 +1,10 @@
 package golang
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/valueflow"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -361,7 +364,7 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 	rhsSources := w.flowSources(right)
 	line := int(n.StartPoint().Row) + 1
 	leftItems := w.expressionList(left)
-	for _, lhs := range leftItems {
+	for position, lhs := range leftItems {
 		if lhs == nil || lhs.Type() != "identifier" && lhs.Type() != basetypes.GoNilLiteral {
 			continue
 		}
@@ -380,7 +383,44 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 			}
 			w.emitValueFlow(src, id, line, true)
 		}
+		if position == len(leftItems)-1 {
+			w.bindRangeElementReference(id, right, len(leftItems))
+		}
 	}
+}
+
+// bindRangeElementReference attaches the value slot of a known container to the
+// possible referenced allocations without treating the whole container as an element.
+func (w *goFlowWalker) bindRangeElementReference(target string, containerNode *sitter.Node, slots int) {
+	container, ok := w.objectBinding(containerNode)
+	if !ok {
+		return
+	}
+	containerType := w.tenv[strings.TrimSpace(containerNode.Content(w.src))]
+	isChannel := strings.HasPrefix(containerType, "chan ") || strings.HasPrefix(containerType, "<-chan ")
+	if slots < 2 && !strings.HasPrefix(containerType, "[]") && !strings.HasPrefix(containerType, "[") && !isChannel {
+		return
+	}
+	var references []valueflow.ObjectReference
+	if isChannel {
+		if location, ok := w.channelLocation(containerNode); ok {
+			references = w.memory.References(location)
+		}
+	} else {
+		references = w.memory.ElementReferences(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup})
+	}
+	if len(references) == 0 {
+		w.memory.CopyElementFields(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup}, valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
+		w.reportMemoryBudget(containerNode)
+		return
+	}
+	first := references[0]
+	for _, reference := range references[1:] {
+		w.memory.JoinObjects(w.ownerID, first.ObjectID, reference.ObjectID)
+	}
+	w.objects[target] = goObjectBinding{id: first.ObjectID, aliasGroup: first.AliasGroup, reference: true, candidate: true}
+	w.memory.CopyElementFields(valueflow.Location{ObjectID: container.id, OwnerID: w.ownerID, AliasGroup: container.aliasGroup}, valueflow.Location{ObjectID: target, OwnerID: w.ownerID})
+	w.reportMemoryBudget(containerNode)
 }
 
 // tryHandleRecvExpr checks whether unary_expression is channel reception (<-ch)

@@ -203,6 +203,97 @@ func (state *State) References(location Location) []ObjectReference {
 	return targets
 }
 
+// ElementReferences returns reference targets stored in this object's keyed elements.
+// Iteration cannot identify which runtime element is selected, so every result is a candidate.
+func (state *State) ElementReferences(location Location) []ObjectReference {
+	objects := state.aliases[objectAliasIdentity(location.OwnerID, location.ObjectID)]
+	keys := state.readKeys(location, objects)
+	targets := make([]ObjectReference, 0)
+	for _, key := range keys {
+		definition, exists := state.definitions[key]
+		if !exists {
+			continue
+		}
+		other := definition.location
+		aliased := objectsMayAlias(objects, location, other)
+		if aliased {
+			other.ObjectID = location.ObjectID
+		}
+		possible, _ := locationsIntersect(location, other)
+		if !possible || definition.location.Field != "" || definition.location.Key.Identity() == "" || definition.reference == nil {
+			continue
+		}
+		for _, target := range definition.reference.targets {
+			target.Candidate = true
+			targets = append(targets, target)
+		}
+	}
+	return uniqueObjectReferences(targets)
+}
+
+// CopyElementFields joins keyed value fields into one uncertain iteration value.
+func (state *State) CopyElementFields(from, to Location) bool {
+	if from.OwnerID == "" || from.OwnerID != to.OwnerID || from.ObjectID == "" || to.ObjectID == "" {
+		return false
+	}
+	objects := state.aliases[objectAliasIdentity(from.OwnerID, from.ObjectID)]
+	keys := state.readKeys(from, objects)
+	valuesByField := map[string][]Value{}
+	referencesByField := map[string][]ObjectReference{}
+	for _, key := range keys {
+		definition, exists := state.definitions[key]
+		if !exists {
+			continue
+		}
+		other := definition.location
+		aliased := objectsMayAlias(objects, from, other)
+		if aliased {
+			other.ObjectID = from.ObjectID
+		}
+		sameObject := definition.location.ObjectID == from.ObjectID || aliased
+		if definition.location.OwnerID != from.OwnerID || !sameObject || definition.location.Field == "" || definition.location.Key.Identity() == "" {
+			continue
+		}
+		field := definition.location.Field
+		for _, value := range definition.values {
+			value.Candidate = true
+			valuesByField[field] = append(valuesByField[field], value)
+		}
+		if definition.reference != nil {
+			for _, reference := range definition.reference.targets {
+				reference.Candidate = true
+				referencesByField[field] = append(referencesByField[field], reference)
+			}
+		}
+	}
+	fields := make([]string, 0, len(valuesByField)+len(referencesByField))
+	seen := map[string]bool{}
+	for field := range valuesByField {
+		seen[field] = true
+		fields = append(fields, field)
+	}
+	for field := range referencesByField {
+		if !seen[field] {
+			fields = append(fields, field)
+		}
+	}
+	sort.Strings(fields)
+	for _, field := range fields {
+		location := to
+		location.Field = field
+		if values := uniqueValues(valuesByField[field], true); len(values) > 0 {
+			state.Write(location, values, true)
+		}
+		if references := uniqueObjectReferences(referencesByField[field]); len(references) > 0 {
+			for _, reference := range references {
+				reference.Candidate = true
+				state.BindReference(location, Location{ObjectID: reference.ObjectID, OwnerID: to.OwnerID, AliasGroup: reference.AliasGroup, Candidate: true}, true)
+			}
+		}
+	}
+	return len(fields) > 0
+}
+
 // SummarizeCandidate replaces a content location's representations after its graph summary preserves every prior definition.
 func (state *State) SummarizeCandidate(location Location, summary string) bool {
 	if summary == "" || state.truncated || location.AliasGroup != "" || len(state.PossibleObjects(location.OwnerID, location.ObjectID)) > 1 || location.Field != basetypes.ContentStorageField || location.Key.Identity() != "" {
