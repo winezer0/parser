@@ -124,6 +124,28 @@ func TestSourceCoordinateMapRejectsInvalidBoundariesAndEncodings(t *testing.T) {
 	}
 }
 
+func TestSourceCoordinateMapRejectsPublicPositionsInsideUTF8Runes(t *testing.T) {
+	coordinates := NewSourceCoordinateMap([]byte("a🚀b"))
+	for _, offset := range []int{2, 3, 4} {
+		if _, err := coordinates.PublicPositionAtByteOffset(offset); !errors.Is(err, ErrInvalidSourceCoordinate) {
+			t.Errorf("PublicPositionAtByteOffset(%d) error = %v, want ErrInvalidSourceCoordinate", offset, err)
+		}
+		if _, err := coordinates.ByteOffsetFromPublicPosition(LexicalPosition{Line: 1, Column: offset + 1}); !errors.Is(err, ErrInvalidSourceCoordinate) {
+			t.Errorf("ByteOffsetFromPublicPosition(%d) error = %v, want ErrInvalidSourceCoordinate", offset+1, err)
+		}
+	}
+
+	// Raw byte sources remain addressable when the input itself is not UTF-8 text.
+	invalidUTF8 := NewSourceCoordinateMap([]byte{0xff, 'x'})
+	position, err := invalidUTF8.PublicPositionAtByteOffset(1)
+	if err != nil || position != (LexicalPosition{Line: 1, Column: 2}) {
+		t.Fatalf("raw invalid-UTF-8 byte position = %#v, %v", position, err)
+	}
+	if offset, err := invalidUTF8.ByteOffsetFromPublicPosition(position); err != nil || offset != 1 {
+		t.Fatalf("raw invalid-UTF-8 byte offset = %d, %v", offset, err)
+	}
+}
+
 func TestSourceCoordinateMapAcceptsOnlyProvableUnspecifiedEncoding(t *testing.T) {
 	for _, test := range []struct {
 		name      string
@@ -135,7 +157,7 @@ func TestSourceCoordinateMapAcceptsOnlyProvableUnspecifiedEncoding(t *testing.T)
 		{name: "ASCII position", source: "abc", character: 2, want: LexicalPosition{Line: 1, Column: 3}},
 		{name: "CJK boundary shared by UTF-16 and UTF-32", source: "你a", character: 1, want: LexicalPosition{Line: 1, Column: 4}},
 		{name: "emoji interpretations disagree", source: "🚀 Woo", character: 3, wantError: ErrAmbiguousSourcePositionEncoding},
-		{name: "out of range under every encoding", source: "abc", character: 9, wantError: ErrAmbiguousSourcePositionEncoding},
+		{name: "out of range under every encoding", source: "abc", character: 9, wantError: ErrInvalidSourceCoordinate},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got, err := NewSourceCoordinateMap([]byte(test.source)).PublicPositionFromUnspecifiedEncoding(0, test.character)
@@ -150,15 +172,24 @@ func TestSourceCoordinateMapAcceptsOnlyProvableUnspecifiedEncoding(t *testing.T)
 			}
 		})
 	}
+	if _, err := NewSourceCoordinateMap([]byte{0xff}).PublicPositionFromUnspecifiedEncoding(0, 0); !errors.Is(err, ErrInvalidSourcePositionEncoding) {
+		t.Fatalf("invalid UTF-8 source error = %v, want ErrInvalidSourcePositionEncoding", err)
+	}
 }
 
 func TestSourceCoordinateMapUnspecifiedRangeUsesOneEncodingForBothEndpoints(t *testing.T) {
 	coordinates := NewSourceCoordinateMap([]byte("🚀x"))
-	if _, _, err := coordinates.PublicRangeFromUnspecifiedEncoding(0, 2, 0, 5); !errors.Is(err, ErrAmbiguousSourcePositionEncoding) {
-		t.Fatalf("range with endpoints valid only under different encodings error = %v, want ambiguity", err)
+	if _, _, err := coordinates.PublicRangeFromUnspecifiedEncoding(0, 2, 0, 5); !errors.Is(err, ErrInvalidSourceCoordinate) {
+		t.Fatalf("range with no coherent encoding error = %v, want invalid coordinate", err)
 	}
 	start, end, err := NewSourceCoordinateMap([]byte("你 a")).PublicRangeFromUnspecifiedEncoding(0, 1, 0, 2)
 	if err != nil || start != (LexicalPosition{Line: 1, Column: 4}) || end != (LexicalPosition{Line: 1, Column: 5}) {
 		t.Fatalf("unambiguous range = %#v-%#v, %v", start, end, err)
+	}
+	if _, _, err := NewSourceCoordinateMap([]byte("abc")).PublicRangeFromUnspecifiedEncoding(0, 9, 0, 10); !errors.Is(err, ErrInvalidSourceCoordinate) {
+		t.Fatalf("out-of-range range error = %v, want invalid coordinate", err)
+	}
+	if _, _, err := NewSourceCoordinateMap([]byte("🚀 Woo")).PublicRangeFromUnspecifiedEncoding(0, 3, 0, 4); !errors.Is(err, ErrAmbiguousSourcePositionEncoding) {
+		t.Fatalf("range with differing valid encodings error = %v, want ambiguity", err)
 	}
 }

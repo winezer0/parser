@@ -2684,3 +2684,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 固化公共源码列为 1-based UTF-8 字节列；Tree-sitter 的 `Point.Column` 已是 UTF-8 字节偏移，因此语言提取器输出和节点身份不需要重写或增加 extractor revision。`SyntaxFact` 的真实 Go 解析回归验证中文前缀后的标识符列与源码字节偏移一致。
 - `basetypes.SourceCoordinateMap` 借用不可变源码快照，索引行起点，并在公共字节位置与 UTF-8/UTF-16/UTF-32 协议字符之间转换；不复制源码，不复用会改变 CRLF/尾随空行语义的索引。非法 UTF-8、代理对/多字节内部边界及越界位置返回错误；未声明编码只接受可证明相同的范围边界。
 - `go test ./basetypes ./prequery`、`go test -race ./basetypes` 与 `go vet ./basetypes` 通过。相关模块测试还覆盖坐标往返、CRLF、空行、文件尾和未知/非法位置。
+
+## 2026-12-04 坐标有效性与 Unicode 边界复核
+
+- 未声明编码时只比较成功映射：唯一候选或相同候选可接受，成功候选位置冲突才报告歧义；所有编码均无法映射时返回非法坐标，源码本身不是有效 UTF-8 时保留编码错误。范围两端仍须由同一编码映射。
+- UTF-8 有效性与行起点在同一遍扫描中建立，之后字节偏移的 rune 边界检查保持常数成本；有效 UTF-8 文本拒绝 rune 内偏移，含非法 UTF-8 的原始字节输入保留既有字节寻址行为。
+- `go test ./basetypes`、`go test -race ./basetypes` 与 `go vet ./basetypes` 通过。`go test -cover ./basetypes` 为 78.4%（包内存量缺口未扩展到无关用例）；本次新增/修正的坐标映射函数覆盖率为 84.6%–100%。

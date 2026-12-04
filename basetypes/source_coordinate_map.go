@@ -39,26 +39,36 @@ var (
 type SourceCoordinateMap struct {
 	source     []byte
 	lineStarts []int
+	// validUTF8 is computed with the line index so each position lookup stays O(log lines).
+	// Invalid byte streams keep their historical byte-addressable positions for raw search results.
+	validUTF8  bool
 }
 
 // NewSourceCoordinateMap builds a line-start index without copying the source snapshot.
 func NewSourceCoordinateMap(source []byte) *SourceCoordinateMap {
-	return &SourceCoordinateMap{source: source, lineStarts: sourceLineStarts(source)}
+	lineStarts, validUTF8 := sourceLineStarts(source)
+	return &SourceCoordinateMap{source: source, lineStarts: lineStarts, validUTF8: validUTF8}
 }
 
-func sourceLineStarts(source []byte) []int {
+func sourceLineStarts(source []byte) ([]int, bool) {
 	starts := []int{0}
-	for offset, value := range source {
-		if value == '\n' {
+	validUTF8 := true
+	for offset := 0; offset < len(source); {
+		if source[offset] == '\n' {
 			starts = append(starts, offset+1)
 		}
+		_, width := utf8.DecodeRune(source[offset:])
+		if width == 1 && source[offset] >= utf8.RuneSelf {
+			validUTF8 = false
+		}
+		offset += width
 	}
-	return starts
+	return starts, validUTF8
 }
 
 // PublicPositionAtByteOffset converts a zero-based byte offset to a one-based line and UTF-8 byte column.
 func (m *SourceCoordinateMap) PublicPositionAtByteOffset(offset int) (LexicalPosition, error) {
-	if m == nil || offset < 0 || offset > len(m.source) || len(m.lineStarts) == 0 {
+	if m == nil || offset < 0 || offset > len(m.source) || len(m.lineStarts) == 0 || !m.isUTF8Boundary(offset) {
 		return LexicalPosition{}, ErrInvalidSourceCoordinate
 	}
 	lineIndex := sort.Search(len(m.lineStarts), func(index int) bool { return m.lineStarts[index] > offset }) - 1
@@ -78,7 +88,11 @@ func (m *SourceCoordinateMap) ByteOffsetFromPublicPosition(position LexicalPosit
 	if columnOffset > end-start {
 		return 0, ErrInvalidSourceCoordinate
 	}
-	return start + columnOffset, nil
+	offset := start + columnOffset
+	if !m.isUTF8Boundary(offset) {
+		return 0, ErrInvalidSourceCoordinate
+	}
+	return offset, nil
 }
 
 // PublicPositionFromEncodedPosition converts a zero-based protocol line and character to a public position.
@@ -111,9 +125,13 @@ func (m *SourceCoordinateMap) PublicPositionFromUnspecifiedEncoding(line, charac
 	}
 	var candidate LexicalPosition
 	hasCandidate := false
+	var invalidSourceEncoding error
 	for _, encoding := range encodings {
 		position, err := m.PublicPositionFromEncodedPosition(line, character, encoding)
 		if err != nil {
+			if errors.Is(err, ErrInvalidSourcePositionEncoding) {
+				invalidSourceEncoding = err
+			}
 			continue
 		}
 		if hasCandidate && position != candidate {
@@ -122,7 +140,11 @@ func (m *SourceCoordinateMap) PublicPositionFromUnspecifiedEncoding(line, charac
 		candidate, hasCandidate = position, true
 	}
 	if !hasCandidate {
-		return LexicalPosition{}, ErrAmbiguousSourcePositionEncoding
+		// Reserve ambiguity for multiple successful interpretations; exhausted valid inputs are malformed coordinates.
+		if invalidSourceEncoding != nil {
+			return LexicalPosition{}, invalidSourceEncoding
+		}
+		return LexicalPosition{}, ErrInvalidSourceCoordinate
 	}
 	return candidate, nil
 }
@@ -136,10 +158,14 @@ func (m *SourceCoordinateMap) PublicRangeFromUnspecifiedEncoding(startLine, star
 	}
 	var candidateStart, candidateEnd LexicalPosition
 	hasCandidate := false
+	var invalidSourceEncoding error
 	for _, encoding := range encodings {
 		start, startErr := m.PublicPositionFromEncodedPosition(startLine, startCharacter, encoding)
 		end, endErr := m.PublicPositionFromEncodedPosition(endLine, endCharacter, encoding)
 		if startErr != nil || endErr != nil {
+			if errors.Is(startErr, ErrInvalidSourcePositionEncoding) || errors.Is(endErr, ErrInvalidSourcePositionEncoding) {
+				invalidSourceEncoding = ErrInvalidSourcePositionEncoding
+			}
 			continue
 		}
 		if hasCandidate && (start != candidateStart || end != candidateEnd) {
@@ -148,7 +174,11 @@ func (m *SourceCoordinateMap) PublicRangeFromUnspecifiedEncoding(startLine, star
 		candidateStart, candidateEnd, hasCandidate = start, end, true
 	}
 	if !hasCandidate {
-		return LexicalPosition{}, LexicalPosition{}, ErrAmbiguousSourcePositionEncoding
+		// As above, malformed ranges must not be mislabeled as encoding ambiguity.
+		if invalidSourceEncoding != nil {
+			return LexicalPosition{}, LexicalPosition{}, invalidSourceEncoding
+		}
+		return LexicalPosition{}, LexicalPosition{}, ErrInvalidSourceCoordinate
 	}
 	return candidateStart, candidateEnd, nil
 }
@@ -190,6 +220,13 @@ func (m *SourceCoordinateMap) lineBounds(line int) (int, int, int, error) {
 		protocolEnd--
 	}
 	return start, end, protocolEnd, nil
+}
+
+func (m *SourceCoordinateMap) isUTF8Boundary(offset int) bool {
+	if !m.validUTF8 || offset == 0 || offset == len(m.source) {
+		return true
+	}
+	return utf8.RuneStart(m.source[offset])
 }
 
 func byteOffsetFromEncodedCharacter(line []byte, character int, encoding SourcePositionEncoding) (int, error) {
