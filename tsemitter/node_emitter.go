@@ -17,6 +17,7 @@ import (
 // construction and edge creation code from language extractors.
 // Usage: create a NodeEmitter in each language Extract() flow and pass it to emitXxx helpers.
 type NodeEmitter struct {
+	// missingValueReads belongs to one file extraction shared by its traversal adapters.
 	missingValueReads map[string]bool
 	FilePath          string // Current file path.
 	FileID            string // File node ID.
@@ -103,6 +104,7 @@ func NewNodeEmitter(config NodeEmitterConfig) *NodeEmitter {
 	// FileID is an encoded identity; its namespace and symbol fields are not paths.
 	fileID := config.FileID
 	return &NodeEmitter{
+		missingValueReads: make(map[string]bool),
 		Root:              config.Root,
 		FilePath:          filePath,
 		FileID:            fileID,

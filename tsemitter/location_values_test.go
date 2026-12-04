@@ -134,11 +134,19 @@ func TestRepeatedMissingReadKeepsOneOriginalLoss(t *testing.T) {
 	other := NewLocationValues(NewNodeEmitter(NodeEmitterConfig{FilePath: "missing.go", Language: basetypes.LanguageGo, Result: otherResult}), nil)
 	other.Read(access)
 	require.Equal(t, result.Quality.Diagnostics, otherResult.Quality.Diagnostics, "separate extractions must retain their own loss")
+	otherPosition := access
+	otherPosition.Node = tree.RootNode().NamedChild(1)
+	otherPositionID := NewLocationValues(values.emitter, nil).Read(otherPosition)
+	require.NotEqual(t, id, otherPositionID)
 	otherAccess := access
 	otherAccess.OwnerID = "other-owner"
-	NewLocationValues(values.emitter, nil).Read(otherAccess)
-	require.Len(t, result.Quality.Diagnostics, 2, "different callable reads must retain independent losses")
-	require.Equal(t, "other-owner", result.Quality.Diagnostics[1].Symbol)
+	otherAccess.Location.OwnerID = "other-owner"
+	otherAccessID := NewLocationValues(values.emitter, nil).Read(otherAccess)
+	require.Equal(t, []basetypes.StageDiagnostic{
+		{Code: basetypes.GapValueDefinitionMissing, FilePath: "missing.go", Symbol: "owner", NodeID: id, Line: 1, Column: 1, Count: 1},
+		{Code: basetypes.GapValueDefinitionMissing, FilePath: "missing.go", Symbol: "owner", NodeID: otherPositionID, Line: 2, Column: 1, Count: 1},
+		{Code: basetypes.GapValueDefinitionMissing, FilePath: "missing.go", Symbol: "other-owner", NodeID: otherAccessID, Line: 1, Column: 1, Count: 1},
+	}, result.Quality.Diagnostics, "different positions and owners must retain independent losses")
 	// A later write must still be processed; memoizing the missing read would lose its reaching definition.
 	write := values.Write(access, nil, false)
 	require.Equal(t, id, values.Read(access))
@@ -148,5 +156,5 @@ func TestRepeatedMissingReadKeepsOneOriginalLoss(t *testing.T) {
 	}
 	require.Equal(t, []string{write + " -> " + id}, flows)
 	require.Equal(t, basetypes.StageStatusPartial, result.Quality.OverallStatus)
-	require.Len(t, result.Quality.Diagnostics, 2)
+	require.Len(t, result.Quality.Diagnostics, 3)
 }

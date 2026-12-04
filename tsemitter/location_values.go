@@ -44,6 +44,7 @@ func NewLocationValues(emitter *NodeEmitter, state *valueflow.State) *LocationVa
 	}
 	var missingReads map[string]bool
 	if emitter != nil {
+		// Keep zero-value emitters usable; production constructors initialize this file-scoped set.
 		if emitter.missingValueReads == nil {
 			emitter.missingValueReads = make(map[string]bool)
 		}
