@@ -2656,3 +2656,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 相关 Go/valueflow/tsemitter/pipeline 整包测试通过，初轮覆盖率 90.0%/94.5%/88.5%/82.5%；相关 vet 通过。CodeIndex Memory/SQLite 只读重开逐事实 parity 通过；集成用例第一次因新增源行号断言偏移失败，第二次确认默认索引有 opaque_field_content 回退，因此断言应检查其 candidate/assumption，不应错误要求回退边不存在。未为通过测试而删回退证据。生产语义变化对应 Go extractor revision 106→107。
 - 初轮 Go 的90.0%为四舍五入（实际89.9806%）；补测合法单变量/无绑定range及循环/分支后候选读取后，最终为5590/6198＝90.1904%，valueflow/tsemitter/pipeline为94.4724%/88.5196%/82.4641%。末轮整包测试通过，生产代码不变。共享接口不增加包或依赖方向，valueflow与tsemitter的候选集合仍由单walker所有，受现有预算约束。
 - revision107固定Enola复验完成：429文件、原始1365份字节清单一致，无失败/超时；诊断/状态与revision106相同，200个Go节点仅meta变化、边移除3/增加5，其余6张事实表完全一致。逐字段/源码归因、FTS/scope/契约与SQLite完整性验证通过，详见根仓TODO中的最新复审验收。原始数据位于LocalAppData/mgcodesec/benchmark-results/remaining-review-20261204/enola-repair；此单次运行不用于证明性能收益。
+
+## 2026-12-04 Go 标准库与外部 API 符号元数据补全
+
+- GoSec 真值 fixture 中的 UNRS 证据来自符号 catalog 缺项：补充 `errors.New` 返回类型、`io.EOF`、`os.O_CREATE/O_RDWR`、`archive/tar.TypeDir`、`net/http.DefaultTransport`，以及 `archive/tar.Header.Typeflag`、`mime/multipart.FileHeader.Filename` 字段。包身份使用规范导入路径，避免别名和全限定类型被当成不同符号。
+- Gin `Context.FormFile` 显式声明返回 `*mime/multipart.FileHeader` 和 `error`，使后续 `Filename` 字段解析依赖类型事实而非局部名称猜测；GoSec fixture 因该类型事实转为已解析，移除旧的“仍应 unresolved”断言并增加精确目标真值。
+- 定向 catalog 测试通过（stdlib 与 externalapi 共 408 项）；GoSec resolution truth fixture 的 26 个用例通过。根仓库正式全量脚本中 parser 完整测试与 vet 通过，模块测试用时 161.72 秒。

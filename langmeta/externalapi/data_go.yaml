@@ -408,6 +408,7 @@ symbols:
       receiver: Context
       name: FormFile
       kind: method
+      return_types: ['*mime/multipart.FileHeader', error]
       arity:
         min: 1
         max: 1

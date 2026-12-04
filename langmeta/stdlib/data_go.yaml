@@ -30,6 +30,8 @@ types:
       name: Reader
     - package: io
       name: Writer
+    - package: mime/multipart
+      name: FileHeader
     - package: net
       name: IP
     - package: net/http
@@ -152,6 +154,11 @@ package_rules:
     - pattern: unsafe
       match: prefix
 symbols:
+    - package: errors
+      name: New
+      kind: function
+      return_types: [error]
+      arity: {min: 1, max: 1}
     - package: io
       name: ReadFull
       kind: function
@@ -1301,6 +1308,14 @@ fields:
       receiver: Header
       name: Name
       type: string
+    - package: archive/tar
+      receiver: Header
+      name: Typeflag
+      type: byte
+    - package: mime/multipart
+      receiver: FileHeader
+      name: Filename
+      type: string
     - package: net/http
       receiver: Request
       name: Body
@@ -1356,5 +1371,30 @@ globals:
     - package: math
       qualifier: math
       name: MaxInt64
+      kind: constant
+      visibility: qualified
+    - package: archive/tar
+      qualifier: archive/tar
+      name: TypeDir
+      kind: constant
+      visibility: qualified
+    - package: io
+      qualifier: io
+      name: EOF
+      kind: variable
+      visibility: qualified
+    - package: net/http
+      qualifier: net/http
+      name: DefaultTransport
+      kind: variable
+      visibility: qualified
+    - package: os
+      qualifier: os
+      name: O_CREATE
+      kind: constant
+      visibility: qualified
+    - package: os
+      qualifier: os
+      name: O_RDWR
       kind: constant
       visibility: qualified
