@@ -28,8 +28,8 @@ type CapturedNode struct {
 	Text      string        // Raw text content of the node.
 	StartLine int           // Start line, 0-based per tree-sitter convention.
 	EndLine   int           // End line, 0-based.
-	StartCol  int           // Start column.
-	EndCol    int           // End column.
+	StartCol  int           // One-based UTF-8 byte column; zero means unknown.
+	EndCol    int           // One-based UTF-8 byte column; zero means unknown.
 	Node      *tsitter.Node // Pointer to the underlying tree-sitter node.
 }
 

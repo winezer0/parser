@@ -19,7 +19,7 @@ type EdgeKey struct {
 	Kind             EdgeKind // Relation edge type
 	FilePath         string   // File path where the relation appears
 	Line             int      // Source code line number of the relation
-	SourceCol        int      // Zero-based source column of the relation
+	SourceCol        int      // One-based UTF-8 byte column of the relation; zero is unknown.
 	ArgCount         string   // Canonical accepted argument range; empty means unknown
 	Alias            string   // Reserved canonical alias; currently empty for persisted edges
 	RelationIdentity string   // Canonical identity for structured relation slots.

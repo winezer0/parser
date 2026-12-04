@@ -3,7 +3,7 @@ package basetypes
 // SourceLineBase is the first line number exposed by parser and CodeIndex APIs.
 const SourceLineBase = 1
 
-// SourceColumnBase is the first column exposed by parser and CodeIndex APIs.
+// SourceColumnBase is the first public one-based UTF-8 byte column.
 const SourceColumnBase = 1
 
 // ParameterIndexBase is the first parameter index exposed by parser and CodeIndex APIs.
@@ -23,12 +23,12 @@ func SourceLineFromTreeSitterRow(row uint32) int {
 	return int(row) + SourceLineBase
 }
 
-// SourceColumnFromTreeSitterColumn converts Tree-sitter's zero-based column to a one-based source column.
+// SourceColumnFromTreeSitterColumn converts Tree-sitter's zero-based UTF-8 byte column to a public byte column.
 func SourceColumnFromTreeSitterColumn(column uint32) int {
 	return int(column) + SourceColumnBase
 }
 
-// TreeSitterColumnFromSourceColumn converts a one-based source column to a zero-based Tree-sitter column.
+// TreeSitterColumnFromSourceColumn converts a public UTF-8 byte column to Tree-sitter's zero-based byte column.
 // It returns -1 for the unknown column value or any invalid column.
 func TreeSitterColumnFromSourceColumn(column int) int {
 	if column < SourceColumnBase {
@@ -95,7 +95,10 @@ func ZeroBasedLineFromSourceLine(line int) int {
 	return line - SourceLineBase
 }
 
-// SourceColumnFromZeroBased converts a protocol column to a public column or unknown.
+// SourceColumnFromZeroBased converts a zero-based UTF-8 byte column to a public byte column or unknown.
+// Protocol offsets in UTF-16 or UTF-32 units must use SourceCoordinateMap instead.
+//
+// Deprecated: use SourceCoordinateMap when the input comes from a protocol or source offset.
 func SourceColumnFromZeroBased(column int) int {
 	if column < 0 {
 		return UnknownSourceColumn

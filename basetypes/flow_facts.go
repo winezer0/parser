@@ -9,7 +9,7 @@ type DataflowFact struct {
 	TargetID                string
 	SourceFile              string
 	Line                    int
-	SourceCol               int
+	SourceCol               int // One-based UTF-8 byte column; zero means unknown.
 	ArgIndex                int
 	HasArgIndex             bool
 	ReturnIndex             int
@@ -317,7 +317,7 @@ type AssignmentFact struct {
 	Source    string
 	Target    string
 	Line      int
-	SourceCol int
+	SourceCol int // One-based UTF-8 byte column; zero means unknown.
 	Meta      map[string]any
 }
 

@@ -14,10 +14,10 @@ type Node struct {
 	FilePath string   `json:"file_path"`
 	// StartLine is one-based; zero means the source position is unknown.
 	StartLine int `json:"start_line"`
-	StartCol  int `json:"start_col,omitempty"`
+	StartCol  int `json:"start_col,omitempty"` // One-based UTF-8 byte column; zero means unknown.
 	// EndLine is one-based and inclusive; zero means the source position is unknown.
 	EndLine  int    `json:"end_line,omitempty"`
-	EndCol   int    `json:"end_col,omitempty"`
+	EndCol   int    `json:"end_col,omitempty"` // One-based UTF-8 byte column; zero means unknown.
 	Language string `json:"language"`
 	Ecosys   string `json:"ecosys,omitempty"`  // Framework or ecosystem marker, such as express, nestjs, gin, or pubsub.
 	Version  string `json:"version,omitempty"` // Module or package version used in canonical module identity.

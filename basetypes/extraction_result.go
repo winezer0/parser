@@ -78,7 +78,7 @@ type ImportBindingFact struct {
 	DeclaredPackageName string
 	UnitHint            CodeUnitHint
 	StartLine           int
-	StartCol            int
+	StartCol            int // One-based UTF-8 byte column; zero means unknown.
 	BindingOrdinal      int
 	BindingKind         string
 	ResolutionSource    string

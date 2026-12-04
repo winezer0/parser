@@ -4,7 +4,7 @@ import "fmt"
 
 const lexicalDeclarationFormat = "%d:%d"
 
-// LexicalPosition is a one-based source position; zero denotes unknown.
+// LexicalPosition is a one-based source position with a UTF-8 byte column; zero denotes unknown.
 type LexicalPosition struct {
 	Line   int `json:"line"`
 	Column int `json:"column"`

@@ -15,9 +15,9 @@ type SyntaxFact struct {
 	EndByte   uint32
 	// StartLine and EndLine are one-based; zero means unknown.
 	StartLine int
-	StartCol  int // one-based source column; zero means unknown
+	StartCol  int // one-based UTF-8 byte column; zero means unknown
 	EndLine   int
-	EndCol    int // one-based source column; zero means unknown
+	EndCol    int // one-based UTF-8 byte column; zero means unknown
 }
 
 // SyntaxFacts groups reusable syntax-level facts for one file.

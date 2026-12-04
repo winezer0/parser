@@ -36,6 +36,40 @@ func TestBuildSyntaxFactsIndexesSharedLightweightFacts(t *testing.T) {
 	}
 }
 
+func TestSyntaxFactColumnsRemainUTF8BytesAfterUnicodePrefix(t *testing.T) {
+	source := []byte("package sample\nfunc run() { _ = 你好; _ = target }\n")
+	tree, err := prequery.ParseFile(source, golang.GetLanguage())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Close()
+
+	facts := BuildSyntaxFacts(nil, source, tree.RootNode())
+	lineStart := 0
+	for offset, value := range source {
+		if value == '\n' {
+			lineStart = offset + 1
+			break
+		}
+	}
+	wantColumn := 1
+	for _, value := range source[lineStart:] {
+		if value == 't' {
+			break
+		}
+		wantColumn++
+	}
+	for _, identifier := range facts.Identifiers() {
+		if identifier.Text == "target" {
+			if identifier.StartLine != 2 || identifier.StartCol != wantColumn {
+				t.Fatalf("target position = %d:%d, want 2:%d UTF-8 byte column", identifier.StartLine, identifier.StartCol, wantColumn)
+			}
+			return
+		}
+	}
+	t.Fatal("target identifier was not indexed")
+}
+
 func TestSyntaxFactsQueriesReturnCopies(t *testing.T) {
 	facts := &SyntaxFacts{
 		declarations: []SyntaxFact{{Text: "original"}},

@@ -15,7 +15,7 @@ type ToNode struct {
 	// === File path and source position ===
 	FilePath  string `json:"file_path,omitempty"`  // File path where the node is defined. Corresponds to Node.FilePath.
 	StartLine int    `json:"start_line,omitempty"` // Starting line number. Corresponds to Node.StartLine.
-	StartCol  int    `json:"start_col,omitempty"`  // Starting column number. Corresponds to Node.StartCol.
+	StartCol  int    `json:"start_col,omitempty"`  // One-based UTF-8 byte column. Corresponds to Node.StartCol.
 
 	// === Shared fields for types, methods, and fields ===
 	ImportType  string      `json:"import_type,omitempty"` // Import kind, such as package/file/class/module/function/constant/variable.
