@@ -47,9 +47,13 @@ func (m *parserOwnedNodeMaterializer) knownStdSymbolNodeID(sym knownStdSymbol) s
 		Language:    sym.Lang,
 		IsResolved:  true,
 	}
+	// A catalog proof must produce the same qualified identity used by graph
+	// persistence, including package variables without receiver types. Clearing
+	// it rejects the entire file (TestStdGlobalEndpointsKeepCanonicalIdentity).
+	toNode = basetypes.CanonicalExternalTarget(toNode)
 	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
-		id = m.addStdSymbolNode(id, sym)
+		id = m.addStdSymbolNode(id, toNode)
 	}
 	return id
 }
@@ -64,17 +68,16 @@ func (m *parserOwnedNodeMaterializer) stdPackageSymbolNodeID(tn basetypes.ToNode
 	return m.knownStdSymbolNodeID(sym)
 }
 
-func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, sym knownStdSymbol) string {
+// addStdSymbolNode retains the proven catalog identity instead of rebuilding it from partial fields.
+func (m *parserOwnedNodeMaterializer) addStdSymbolNode(id string, target basetypes.ToNode) string {
 	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-		ID: id, Kind: sym.Kind, Name: sym.Name, Language: sym.Lang, PkgName: sym.Pkg,
-		SystemLayer: basetypes.SystemLayerStdlib, TypeName: sym.TypeName,
+		ID: id, Kind: target.NodeKind, Name: target.Name, Language: target.Language, PkgName: target.PkgName,
+		SystemLayer: target.SystemLayer, TypeName: target.TypeName, QualName: target.QualName,
 		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,
 	})
 	node.FilePath = ""
-	if sym.TypeName == "" {
-		node.QualName = ""
-	}
+	node.QualName = target.QualName
 	node.InitNodeID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true

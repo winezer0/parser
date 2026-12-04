@@ -2662,3 +2662,9 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - GoSec 真值 fixture 中的 UNRS 证据来自符号 catalog 缺项：补充 `errors.New` 返回类型、`io.EOF`、`os.O_CREATE/O_RDWR`、`archive/tar.TypeDir`、`net/http.DefaultTransport`，以及 `archive/tar.Header.Typeflag`、`mime/multipart.FileHeader.Filename` 字段。包身份使用规范导入路径，避免别名和全限定类型被当成不同符号。
 - Gin `Context.FormFile` 显式声明返回 `*mime/multipart.FileHeader` 和 `error`，使后续 `Filename` 字段解析依赖类型事实而非局部名称猜测；GoSec fixture 因该类型事实转为已解析，移除旧的“仍应 unresolved”断言并增加精确目标真值。
 - 定向 catalog 测试通过（stdlib 与 externalapi 共 408 项）；GoSec resolution truth fixture 的 26 个用例通过。根仓库正式全量脚本中 parser 完整测试与 vet 通过，模块测试用时 161.72 秒。
+## 2026-12-04 主线整合发现的标准库变量身份缺口
+
+- 远端catalog新增io.EOF后，整合组合的首轮固定Enola在internal/upgrade/upgrade.go写图失败：persisted external node qualified name is missing，kind=variable/package=io/name=EOF。运行summary.Error为空但FailedFiles包含该文件，只有428文件成功；完整性检查本身通过不能替代文件成功门槛。失败证据保留在LocalAppData/mgcodesec/benchmark-results/index-correctness-integration-20261204/enola-final。
+- 根因在共享parserowned的knownStdSymbolNodeID/addStdSymbolNode：包级标准库变量没有receiver type时显式清空QualName，既有time.UTC也有相同潜伏问题。新catalog使errors.Is(err,io.EOF)的arg_of来源进入该路径。保留持久化严格校验，不按io.EOF特判、不修改catalog绕过识别、不丢弃节点/诊断。
+- 复用basetypes.CanonicalExternalTarget一次构造完整目标，seen查询和Node物化使用相同qualified identity，不再从部分字段重建或清空限定名。英文关键注释关联TestStdGlobalEndpointsKeepCanonicalIdentity；该表驱动用例在修复前对io.EOF/time.UTC/net/http.DefaultTransport全部失败，修复后验证精确ID、file-less归属、重复物化幂等。既有net/url.Values.Get method身份回归继续通过。
+- 新增CodeIndex别名导入的三个global完整索引/Memory及SQLite只读重开parity；相关共享parserowned、Go和analysiscontract整包测试通过，覆盖率87.4%/90.2%/88.1%。共享身份改变对应ParserContract129→130，Go107/Resolver124保持。最终组合完整验收需在此修复后重跑一次，原失败记录不覆盖。

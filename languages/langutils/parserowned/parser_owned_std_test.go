@@ -65,6 +65,42 @@ func TestMaterializeParserOwnedEndpointsCreatesGoStdPackageVariableNode(t *testi
 	requireStdNode(t, result, result.Edges[0].From, basetypes.KindVariable)
 }
 
+// TestStdGlobalEndpointsKeepCanonicalIdentity covers catalog variables reaching argument source materialization.
+func TestStdGlobalEndpointsKeepCanonicalIdentity(t *testing.T) {
+	for _, test := range []struct{ pkg, name, qualified string }{
+		{"io", "EOF", "io.EOF"},
+		{"time", "UTC", "time.UTC"},
+		{"net/http", "DefaultTransport", "net/http.DefaultTransport"},
+	} {
+		t.Run(test.qualified, func(t *testing.T) {
+			result := &basetypes.ExtractionResult{}
+			callee := &basetypes.Node{Kind: basetypes.KindFunction, Name: "consume", FilePath: "main.go", Language: basetypes.LanguageGo}
+			callee.InitNodeID()
+			result.AddNode(callee)
+			unresolved := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: test.name, PkgName: test.pkg, Language: basetypes.LanguageGo}.ToNodeID()
+			for i := 0; i < 2; i++ {
+				result.AddEdge(&basetypes.Edge{From: unresolved, To: callee.ID, Kind: basetypes.EdgeArgOf, SourceFile: "main.go", Line: 3 + i})
+			}
+			em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "main.go", FileID: "main.go", Language: basetypes.LanguageGo, Result: result})
+			MaterializeParserOwnedEndpoints(em)
+			expected := basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: test.name, PkgName: test.pkg, QualName: test.qualified, Language: basetypes.LanguageGo, SystemLayer: basetypes.SystemLayerStdlib, IsResolved: true}.ToNodeID()
+			for _, edge := range result.Edges {
+				if edge.From != expected {
+					t.Fatalf("source identity=%s, want %s", edge.From, expected)
+				}
+			}
+			node := requireStdNode(t, result, expected, basetypes.KindVariable)
+			if node.QualName != test.qualified || node.FilePath != "" {
+				t.Fatalf("external identity was lost: %+v", node)
+			}
+			MaterializeParserOwnedEndpoints(em)
+			if len(result.Nodes) != 2 {
+				t.Fatalf("repeated materialization duplicated the global: %d nodes", len(result.Nodes))
+			}
+		})
+	}
+}
+
 func TestMaterializeParserOwnedEndpointsCreatesGoQueryGetNode(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	localID := basetypes.ToNode{
