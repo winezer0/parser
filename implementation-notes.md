@@ -2671,3 +2671,10 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 复用basetypes.CanonicalExternalTarget一次构造完整目标，seen查询和Node物化使用相同qualified identity，不再从部分字段重建或清空限定名。英文关键注释关联TestStdGlobalEndpointsKeepCanonicalIdentity；该表驱动用例在修复前对io.EOF/time.UTC/net/http.DefaultTransport全部失败，修复后验证精确ID、file-less归属、重复物化幂等。既有net/url.Values.Get method身份回归继续通过。
 - 新增CodeIndex别名导入的三个global完整索引/Memory及SQLite只读重开parity；相关共享parserowned、Go和analysiscontract整包测试通过，覆盖率87.4%/90.2%/88.1%。共享身份改变对应ParserContract129→130，Go107/Resolver124保持。最终组合完整验收需在此修复后重跑一次，原失败记录不覆盖。
 - 修复后的组合完整Enola验收通过：429文件、无失败/超时，1365个源文件/43356674字节不变；原8条文件级parse errors和质量计数保留。新增4个标准库节点（os.O_CREATE、os.O_RDWR、errors.New、io.EOF），无既有节点变化/删除；其他事实差异仅在Go边/候选证据，符合远端Resolver124和catalog更新。FTS92700行与nodes投影一致，scope/schema/ParserContract130/Go107/Resolver124及完整性检查通过。证据目录为index-correctness-integration-20261204/enola-final-fixed-global-identity，失败首轮独立保留。
+
+## 2026-12-04 Q03 跨遍历适配器重复缺失读取诊断
+
+- 根因：同一文件提取中的不同遍历适配器各自创建 `LocationValues`，缺失读取去重集合原属 adapter，因此同一 operation NodeID 会重复累计。将集合所有权提升到文件级 `NodeEmitter`；正常构造时初始化，零值 emitter 仍由 adapter 延迟初始化。集合只屏蔽重复诊断，读取状态、值流边和后续写入仍照常执行。
+- 回归覆盖同一操作在不同 adapter 重放只报一次、不同 emitter／不同源码位置／不同 owner 分别保留，以及写入后重新读取仍生成真实值流。Parser `tsemitter` 整包测试覆盖率88.1%；定向 race、`./languages/... ./pipeline` 测试和 vet 通过。
+- 当前整合组合固定 Enola NoSemantic 复验通过：输入1365个文件/43,356,674字节，逐文件哈希一致；429个索引文件、0失败/超时/隔离/跳过，Job commit峰值4,052,824,064字节（限额12 GiB），CPU限额75%。文件/阶段/语言状态及8条原有文件级parse errors保持；唯一计数变化为 `value_definition_missing` 3044→3043，其余诊断计数及诊断样本完全一致。八张事实表逐行无差异，FTS 92,700行与nodes投影一致，ParserContract130/Go107/Resolver124、scope、SQLite integrity/FK/端点/Origin/UNRS与持久化投影均通过。
+- 摘要节点/边数94,477/261,889与基线相同；文件级错误顺序因并行解析改变，错误记录多重集相同。运行wall 390.196秒且当时存在外部Go任务，不作为性能样本。正确运行及数据库证据在 `%LOCALAPPDATA%/mgcodesec/benchmark-results/merge-next-20261204/enola-final/results-no-semantic/O1`；此前环境变量误设的semantic_default样本保存在同级 `results/O1`，标记为无效验收，不覆盖。
