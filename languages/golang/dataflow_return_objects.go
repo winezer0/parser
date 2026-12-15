@@ -15,13 +15,14 @@ type goReturnedField struct {
 	expr *sitter.Node
 }
 
-// bindReturnedObjectFields transfers only direct keyed value fields from one unique local return slot.
+// bindReturnedObjectFields transfers bounded keyed field summaries from one unique local return slot.
 func (w *goFlowWalker) bindReturnedObjectFields(target string, position int, call *sitter.Node) {
 	calleeID, entry, ok := w.localReturnBody(call)
 	if !ok || entry.Declaration == nil || entry.Declaration.Type() != "function_declaration" {
 		return
 	}
-	returns, complete := goDirectCompositeReturnFields(entry.Body, position, w.src)
+	summary := goReturnSummary{active: map[string]bool{}, remaining: goReturnSummaryWorkLimit}
+	returns, complete := w.returnedObjectFields(call, position, &summary)
 	if !complete || len(returns) == 0 {
 		return
 	}
@@ -100,45 +101,6 @@ func (w *goFlowWalker) localReturnBody(call *sitter.Node) (string, functions.Fun
 	}
 	entry, ok := w.functionBodies.ByID[matched.ID]
 	return matched.ID, entry, ok
-}
-
-// goDirectCompositeReturnFields requires every return for the selected slot to be a keyed value literal.
-func goDirectCompositeReturnFields(body *sitter.Node, position int, src []byte) ([][]goReturnedField, bool) {
-	var returns [][]goReturnedField
-	complete := true
-	var visit func(*sitter.Node)
-	visit = func(node *sitter.Node) {
-		if node == nil || !complete || node.Type() == "func_literal" {
-			return
-		}
-		if node.Type() == "return_statement" {
-			expressions := make([]*sitter.Node, 0)
-			for index := 0; index < int(node.NamedChildCount()); index++ {
-				expressions = append(expressions, expressionList(node.NamedChild(index))...)
-			}
-			if position >= len(expressions) {
-				complete = false
-				return
-			}
-			literal := goUnwrapParenthesized(expressions[position])
-			if literal == nil || literal.Type() != "composite_literal" || !goStructCompositeLiteral(literal) {
-				complete = false
-				return
-			}
-			fields, ok := goKeyedCompositeFields(literal, "", src)
-			if !ok {
-				complete = false
-				return
-			}
-			returns = append(returns, fields)
-			return
-		}
-		for index := 0; index < int(node.NamedChildCount()); index++ {
-			visit(node.NamedChild(index))
-		}
-	}
-	visit(body)
-	return returns, complete
 }
 
 func expressionList(node *sitter.Node) []*sitter.Node {

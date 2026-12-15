@@ -2690,3 +2690,25 @@ PHP structural call facts preserve explicitly written positional boolean literal
 - 未声明编码时只比较成功映射：唯一候选或相同候选可接受，成功候选位置冲突才报告歧义；所有编码均无法映射时返回非法坐标，源码本身不是有效 UTF-8 时保留编码错误。范围两端仍须由同一编码映射。
 - UTF-8 有效性与行起点在同一遍扫描中建立，之后字节偏移的 rune 边界检查保持常数成本；有效 UTF-8 文本拒绝 rune 内偏移，含非法 UTF-8 的原始字节输入保留既有字节寻址行为。
 - `go test ./basetypes`、`go test -race ./basetypes` 与 `go vet ./basetypes` 通过。`go test -cover ./basetypes` 为 78.4%（包内存量缺口未扩展到无关用例）；本次新增/修正的坐标映射函数覆盖率为 84.6%–100%。
+
+
+## 2026-12-15 - F01 bounded same-file return forwarding
+
+Root cause: keyed-object return binding accepted literal returns only, losing caller field sources through an otherwise source-bound local wrapper. The original two-layer Base/Full regression failed before production edits (Base missing sources, Full call-site fallback only). A single bounded summary now handles both direct and forwarded returns; the old direct-only collector is removed. Each intermediate parameter is resolved by lexical declaration identity and must pass the existing unchanged-parameter proof. Actual caller arguments are evaluated by the existing final binding path, and allocation identity stays caller/callsite/slot scoped. All composed fields remain candidate evidence.
+
+Supports nonrecursive same-file ordinary functions, parameter reorder, explicit and tuple return slots and explained branches. Dynamic/import/method targets, unknown return shapes, recursion, overwritten/address-exposed parameters retain conservative evidence. Expansion is separately bounded at 8 active functions and 64 summary instances per binding; exhaustion uses the existing located value_binding_budget/partial/truncated reporting. Existing object/location defaults remain unchanged. No callee heap/control-flow solver or JSON/XML content model is introduced.
+
+Tests cover positive two-layer composition, same-line isolation and later strong overwrite, branch returns, tuple permutation and explicit call slots; negative cases cover mutation at either wrapper/callee, address exposure, shadowing, unknown/external branches, self/mutual recursion, plus depth/work budgets. Parser Go/valueflow/tsemitter/pipeline full package tests passed at 90.4/94.5/88.1/82.5 percent statement coverage. Relevant vet passed. CodeIndex Memory/SQLite/reopen canonical facts match. Go extractor revision is 108 in CodeIndex analysiscontract; shared ParserContract131 and Resolver125 remain unchanged. Current changes are uncommitted; no fixed Enola, full workspace or performance acceptance is claimed.
+
+F01 final targeted race: parser/languages/golang forwarded-return regressions and CodeIndex inline/forwarded-field Memory/SQLite persistence integration pass. Existing third-party Swift C compiler warnings are retained; no race failure occurred.
+
+
+## 2026-12-15 - F01 boundary review and fixed-input acceptance
+
+The additional review covers address aliases, captured/deferred parameter writes, independent shadowing, branch overwrite and mixed independent returns in Base/Full; all pass without further production edits. Existing conservative handling is retained, not described as a general alias/heap side-effect solver. Relevant Parser full package tests again pass (Go 90.4%, valueflow 94.5%, tsemitter 88.1%, pipeline 82.5%); analysiscontract, backend integration, vet and targeted race pass. No workspace-wide rerun.
+
+Reused the existing receiver-binding-fix-20261204T182131/enola-results/O1 database (131/107/125), without rerunning the historical baseline. One frozen Enola 3095dbdfefbf61c5a91e33d865c6ecbf237f60ba NoSemantic correctness run completes 429 files with no failures/timeouts/quarantine/skips, 4 workers, CPU75% and Job12GiB. All 1365 source files / 43356674 bytes match the historical source manifest. Wall345.203s and peak Job commit4042899456 bytes are resource observations, not paired performance acceptance.
+
+All eight persisted fact tables match row-for-row: nodes92700, edges266210, imports2402, import candidates725, constants19216, diagnostics308, edge candidates9080, file mtimes429. File status partial270/success159, parse_error185/stage_disabled429/value_definition_missing3043 and the eight historical parse-error files remain. FTS92700 matches source projection; scope counts, analysis131/108/125, schema/meta[1,17,3,3], integrity, FK/endpoints/Origin/scope/UNRS/projection invariants pass. This input shows no added F01 fact; targeted tests establish capability, while this run establishes fixed-input combination nonregression. It does not prove general recall or performance benefit.
+
+Evidence: %LOCALAPPDATA%/mgcodesec/benchmark-results/f01-review-20261215; binary SHA256 440A1B1F84D3727CF142ADDB496816950FCA61820A3E4FB8C1631F070B4CE62E. Copied verification scripts validate Go108 without changing original baseline artifacts. Existing unrelated local changes remain separate, no gitlink/staging/commit/merge/push. Authoritative review checklist and remaining scope are in TODO index remaining-task plan.
