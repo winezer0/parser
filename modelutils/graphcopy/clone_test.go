@@ -8,6 +8,27 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+// TestCloneFrozenDiagnostics shares immutable payloads but isolates subsequent writes.
+func TestCloneFrozenDiagnostics(t *testing.T) {
+	diagnostic := basetypes.StageDiagnostic{Code: basetypes.GapValueDefinitionMissing, Count: 1}
+	node := &basetypes.Node{Meta: map[string]any{basetypes.MetaValueFlowDiagnostics: []basetypes.StageDiagnostic{diagnostic}}}
+	if err := basetypes.FreezeValueFlowDiagnostics([]*basetypes.Node{node}); err != nil {
+		t.Fatal(err)
+	}
+	cloned := CloneMeta(node.Meta)
+	if cloned[basetypes.MetaValueFlowDiagnostics] != node.Meta[basetypes.MetaValueFlowDiagnostics] {
+		t.Fatal("immutable payload was copied")
+	}
+	copyNode := &basetypes.Node{Meta: cloned}
+	if err := basetypes.AddValueFlowDiagnostic(copyNode, basetypes.StageDiagnostic{Code: basetypes.GapValueBindingBudget, Count: 1}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := basetypes.ValueFlowDiagnostics(node)
+	if err != nil || !reflect.DeepEqual(got, []basetypes.StageDiagnostic{diagnostic}) {
+		t.Fatalf("source changed: %v, %v", got, err)
+	}
+}
+
 func TestCloneEdgeDeepCopiesMutableValues(t *testing.T) {
 	max := 2
 	edge := &basetypes.Edge{

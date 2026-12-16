@@ -130,6 +130,9 @@ func persistValueDiagnostics(node *Node, diagnostics []StageDiagnostic) {
 		node.Meta = map[string]any{}
 	}
 	items, _ := node.Meta[MetaValueFlowDiagnostics].([]StageDiagnostic)
+	if set, ok := node.Meta[MetaValueFlowDiagnostics].(*valueFlowDiagnosticSet); ok && set != nil {
+		items = set.items
+	}
 	seen := make(map[StageDiagnostic]bool, len(items)+len(diagnostics))
 	for _, item := range items {
 		seen[item] = true
@@ -168,6 +171,12 @@ func ValueFlowDiagnostics(node *Node) ([]StageDiagnostic, error) {
 	}
 	if items, ok := node.Meta[MetaValueFlowDiagnostics].([]StageDiagnostic); ok {
 		return append([]StageDiagnostic(nil), items...), nil
+	}
+	if set, ok := node.Meta[MetaValueFlowDiagnostics].(*valueFlowDiagnosticSet); ok {
+		if set == nil {
+			return nil, nil
+		}
+		return append([]StageDiagnostic(nil), set.items...), nil
 	}
 	encoded, err := json.Marshal(node.Meta[MetaValueFlowDiagnostics])
 	if err != nil {
