@@ -45,7 +45,7 @@ func PersistValueFlowCompleteness(result *ExtractionResult) {
 		}
 		var applicable []StageDiagnostic
 		for _, diagnostic := range pending {
-			if valueDiagnosticApplies(node, owners[diagnostic.Symbol]) {
+			if valueDiagnosticApplies(node, owners[diagnostic.Symbol], diagnostic) {
 				applicable = append(applicable, diagnostic)
 			}
 		}
@@ -97,7 +97,14 @@ func AddValueFlowDiagnostic(node *Node, diagnostic StageDiagnostic) error {
 }
 
 // valueDiagnosticApplies keeps a whole callable conservative, falling back to the file when ownership is unavailable.
-func valueDiagnosticApplies(node, owner *Node) bool {
+func valueDiagnosticApplies(node, owner *Node, diagnostic StageDiagnostic) bool {
+	// File-less synthetic catalog declarations are shared across file batches.
+	// A file/callable fallback must not attach file-local losses to an identity
+	// written by unrelated files; retain only evidence that names this node.
+	if node.FilePath == "" && node.DeclarationOrigin == DeclarationSynthetic &&
+		(node.SystemLayer == SystemLayerBuiltin || node.SystemLayer == SystemLayerStdlib) {
+		return node.ID != "" && (diagnostic.NodeID == node.ID || diagnostic.Symbol == node.ID)
+	}
 	if owner == nil || !IsCallableNodeKind(owner.Kind) || owner.FilePath == "" {
 		return true
 	}

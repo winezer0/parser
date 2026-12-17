@@ -139,3 +139,29 @@ func TestValueFlowDiagnosticOwnership(t *testing.T) {
 	_, err := ValueFlowDiagnostics(&Node{Meta: map[string]any{MetaValueFlowDiagnostics: "invalid"}})
 	require.Error(t, err)
 }
+
+// TestSharedCatalogValueFlowOwnership distinguishes explicit declaration evidence
+// from fallback evidence belonging to another source node.
+func TestSharedCatalogValueFlowOwnership(t *testing.T) {
+	for _, layer := range []SystemLayer{SystemLayerBuiltin, SystemLayerStdlib} {
+		t.Run(string(layer), func(t *testing.T) {
+			shared := &Node{ID: "catalog", Kind: KindType, SystemLayer: layer, DeclarationOrigin: DeclarationSynthetic}
+			source := &Node{ID: "source", Kind: KindLocal, FilePath: "gap.go"}
+			result := &ExtractionResult{}
+			result.AddNode(shared)
+			result.AddNode(source)
+			fallback := StageDiagnostic{Code: GapValueDefinitionMissing, Symbol: "missing-owner", NodeID: source.ID, FilePath: source.FilePath, Line: 3, Column: 5, Count: 1}
+			explicit := StageDiagnostic{Code: GapOpaqueValueFlow, NodeID: shared.ID, Count: 1}
+			result.Quality.Diagnostics = []StageDiagnostic{fallback, explicit}
+			PersistValueFlowCompleteness(result)
+			got, err := ValueFlowDiagnostics(shared)
+			require.NoError(t, err)
+			require.Equal(t, []StageDiagnostic{explicit}, got)
+			require.Equal(t, []string{GapOpaqueValueFlow}, ValueFlowGapCodes(shared))
+			got, err = ValueFlowDiagnostics(source)
+			require.NoError(t, err)
+			require.Contains(t, got, fallback)
+			require.Contains(t, ValueFlowGapCodes(source), GapValueDefinitionMissing)
+		})
+	}
+}
