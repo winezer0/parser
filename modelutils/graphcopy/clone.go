@@ -60,7 +60,7 @@ func cloneMetadataMap(value map[string]any, parent *metadataAncestor) map[string
 
 // cloneMetadataLeaf copies values that cannot reference an ancestor without allocating traversal state.
 func cloneMetadataLeaf(value any) (any, bool) {
-	if basetypes.IsFrozenValueFlowDiagnostics(value) {
+	if basetypes.IsFrozenValueFlowDiagnostics(value) || basetypes.IsFrozenCandidateExclusions(value) {
 		return value, true
 	}
 	switch typed := value.(type) {

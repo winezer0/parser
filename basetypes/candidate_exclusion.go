@@ -1,7 +1,9 @@
 package basetypes
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -60,6 +62,11 @@ func DecodeCandidateExclusions(value any) ([]CandidateExclusion, error) {
 	switch typed := value.(type) {
 	case nil:
 		return nil, nil
+	case *candidateExclusionSet:
+		if typed == nil {
+			return nil, nil
+		}
+		return slices.Clone(typed.items), nil
 	case []CandidateExclusion:
 		return NormalizeCandidateExclusions(typed)
 	case []any:
@@ -79,4 +86,33 @@ func DecodeCandidateExclusions(value any) ([]CandidateExclusion, error) {
 	default:
 		return nil, fmt.Errorf("candidate exclusions has unsupported type %T", value)
 	}
+}
+
+// candidateExclusionSet holds only scalar records in private, replace-only storage.
+type candidateExclusionSet struct {
+	items []CandidateExclusion
+}
+
+// FreezeCandidateExclusions normalizes exclusions for graph metadata without
+// retaining an alias to the caller's slice. Empty exclusions return nil.
+func FreezeCandidateExclusions(values []CandidateExclusion) (any, error) {
+	items, err := NormalizeCandidateExclusions(values)
+	if err != nil || len(items) == 0 {
+		return nil, err
+	}
+	return &candidateExclusionSet{items: items}, nil
+}
+
+// IsFrozenCandidateExclusions reports whether snapshots may share this payload.
+func IsFrozenCandidateExclusions(value any) bool {
+	_, ok := value.(*candidateExclusionSet)
+	return ok
+}
+
+// MarshalJSON preserves the existing ordered array representation.
+func (set *candidateExclusionSet) MarshalJSON() ([]byte, error) {
+	if set == nil {
+		return []byte("null"), nil
+	}
+	return json.Marshal(set.items)
 }
