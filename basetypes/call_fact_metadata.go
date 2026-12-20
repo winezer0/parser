@@ -53,5 +53,11 @@ func (fact CallFact) invocationMetadata(input map[string]any) map[string]any {
 	if fact.Callee != "" {
 		meta[MetaCalleeTarget] = fact.Callee
 	}
+	if fact.CallSiteID != "" {
+		meta[MetaCallSiteID] = fact.CallSiteID
+	}
+	if fact.OccurrenceID != "" {
+		meta[MetaOccurrenceID] = fact.OccurrenceID
+	}
 	return meta
 }

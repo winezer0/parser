@@ -38,6 +38,9 @@ func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes
 		if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != site.Caller || edge.Line != site.CallLine || edge.SourceCol != site.CallCol {
 			continue
 		}
+		if !callOccurrenceMatches(edge, site) {
+			continue
+		}
 		if site.Callee != "" && basetypes.ToNodeFromID(edge.To).SymbolName() != basetypes.ToNodeFromID(site.Callee).SymbolName() {
 			continue
 		}
@@ -52,8 +55,22 @@ func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes
 	if selected.Meta == nil {
 		selected.Meta = make(map[string]any)
 	}
-	selected.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), values...)
+	selected.Meta[basetypes.MetaCallReceiverValues] = uniqueCallReceiverValues(values)
 	return true
+}
+
+// uniqueCallReceiverValues preserves possible object identity without repeating the same value.
+func uniqueCallReceiverValues(values []string) []string {
+	seen := make(map[string]bool, len(values))
+	unique := make([]string, 0, len(values))
+	for _, value := range values {
+		if value == "" || seen[value] {
+			continue
+		}
+		seen[value] = true
+		unique = append(unique, value)
+	}
+	return unique
 }
 
 // RefineCallResultReceiverValues attaches receiver evidence to one exact call-result occurrence.
@@ -67,6 +84,9 @@ func RefineCallResultReceiverValues(result *basetypes.ExtractionResult, site bas
 			edge.Line != site.CallLine || edge.SourceCol != site.CallCol || edge.Meta[basetypes.MetaCallerCallable] != site.Caller {
 			continue
 		}
+		if !callOccurrenceMatches(edge, site) {
+			continue
+		}
 		if selected != nil {
 			return false
 		}
@@ -77,6 +97,14 @@ func RefineCallResultReceiverValues(result *basetypes.ExtractionResult, site bas
 	}
 	selected.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), values...)
 	return true
+}
+
+// callOccurrenceMatches narrows a source position to one nested invocation when identity is available.
+func callOccurrenceMatches(edge *basetypes.Edge, fact basetypes.CallFact) bool {
+	if fact.CallSiteID != "" && edge.Meta[basetypes.MetaCallSiteID] != fact.CallSiteID {
+		return false
+	}
+	return fact.OccurrenceID == "" || edge.Meta[basetypes.MetaOccurrenceID] == fact.OccurrenceID
 }
 
 // MergeCoincidentCallReceivers retains all actual receivers for indistinguishable same-target calls.
@@ -120,6 +148,9 @@ func RefineCallableCall(edge *basetypes.Edge, fact basetypes.CallFact) bool {
 		edge.From != fact.Caller || edge.Line != fact.CallLine || edge.SourceCol != fact.CallCol ||
 		fact.CalleeNode.NodeKind != basetypes.KindClosure || !basetypes.IsResolvedTarget(fact.Callee) ||
 		(!basetypes.IsUnresolvedTarget(edge.To) && edge.To != fact.Callee) {
+		return false
+	}
+	if !callOccurrenceMatches(edge, fact) {
 		return false
 	}
 	edge.To, edge.Origin = fact.Callee, basetypes.OriginASTResolved

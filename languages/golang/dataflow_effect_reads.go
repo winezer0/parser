@@ -44,7 +44,7 @@ func (w *goFlowWalker) emitExistingContentArguments(call *sitter.Node, target ba
 	for position, argument := range arguments {
 		for _, source := range w.opaqueIdentifierRead(argument) {
 			w.emitCallArgument(source, goCallArgumentSite{callee: target, line: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
-				col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), position: position, classification: w.calleeRefClassification(call), candidate: true})
+				call: call, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), position: position, classification: w.calleeRefClassification(call), candidate: true})
 		}
 	}
 }
@@ -62,6 +62,5 @@ func (w *goFlowWalker) refineContentReceiver(call *sitter.Node, target basetypes
 	if len(values) == 0 {
 		return
 	}
-	endpoints.RefineCallReceiverValues(w.em.Result, basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target),
-		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}, values)
+	endpoints.RefineCallReceiverValues(w.em.Result, w.callFactFor(call, target), values)
 }

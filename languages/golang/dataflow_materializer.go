@@ -80,15 +80,36 @@ func indexGoMaterializedCalls(edges []*basetypes.Edge) map[goMaterializedCallSit
 func materializeGoClosureCall(fact basetypes.CallFact, em *tsemitter.NodeEmitter, calls map[goMaterializedCallSite][]*basetypes.Edge) {
 	key := goMaterializedCallSite{fact.Caller, fact.CallLine, fact.CallCol}
 	structural := calls[key]
+	if fact.CallSiteID != "" && fact.OccurrenceID != "" {
+		structural = filterGoCallOccurrence(structural, fact.CallSiteID, fact.OccurrenceID)
+	}
 	if fact.CallCol > 0 && len(structural) == 1 && (basetypes.IsUnresolvedTarget(structural[0].To) || structural[0].To == fact.Callee) {
 		if endpoints.RefineCallableCall(structural[0], fact) {
 			return
 		}
 	}
+	meta := map[string]any{basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaCalleeTarget: fact.Callee}
+	if fact.CallSiteID != "" {
+		meta[basetypes.MetaCallSiteID] = fact.CallSiteID
+	}
+	if fact.OccurrenceID != "" {
+		meta[basetypes.MetaOccurrenceID] = fact.OccurrenceID
+	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Caller, To: fact.CalleeNode, Kind: basetypes.EdgeCalls,
 		Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTResolved,
 		Classification: basetypes.TargetClassification{State: basetypes.ResolutionResolved},
-		Meta:           map[string]any{basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaCalleeTarget: fact.Callee}}))
+		Meta:           meta}))
+}
+
+// filterGoCallOccurrence keeps a callable refinement on the exact nested call span.
+func filterGoCallOccurrence(edges []*basetypes.Edge, siteID, occurrenceID string) []*basetypes.Edge {
+	filtered := make([]*basetypes.Edge, 0, 1)
+	for _, edge := range edges {
+		if edge != nil && edge.Meta[basetypes.MetaCallSiteID] == siteID && edge.Meta[basetypes.MetaOccurrenceID] == occurrenceID {
+			filtered = append(filtered, edge)
+		}
+	}
+	return filtered
 }
 
 // emitGoReturnsTo emits a call result binding from a materialized fact.

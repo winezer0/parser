@@ -20,8 +20,39 @@ func (c *FlowFactBuilder) HasBaseCompleteCallAt(caller, callee string, line, col
 	if c == nil || !c.Collected {
 		return false
 	}
-	_, ok := c.baseCalls[callFactKey(caller, callee, line, col)]
+	for _, fact := range c.Calls {
+		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.CallCol == col && fact.BaseComplete {
+			return true
+		}
+	}
+	return false
+}
+
+// HasBaseCompleteCallAtIdentity checks one exact call occurrence when nested calls share a source start.
+func (c *FlowFactBuilder) HasBaseCompleteCallAtIdentity(caller, callee string, line, col int, siteID, occurrenceID string) bool {
+	if c == nil || !c.Collected {
+		return false
+	}
+	if siteID == "" || occurrenceID == "" {
+		return c.HasBaseCompleteCallAt(caller, callee, line, col)
+	}
+	_, ok := c.baseCalls[callFactIdentityKey(CallFact{Caller: caller, Callee: callee, CallLine: line, CallCol: col,
+		CallSiteID: siteID, OccurrenceID: occurrenceID})]
 	return ok
+}
+
+// HasBaseCompleteCallAtIdentity reports whether the immutable snapshot contains this exact invocation.
+func (f *FlowFacts) HasBaseCompleteCallAtIdentity(caller, callee string, line, col int, siteID, occurrenceID string) bool {
+	if f == nil || !f.collected {
+		return false
+	}
+	for _, fact := range f.calls {
+		if fact.Caller == caller && fact.Callee == callee && fact.CallLine == line && fact.CallCol == col &&
+			fact.CallSiteID == siteID && fact.OccurrenceID == occurrenceID && fact.BaseComplete {
+			return true
+		}
+	}
+	return false
 }
 
 // Reset releases the current file's derived fact slices for reuse.
@@ -54,10 +85,10 @@ func (c *FlowFactBuilder) AddCall(fact CallFact) {
 	if c.callIndex == nil {
 		c.callIndex = make(map[string]int)
 		for index := range c.Calls {
-			c.callIndex[callFactKey(c.Calls[index].Caller, c.Calls[index].Callee, c.Calls[index].CallLine, c.Calls[index].CallCol)] = index
+			c.callIndex[callFactIdentityKey(c.Calls[index])] = index
 		}
 	}
-	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine, fact.CallCol)
+	key := callFactIdentityKey(fact)
 	if index, ok := c.callIndex[key]; ok {
 		mergeCallFact(&c.Calls[index], fact)
 		c.refreshBaseCall(index)
@@ -75,6 +106,12 @@ func mergeCallFact(dst *CallFact, src CallFact) {
 	}
 	if dst.CalleeNode.Name == "" && dst.CalleeNode.ID == "" {
 		dst.CalleeNode = src.CalleeNode
+	}
+	if dst.CallSiteID == "" {
+		dst.CallSiteID = src.CallSiteID
+	}
+	if dst.OccurrenceID == "" {
+		dst.OccurrenceID = src.OccurrenceID
 	}
 	if dst.CallClassification == (TargetClassification{}) {
 		dst.CallClassification = src.CallClassification
@@ -146,7 +183,7 @@ func (c *FlowFactBuilder) refreshBaseCall(index int) {
 		c.baseCalls = make(map[string]struct{})
 	}
 	fact := c.Calls[index]
-	key := callFactKey(fact.Caller, fact.Callee, fact.CallLine, fact.CallCol)
+	key := callFactIdentityKey(fact)
 	if fact.BaseComplete {
 		c.baseCalls[key] = struct{}{}
 		return
@@ -174,6 +211,11 @@ func flowFactKey(callee string, line int) string {
 // callFactKey builds the exact lookup key for a caller/callee call site.
 func callFactKey(caller, callee string, line, col int) string {
 	return caller + "\x00" + flowFactKey(callee, line) + "\x00" + strconv.Itoa(col)
+}
+
+// callFactIdentityKey keeps nested source occurrences separate while preserving legacy facts without occurrence metadata.
+func callFactIdentityKey(fact CallFact) string {
+	return callFactKey(fact.Caller, fact.Callee, fact.CallLine, fact.CallCol) + "\x00" + fact.CallSiteID + "\x00" + fact.OccurrenceID
 }
 
 // appendUnique adds a string only when it is not already present.

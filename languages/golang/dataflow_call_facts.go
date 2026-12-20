@@ -3,10 +3,12 @@ package golang
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 type goCallArgumentSite struct {
 	callee         basetypes.ToNode
+	call           *sitter.Node
 	line           int
 	col            int
 	position       int
@@ -25,6 +27,13 @@ func (w *goFlowWalker) emitCallArgument(source string, site goCallArgumentSite) 
 	}
 	meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(site.position)
 	meta[basetypes.MetaCallerCallable] = w.ownerID
+	identity := w.callFactFor(site.call, site.callee)
+	if identity.CallSiteID != "" {
+		meta[basetypes.MetaCallSiteID] = identity.CallSiteID
+	}
+	if identity.OccurrenceID != "" {
+		meta[basetypes.MetaOccurrenceID] = identity.OccurrenceID
+	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: source, To: site.callee, Kind: basetypes.EdgeArgOf, Line: site.line, SourceCol: site.col,
 		Origin: basetypes.OriginASTInferred, Meta: meta, Classification: site.classification,

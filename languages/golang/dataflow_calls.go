@@ -23,8 +23,8 @@ func (w *goFlowWalker) recordReturnedGoCall(call *sitter.Node, position int) {
 		return
 	}
 	callee := w.em.ToNodeID(target)
-	fact := basetypes.CallFact{Caller: w.ownerID, Callee: callee, CalleeNode: target,
-		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true}
+	fact := w.callFactFor(call, target)
+	fact.Callee, fact.BaseComplete = callee, true
 	result := basetypes.CallResultFact{Source: callee, Target: w.ownerID, Position: position, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(call))}
 	if w.mode == goFlowBase && w.facts != nil {
 		fact.ResultFacts = []basetypes.CallResultFact{result}
@@ -60,6 +60,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 	w.emitExistingContentArguments(n, calleeToNode, args)
 	line := int(n.StartPoint().Row) + 1
 	col := basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column)
+	callFact := w.callFactFor(n, calleeToNode)
 
 	// Semantic classification: detecting HTTP handler body related calling patterns
 	fn := n.ChildByFieldName("function")
@@ -72,7 +73,7 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 	}
 
 	if calleeText != "" {
-		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeText, line, col) {
+		if w.mode == goFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAtIdentity(w.ownerID, calleeText, line, col, callFact.CallSiteID, callFact.OccurrenceID) {
 			return
 		}
 		baseComplete := true
@@ -90,16 +91,14 @@ func (w *goFlowWalker) handleCall(n *sitter.Node, lhsLocals []string, statementC
 					continue
 				}
 				if w.mode != goFlowBase {
-					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg) || w.hasAlternativeValues(arg)})
+					w.emitCallArgument(src, goCallArgumentSite{callee: calleeToNode, call: n, line: line, col: col, position: i, classification: w.calleeRefClassification(n), semantics: cs, queryKey: queryKey, statementCall: statementCall, candidate: goContainsIndexedAccess(arg) || w.hasAlternativeValues(arg)})
 				}
 			}
 		}
 		if w.mode == goFlowBase && w.facts != nil {
-			fact := basetypes.CallFact{
-				Caller: w.ownerID, Callee: calleeText, CalleeNode: calleeToNode,
-				CallClassification: w.calleeRefClassification(n), CallLine: line, CallCol: col, BaseComplete: baseComplete,
-				Semantic: basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey},
-			}
+			fact := callFact
+			fact.Callee, fact.CallClassification, fact.BaseComplete = calleeText, w.calleeRefClassification(n), baseComplete
+			fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey}
 			for i, arg := range args {
 				if sources := w.simpleExprSources(arg); len(sources) > 0 {
 					for _, source := range sources {

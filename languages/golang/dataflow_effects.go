@@ -55,9 +55,7 @@ func (w *goFlowWalker) recordOpaqueEffects(call *sitter.Node) {
 				read := w.locationValues.Read(access)
 				inputs = append(inputs, read)
 				values := append(w.exprSources(receiver), read)
-				endpoints.RefineCallReceiverValues(w.em.Result, basetypes.CallFact{Caller: w.ownerID,
-					CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
-					CallCol:  basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}, values)
+				endpoints.RefineCallReceiverValues(w.em.Result, w.callFactFor(call, target), values)
 			}
 			outputs = append(outputs, goMutableArgument{node: receiver, object: object, receiver: true})
 		}
@@ -73,7 +71,7 @@ func (w *goFlowWalker) recordOpaqueEffects(call *sitter.Node) {
 			read := w.locationValues.Read(access)
 			inputs = append(inputs, read)
 			w.emitCallArgument(read, goCallArgumentSite{callee: target, line: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
-				col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), position: position, classification: w.calleeRefClassification(call), candidate: true})
+				call: call, col: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), position: position, classification: w.calleeRefClassification(call), candidate: true})
 		}
 		outputs = append(outputs, goMutableArgument{node: argument, object: object, position: position})
 	}

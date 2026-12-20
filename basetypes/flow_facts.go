@@ -278,6 +278,8 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 type CallFact struct {
 	Caller             string
 	Callee             string
+	CallSiteID         string
+	OccurrenceID       string
 	CalleeNode         ToNode
 	CallClassification TargetClassification
 	Arguments          []string
