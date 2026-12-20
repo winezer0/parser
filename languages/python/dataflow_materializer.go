@@ -2,6 +2,7 @@ package python
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -71,6 +72,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 	if node == nil {
 		return
 	}
+	awaited := endpoints.CallResultAwaited(node)
 	w.refinePyCallReceiver(node)
 	callee := w.pyCallExprTarget(node)
 	if callee == "" {
@@ -87,7 +89,10 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 		semantic := classifyPythonCall(functionNode, w.src)
 		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}
 	}
-	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: callee}}}
+	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{
+		basetypes.MetaCalleeTarget:       callee,
+		basetypes.MetaCallResultAwaited: awaited,
+	}}}
 	if w.mode == pyFlowFull {
 		materializePyCallFact(fact, w.em)
 	} else if w.facts != nil {

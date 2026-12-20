@@ -35,6 +35,34 @@ class UserController:
 	t.Fatal("field receiver call not found")
 }
 
+// TestPythonReceiverFieldCallRetainsImportedAnnotation verifies syntactic type evidence without a local declaration.
+func TestPythonReceiverFieldCallRetainsImportedAnnotation(t *testing.T) {
+	const source = `from service import UserService
+
+class UserController:
+    def __init__(self, service: UserService):
+        self.service = service
+
+    def create(self, name: str) -> None:
+        self.service.create(name)
+`
+	result, err := NewPythonExtractor().Extract("controller.py", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edge := range result.Edges {
+		target := basetypes.ToNodeFromID(edge.To)
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 8 || target.Name != "create" {
+			continue
+		}
+		if edge.Meta[basetypes.MetaReceiverType] != "UserService" {
+			t.Fatalf("imported field call evidence = %#v target=%#v", edge.Meta, target)
+		}
+		return
+	}
+	t.Fatal("imported field receiver call not found")
+}
+
 func TestPythonReceiverFieldCallRequiresMatchingAssignment(t *testing.T) {
 	src := []byte(`class UserController:
     def __init__(self, service: UserService, fallback):

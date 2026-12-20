@@ -4,6 +4,7 @@ import "github.com/winezer0/parser/tsitter"
 
 const (
 	awaitedResultExpression  = "await_expression"
+	pythonAwaitExpression    = "await"
 	awaitedResultParenthesis = "parenthesized_expression"
 	awaitedResultNonNull     = "non_null_expression"
 )
@@ -15,7 +16,7 @@ func CallResultAwaited(call *tsitter.Node) bool {
 	}
 	for parent := call.Parent(); parent != nil; parent = parent.Parent() {
 		switch parent.Type() {
-		case awaitedResultExpression:
+		case awaitedResultExpression, pythonAwaitExpression:
 			return true
 		case awaitedResultParenthesis, awaitedResultNonNull:
 			continue

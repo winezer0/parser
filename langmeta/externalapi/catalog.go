@@ -17,7 +17,7 @@ import (
 )
 
 // CatalogVersion identifies the embedded third-party API catalog.
-const CatalogVersion = 16
+const CatalogVersion = 18
 
 // Function describes an exact third-party package function.
 type Function struct {

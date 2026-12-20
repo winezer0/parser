@@ -65,3 +65,36 @@ func TestPythonLambdaInvocationResult(t *testing.T) {
 	}
 	t.Fatal("missing lambda invocation result at assignment")
 }
+
+// TestPythonCallResultAwaitedMetadata records the projection required by async API models.
+func TestPythonCallResultAwaitedMetadata(t *testing.T) {
+	const source = `async def run(client, url):
+    response = await client.get(url)
+    pending = client.get(url)
+`
+	result, err := NewPythonExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("awaited.py", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[int]bool{}
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo || edge.Line < 2 || edge.Line > 3 {
+			continue
+		}
+		awaited, ok := edge.Meta[basetypes.MetaCallResultAwaited].(bool)
+		if !ok {
+			t.Errorf("returns_to line %d has no explicit await fact: %#v", edge.Line, edge.Meta)
+			continue
+		}
+		got[edge.Line] = awaited
+	}
+	want := map[int]bool{2: true, 3: false}
+	if len(got) != len(want) {
+		t.Fatalf("awaited result facts=%v, want %v", got, want)
+	}
+	for line, awaited := range want {
+		if got[line] != awaited {
+			t.Errorf("line %d awaited=%t, want %t (all facts: %v)", line, got[line], awaited, got)
+		}
+	}
+}
