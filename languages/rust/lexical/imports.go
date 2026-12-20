@@ -38,8 +38,19 @@ func (b *builder) useTree(node *tsitter.Node, scope int, prefix string) {
 		b.importBinding(alias, scope, prefix+b.text(path))
 	case "scoped_identifier", "scoped_type_identifier":
 		b.importBinding(node.ChildByFieldName("name"), scope, prefix+b.text(node))
-	case "identifier", "self":
-		b.importBinding(node, scope, strings.TrimSuffix(prefix+b.text(node), "::self"))
+	case "self":
+		path := strings.TrimSuffix(prefix+b.text(node), "::self")
+		localName := path
+		if separator := strings.LastIndex(localName, "::"); separator >= 0 {
+			localName = localName[separator+2:]
+		}
+		if localName == "" {
+			b.boundary(scope, "unresolved Rust self import path")
+			return
+		}
+		b.moduleImportBinding(node, localName, scope, path)
+	case "identifier":
+		b.importBinding(node, scope, prefix+b.text(node))
 	default:
 		b.boundary(scope, "unsupported Rust use syntax")
 	}
@@ -52,5 +63,16 @@ func (b *builder) importBinding(name *tsitter.Node, scope int, path string) {
 	}
 	for _, namespace := range []string{"", basetypes.LexicalNamespaceType, basetypes.LexicalNamespaceMacro} {
 		b.bind(name, scope, bindingSpec{kind: basetypes.LexicalImport, namespace: namespace, typeName: path, initialized: true, stable: true})
+	}
+}
+
+// moduleImportBinding keeps a `self` use-tree leaf in module namespaces and
+// binds it under the parent module's name, never as a value named `self`.
+func (b *builder) moduleImportBinding(token *tsitter.Node, localName string, scope int, path string) {
+	if token == nil || localName == "" || b.text(token) == "_" {
+		return
+	}
+	for _, namespace := range []string{basetypes.LexicalNamespaceType, basetypes.LexicalNamespaceMacro} {
+		b.bind(token, scope, bindingSpec{kind: basetypes.LexicalImport, namespace: namespace, typeName: path, localName: localName, initialized: true, stable: true})
 	}
 }

@@ -51,3 +51,23 @@ func TestRustGenericMethodReceiver(t *testing.T) {
 		require.True(t, found, "missing generic method result")
 	}
 }
+
+func TestRustUseTreeSelfDoesNotShadowMethodReceiver(t *testing.T) {
+	const source = `use core::error::{self, Request};
+struct Error;
+impl Error {
+    fn run(&self) { self.chain(); }
+}`
+	result, err := NewRustExtractor().Extract("receiver.rs", []byte(source), nil)
+	require.NoError(t, err)
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 4 || basetypes.ToNodeFromID(edge.To).Name != "chain" {
+			continue
+		}
+		target := basetypes.ToNodeFromID(edge.To)
+		require.Equal(t, "Error", target.TypeName)
+		require.Equal(t, basetypes.ReceiverEvidenceTyped, edge.Meta[basetypes.MetaReceiverEvidence])
+		return
+	}
+	t.Fatal("missing method receiver call")
+}

@@ -104,6 +104,11 @@ func (context *phpExpressionContext) lookupAt(name string, site *tsitter.Node) s
 	if lookup.State != basetypes.LexicalBound {
 		return ""
 	}
+	if lookup.Binding.Implicit {
+		// Implicit receiver bindings already carry a canonical class identity,
+		// unlike type spellings parsed from source that need namespace lookup.
+		return strings.ToLower(strings.Trim(strings.TrimSpace(lookup.Binding.TypeName), "\\"))
+	}
 	return context.typeReference(lookup.Binding.TypeName, site)
 }
 

@@ -7,6 +7,7 @@ import (
 
 type bindingSpec struct {
 	kind, namespace, typeName    string
+	localName                    string
 	visible                      basetypes.LexicalPosition
 	initialized, ordered, stable bool
 	callableDeclaration          *basetypes.LexicalPosition
@@ -21,7 +22,11 @@ func (b *builder) bind(name *tsitter.Node, scope int, spec bindingSpec) {
 	if visible.Line == 0 {
 		visible = b.Snapshot.Scopes[scope-1].Start
 	}
-	fact := basetypes.LexicalBindingFact{Name: b.text(name), Namespace: spec.namespace, ScopeID: scope, Kind: spec.kind, Declaration: position(name, false), VisibleFrom: visible, TypeName: spec.typeName, Stable: spec.stable, Ordered: spec.ordered}
+	bindingName := spec.localName
+	if bindingName == "" {
+		bindingName = b.text(name)
+	}
+	fact := basetypes.LexicalBindingFact{Name: bindingName, Namespace: spec.namespace, ScopeID: scope, Kind: spec.kind, Declaration: position(name, false), VisibleFrom: visible, TypeName: spec.typeName, Stable: spec.stable, Ordered: spec.ordered}
 	fact.CallableDeclaration = spec.callableDeclaration
 	if spec.initialized {
 		at := visible

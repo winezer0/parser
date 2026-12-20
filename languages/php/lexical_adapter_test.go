@@ -60,6 +60,23 @@ func TestPHPConstructorParameterReassignmentUsesSelectedVersion(t *testing.T) {
 	t.Fatal("missing property call")
 }
 
+// TestPHPImplicitThisTypeIsNotRelativized keeps the canonical namespace on
+// lexical receiver facts instead of qualifying it as a source-relative type.
+func TestPHPImplicitThisTypeIsNotRelativized(t *testing.T) {
+	const source = `<?php namespace Psr\Log; trait LoggerTrait { abstract public function log($value); public function alert($value) { $this->log($value); } }`
+	result, err := NewPHPExtractor().Extract("logger_trait.php", []byte(source), nil)
+	require.NoError(t, err)
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeCalls || (basetypes.ToNodeFromID(edge.To).Method != "log" && basetypes.ToNodeFromID(edge.To).Name != "log") {
+			continue
+		}
+		require.Equal(t, `psr\log\loggertrait`, edge.Meta[basetypes.MetaReceiverType])
+		require.Equal(t, `psr\log\loggertrait`, basetypes.ToNodeFromID(edge.To).TypeName)
+		return
+	}
+	t.Fatal("missing LoggerTrait::alert call to log")
+}
+
 // TestPHPAdapterMissingAuthorityAndAmbiguousProjection never fabricates a declaration.
 func TestPHPAdapterMissingAuthorityAndAmbiguousProjection(t *testing.T) {
 	var missing *phpExpressionContext
