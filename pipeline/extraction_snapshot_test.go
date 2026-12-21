@@ -45,13 +45,13 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "02e5970141fb3eb0e34a56997d17fb5aace1fc35b18a8ef0b4cbba3e9dc14e3c", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8a0ce645c32545a007ef1b24eda8e3d31deff8d73b9e112d7f3d9ad68ea022d9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "6f16053908f5156ab143e16785916e3be33322b42c5d2cc4c43b67b2fc3e036a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		// Kotlin persists lexical facts and shares bare-call identity with value flow.
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "a6d1b07f8c83c1173c9cd90911d96f1e380c3eff5798a0747b8799cc2eadbe8c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		// Kotlin persists lexical facts and exact call occurrence identities.
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "91ed90f788bd40ea07efac0cf454c91a65a215bd643cc5e3f46c08adcaf4c53c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		// PHP persists independent namespaces and canonical declaration identities.
 		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "4fd26bdd79ceaae53ceb5b56acbb6fd2c0e5d4ecf5f8af77beffd92b99c65bc5", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "6d64b34b063e91a3ed4ee68bdbee7eff8f32a2bf740008dc09a322cafc641571", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		// Rust now persists authoritative declarations and separates macro lookup.
-		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "e22c47d513c107eb80eb39e2b100f621c0079d8da2bdb829f89b0f82daaf3a48", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
+		// Rust persists authoritative declarations, separates macro lookup, and records exact call occurrences.
+		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "17e8363310b7374f6f1e877f483edbf662e05745577f03e515511c6b04b210e4", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
 		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "141ca0b2c7ecb161ca1e8578abc76804c7ac441dbb23055a01aa9461d5f83203", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 

@@ -23,6 +23,8 @@ func (w *javaFlowWalker) recordJavaConstruction(node *sitter.Node, target string
 	fact := basetypes.CallFact{Caller: w.ownerID, CalleeNode: callee, Callee: w.em.ToNodeID(callee),
 		CallLine: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true,
 		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0}}}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, node)
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, node)
 	if args := node.ChildByFieldName("arguments"); args != nil {
 		for i := 0; i < int(args.NamedChildCount()); i++ {
 			for _, source := range w.javaExprSources(args.NamedChild(i)) {

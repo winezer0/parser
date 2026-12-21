@@ -2735,3 +2735,13 @@ The full Enola three-per-mode control showed identical eight fact tables and 3 �
 ## 2026-12-21 - PHP implicit receiver and Rust `use ...::self` binding identities
 
 PHP implicit receiver bindings already carry a canonical class identity, so the lexical resolver now uses that identity directly instead of resolving it again as a source-relative type. Rust `use` tree leaves named `self` denote the parent module import; they are recorded under that module's final path name in type/macro namespaces rather than as a value named `self`. `bindingSpec.localName` separates the local binding identity from the syntax token. Regression tests cover a namespaced PHP trait receiver and a Rust method receiver alongside `use core::error::{self, Request}`. The full Parser package run completed with 10,865 passing tests; the CodeIndex workspace still has separate failing indexer cases under investigation.
+
+# Implementation Notes
+
+## 精确区分嵌套调用
+
+- 根因：调用事实曾按调用者、目标和源码位置合并；嵌套调用共用起始列时会被视为同一调用。已有 `CallSiteID` 的边又会提前跳过 occurrence 初始化，导致 `OccurrenceID` 缺失。
+- 改动：调用事实键包含 `CallSiteID` 和 `OccurrenceID`；有源码 span 时据此生成 occurrence；receiver refinement 按 occurrence 匹配并去掉重复 receiver 值。
+- 快照处理：仅删除新增 occurrence 字段不能恢复 Kotlin/Rust 历史摘要，因为 receiver refinement 也会改变重复值。保留这项生产行为并更新相应稳定摘要；历史投影仍移除新身份字段，避免把身份格式变化计入旧基线。
+- 边界：缺少 occurrence 身份的旧事实仍走兼容路径，不能据此证明嵌套调用已精确区分。
+- 验收：`pipeline` 的重复抽取与 namespace 迁移快照定向测试通过；完整 workspace 验收结果待本轮重跑。

@@ -376,6 +376,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langendpoints.MarkResolverOwnedUnresolvedEdges(result)
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
+	em.NormalizeInvocationBindingOccurrences()
 	for _, node := range result.Nodes {
 		langendpoints.MaterializeDeclarationScope(node)
 		callable2.MarkParsedAccessScopes(node)

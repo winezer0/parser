@@ -172,6 +172,7 @@ func (w *tsFlowWalker) recordTSCallResult(node *sitter.Node, target string, line
 	}
 	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: endpoints.CallResultAwaited(call)}}}
 	if w.mode == tsFlowFull {
 		materializeTSCallFact(fact, w.em)

@@ -278,6 +278,145 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	return edge
 }
 
+// InvocationIdentity returns the same callsite and exact occurrence identity
+// used by an emitted call edge. Call facts use it before materialization so
+// argument and return bindings retain identity even when same-name calls share
+// a source start position.
+func (e *NodeEmitter) InvocationIdentity(caller string, callee basetypes.ToNode, callNode *sitter.Node) (string, string) {
+	if e == nil || callNode == nil {
+		return "", ""
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(callNode.StartPoint().Row)
+	column := basetypes.SourceColumnFromTreeSitterColumn(callNode.StartPoint().Column)
+	call := e.Edge(EdgeSpec{From: caller, To: callee, Kind: basetypes.EdgeCalls, SourceNode: callNode, Line: line, SourceCol: column})
+	if call == nil || call.Meta == nil {
+		return "", ""
+	}
+	siteID, _ := call.Meta[basetypes.MetaCallSiteID].(string)
+	occurrenceID, _ := call.Meta[basetypes.MetaOccurrenceID].(string)
+	return siteID, occurrenceID
+}
+
+// NormalizeInvocationBindingOccurrences aligns argument and return bindings with
+// exact call occurrences after all parser stages have emitted their call edges.
+// Bindings can be emitted before their calls, so matching only in Edge misses
+// valid identities; this pass repairs only unambiguous target matches.
+func (e *NodeEmitter) NormalizeInvocationBindingOccurrences() {
+	if e == nil || e.Result == nil {
+		return
+	}
+	callsBySite := make(map[invocationBindingSite][]*basetypes.Edge)
+	for _, call := range e.Result.Edges {
+		if call == nil || call.Kind != basetypes.EdgeCalls {
+			continue
+		}
+		siteID, _ := call.Meta[basetypes.MetaCallSiteID].(string)
+		if siteID == "" {
+			continue
+		}
+		key := invocationBindingSite{caller: call.From, sourceFile: call.SourceFile, line: call.Line, sourceCol: call.SourceCol, siteID: siteID}
+		callsBySite[key] = append(callsBySite[key], call)
+	}
+
+	for _, edge := range e.Result.Edges {
+		if edge == nil || (edge.Kind != basetypes.EdgeArgOf && edge.Kind != basetypes.EdgeReturnsTo) {
+			continue
+		}
+		siteID, _ := edge.Meta[basetypes.MetaCallSiteID].(string)
+		caller, _ := edge.Meta[basetypes.MetaCallerCallable].(string)
+		occurrence, _ := edge.Meta[basetypes.MetaOccurrenceID].(string)
+		if siteID == "" || caller == "" || occurrence != siteID+"\x00occurrence:0" {
+			continue
+		}
+		key := invocationBindingSite{caller: caller, sourceFile: edge.SourceFile, line: edge.Line, sourceCol: edge.SourceCol, siteID: siteID}
+		selected, ordinal := "", 0
+		for _, call := range callsBySite[key] {
+			if !callMatchesBindingTarget(call, invocationBindingTargets(edge, caller)) {
+				continue
+			}
+			candidate, _ := call.Meta[basetypes.MetaOccurrenceID].(string)
+			if candidate == "" || candidate == siteID+"\x00occurrence:0" {
+				continue
+			}
+			if selected != "" && selected != candidate {
+				selected = ""
+				break
+			}
+			selected = candidate
+			ordinal, _ = call.Meta[basetypes.MetaOccurrenceOrdinal].(int)
+		}
+		if selected != "" {
+			edge.Meta[basetypes.MetaOccurrenceID] = selected
+			edge.Meta[basetypes.MetaOccurrenceOrdinal] = ordinal
+		}
+	}
+}
+
+type invocationBindingSite struct {
+	caller     string
+	sourceFile string
+	line       int
+	sourceCol  int
+	siteID     string
+}
+
+// invocationBindingTargets retains both explicit callee metadata and the
+// callable endpoint; some extractors encode those identities at different precision.
+func invocationBindingTargets(edge *basetypes.Edge, caller string) []string {
+	if edge == nil {
+		return nil
+	}
+	targets := make([]string, 0, 2)
+	if target, _ := edge.Meta[basetypes.MetaCalleeTarget].(string); target != "" {
+		targets = append(targets, target)
+	}
+	if edge.Kind == basetypes.EdgeArgOf && edge.To != "" {
+		targets = append(targets, edge.To)
+	}
+	if edge.Kind == basetypes.EdgeReturnsTo && edge.From != "" && edge.From != caller {
+		targets = append(targets, edge.From)
+	}
+	return targets
+}
+
+func callMatchesBindingTarget(call *basetypes.Edge, targets []string) bool {
+	for _, target := range targets {
+		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) || sameUnresolvedInvocationTarget(target, call.To) {
+			return true
+		}
+	}
+	return false
+}
+
+// sameUnresolvedInvocationTarget correlates two parser placeholders for the
+// same callable at one already-matched callsite. It is intentionally limited
+// to identities with the same kind and symbol and no conflicting known scope.
+func sameUnresolvedInvocationTarget(leftID, rightID string) bool {
+	if !basetypes.IsUnresolvedTarget(leftID) {
+		return false
+	}
+	left, right := basetypes.ToNodeFromID(leftID), basetypes.ToNodeFromID(rightID)
+	if left.NodeKind == "" || !compatibleInvocationCallableKind(left.NodeKind, right.NodeKind) || left.SymbolName() == "" || left.SymbolName() != right.SymbolName() {
+		return false
+	}
+	return compatibleInvocationField(left.PkgName, right.PkgName) &&
+		compatibleInvocationField(left.Language, right.Language) &&
+		compatibleInvocationField(left.TypeName, right.TypeName) &&
+		compatibleInvocationField(left.ScopeID, right.ScopeID)
+}
+
+func compatibleInvocationCallableKind(left, right basetypes.NodeKind) bool {
+	if left == right {
+		return true
+	}
+	return left == basetypes.KindFunction && right == basetypes.KindMethod ||
+		left == basetypes.KindMethod && right == basetypes.KindFunction
+}
+
+func compatibleInvocationField(left, right string) bool {
+	return left == "" || right == "" || left == right
+}
+
 // applyCallSourceSpan preserves the exact original AST occurrence without changing call identity.
 func applyCallSourceSpan(edge *basetypes.Edge, node *sitter.Node) {
 	if edge.Kind != basetypes.EdgeCalls || node == nil {

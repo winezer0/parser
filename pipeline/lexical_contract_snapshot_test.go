@@ -107,12 +107,12 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 	require.Equal(t, "8b0788c7d98fcafe1aba584419f9a09fd399d5ebb3686d04e7fe93967fec2a6c", snapshotDigest(extractionSnapshot(result)))
 }
 
-// TestNamespaceWireVersionMigration proves that existing graph snapshots change only in the wire version.
+// TestNamespaceWireVersionMigration pins the namespace migration snapshot with exact call identity metadata.
 func TestNamespaceWireVersionMigration(t *testing.T) {
 	for _, tc := range []snapshotFixture{
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "9e5577a4a08e40306181cc404aed018384caae9c5d7550e0f8f0ba734383a9de", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "751cdaa932eae7f02cbcef082799f96911d380bda3be265b95e5243356ac1d10", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "ed76ecb2946dd1de974a57b647272908bbce1dd136b222969141876544a595ec", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "3f0afc0165955ad4f3c187f6ffcffd66a0c16fe85287584bd46a041f81ae7a90", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e3f9bcda3b1ecdd623a6416df518d0a9e34a68fe4f8612eaf6053021e1d74595", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "be1b827398a6a91653cbd10a043c9937ebf0dc656c16d3b14061808f0ba577a6", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	} {

@@ -29,6 +29,7 @@ func (w *jsFlowWalker) refineJSCallReceiver(call *sitter.Node) {
 		Callee:   w.em.ToNodeID(target),
 		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
 		CallCol:  basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
+	site.CallSiteID, site.OccurrenceID = w.em.InvocationIdentity(site.Caller, target, call)
 	if !endpoints.RefineCallReceiverValues(w.em.Result, site, values) && object != nil && object.Type() == operationSyntaxCallExpression {
 		endpoints.MergeCoincidentCallReceivers(w.em.Result, site, values)
 	}
@@ -65,6 +66,7 @@ func (w *jsFlowWalker) jsNestedReceiverResult(call *sitter.Node) []string {
 	value := w.ensureLocalNode(name, line, col)
 	callee := w.jsCallOccurrenceTarget(call, function)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: col}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
 	fact.ResultFacts = []basetypes.CallResultFact{{Target: value, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: endpoints.CallResultAwaited(call)}}}
 	materializeJSCallFact(fact, w.em)
 	return []string{value}

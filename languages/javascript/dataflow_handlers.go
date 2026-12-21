@@ -204,6 +204,7 @@ func (w *jsFlowWalker) handleCall(node *sitter.Node) {
 	baseComplete := true
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeText, CalleeNode: callee, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true,
 		Semantic: basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, node)
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		if arg == nil {

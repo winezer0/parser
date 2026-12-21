@@ -12,7 +12,7 @@ import (
 // removeHistoricalGraphExtensions isolates legacy migrations from independently gated graph extensions.
 func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionResult) {
 	t.Helper()
-	removeCallSourceSpanExtensions(t, result)
+	removeCallOccurrenceExtensions(t, result)
 	removeEmptyCallableEventExtensions(t, result)
 	removed := map[string]bool{}
 	for _, node := range result.Nodes {
@@ -51,17 +51,18 @@ func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionR
 	}
 }
 
-// removeCallSourceSpanExtensions keeps historical graph digests independent of occurrence metadata.
-func removeCallSourceSpanExtensions(t *testing.T, result *basetypes.ExtractionResult) {
+// removeCallOccurrenceExtensions keeps historical graph digests independent of newer call identity fields.
+func removeCallOccurrenceExtensions(t *testing.T, result *basetypes.ExtractionResult) {
 	t.Helper()
 	for _, edge := range result.Edges {
-		if _, exists := edge.Meta[basetypes.MetaCallSourceSpan]; !exists {
-			continue
+		if _, exists := edge.Meta[basetypes.MetaCallSourceSpan]; exists {
+			require.Equal(t, basetypes.EdgeCalls, edge.Kind)
+			_, valid := basetypes.CallSourceSpanFromMeta(edge.Meta)
+			require.True(t, valid, "source occurrence metadata must be valid before historical projection")
+			delete(edge.Meta, basetypes.MetaCallSourceSpan)
 		}
-		require.Equal(t, basetypes.EdgeCalls, edge.Kind)
-		_, valid := basetypes.CallSourceSpanFromMeta(edge.Meta)
-		require.True(t, valid, "source occurrence metadata must be valid before historical projection")
-		delete(edge.Meta, basetypes.MetaCallSourceSpan)
+		delete(edge.Meta, basetypes.MetaOccurrenceID)
+		delete(edge.Meta, basetypes.MetaOccurrenceOrdinal)
 	}
 }
 
