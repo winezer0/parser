@@ -415,7 +415,7 @@ func compatibleInvocationCallableKind(left, right basetypes.NodeKind) bool {
 }
 
 func compatibleInvocationField(left, right string) bool {
-	return left == "" || right == "" || left == right
+	return left == "" || right == "" || left == "*" || right == "*" || left == right
 }
 
 // applyCallSourceSpan preserves the exact original AST occurrence without changing call identity.

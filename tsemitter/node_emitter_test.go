@@ -4,8 +4,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/winezer0/parser/basetypes"
 )
+
+// TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown matches parser placeholders without weakening known scope conflicts.
+func TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown(t *testing.T) {
+	wildcard := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "*", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()
+	concrete := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()
+	foreignScope := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "other", IsResolved: false}.ToNodeID()
+
+	require.True(t, sameUnresolvedInvocationTarget(wildcard, concrete))
+	require.True(t, sameUnresolvedInvocationTarget(concrete, wildcard))
+	require.False(t, sameUnresolvedInvocationTarget(wildcard, foreignScope))
+}
 
 func parserContextFixture() *basetypes.ParserContext {
 	return &basetypes.ParserContext{

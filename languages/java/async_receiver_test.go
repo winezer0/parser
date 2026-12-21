@@ -31,3 +31,29 @@ func TestJavaCallResultReceiverValues(t *testing.T) {
 		require.Equal(t, []string{receiver}, observed)
 	}
 }
+
+// TestJavaChainedCallReceiverValuesUsesOccurrenceIdentity distinguishes nested calls with one start column.
+func TestJavaChainedCallReceiverValuesUsesOccurrenceIdentity(t *testing.T) {
+	const source = `class Flow {
+    Object run(String input) {
+        Object request = Client.newBuilder(URI.create(input)).build();
+        return request;
+    }
+}`
+	result, err := NewJavaExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("receiver.java", []byte(source), nil)
+	require.NoError(t, err)
+	var build *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "build" {
+			build = edge
+			break
+		}
+	}
+	require.NotNil(t, build)
+	values := basetypes.CallReceiverValues(build.Meta)
+	require.Len(t, values, 1)
+	receiver := basetypes.ToNodeFromID(values[0])
+	require.Equal(t, basetypes.KindLocal, receiver.NodeKind)
+	require.Equal(t, javaCallResultLocalName, receiver.Name)
+	require.Equal(t, 3, receiver.StartLine)
+}

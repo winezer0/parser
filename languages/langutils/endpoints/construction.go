@@ -12,5 +12,6 @@ func EmitConstructionCall(em *tsemitter.NodeEmitter, fact basetypes.CallFact) {
 	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Caller, To: fact.CalleeNode,
 		Kind: basetypes.EdgeCalls, Line: fact.CallLine, SourceCol: fact.CallCol,
-		Meta: map[string]any{basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaCalleeTarget: fact.Callee, basetypes.MetaIsConstructor: true}}))
+		Meta: map[string]any{basetypes.MetaCallerCallable: fact.Caller, basetypes.MetaCalleeTarget: fact.Callee,
+			basetypes.MetaCallSiteID: fact.CallSiteID, basetypes.MetaOccurrenceID: fact.OccurrenceID, basetypes.MetaIsConstructor: true}}))
 }
