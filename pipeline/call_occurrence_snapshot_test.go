@@ -98,6 +98,56 @@ func TestJavaBindingsReceiveCallOccurrencesAfterAllStages(t *testing.T) {
 	require.GreaterOrEqual(t, returns, 1, "expected its result binding to align")
 }
 
+func TestJavaConditionalReceiverBindingsReceiveCallOccurrences(t *testing.T) {
+	source := []byte(`class ConditionalFlow {
+    static class Box { String value = ""; }
+    static String read(Box box) { return box.value; }
+    static String caller(String input, boolean flag) {
+        Box first = new Box();
+        Box second = new Box();
+        first.value = input;
+        if (flag) { first = second; }
+        String output = read(first);
+        return output;
+    }
+}
+`)
+	extractor := java.NewJavaExtractorWithOptions(pipeline.FullValueFlowOptions())
+	t.Cleanup(func() { require.NoError(t, extractor.Close()) })
+	result, err := extractor.Extract("ConditionalFlow.java", source, nil)
+	require.NoError(t, err)
+	t.Cleanup(result.Tree.Release)
+
+	var call *basetypes.Edge
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.From).Name == "caller" && basetypes.ToNodeFromID(edge.To).Name == "read" {
+			call = edge
+		}
+	}
+	require.NotNil(t, call)
+
+	matched := 0
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeArgOf || edge.Meta[basetypes.MetaCallerCallable] != call.From || !bindingMatchesCallTarget(edge, call) {
+			continue
+		}
+		if edge.Meta[basetypes.MetaCallSiteID] != call.Meta[basetypes.MetaCallSiteID] {
+			continue
+		}
+		require.Equal(t, call.Meta[basetypes.MetaOccurrenceID], edge.Meta[basetypes.MetaOccurrenceID])
+		matched++
+	}
+	if matched == 0 {
+		t.Logf("call: from=%s to=%s line=%d col=%d meta=%v", call.From, call.To, call.Line, call.SourceCol, call.Meta)
+		for _, edge := range result.Edges {
+			if edge.Kind == basetypes.EdgeArgOf && edge.Meta[basetypes.MetaCallerCallable] == call.From {
+				t.Logf("arg: from=%s to=%s line=%d col=%d meta=%v", edge.From, edge.To, edge.Line, edge.SourceCol, edge.Meta)
+			}
+		}
+	}
+	require.Greater(t, matched, 0, "expected the receiver argument to keep its exact call occurrence")
+}
+
 // TestNestedSameTargetCallFactsKeepExactOccurrences preserves two same-name
 // calls that share one start column in a chained TypeScript expression.
 func TestNestedSameTargetCallFactsKeepExactOccurrences(t *testing.T) {
@@ -124,15 +174,18 @@ func TestNestedSameTargetCallFactsKeepExactOccurrences(t *testing.T) {
 		if edge.Kind != basetypes.EdgeArgOf && edge.Kind != basetypes.EdgeReturnsTo || edge.Meta[basetypes.MetaCallerCallable] != thenCalls[0].From {
 			continue
 		}
-		matches := false
+		relevant := false
+		matchedOccurrence := false
 		for _, call := range thenCalls {
 			if edge.Meta[basetypes.MetaCallSiteID] == call.Meta[basetypes.MetaCallSiteID] && bindingMatchesCallTarget(edge, call) {
-				require.Equal(t, call.Meta[basetypes.MetaOccurrenceID], edge.Meta[basetypes.MetaOccurrenceID])
-				matches = true
-				break
+				relevant = true
+				if edge.Meta[basetypes.MetaOccurrenceID] == call.Meta[basetypes.MetaOccurrenceID] {
+					matchedOccurrence = true
+				}
 			}
 		}
-		if matches {
+		if relevant {
+			require.True(t, matchedOccurrence, "binding must point at one exact nested invocation occurrence")
 			checked++
 		}
 	}
@@ -194,7 +247,8 @@ func bindingMatchesCallTarget(edge, call *basetypes.Edge) bool {
 		targets = append(targets, edge.From)
 	}
 	for _, target := range targets {
-		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) || sameUnresolvedTargetIdentity(target, call.To) {
+		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) ||
+			basetypes.UnresolvedCallTargetMatches(call.To, target) || sameUnresolvedTargetIdentity(target, call.To) {
 			return true
 		}
 	}

@@ -381,7 +381,8 @@ func invocationBindingTargets(edge *basetypes.Edge, caller string) []string {
 
 func callMatchesBindingTarget(call *basetypes.Edge, targets []string) bool {
 	for _, target := range targets {
-		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) || sameUnresolvedInvocationTarget(target, call.To) {
+		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) ||
+			basetypes.UnresolvedCallTargetMatches(call.To, target) || sameUnresolvedInvocationTarget(target, call.To) {
 			return true
 		}
 	}

@@ -15,7 +15,7 @@ func (values *LocationValues) OpaqueCallEffects(call basetypes.CallFact, argumen
 	if values == nil || values.emitter == nil || call.Caller == "" {
 		return
 	}
-	inputs = append([]string(nil), inputs...)
+	inputs = opaqueCallContentInputs(inputs)
 	var priorRead string
 	for _, argument := range arguments {
 		if !validMutableCallArgument(call, argument) {
@@ -42,6 +42,20 @@ func (values *LocationValues) OpaqueCallEffects(call basetypes.CallFact, argumen
 			values.State.SummarizeCandidate(argument.Access.Location, id)
 		}
 	}
+}
+
+// opaqueCallContentInputs excludes callable identities from content dependencies.
+// Callback execution is represented by its own invocation contract, while a
+// function pointer passed to an opaque API is not itself mutable content.
+func opaqueCallContentInputs(inputs []string) []string {
+	content := make([]string, 0, len(inputs))
+	for _, input := range inputs {
+		if input == "" || basetypes.IsCallableNodeKind(basetypes.ToNodeFromID(input).NodeKind) {
+			continue
+		}
+		content = append(content, input)
+	}
+	return content
 }
 
 // validMutableCallArgument requires an actual argument slot and owner-selected object location.

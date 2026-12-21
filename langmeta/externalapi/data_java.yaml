@@ -105,6 +105,7 @@ symbols:
       preserves_receiver_state: true
   - {package: okhttp3, receiver: Call, name: execute, kind: method, return_types: [Response], arity: {min: 0, max: 0}}
   - {package: okhttp3.Request, receiver: Builder, name: build, kind: method, return_package: okhttp3, return_types: [Request], arity: {min: 0, max: 0}}
+  - {package: okhttp3.Request, receiver: Builder, name: url, kind: method, return_types: [Builder], arity: {min: 1, max: 1}}
   - package: okhttp3
     receiver: Response
     name: body

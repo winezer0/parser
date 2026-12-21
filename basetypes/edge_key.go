@@ -66,12 +66,18 @@ func pureEdgeKeyValue(value any) bool {
 	}
 }
 
-// EdgeRelationIdentity returns the identity-bearing slots of type and argument relations.
+// EdgeRelationIdentity returns the identity-bearing slots of structured relations
+// and distinct source call occurrences that share one enclosing expression span.
 func EdgeRelationIdentity(edge *Edge) string {
 	if edge == nil {
 		return ""
 	}
 	switch edge.Kind {
+	case EdgeCalls:
+		if occurrence := dataflowMetaValue(edge.Meta, MetaOccurrenceID); occurrence != "" {
+			return "call:" + occurrence
+		}
+		return ""
 	case EdgeArgOf:
 		identity := "argument:" + dataflowMetaValue(edge.Meta, MetaArgIndex)
 		if name := dataflowMetaValue(edge.Meta, MetaArgumentName); name != "" {

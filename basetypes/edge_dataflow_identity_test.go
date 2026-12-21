@@ -31,6 +31,26 @@ func TestArgumentPersistenceIdentity(t *testing.T) {
 	}
 }
 
+// TestCallOccurrencePersistenceIdentity keeps nested same-target calls distinct
+// when their enclosing expression assigns them the same source column.
+func TestCallOccurrencePersistenceIdentity(t *testing.T) {
+	first := &Edge{From: "caller", To: "then", Kind: EdgeCalls, SourceFile: "client.ts", Line: 7, SourceCol: 10,
+		Meta: map[string]any{MetaCallSiteID: "site", MetaOccurrenceID: "site\x00occurrence:0"}}
+	second := &Edge{From: "caller", To: "then", Kind: EdgeCalls, SourceFile: "client.ts", Line: 7, SourceCol: 10,
+		Meta: map[string]any{MetaCallSiteID: "site", MetaOccurrenceID: "site\x00occurrence:1"}}
+	duplicate := &Edge{From: "caller", To: "then", Kind: EdgeCalls, SourceFile: "client.ts", Line: 7, SourceCol: 10,
+		Meta: map[string]any{MetaCallSiteID: "site", MetaOccurrenceID: "site\x00occurrence:0"}}
+	if EdgeKeyOf(first) == EdgeKeyOf(second) {
+		t.Fatal("nested call occurrences collapsed before persistence")
+	}
+	if EdgeKeyOf(first) != EdgeKeyOf(duplicate) {
+		t.Fatal("the same call occurrence should remain idempotent")
+	}
+	if got := EdgeRelationIdentity(first); got != "call:site\x00occurrence:0" {
+		t.Fatalf("call occurrence identity=%q", got)
+	}
+}
+
 func TestDataflowEdgeIdentitySeparatesBindings(t *testing.T) {
 	first := &Edge{From: "value", To: "sink", Kind: EdgeArgOf, Meta: map[string]any{
 		MetaCallSiteID: "call-1", MetaArgIndex: 1,

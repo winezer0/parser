@@ -103,3 +103,15 @@ func TestFasthttpBodyBufferCatalog(t *testing.T) {
 		})
 	}
 }
+
+func TestOkHttpRequestBuilderURLPreservesBuilderType(t *testing.T) {
+	for _, language := range []string{basetypes.LanguageJava, basetypes.LanguageKotlin} {
+		method, ok := LookupReceiverMethod(language, "okhttp3.Request", "Builder", "url")
+		require.True(t, ok, "language=%s", language)
+		require.Equal(t, "okhttp3.Request", method.PackagePath)
+		require.Equal(t, []string{"Builder"}, method.ReturnTypes)
+		require.True(t, method.ArgCount.IsExact())
+		require.Equal(t, 1, method.ArgCount.Min)
+		require.Nil(t, method.ContentModel, "setting a URL does not make it response content")
+	}
+}

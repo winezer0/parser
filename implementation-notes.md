@@ -2736,6 +2736,10 @@ The full Enola three-per-mode control showed identical eight fact tables and 3 �
 
 PHP implicit receiver bindings already carry a canonical class identity, so the lexical resolver now uses that identity directly instead of resolving it again as a source-relative type. Rust `use` tree leaves named `self` denote the parent module import; they are recorded under that module's final path name in type/macro namespaces rather than as a value named `self`. `bindingSpec.localName` separates the local binding identity from the syntax token. Regression tests cover a namespaced PHP trait receiver and a Rust method receiver alongside `use core::error::{self, Request}`. The full Parser package run completed with 10,865 passing tests; the CodeIndex workspace still has separate failing indexer cases under investigation.
 
+## 2026-12-21 - Nested call occurrence and HTTP receiver facts
+
+Call-edge persistence now includes the parser's occurrence identity so nested same-position calls can remain distinct. TypeScript callable identities are excluded from opaque content dependencies, and unresolved invocation matching accepts a uniquely matching concrete target without weakening ambiguity checks. The Java OkHttp catalog now declares the exact `Request.Builder.url` return type as `Builder`; Java/Kotlin catalog regressions verify that URL construction does not itself acquire a response-body content model. Parser basetypes, external API, pipeline, tsemitter and TypeScript focused tests passed. Full workspace acceptance remains pending.
+
 # Implementation Notes
 
 ## 精确区分嵌套调用
