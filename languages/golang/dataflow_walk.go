@@ -232,6 +232,9 @@ func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node,
 		if i < len(rightItems) {
 			rhs = rightItems[i]
 		}
+		if decl {
+			w.bindIndexedDeclarationType(lhsID, rhs, line)
+		}
 		w.bindMemoryObject(lhsID, object, hasObject, rhs, previous)
 		for _, src := range rhsSources {
 			if src == "" || src == lhsID {

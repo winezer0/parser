@@ -93,6 +93,8 @@ const (
 	CandidateExclusionVisibilityConflict    = "visibility_conflict"
 	CandidateExclusionBuildIdentityConflict = "build_identity_conflict"
 	CandidateExclusionAccessScopeConflict   = "access_scope_conflict"
+	CandidateExclusionLanguageConflict      = "language_conflict"
+	CandidateExclusionRelationKindConflict  = "relation_kind_conflict"
 	// CandidateMatchMethodNameArity identifies method-name and arity candidate matching.
 	CandidateMatchMethodNameArity = "method_name_arity"
 	// CandidateMatchMethodNameArityArgTypes adds compatible argument-type evidence.

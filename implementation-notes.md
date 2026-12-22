@@ -2749,3 +2749,11 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - 快照处理：仅删除新增 occurrence 字段不能恢复 Kotlin/Rust 历史摘要，因为 receiver refinement 也会改变重复值。保留这项生产行为并更新相应稳定摘要；历史投影仍移除新身份字段，避免把身份格式变化计入旧基线。
 - 边界：缺少 occurrence 身份的旧事实仍走兼容路径，不能据此证明嵌套调用已精确区分。
 - 验收：`pipeline` 的重复抽取与 namespace 迁移快照定向测试通过；完整 workspace 验收结果待本轮重跑。
+
+## 2026-12-22 - Go 匿名所有者与索引结果静态类型
+
+- Enola 的 `helpers.once.Do` 与 map 取值后的 `ft.once.Do` 没有明确接收者类型，导致同名目录候选包含 `net/http.Client.Do`。原有命名结构体 receiver 修复仍保留；单独增加候选语言/种类校验无法修复这两个同语言、同种类场景。
+- 包级匿名 struct 现在发射绑定源码行列的 inline Type、原有字段及变量 TypedAs。所有身份仍由 NodeEmitter/ToNode 创建。第一次仅补匿名所有者使 `HelperTokens` 通过，但 `LinesOf` 仍失败；未采用 API 名字黑名单，继续补齐 map/slice 索引声明的静态元素类型。
+- 元素类型复用既有 `goRangeResultType`，只接受明确词法声明或同文件唯一字段注解；外部同名 owner 和未知局部结果保持未知。TypedAs 不改变原值流 candidate、别名或缺口等级。没有以开启 FullValueFlow 绕过基础类型缺失。
+- `languages/golang` 完整包回归通过，语句覆盖率 90.4%。新增匿名所有者与元素声明测试覆盖 map、slice、comma-ok、外部 owner 和未知结果。CodeIndex 的共享 fixture 验证 Memory/SQLite、增量及只读重开，并保留真实 HTTP 调用及未知依赖正例；配套 ParserContract 134、Go extractor 109。
+- 本轮未运行全 workspace 或 race，没有调用模型。Go 包维持既有语言提取职责；新增两个小文件分别负责 inline 类型声明和索引声明类型，不新建平行提取器。

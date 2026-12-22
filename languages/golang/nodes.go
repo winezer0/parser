@@ -265,6 +265,9 @@ func (h *GoHandler) emitVar(m prequery.QueryResult, em *tsemitter.NodeEmitter, t
 	if typeCap, ok := m.Captures["var.type"]; ok && isGoDirectNamedType(typeCap.Node) {
 		h.emitGoTypedAsEdge(node.ID, typeCap.Text, em.FilePath, startLine, imports, em)
 	}
+	if typeCap := m.Captures["var.type"]; typeCap != nil && typeCap.Node != nil && typeCap.Node.Type() == "struct_type" {
+		h.emitAnonymousVariableStruct(node, typeCap.Node, src, em)
+	}
 	if _, hasDeclaredType := m.Captures["var.type"]; inferredType != "" && !hasDeclaredType {
 		h.emitGoTypedAsEdge(node.ID, inferredType, em.FilePath, startLine, imports, em)
 	}
