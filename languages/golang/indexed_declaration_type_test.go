@@ -19,6 +19,7 @@ func TestIndexedDeclarationTypeKeepsStaticTypeSeparateFromValueProof(t *testing.
 		{"shadowed type", "package p\ntype Holder struct { items []string }\nfunc read() { type Holder struct { items []int }; var h *Holder; v := h.items[0]; _ = v }", "int"},
 		{"later type does not rebind variable", "package p\ntype Holder struct { items []string }\nfunc read() { var h *Holder; type Holder struct { items []int }; v := h.items[0]; _ = v }", "string"},
 		{"type shadowed by value", "package p\ntype Holder struct { items []string }\nfunc read(h *Holder) { Holder := 0; _ = Holder; v := h.items[0]; _ = v }", "string"},
+		{"parameter named after type", "package p\ntype Holder struct { items []string }\nfunc read(Holder *Holder) { v := Holder.items[0]; _ = v }", "string"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			result, err := NewGoExtractor().Extract("indexed.go", []byte(test.source), nil)
