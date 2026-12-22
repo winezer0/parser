@@ -2763,3 +2763,10 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - 后续复核用真实源码复现：包级 `Holder.items []string` 与局部同名 `Holder.items []int` 并存时，短名字段索引错误发射 string 的 TypedAs。先增加失败回归，未采用同名时一律丢弃的办法。
 - 变量仍由既有 LexicalIndex 选择；所有者类型在变量声明位置解析，再按类型名字 token 的精确行列查找结构体 AST。复用现有字段解析，避免按使用位置重绑定类型。零值初始化原有的精确类型查找也迁移到同一实现，没有另建类型系统或增强候选值流证明。
 - 回归覆盖局部同名类型、变量声明之后才出现的同名类型、使用位置的值遮蔽，以及原 map/slice/comma-ok/外部类型/未知结果。语言包完整模式通过，语句覆盖率 90.4%；相关 vet 通过。CodeIndex 的 Python/JavaScript 无返回类型声明场景使用各自真实解析器单独验证，本 Go 功能不宣称动态语言类型推断。
+
+
+## 2026-12-22 - Rust Cargo target metadata
+
+- Added immutable Cargo target name, identity, state, and library-target context to ParserContext and emitted node metadata. Rust crate identity is no longer inferred from the shared `src` path when Cargo proves separate library and binary targets.
+- Local module hints use the owning target. Shared source with multiple possible owners remains ambiguous so CodeIndex can preserve incomplete crate visibility rather than widen it.
+- Parser basetypes, tsemitter, and Rust language package tests passed (1,840 test events); module-wide and race acceptance remain outside this change.

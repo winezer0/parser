@@ -198,9 +198,13 @@ func (h *RustHandler) emitExternalModule(m prequery.QueryResult, em *tsemitter.N
 		return
 	}
 	line := basetypes.SourceLineFromZeroBased(def.StartLine)
+	unitHint := em.ImportCodeUnitHint(basetypes.LanguageRust, name.Text, "", basetypes.ImportBindingKindNamespace)
+	if em.RustCrateTargetState() != "" {
+		unitHint.ModuleID = em.RustCrateTargetID()
+	}
 	em.Result.AddImportBindingFact(basetypes.ImportBindingFact{
 		RawImportPath: name.Text, ImportPath: name.Text, LocalName: name.Text,
-		UnitHint:  em.ImportCodeUnitHint(basetypes.LanguageRust, name.Text, "", basetypes.ImportBindingKindNamespace),
+		UnitHint:  unitHint,
 		StartLine: line, StartCol: def.StartCol, BindingKind: basetypes.ImportBindingKindNamespace,
 		ResolutionSource: basetypes.ImportBindingSourceParserHeuristic, Origin: basetypes.OriginASTResolved,
 		ModuleClass: basetypes.ModuleLocalProject,

@@ -4,20 +4,23 @@ package basetypes
 // These describe the parsing environment, module/workspace identity, and import bindings.
 const (
 	// Module and workspace context.
-	MetaModuleKind     = "module_kind"           // Module classification.
-	MetaModuleName     = "module_name"           // Module name from parser context.
-	MetaModuleRoot     = "module_root"           // Module root directory from parser context.
-	MetaModuleLanguage = "module_language"       // Module language from parser context.
-	MetaWorkspaceRoot  = "workspace_root"        // Workspace root directory from parser context.
-	MetaWorkspaceID    = "workspace_id"          // Workspace ID from parser context.
-	MetaProjectID      = "project_id"            // Project ID from parser context.
-	MetaScopeID        = "scope_id"              // Compact scope ID from parser context.
-	MetaRepoPrefix     = "repo_prefix"           // Repository prefix from parser context.
-	MetaAssemblyID     = "assembly_id"           // Canonical build assembly identity.
-	MetaCompilationID  = "compilation_module_id" // Canonical compilation-module identity.
-	MetaEcosystem      = "ecosystem"             // Package ecosystem identifier.
-	MetaLanguage       = "language"              // Language identifier.
-	MetaNativeLang     = "native_language"       // Native language, for example React Native method context.
+	MetaModuleKind      = "module_kind"           // Module classification.
+	MetaModuleName      = "module_name"           // Module name from parser context.
+	MetaModuleRoot      = "module_root"           // Module root directory from parser context.
+	MetaModuleLanguage  = "module_language"       // Module language from parser context.
+	MetaWorkspaceRoot   = "workspace_root"        // Workspace root directory from parser context.
+	MetaWorkspaceID     = "workspace_id"          // Workspace ID from parser context.
+	MetaProjectID       = "project_id"            // Project ID from parser context.
+	MetaScopeID         = "scope_id"              // Compact scope ID from parser context.
+	MetaRepoPrefix      = "repo_prefix"           // Repository prefix from parser context.
+	MetaAssemblyID      = "assembly_id"           // Canonical build assembly identity.
+	MetaCompilationID   = "compilation_module_id" // Canonical compilation-module identity.
+	MetaRustCrateName   = "rust_crate_name"       // Crate name selected from the Cargo target.
+	MetaRustTargetID    = "rust_crate_target_id"  // Stable Cargo target identity.
+	MetaRustTargetState = "rust_target_state"     // Cargo target ownership state for this file.
+	MetaEcosystem       = "ecosystem"             // Package ecosystem identifier.
+	MetaLanguage        = "language"              // Language identifier.
+	MetaNativeLang      = "native_language"       // Native language, for example React Native method context.
 
 	// Import bindings.
 	MetaAlias           = "alias"             // Import alias; example: np.

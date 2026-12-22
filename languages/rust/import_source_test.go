@@ -43,6 +43,40 @@ fn main() {}
 	}
 }
 
+func TestRustImportHintsCarryCargoTargetIdentity(t *testing.T) {
+	const binTargetID = "bin\x00sample_app\x00src/main.rs"
+	const libTargetID = "lib\x00sample_api\x00src/lib.rs"
+	source := []byte("mod local;\nuse crate::service::Client;\nuse sample_api::service::Client as ApiClient;\n")
+	context := &basetypes.ParserContext{Module: &basetypes.ModuleContext{
+		Language: basetypes.LanguageRust, ModuleName: "sample-app",
+		RustCrateName: "sample_app", RustCrateTargetID: binTargetID,
+		RustCrateTargetState: basetypes.RustCrateTargetResolved,
+		RustLibraryCrateName: "sample_api", RustLibraryTargetID: libTargetID,
+	}}
+	result, err := NewRustExtractor().Run("src/main.rs", source, context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct{ path, want string }{
+		{"local", binTargetID},
+		{"crate::service", binTargetID},
+		{"sample_api::service", libTargetID},
+	} {
+		found := false
+		for _, binding := range result.ImportBindingFacts {
+			if binding.ImportPath == test.path {
+				found = true
+				if binding.UnitHint.ModuleID != test.want {
+					t.Fatalf("%s target module ID = %q, want %q", test.path, binding.UnitHint.ModuleID, test.want)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("import binding %q not found: %#v", test.path, result.ImportBindingFacts)
+		}
+	}
+}
+
 func TestRustGroupedAndWildcardImportsProduceStructuredBindings(t *testing.T) {
 	src := []byte(`use std::{io::Read, fs::File};
 use serde::*;

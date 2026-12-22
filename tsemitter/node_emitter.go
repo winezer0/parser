@@ -150,6 +150,30 @@ func (e *NodeEmitter) RuntimeEnvironment() basetypes.RuntimeEnvironment {
 	return e.context.Module.RuntimeEnvironment
 }
 
+// RustCrateName returns the Cargo crate name for the current source file.
+func (e *NodeEmitter) RustCrateName() string {
+	if e == nil || e.context == nil || e.context.Module == nil {
+		return ""
+	}
+	return e.context.Module.RustCrateName
+}
+
+// RustCrateTargetID returns the resolved target identity for the current source file.
+func (e *NodeEmitter) RustCrateTargetID() string {
+	if e == nil || e.context == nil || e.context.Module == nil {
+		return ""
+	}
+	return e.context.Module.RustCrateTargetID
+}
+
+// RustCrateTargetState returns target ownership evidence for the current source file.
+func (e *NodeEmitter) RustCrateTargetState() basetypes.RustCrateTargetState {
+	if e == nil || e.context == nil || e.context.Module == nil {
+		return ""
+	}
+	return e.context.Module.RustCrateTargetState
+}
+
 // Node constructs a node object but does not append it to the result set.
 // spec provides the node input fields, and the returned node includes default context and ID values.
 func (e *NodeEmitter) Node(spec NodeSpec) *basetypes.Node {

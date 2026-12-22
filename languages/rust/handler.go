@@ -60,8 +60,10 @@ func (h *RustHandler) Grammar() *tsitter.Language { return rust.GetLanguage() }
 // ExtractNodes Extracts graph nodes and edges from Rust source files
 // Receives the pre-created emitter and context from Pipeline, controls the EachMatch dispatch flow
 func (h *RustHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
-	// TODO In the future, derive crate name from Cargo.toml instead of file path inference
-	em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	em.PkgName = em.RustCrateName()
+	if em.PkgName == "" {
+		em.PkgName = packages.DerivePackageName(em.FilePath, em.Language, em.Root, src)
+	}
 	em.Result.LexicalSnapshot = rustlexical.Build(em.Root, src)
 	if err := sharedlexical.Prepare(em.Result); err != nil {
 		panic(err)

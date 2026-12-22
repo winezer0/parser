@@ -37,6 +37,56 @@ func TestPkgName_RustFunction(t *testing.T) {
 	}
 }
 
+func TestPkgNameUsesCargoTargetCrateName(t *testing.T) {
+	result, err := NewRustExtractor().Extract("src/lib.rs", []byte("pub fn exposed() {}\n"), &basetypes.ParserContext{
+		Module: &basetypes.ModuleContext{
+			Language: basetypes.LanguageRust, ModuleName: "sample-package",
+			RustCrateName: "custom_api", RustCrateTargetID: "lib\x00custom_api\x00src/lib.rs",
+			RustCrateTargetState: basetypes.RustCrateTargetResolved,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && node.Name == "exposed" {
+			found = node
+			break
+		}
+	}
+	if found == nil {
+		t.Fatal("expected Cargo-target function")
+	}
+	if found.PkgName != "custom_api" || found.QualName != "custom_api.exposed" {
+		t.Fatalf("function identity = package %q qualified %q", found.PkgName, found.QualName)
+	}
+	if found.Meta[basetypes.MetaRustTargetID] != "lib\x00custom_api\x00src/lib.rs" || found.Meta[basetypes.MetaRustCrateName] != "custom_api" {
+		t.Fatalf("Cargo target metadata = %#v", found.Meta)
+	}
+}
+
+func TestAmbiguousCargoTargetKeepsPathFallbackAndRecordsState(t *testing.T) {
+	result, err := NewRustExtractor().Extract("src/shared.rs", []byte("pub fn shared() {}\n"), &basetypes.ParserContext{
+		Module: &basetypes.ModuleContext{
+			Language: basetypes.LanguageRust, ModuleName: "sample-package",
+			RustCrateTargetState: basetypes.RustCrateTargetAmbiguous,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindFunction && node.Name == "shared" {
+			if node.PkgName != "src" || node.Meta[basetypes.MetaRustTargetState] != string(basetypes.RustCrateTargetAmbiguous) {
+				t.Fatalf("ambiguous function identity = package %q metadata %#v", node.PkgName, node.Meta)
+			}
+			return
+		}
+	}
+	t.Fatal("expected shared function")
+}
+
 func TestPkgName_RustMethod(t *testing.T) {
 	src := []byte(`impl User { fn get_name(&self) -> &str { "x" } }
 `)

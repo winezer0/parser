@@ -78,6 +78,16 @@ type ModuleContext struct {
 	Root       string
 	Language   string
 	ModuleName string
+	// RustCrateName is the Rust crate name for the current Cargo target.
+	RustCrateName string
+	// RustCrateTargetID is stable within the owning Cargo package.
+	RustCrateTargetID string
+	// RustCrateTargetState records whether the current file has one target owner.
+	RustCrateTargetState RustCrateTargetState
+	// RustLibraryCrateName is the importable crate name of this package's library target.
+	RustLibraryCrateName string
+	// RustLibraryTargetID is the stable identity of this package's library target.
+	RustLibraryTargetID string
 	// ModuleClass is the proven ownership of declarations produced from this module.
 	ModuleClass        ModuleClass
 	RuntimeEnvironment RuntimeEnvironment
@@ -150,6 +160,19 @@ func (c *ParserContext) ImportModuleID(importPath string) string {
 		return ""
 	}
 	normalized := c.NormalizeImportPath(importPath)
+	if strings.EqualFold(c.Module.Language, LanguageRust) {
+		if root := rustImportRoot(normalized); root != "" {
+			switch root {
+			case "crate", "self", "super":
+				return strings.TrimSpace(c.Module.RustCrateTargetID)
+			case "std", "core", "alloc", "proc_macro":
+				return ""
+			}
+			if root == strings.TrimSpace(c.Module.RustLibraryCrateName) && c.Module.RustLibraryTargetID != "" {
+				return strings.TrimSpace(c.Module.RustLibraryTargetID)
+			}
+		}
+	}
 	if isRelativeImportPath(importPath) {
 		return c.Module.ModuleName
 	}
@@ -171,7 +194,15 @@ func (c *ParserContext) ImportModuleID(importPath string) string {
 			best = moduleID
 		}
 	}
+	if best == "" && strings.EqualFold(c.Module.Language, LanguageRust) && c.Module.RustCrateTargetState == RustCrateTargetResolved {
+		return strings.TrimSpace(c.Module.RustCrateTargetID)
+	}
 	return best
+}
+
+func rustImportRoot(importPath string) string {
+	root, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimSpace(importPath), "::", "/"), "/")
+	return strings.TrimSpace(root)
 }
 
 func isRelativeImportPath(value string) bool {

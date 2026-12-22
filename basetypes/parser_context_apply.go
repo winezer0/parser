@@ -58,6 +58,7 @@ func ApplyParserContextToEdge(e *Edge, pc *ParserContext) {
 type parserContextValues struct {
 	repoPrefix, workspaceID, projectID, scopeID           string
 	workspaceRoot, moduleName, moduleRoot, moduleLanguage string
+	rustCrateName, rustTargetID, rustTargetState          string
 }
 
 func parserContextValuesFrom(pc *ParserContext) parserContextValues {
@@ -76,6 +77,9 @@ func parserContextValuesFrom(pc *ParserContext) parserContextValues {
 		values.moduleName = pc.Module.ModuleName
 		values.moduleRoot = pc.Module.Root
 		values.moduleLanguage = pc.Module.Language
+		values.rustCrateName = pc.Module.RustCrateName
+		values.rustTargetID = pc.Module.RustCrateTargetID
+		values.rustTargetState = string(pc.Module.RustCrateTargetState)
 	}
 	return values
 }
@@ -121,6 +125,9 @@ func applyContextToNodeMeta(meta *map[string]any, values parserContextValues) {
 	setContextMeta(meta, MetaModuleName, values.moduleName)
 	setContextMeta(meta, MetaModuleRoot, values.moduleRoot)
 	setContextMeta(meta, MetaModuleLanguage, values.moduleLanguage)
+	setContextMeta(meta, MetaRustCrateName, values.rustCrateName)
+	setContextMeta(meta, MetaRustTargetID, values.rustTargetID)
+	setContextMeta(meta, MetaRustTargetState, values.rustTargetState)
 }
 
 func applyContextToEdgeMeta(meta *map[string]any, values parserContextValues) {

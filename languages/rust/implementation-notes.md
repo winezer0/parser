@@ -19,3 +19,10 @@
 
 - 删除按 fp、callback 或 _fn 等变量拼写识别函数指针的启发式；不可变函数值及稳定别名通过 `CallableDeclaration` 选择实际函数／闭包，未知或可变值保持未确认。
 - 仅删除启发式仍会被文件端点回退误提升为同名函数，现已统一检查词法占位。Parser 与 Resolver 共用声明身份，详见 [dynamicdispatch](../../modelutils/dynamicdispatch/README.md)。
+
+
+## 2026-12-22 - Cargo target context
+
+- ParserContext now carries the selected Cargo target name, stable target identity, ownership state, and the package library identity. Rust nodes persist these fields as metadata; `PkgName` uses the resolved crate name when a target is proven.
+- Rust `crate`, `self`, and `super` import hints resolve within the current target; imports through the library crate name resolve to the library target. Ambiguous or unknown files retain conservative fallback naming and do not receive a guessed target identity.
+- Targeted acceptance: `go test ./basetypes ./tsemitter ./languages/rust` passed (1,840 test events). No full workspace or race run was performed.
