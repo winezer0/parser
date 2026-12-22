@@ -55,7 +55,7 @@ func (h *GoHandler) handleGoDeclMatch(m prequery.QueryResult, ctx *goQueryWalkCt
 	case m.Captures["method.def"] != nil:
 		h.emitMethod(m, ctx.em, ctx.src, ctx.paramsByFunc, ctx.paramNamesByFunc, ctx.imports)
 	case m.Captures["typedef.def"] != nil:
-		h.emitTypeDecl(m, ctx.em, ctx.src, ctx.seenTypeName)
+		h.emitTypeDecl(m, ctx.em, ctx.src, ctx.seenTypeName, ctx.imports)
 	case m.Captures["alias.def"] != nil:
 		h.emitTypeAlias(m, ctx.em, ctx.src, ctx.seenTypeName)
 	case m.Captures["import.spec"] != nil:

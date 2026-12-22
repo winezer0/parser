@@ -132,14 +132,11 @@ func extractInterfaceMethods(ifaceNode *sitter.Node, src []byte) []string {
 	var methods []string
 	for i := 0; i < int(ifaceNode.NamedChildCount()); i++ {
 		child := ifaceNode.NamedChild(i)
-		if child.Type() == "method_elem" || child.Type() == "method_spec" {
-			for j := 0; j < int(child.NamedChildCount()); j++ {
-				nameNode := child.NamedChild(j)
-				if nameNode.Type() == "field_identifier" {
-					methods = append(methods, nameNode.Content(src))
-					break
-				}
-			}
+		if child == nil || child.Type() != "method_elem" && child.Type() != "method_spec" {
+			continue
+		}
+		if nameNode := goInterfaceMethodNameNode(child); nameNode != nil {
+			methods = append(methods, nameNode.Content(src))
 		}
 	}
 	return methods

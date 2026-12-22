@@ -2,13 +2,14 @@ package golang
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitTypeDecl handles the generic type X <body> form
-func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool) {
+func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool, imports map[string]string) {
 	name := m.Captures["typedef.name"].Text
 	if seen[name] {
 		return
@@ -54,6 +55,9 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 		h.emitGoStructFields(body.Node, src, node.ID, name, em.FileID, em)
 		h.detectGoORMModel(body.Node, src, node.ID, name, em)
 	}
+	if isInterface {
+		h.emitGoInterfaceMethods(body.Node, node, src, imports, em)
+	}
 	// Interface embedded edges (using ToNode)
 	if isInterface {
 		for _, embed := range extractEmbeddedInterfaceTypes(body.Node, src) {
@@ -89,6 +93,78 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 				}))
 			}
 		}
+	}
+}
+
+// emitGoInterfaceMethods records direct interface method declarations as callable graph nodes.
+func (h *GoHandler) emitGoInterfaceMethods(body *sitter.Node, owner *basetypes.Node, src []byte, imports map[string]string, em *tsemitter.NodeEmitter) {
+	for index := 0; index < int(body.NamedChildCount()); index++ {
+		declaration := body.NamedChild(index)
+		if declaration == nil || declaration.Type() != "method_elem" && declaration.Type() != "method_spec" {
+			continue
+		}
+		name := goInterfaceMethodNameNode(declaration)
+		if name == nil || name.Content(src) == "" {
+			continue
+		}
+		params := capturedGoInterfaceNode(declaration.ChildByFieldName("parameters"), src)
+		results := capturedGoInterfaceNode(declaration.ChildByFieldName("result"), src)
+		var paramList *sitter.Node
+		if params != nil {
+			paramList = params.Node
+		}
+		line := basetypes.SourceLineFromTreeSitterRow(name.StartPoint().Row)
+		column := basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column)
+		methodName := name.Content(src)
+		method := em.Node(tsemitter.NodeSpec{
+			OwnedByCurrentModule: true,
+			Kind:                 basetypes.KindMethod,
+			Name:                 methodName,
+			TypeName:             owner.Name,
+			StartLine:            line,
+			StartCol:             column,
+			EndLine:              basetypes.SourceLineFromTreeSitterRow(declaration.EndPoint().Row),
+			EndCol:               basetypes.SourceColumnFromTreeSitterColumn(declaration.EndPoint().Column),
+			Language:             basetypes.LanguageGo,
+			ArgCount:             arity.CountGoParameters(paramList),
+			Meta: map[string]any{
+				basetypes.MetaSignature:  "func (" + owner.Name + ") " + stripNewlines(declaration.Content(src)),
+				basetypes.MetaVisibility: VisibilityByCase(methodName),
+			},
+		})
+		em.Result.AddNode(method)
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: em.FileID, To: basetypes.ToNode{ID: method.ID, IsResolved: true}, Kind: basetypes.EdgeDefines,
+			Line: line, SourceNode: declaration,
+		}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+			From: method.ID, To: basetypes.ToNode{ID: owner.ID, IsResolved: true}, Kind: basetypes.EdgeMemberOf,
+			Line: line, SourceNode: declaration,
+		}))
+		h.emitGoFunctionShape(method.ID, declaration, params, results, src, em, line, imports)
+	}
+}
+
+// goInterfaceMethodNameNode returns the direct method name without walking embedded types.
+func goInterfaceMethodNameNode(declaration *sitter.Node) *sitter.Node {
+	for index := 0; index < int(declaration.NamedChildCount()); index++ {
+		child := declaration.NamedChild(index)
+		if child != nil && child.Type() == "field_identifier" {
+			return child
+		}
+	}
+	return nil
+}
+
+// capturedGoInterfaceNode adapts a syntax child to the shared Go signature helpers.
+func capturedGoInterfaceNode(node *sitter.Node, src []byte) *prequery.CapturedNode {
+	if node == nil {
+		return nil
+	}
+	return &prequery.CapturedNode{
+		Text: node.Content(src), StartLine: int(node.StartPoint().Row), EndLine: int(node.EndPoint().Row),
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		EndCol:   basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column), Node: node,
 	}
 }
 

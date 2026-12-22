@@ -1,6 +1,8 @@
 package golang
 
 import (
+	"strings"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/prequery"
@@ -342,7 +344,12 @@ func (h *GoHandler) emitConst(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 func buildMethodSignature(recvType, name string, params, result *prequery.CapturedNode) string {
 	sig := "func (" + recvType + ") " + name
 	if params != nil {
-		sig += "(" + stripNewlines(params.Text) + ")"
+		parameterList := stripNewlines(params.Text)
+		if strings.HasPrefix(parameterList, "(") && strings.HasSuffix(parameterList, ")") {
+			sig += parameterList
+		} else {
+			sig += "(" + parameterList + ")"
+		}
 	}
 	if result != nil {
 		sig += " " + stripNewlines(result.Text)
