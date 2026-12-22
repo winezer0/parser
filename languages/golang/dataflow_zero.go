@@ -78,28 +78,5 @@ func (w *goFlowWalker) localStructType(typeNode *sitter.Node) *sitter.Node {
 	if selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalType {
 		return nil
 	}
-	for scope := typeNode.Parent(); scope != nil; scope = scope.Parent() {
-		if scope.Type() != "statement_list" && scope.Type() != "source_file" {
-			continue
-		}
-		for i := int(scope.NamedChildCount()) - 1; i >= 0; i-- {
-			declaration := scope.NamedChild(i)
-			if declaration.Type() != "type_declaration" {
-				continue
-			}
-			for j := 0; j < int(declaration.NamedChildCount()); j++ {
-				spec := declaration.NamedChild(j)
-				declaredName := spec.ChildByFieldName("name")
-				if declaredName == nil || basetypes.SourceLineFromTreeSitterRow(declaredName.StartPoint().Row) != selected.Binding.Declaration.Line || basetypes.SourceColumnFromTreeSitterColumn(declaredName.StartPoint().Column) != selected.Binding.Declaration.Column {
-					continue
-				}
-				body := spec.ChildByFieldName("type")
-				if spec.Type() == "type_spec" && spec.ChildByFieldName("type_parameters") == nil && body != nil && body.Type() == "struct_type" {
-					return body
-				}
-				return nil
-			}
-		}
-	}
-	return nil
+	return goStructTypeAtDeclaration(w.em.Root, selected.Binding.Declaration)
 }

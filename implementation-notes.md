@@ -2757,3 +2757,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - 元素类型复用既有 `goRangeResultType`，只接受明确词法声明或同文件唯一字段注解；外部同名 owner 和未知局部结果保持未知。TypedAs 不改变原值流 candidate、别名或缺口等级。没有以开启 FullValueFlow 绕过基础类型缺失。
 - `languages/golang` 完整包回归通过，语句覆盖率 90.4%。新增匿名所有者与元素声明测试覆盖 map、slice、comma-ok、外部 owner 和未知结果。CodeIndex 的共享 fixture 验证 Memory/SQLite、增量及只读重开，并保留真实 HTTP 调用及未知依赖正例；配套 ParserContract 134、Go extractor 109。
 - 本轮未运行全 workspace 或 race，没有调用模型。Go 包维持既有语言提取职责；新增两个小文件分别负责 inline 类型声明和索引声明类型，不新建平行提取器。
+
+## 2026-12-22 - 索引元素类型的词法声明身份收口
+
+- 后续复核用真实源码复现：包级 `Holder.items []string` 与局部同名 `Holder.items []int` 并存时，短名字段索引错误发射 string 的 TypedAs。先增加失败回归，未采用同名时一律丢弃的办法。
+- 变量仍由既有 LexicalIndex 选择；所有者类型在变量声明位置解析，再按类型名字 token 的精确行列查找结构体 AST。复用现有字段解析，避免按使用位置重绑定类型。零值初始化原有的精确类型查找也迁移到同一实现，没有另建类型系统或增强候选值流证明。
+- 回归覆盖局部同名类型、变量声明之后才出现的同名类型、使用位置的值遮蔽，以及原 map/slice/comma-ok/外部类型/未知结果。语言包完整模式通过，语句覆盖率 90.4%；相关 vet 通过。CodeIndex 的 Python/JavaScript 无返回类型声明场景使用各自真实解析器单独验证，本 Go 功能不宣称动态语言类型推断。

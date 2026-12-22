@@ -41,13 +41,25 @@ func (w *goFlowWalker) declaredContainerType(operand *sitter.Node) string {
 		return declared
 	}
 	field := operand.ChildByFieldName("field")
-	if field == nil || declared == "" || strings.Contains(declared, ".") || w.em.Result.FileFactIndex == nil {
+	if field == nil || declared == "" || strings.Contains(declared, ".") {
 		return ""
 	}
-	fields := w.em.Result.FileFactIndex.Fields(declared, field.Content(w.src))
-	if len(fields) != 1 {
+	owner := w.em.Result.LexicalIndex.Lookup(declared, selected.Binding.Declaration)
+	if owner.State != basetypes.LexicalBound || owner.Dynamic || owner.Binding.Kind != basetypes.LexicalType {
 		return ""
 	}
-	typeName, _ := fields[0].Meta[basetypes.MetaFieldType].(string)
-	return typeName
+	structure := goStructTypeAtDeclaration(w.em.Root, owner.Binding.Declaration)
+	fields := goStructDeclarationFieldList(structure)
+	if fields == nil {
+		return ""
+	}
+	for i := 0; i < int(fields.NamedChildCount()); i++ {
+		decl := parseGoStructFieldDecl(fields.NamedChild(i), w.src)
+		for _, name := range decl.nameNodes {
+			if name.Content(w.src) == field.Content(w.src) {
+				return decl.fieldType
+			}
+		}
+	}
+	return ""
 }

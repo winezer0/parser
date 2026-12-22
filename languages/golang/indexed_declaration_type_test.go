@@ -16,6 +16,9 @@ func TestIndexedDeclarationTypeKeepsStaticTypeSeparateFromValueProof(t *testing.
 		{"comma ok", "package p\ntype Item struct{}\ntype Holder struct { items map[string]*Item }\nfunc (h *Holder) read(k string) { v, ok := h.items[k]; _, _ = v, ok }", "Item"},
 		{"foreign owner", "package p\nimport remote \"example.com/remote\"\ntype Holder struct { items map[string]int }\nfunc read(h *remote.Holder) { v := h.items[0]; _ = v }", ""},
 		{"unknown local", "package p\nfunc values() map[string]int { return nil }\nfunc read() { items := values(); v := items[\"key\"]; _ = v }", ""},
+		{"shadowed type", "package p\ntype Holder struct { items []string }\nfunc read() { type Holder struct { items []int }; var h *Holder; v := h.items[0]; _ = v }", "int"},
+		{"later type does not rebind variable", "package p\ntype Holder struct { items []string }\nfunc read() { var h *Holder; type Holder struct { items []int }; v := h.items[0]; _ = v }", "string"},
+		{"type shadowed by value", "package p\ntype Holder struct { items []string }\nfunc read(h *Holder) { Holder := 0; _ = Holder; v := h.items[0]; _ = v }", "string"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			result, err := NewGoExtractor().Extract("indexed.go", []byte(test.source), nil)
