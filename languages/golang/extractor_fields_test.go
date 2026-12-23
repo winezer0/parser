@@ -44,7 +44,7 @@ const MaxRetries = 3
 		QualName:   "main.Hello",
 		NodeKind:   basetypes.KindFunction,
 		StartLine:  5,
-		StartCol:   0,
+		StartCol:   1,
 		PkgName:    "main",
 		Language:   basetypes.LanguageGo,
 		ArgCount:   basetypes.ArityPtr(basetypes.ExactArity(0)),

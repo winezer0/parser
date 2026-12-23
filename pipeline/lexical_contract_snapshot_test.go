@@ -110,7 +110,7 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 // TestNamespaceWireVersionMigration pins the namespace migration snapshot with exact call identity metadata.
 func TestNamespaceWireVersionMigration(t *testing.T) {
 	for _, tc := range []snapshotFixture{
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "9e5577a4a08e40306181cc404aed018384caae9c5d7550e0f8f0ba734383a9de", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "e49ac719d3617f60340b9d7d5d8e2c4fb1cc3d46e04ed930791c36eda7fcf4c2", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "751cdaa932eae7f02cbcef082799f96911d380bda3be265b95e5243356ac1d10", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "3f0afc0165955ad4f3c187f6ffcffd66a0c16fe85287584bd46a041f81ae7a90", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e3f9bcda3b1ecdd623a6416df518d0a9e34a68fe4f8612eaf6053021e1d74595", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
@@ -151,7 +151,7 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 // TestLexicalSnapshotContractMigration attributes fixture digest changes to lexical metadata only.
 func TestLexicalSnapshotContractMigration(t *testing.T) {
 	for _, tc := range []snapshotFixture{
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "308c8a082986affe843f67beda23e8c5f767b020d9ccb8e86bfce9229afea9b1", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "ba34efa21ea98a2b8638a7e36aaedb7abb7cfc62bb334c0cbe9a5d802822743d", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "edeff6aede31ffa11d8d25542a83292490bcc67fa8c0b90208e66200ea2caace", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "9fc37f1c5ff7c0852875adc4cf97f9377146a9786a0a9514d280ed0e9e7d7477", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "a4b411d36dbe1625b7a01bada6dbb665e528e98e89bcaa6d84c61cf34976ce47", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},

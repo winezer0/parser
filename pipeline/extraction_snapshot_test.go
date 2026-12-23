@@ -42,7 +42,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "3d8e999d43406bf2dfe9ee03d621e92f33b747da0269b668c79a6a9d4378adfd", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
 		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "791d96a67905ce8914b2becf0023136ca99c430a9606576b68c60b6e29dfe0fd", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		// Digests retain wire 5 as an independent semantic baseline.
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "02e5970141fb3eb0e34a56997d17fb5aace1fc35b18a8ef0b4cbba3e9dc14e3c", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "df4ef90274cf4e26d4d9ae41ecf2b1bffde3d2488ed19dec4d2a630b5e425446", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
 		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8a0ce645c32545a007ef1b24eda8e3d31deff8d73b9e112d7f3d9ad68ea022d9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "6f16053908f5156ab143e16785916e3be33322b42c5d2cc4c43b67b2fc3e036a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		// Kotlin persists lexical facts and exact call occurrence identities.
@@ -85,7 +85,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 				t.Fatalf("snapshot digest = %s, want %s", got, fixture.expectedDigest)
 			}
 			if fixture.filePath == "main.go" {
-				// Only the exact Go function-name token identity changes the existing graph snapshot.
+				// Go callable spans and canonical IDs include the actual definition columns.
 				for _, node := range first.Nodes {
 					if node.Kind == basetypes.KindFunction && node.Name == "main" {
 						if node.Meta[basetypes.MetaLexicalDeclaration] != "2:6" {
@@ -94,7 +94,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 						delete(node.Meta, basetypes.MetaLexicalDeclaration)
 					}
 				}
-				if got := snapshotDigest(extractionSnapshot(first)); got != "b7f18216437689d0a0f54be838d71b90a4981072591ce12319de18ba6b043361" {
+				if got := snapshotDigest(extractionSnapshot(first)); got != "d168629de21119fc27a45afc45e391e0dd3f53474bede2da0c0bac988da09bcf" {
 					t.Fatalf("Go graph changed beyond declaration identity: %s", got)
 				}
 			}

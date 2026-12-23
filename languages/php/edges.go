@@ -101,6 +101,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
 		EndLine: int(node.EndPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
+		EndCol:   basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column),
 		Language: basetypes.LanguagePHP, Meta: phpMethodMeta(node, src, ownerName, name),
 	})
 	if !em.TryAddID(methodNode.ID) {

@@ -38,6 +38,7 @@ func (h *PyHandler) emitPyClosureNodes(ownerID string, body *sitter.Node, src []
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 			StartLine: startLine, StartCol: startCol, EndLine: int(n.EndPoint().Row) + 1,
+			EndCol:   basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguagePython, Meta: meta,
 		})
 		closureID := node.ID

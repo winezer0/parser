@@ -6,8 +6,9 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/graphrelations"
-	langnaming "github.com/winezer0/parser/languages/langutils/closure"
+	"github.com/winezer0/parser/languages/csharp/syntax"
 	"github.com/winezer0/parser/tsemitter"
+	"github.com/winezer0/parser/tsitter"
 )
 
 var aspnetGroupRe = regexp.MustCompile(`(?m)(?:var\s+)?([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\.MapGroup\s*\(\s*"([^"]+)"`)
@@ -27,14 +28,14 @@ func (h *Handler) EmitMinimalRoutes(src []byte, em *tsemitter.NodeEmitter) {
 		receiver, method := text[match[2]:match[3]], strings.ToUpper(text[match[4]:match[5]])
 		path := text[match[6]:match[7]]
 		line := lineAtCSharpOffset(text, match[0])
-		handler := aspnetMinimalHandler(text, match, 4, line, em)
+		handler := h.aspnetMinimalHandler(text, match, 4, em)
 		emitAspNetMinimalRoute(minimalRoute{router: receiver, method: method, path: path, handler: handler, filters: aspnetEndpointFilters(text, match[0]), line: line}, em)
 	}
 	for _, match := range aspnetMapMethodsRe.FindAllStringSubmatchIndex(text, -1) {
 		receiver := text[match[2]:match[3]]
 		path := text[match[4]:match[5]]
 		line := lineAtCSharpOffset(text, match[0])
-		handler := aspnetMinimalHandler(text, match, 4, line, em)
+		handler := h.aspnetMinimalHandler(text, match, 4, em)
 		methodsText := text[match[6]:match[7]]
 		for _, methodMatch := range aspnetMethodStringRe.FindAllStringSubmatch(methodsText, -1) {
 			emitAspNetMinimalRoute(minimalRoute{router: receiver, method: strings.ToUpper(methodMatch[1]), path: path, handler: handler, filters: aspnetEndpointFilters(text, match[0]), line: line}, em)
@@ -76,23 +77,42 @@ func emitAspNetMinimalRoute(route minimalRoute, em *tsemitter.NodeEmitter) {
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTInferred}))
 }
 
-// aspnetMinimalHandler resolves a method handler or creates a stable lambda node.
-func aspnetMinimalHandler(source string, match []int, group, line int, em *tsemitter.NodeEmitter) string {
+// aspnetMinimalHandler reuses AST-owned closures rather than inventing line-only declarations.
+func (h *Handler) aspnetMinimalHandler(source string, match []int, group int, em *tsemitter.NodeEmitter) string {
+	offset := match[1]
+	if match[group*2] >= 0 {
+		offset = match[group*2]
+	}
+	if handler := h.aspnetClosureAt(uint32(offset), em); handler != "" {
+		return handler
+	}
 	if handler := optionalRegexpGroup(source, match, group); handler != "" {
 		return handler
 	}
-	statement := source[match[0]:]
-	if end := strings.IndexByte(statement, '\n'); end >= 0 {
-		statement = statement[:end]
-	}
-	if !strings.Contains(statement, "=>") {
+	return ""
+}
+
+// aspnetClosureAt requires the registration argument to start at an existing concrete closure.
+func (h *Handler) aspnetClosureAt(offset uint32, em *tsemitter.NodeEmitter) string {
+	if h.OwnerAt == nil {
 		return ""
 	}
-	name := langnaming.MakeClosureName(line)
-	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindClosure, Name: name, StartLine: line, EndLine: line, Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaIsClosure: true}})
-	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: line, Origin: basetypes.OriginASTResolved}))
-	return node.ID
+	handler := ""
+	syntax.Walk(em.Root, func(node *tsitter.Node) bool {
+		if offset < node.StartByte() || offset >= node.EndByte() {
+			return false
+		}
+		if node.StartByte() != offset {
+			return true
+		}
+		owner := em.Result.NodeByID(h.OwnerAt(node))
+		if owner != nil && owner.Kind == basetypes.KindClosure && owner.StartLine == basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row) && owner.StartCol == basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column) {
+			handler = owner.ID
+			return false
+		}
+		return true
+	})
+	return handler
 }
 
 // aspnetEndpointFilters extracts endpoint filter candidates from one registration statement.

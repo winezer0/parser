@@ -17,9 +17,6 @@ func (h *CSharpHandler) addNestedCallables(src []byte, em *tsemitter.NodeEmitter
 			return true
 		}
 		owner := csharpOwnerIDAtByte(declaration.StartByte(), bodies)
-		if owner == "" {
-			return true
-		}
 		body := csharpCallableBody(declaration)
 		if body == nil {
 			return true
@@ -35,7 +32,11 @@ func (h *CSharpHandler) addNestedCallables(src []byte, em *tsemitter.NodeEmitter
 		stampCSharpFunctionShape(declaration, src, meta)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, FilePath: em.FilePath, StartLine: at.Line, StartCol: at.Column, EndLine: basetypes.SourceLineFromTreeSitterRow(declaration.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(declaration.EndPoint().Column), TypeName: basetypes.ShortModuleName(owner), Language: basetypes.LanguageCSharp, Meta: meta, ArgCount: csharpParameterArity(declaration, src)})
 		em.Result.AddNode(node)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: declaration}))
+		if owner == "" {
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines, SourceNode: declaration}))
+		} else {
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: declaration}))
+		}
 		h.emitCSFunctionShapeSubGraph(node.ID, declaration, src, em.FilePath, at.Line, em)
 		bodies[node.ID] = csharpFunctionBody{declaration: declaration, body: body, startLine: at.Line}
 		return true

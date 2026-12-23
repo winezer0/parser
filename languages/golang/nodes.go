@@ -10,7 +10,7 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitFunction emit function node
+// emitFunction emits a function with its complete captured declaration range.
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
@@ -21,7 +21,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			Name:       name,
 			NodeKind:   basetypes.KindFunction,
 			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
-			StartCol:   0,
+			StartCol:   def.StartCol,
 			PkgName:    em.PkgName,
 			IsResolved: true,
 		})
@@ -40,6 +40,7 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: id, Kind: basetypes.KindFunction, Name: name,
 		StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
+		StartCol: def.StartCol, EndCol: def.EndCol,
 		Language: basetypes.LanguageGo, ArgCount: argCount, Meta: make(map[string]any),
 	})
 	node.Meta[basetypes.MetaSignature] = buildFuncSignature(name, m.Captures["func.params"], m.Captures["func.result"])
@@ -133,7 +134,7 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 			Name:       name,
 			NodeKind:   basetypes.KindMethod,
 			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
-			StartCol:   0,
+			StartCol:   def.StartCol,
 			PkgName:    em.PkgName,
 			TypeName:   recvType,
 			IsResolved: true,
@@ -166,6 +167,7 @@ func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult,
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		ID: info.id, Kind: basetypes.KindMethod, Name: info.name, TypeName: info.recvType,
 		StartLine: basetypes.SourceLineFromZeroBased(info.def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(info.def.EndLine),
+		StartCol: info.def.StartCol, EndCol: info.def.EndCol,
 		Language: basetypes.LanguageGo, ArgCount: info.argCount,
 		Meta: map[string]any{
 			basetypes.MetaReceiver:        info.recvType,

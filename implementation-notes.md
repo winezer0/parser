@@ -1,3 +1,15 @@
+## 2026-12-23 Cross-language callable extent repairs
+
+- PHP methods omitted EndCol. Python's shared closure walker and callable-body projection omitted EndCol for lambdas, generators and nested function representations. Copy the actual Tree-sitter exclusive end column in one-based UTF-8 byte units; retain existing canonical identities.
+- C# skipped AST callables without a method owner, while Minimal API framework extraction invented a second, line-only closure. That could collapse same-line registrations and detach nested handler aliases from their actual bodies. Materialize real file-owned callables through the existing declaration pass, then make Minimal API registrations reuse their exact indexed AST owners. Remove the framework's synthetic closure emitter. Nested callable ownership and body-local calls remain intact.
+- End columns do not participate in function-flow identity keys, but CodeIndex's exact owner containment requires them. The earlier assumption that missing ends do not affect reconciliation was incomplete: data-node and external-callsite ownership can fail before projection. Do not replace unknown coordinates with invented values or weaken containment.
+- Regression tests pin exact spans and canonical IDs, including UTF-8 text, same-line sibling closures/methods, multi-line handlers, async lambdas, anonymous methods, generators and nested functions. Route tests check exact closure aliases and call ownership. On the separate, unmerged chain-dedup branch, CodeIndex also exercises real parser facts through owner lookup and function-flow projection and checks that zeroing EndCol invalidates containment. Those integration tests are not part of the callable-position merge.
+- Targeted packages and vet pass. Python coverage is 90.2%, PHP 90.5%, and C# plus its framework package 90.1% (instrumented together through the C# package suite). Pipeline snapshot regressions also pass. No full workspace or race suite was run.
+
+## 2026-12-23 Go callable source positions
+
+Function and method emission previously replaced captured definition columns with zero. Emit actual one-based UTF-8 byte columns in node spans and canonical IDs; closures retain their existing coordinates and external declarations remain unknown. Added exact span/identity tests for same-line functions, methods, closures and Unicode. Migrated Go extraction snapshot digests for the intentional coordinate/identity change. Go extractor tests pass with 90.4% coverage.
+
 ## 2026-11-16 Base Go receiver identities
 
 - Normal Go indexing now uses the existing nested-call result node and endpoint receiver refinement to retain actual receiver object identities. Named variables and chained calls stay separate across source columns and occurrences; return binding metadata also retains those identities.

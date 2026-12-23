@@ -28,7 +28,8 @@ func Router() chi.Router {
 			for _, node := range result.Nodes {
 				if node.Kind == basetypes.KindFunction && node.Name == "Router" {
 					emittedOwner = node.ID
-					owner = (basetypes.ToNode{IsResolved: true, NodeKind: basetypes.KindFunction, Name: node.Name, FilePath: node.FilePath, StartLine: node.StartLine, PkgName: node.PkgName}).ToNodeID()
+					require.Equal(t, 1, node.StartCol)
+					owner = (basetypes.ToNode{IsResolved: true, NodeKind: basetypes.KindFunction, Name: node.Name, FilePath: node.FilePath, StartLine: node.StartLine, StartCol: node.StartCol, PkgName: node.PkgName}).ToNodeID()
 				}
 			}
 			require.NotEmpty(t, owner)

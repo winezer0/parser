@@ -57,6 +57,7 @@ func (h *PyHandler) pyCallableBodies(em *tsemitter.NodeEmitter, ctx *basetypes.H
 			closureID = em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 				Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),
 				StartLine: startLine, StartCol: startCol, EndLine: int(node.EndPoint().Row) + 1,
+				EndCol:   basetypes.SourceColumnFromTreeSitterColumn(node.EndPoint().Column),
 				Language: basetypes.LanguagePython,
 			}).ID
 		}
