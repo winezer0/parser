@@ -27,13 +27,13 @@ func (w *rsFlowWalker) ensureRsLocalNode(name string, line, col int) string {
 	return id
 }
 
-func (w *rsFlowWalker) emitRsValueFlow(fromID, toID string, line int) {
+func (w *rsFlowWalker) emitRsValueFlow(fromID, toID string, line, col int) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNode{ID: toID, IsResolved: true},
-		Kind: basetypes.EdgeValueFlow, Line: line,
+		Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col,
 	})
 	w.em.Result.AddEdge(edge)
 }

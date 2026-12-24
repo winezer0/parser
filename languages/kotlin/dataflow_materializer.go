@@ -17,7 +17,7 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 		materializeKotlinAssignmentFact(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {

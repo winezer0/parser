@@ -60,7 +60,7 @@ func TestCOptionalSyntaxGuards(t *testing.T) {
 	if w.exprSources(nil) != nil || w.simpleExprSources(nil) != nil {
 		t.Error("nil expression produced sources")
 	}
-	w.emitCValueFlow("", "", 1)
+	w.emitCValueFlow("", "", 1, 0)
 	if got := dedupeCStrings([]string{"", "a", "a", "b"}); len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Errorf("deduped sources = %v", got)
 	}

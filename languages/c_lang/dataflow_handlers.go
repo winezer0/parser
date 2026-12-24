@@ -34,7 +34,7 @@ func (w *cFlowWalker) handleCDeclaration(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(valueNode, "subscript_expression"))
+			w.emitCAssignment(srcID, localID, declarator, sitter.ContainsNamedType(valueNode, "subscript_expression"))
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(valueNode, localID, line)
@@ -76,7 +76,7 @@ func (w *cFlowWalker) handleCAssignment(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCAssignment(srcID, localID, line, sitter.ContainsNamedType(right, "subscript_expression"))
+			w.emitCAssignment(srcID, localID, left, sitter.ContainsNamedType(right, "subscript_expression"))
 		}
 		if w.mode == cFlowBase {
 			w.recordCCallResult(right, localID, line)
@@ -149,7 +149,8 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		w.recordCCallResult(expr, w.ownerID, cPosition(expr).Line)
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	sources := w.flowSources(expr)
 	for _, srcID := range sources {
 		if srcID == "" {
@@ -157,12 +158,12 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 		}
 		kind := basetypes.EdgeValueFlow
 		if w.mode == cFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression"))})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression"))})
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 			From: srcID, To: basetypes.ToNodeFromID(w.ownerID),
-			Kind: kind, SourceFile: w.filePath, Line: line, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression")),
+			Kind: kind, SourceFile: w.filePath, Line: line, SourceCol: col, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression")),
 		}))
 	}
 }

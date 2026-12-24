@@ -163,7 +163,7 @@ func (h *PhpHandler) emitPhpDataflow(input phpDataflowInput) {
 		walker.seedPhpParams(closure)
 		walker.walk(body)
 		if closure.Type() == operationSyntaxArrowFunction && body != closure {
-			walker.handlePhpReturnExpression(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+			walker.handlePhpReturnExpression(body)
 		}
 	}
 }

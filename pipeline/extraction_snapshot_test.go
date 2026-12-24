@@ -38,21 +38,21 @@ type snapshotFixture struct {
 func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 	fixtures := []snapshotFixture{
 		// C persists independent ordinary/tag/label/member facts and exact declaration identities.
-		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "a78b0bb45a8c10de5fd15aae0a0afdd71f32cade987e51199953f826c44d0d69", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
-		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "3d8e999d43406bf2dfe9ee03d621e92f33b747da0269b668c79a6a9d4378adfd", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
-		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "791d96a67905ce8914b2becf0023136ca99c430a9606576b68c60b6e29dfe0fd", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
+		{"main.c", []byte("int main() { int value = 1; return value; }\n"), "b15aafa1de4ceb4e895a675fb8b8322df050d317b9b01c3a0cb4483c9bccb7c4", func() *pipeline.ExtractPipeline { return c_lang.NewCExtractor() }},
+		{"main.cpp", []byte("int main() { int value = 1; return value; }\n"), "75da65eeafb5f7809430a16df8a2e4c9fa710168ac5a5d7a81f1f9fbe66439cc", func() *pipeline.ExtractPipeline { return cpp.NewCppExtractor() }},
+		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "41898414866d098faec6f600a10bb2243d58ad052648ccbd3c2b48fdb89a2669", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		// Digests retain wire 5 as an independent semantic baseline.
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "df4ef90274cf4e26d4d9ae41ecf2b1bffde3d2488ed19dec4d2a630b5e425446", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "8a0ce645c32545a007ef1b24eda8e3d31deff8d73b9e112d7f3d9ad68ea022d9", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "6f16053908f5156ab143e16785916e3be33322b42c5d2cc4c43b67b2fc3e036a", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "8be687394be2f31a15df9269b3835fe905dbef90c008548a4ca97261592e674a", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "4251743bfea906235d53416cd192403f2f9fee5a69a0d7d813e60593af82d758", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "efaf47bdc7ed1d7bb120975fbd8ea6ed8bfb025b598bc7c1e74278fd5fc754a1", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		// Kotlin persists lexical facts and exact call occurrence identities.
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "91ed90f788bd40ea07efac0cf454c91a65a215bd643cc5e3f46c08adcaf4c53c", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "8c670dc8ab71d14c829ec7343dc240ea76c9050f3ca06d4b21cd767abb3600a0", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
 		// PHP persists independent namespaces and canonical declaration identities.
-		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "4fd26bdd79ceaae53ceb5b56acbb6fd2c0e5d4ecf5f8af77beffd92b99c65bc5", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "6d64b34b063e91a3ed4ee68bdbee7eff8f32a2bf740008dc09a322cafc641571", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.php", []byte("<?php function main() { $value = 1; return $value; }\n"), "e0adebde5e574215938e10ac89b4fb90545bb422d735ec20f029c127664e2283", func() *pipeline.ExtractPipeline { return php.NewPHPExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "413b7e84f3113293a6005c270246eadd668c563c0ac4383b2d2ef9b92cfdaf94", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
 		// Rust persists authoritative declarations, separates macro lookup, and records exact call occurrences.
 		{"main.rs", []byte("fn main() { let value = 1; println!(\"{}\", value); }\n"), "17e8363310b7374f6f1e877f483edbf662e05745577f03e515511c6b04b210e4", func() *pipeline.ExtractPipeline { return rust.NewRustExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "141ca0b2c7ecb161ca1e8578abc76804c7ac441dbb23055a01aa9461d5f83203", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "796b9815c422451fd423671f4560d05fba68cd14b131e61b9e4438fe1e9d148e", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	}
 
 	for _, fixture := range fixtures {
@@ -94,7 +94,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 						delete(node.Meta, basetypes.MetaLexicalDeclaration)
 					}
 				}
-				if got := snapshotDigest(extractionSnapshot(first)); got != "d168629de21119fc27a45afc45e391e0dd3f53474bede2da0c0bac988da09bcf" {
+				if got := snapshotDigest(extractionSnapshot(first)); got != "63c526555ae89ad7b50b3824489b5f0e489ea6f4823da92dbdce147c507e3c15" {
 					t.Fatalf("Go graph changed beyond declaration identity: %s", got)
 				}
 			}
@@ -110,7 +110,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 					delete(node.Meta, basetypes.MetaCPPDefinition)
 					delete(node.Meta, basetypes.MetaCPPOutOfLine)
 				}
-				if got := snapshotDigest(extractionSnapshot(first)); got != "e062e84816a106c8fb502ca0c5c3dee34d486114851ba451ee0e79da2872067f" {
+				if got := snapshotDigest(extractionSnapshot(first)); got != "1931bbfab8ed21bcce8e98feeb47747ef5e45bebb7655e75395905deff677bd2" {
 					t.Fatalf("C++ legacy graph changed beyond redeclaration facts: %s", got)
 				}
 			}
@@ -174,7 +174,7 @@ func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
 	if len(checked) != len(declarations) {
 		t.Fatalf("checked %d exact declarations, want %d", len(checked), len(declarations))
 	}
-	if got := snapshotDigest(extractionSnapshot(result)); got != "c723dd1de72a9d6d912b8026b04b648b6c630053899be1c64c18b7f452179abb" {
+	if got := snapshotDigest(extractionSnapshot(result)); got != "6261cbfe6c77c5d64a44ccc9ed8cadd812a360a4962ace8b85458eab724c84b2" {
 		t.Fatalf("C# graph with exact declaration spans changed: %s", got)
 	}
 }

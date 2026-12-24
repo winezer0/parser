@@ -11,10 +11,10 @@ func materializeJavaBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.No
 		return
 	}
 	for _, fact := range facts.Assignments {
-		emitJavaFactValueFlow(fact.Source, fact.Target, fact.Line, fact.Meta, em)
+		emitJavaFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, Meta: cloneJavaFactMeta(fact.Meta)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJavaFactMeta(fact.Meta)})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
@@ -54,11 +54,11 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 }
 
 // emitJavaFactValueFlow emits one collected Java assignment edge.
-func emitJavaFactValueFlow(source, target string, line int, meta map[string]any, em *tsemitter.NodeEmitter) {
-	if source == "" || target == "" || source == target {
+func emitJavaFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
+	if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 		return
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeValueFlow, Line: line, Meta: cloneJavaFactMeta(meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJavaFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

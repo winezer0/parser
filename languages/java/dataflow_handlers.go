@@ -42,7 +42,7 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 			}
 			sources := w.javaAssignmentSources(val)
 			for _, source := range sources {
-				w.emitJavaAssignment(source, localID, line)
+				w.emitJavaAssignment(source, localID, d)
 			}
 			w.recordJavaCallResult(val, localID, line)
 		}
@@ -76,7 +76,7 @@ func (w *javaFlowWalker) handleJavaScopedLocalDecl(node *sitter.Node) {
 		return
 	}
 	for _, source := range w.javaAssignmentSources(value) {
-		w.emitJavaAssignment(source, id, line)
+		w.emitJavaAssignment(source, id, nameNode)
 	}
 	w.recordJavaCallResult(value, id, line)
 }
@@ -106,7 +106,7 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 			w.initializeArrayLocations(targetID, right)
 			w.initializeFieldLocations(targetID, right)
 			for _, source := range sources {
-				w.emitJavaAssignment(source, targetID, line)
+				w.emitJavaAssignment(source, targetID, node)
 			}
 			if w.skipJavaBaseCallResult(right, line) {
 				w.scope.bindings[name] = []string{targetID}
@@ -122,7 +122,7 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 	} else if left.Type() == "field_access" {
 		fieldID := w.javaResolveFieldAccess(left)
 		if fieldID != "" {
-			w.emitJavaValueFlow(sources, fieldID, line)
+			w.emitJavaValueFlow(sources, fieldID, line, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column))
 		}
 	}
 }
@@ -275,11 +275,16 @@ func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	w.handleJavaReturnExpr(expr, int(node.StartPoint().Row)+1)
+	w.handleJavaReturnExpr(expr)
 }
 
 // handleJavaReturnExpr records block and expression-body lambda returns alike.
-func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node, line int) {
+func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	if expr.Type() == "method_invocation" {
 		w.recordJavaCallResult(expr, w.ownerID, basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row))
 		return
@@ -288,9 +293,9 @@ func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node, line int) {
 	for _, source := range sources {
 		if w.mode == javaFlowBase && w.facts != nil {
 			kind := basetypes.EdgeValueFlow
-			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, Kind: kind})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			continue
 		}
-		w.emitJavaValueFlow([]string{source}, w.ownerID, line)
+		w.emitJavaValueFlow([]string{source}, w.ownerID, line, col)
 	}
 }

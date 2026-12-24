@@ -57,7 +57,7 @@ func (w *csFlowWalker) handleLocalDecl(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCSAssignment(srcID, localID, line, sitter.ContainsNamedType(valueNode, "element_access_expression"))
+			w.emitCSAssignment(srcID, localID, nameNode, sitter.ContainsNamedType(valueNode, "element_access_expression"))
 		}
 		w.recordCSCallResult(valueNode, localID, line)
 		w.locationValues().BindConditionalObject(localID, w.locationObject(valueNode), w.ownerID, tsemitter.LocationAccess{Node: valueNode, Conditional: csConditionalLocation(valueNode)})
@@ -103,7 +103,7 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCSAssignment(srcID, localID, line, sitter.ContainsNamedType(right, "element_access_expression"))
+			w.emitCSAssignment(srcID, localID, left, sitter.ContainsNamedType(right, "element_access_expression"))
 		}
 		w.recordCSCallResult(right, localID, line)
 		w.locationValues().BindConditionalObject(localID, w.locationObject(right), w.ownerID, tsemitter.LocationAccess{Node: right, Conditional: csConditionalLocation(right)})
@@ -122,7 +122,7 @@ func (w *csFlowWalker) handleAssignment(node *sitter.Node) {
 		if fieldID != "" {
 			line := int(left.StartPoint().Row) + 1
 			for _, srcID := range w.exprSources(right) {
-				w.emitValueFlow(srcID, fieldID, line, sitter.ContainsNamedType(left, "element_access_expression") || sitter.ContainsNamedType(right, "element_access_expression"))
+				w.emitValueFlow(srcID, fieldID, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), sitter.ContainsNamedType(left, "element_access_expression") || sitter.ContainsNamedType(right, "element_access_expression"))
 			}
 		}
 	}
@@ -245,6 +245,7 @@ func (w *csFlowWalker) emitCSReturnExpression(expr *sitter.Node) {
 		return
 	}
 	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	ownerNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
 	sources := w.flowSources(expr)
 	for _, srcID := range sources {
@@ -252,10 +253,10 @@ func (w *csFlowWalker) emitCSReturnExpression(expr *sitter.Node) {
 			continue
 		}
 		if w.mode == csFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeValueFlow, Meta: csIndexedCandidateMeta(sitter.ContainsNamedType(expr, "element_access_expression"))})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: basetypes.EdgeValueFlow, Meta: csIndexedCandidateMeta(sitter.ContainsNamedType(expr, "element_access_expression"))})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: basetypes.EdgeValueFlow, Line: line, Meta: csIndexedCandidateMeta(sitter.ContainsNamedType(expr, "element_access_expression"))}))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: ownerNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col, Meta: csIndexedCandidateMeta(sitter.ContainsNamedType(expr, "element_access_expression"))}))
 	}
 }
 

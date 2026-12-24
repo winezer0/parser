@@ -39,7 +39,7 @@ func (w *cppFlowWalker) handleDeclaration(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCppAssignment(srcID, localID, line)
+			w.emitCppAssignment(srcID, localID, declarator)
 		}
 		w.recordCppCallResult(valueNode, localID, line)
 		w.scope.bindings[cpplexical.Position(declarator)] = []string{localID}
@@ -74,7 +74,7 @@ func (w *cppFlowWalker) handleAssignment(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitCppAssignment(srcID, localID, line)
+			w.emitCppAssignment(srcID, localID, left)
 		}
 		w.recordCppCallResult(right, localID, line)
 		w.scope.bindings[at] = []string{localID}
@@ -152,7 +152,8 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 		if value == nil {
 			continue
 		}
-		line := int(node.StartPoint().Row) + 1
+		line := basetypes.SourceLineFromTreeSitterRow(value.StartPoint().Row)
+		col := basetypes.SourceColumnFromTreeSitterColumn(value.StartPoint().Column)
 		if cppUnderlyingCallExpression(value) != nil {
 			w.recordCppCallResult(value, w.ownerID, line)
 			continue
@@ -164,12 +165,12 @@ func (w *cppFlowWalker) handleReturnStatement(node *sitter.Node) {
 			}
 			kind := basetypes.EdgeValueFlow
 			if w.mode == cppFlowBase && w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 				continue
 			}
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-				SourceFile: w.filePath, Line: line,
+				SourceFile: w.filePath, Line: line, SourceCol: col,
 			}))
 		}
 	}
@@ -194,7 +195,7 @@ func (w *cppFlowWalker) handleUpdateExpression(node *sitter.Node) {
 		line := int(argument.StartPoint().Row) + 1
 		for _, srcID := range w.exprSources(argument) {
 			localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(argument.StartPoint().Column))
-			w.emitValueFlow(srcID, localID, line)
+			w.emitValueFlow(srcID, localID, line, basetypes.SourceColumnFromTreeSitterColumn(argument.StartPoint().Column))
 		}
 	}
 }

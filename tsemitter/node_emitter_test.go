@@ -243,12 +243,16 @@ func TestNodeEmitterEdgeSpecCarriesSourceFile(t *testing.T) {
 
 func TestNodeEmitterEdgeDoesNotTreatTargetColumnAsSourceOccurrence(t *testing.T) {
 	em := NewNodeEmitter(NodeEmitterConfig{FilePath: "caller.go", Language: basetypes.LanguageGo})
-	edge := em.Edge(EdgeSpec{
-		From: "from-id", Kind: basetypes.EdgeCalls, Line: 7,
-		To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Target", FilePath: "caller.go", StartLine: 7, StartCol: 13},
-	})
-	if edge.SourceCol != 0 {
-		t.Fatalf("edge SourceCol = %d, want independent source occurrence", edge.SourceCol)
+	for _, kind := range []basetypes.EdgeKind{basetypes.EdgeCalls, basetypes.EdgeSpawns, basetypes.EdgeProvides, basetypes.EdgeReads, basetypes.EdgeWrites, basetypes.EdgeValueFlow, basetypes.EdgeArgOf, basetypes.EdgeReturnsTo} {
+		t.Run(string(kind), func(t *testing.T) {
+			edge := em.Edge(EdgeSpec{
+				From: "from-id", Kind: kind, Line: 7,
+				To: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "Target", FilePath: "caller.go", StartLine: 7, StartCol: 13},
+			})
+			if edge.SourceCol != 0 {
+				t.Fatalf("edge SourceCol = %d, want independent source occurrence", edge.SourceCol)
+			}
+		})
 	}
 }
 

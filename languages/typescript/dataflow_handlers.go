@@ -103,7 +103,7 @@ func (w *tsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				sources = w.flowSources(valueNode)
 			}
 			for _, srcID := range sources {
-				w.emitTSAssignment(srcID, localID, line)
+				w.emitTSAssignment(srcID, localID, nameNode)
 			}
 			if w.mode == tsFlowBase {
 				w.recordTSCallResult(valueNode, localID, line)
@@ -177,7 +177,7 @@ func (w *tsFlowWalker) handleAssignment(node *sitter.Node) {
 			sources = w.flowSources(right)
 		}
 		for _, srcID := range sources {
-			w.emitTSAssignment(srcID, localID, line)
+			w.emitTSAssignment(srcID, localID, left)
 		}
 		if w.mode == tsFlowBase {
 			w.recordTSCallResult(right, localID, line)
@@ -213,7 +213,7 @@ func (w *tsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 		}
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		for _, srcID := range append(w.flowSources(left), w.flowSources(right)...) {
-			w.emitTSAssignment(srcID, localID, line)
+			w.emitTSAssignment(srcID, localID, left)
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
@@ -316,7 +316,7 @@ func (w *tsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		}
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
-			w.emitTSAssignment(srcID, localID, line)
+			w.emitTSAssignment(srcID, localID, patternNode)
 		}
 		w.scope.bindings[name] = []string{localID}
 	case "array_pattern", "object_pattern":

@@ -151,14 +151,19 @@ func isJSBaseSource(node *sitter.Node) bool {
 }
 
 // emitJSAssignment records a direct binding in base mode or emits full value flow.
-func (w *jsFlowWalker) emitJSAssignment(source, target string, line int) {
+func (w *jsFlowWalker) emitJSAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == jsFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitValueFlow(source, target, line)
+	w.emitValueFlow(source, target, line, col)
 }
 
 // recordJSCallResult records a call result target for BaseValueFlow materialization.
@@ -226,7 +231,7 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitJSFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		emitJSFactValueFlow(basetypes.AssignmentFact{Source: fact.Source, Target: fact.Target, Line: fact.Line, Meta: fact.Meta}, em)
+		emitJSFactValueFlow(basetypes.AssignmentFact{Source: fact.Source, Target: fact.Target, Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta}, em)
 	}
 	for _, fact := range facts.Calls {
 		materializeJSCallFact(fact, em)
@@ -258,7 +263,7 @@ func materializeJSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 
 // emitJSFactValueFlow emits one collected assignment fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: cloneJSFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

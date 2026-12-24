@@ -58,7 +58,7 @@ func (w *phpFlowWalker) handlePhpAssignment(node *sitter.Node) {
 		}
 		curlMode := w.phpCurlContentMode(right)
 		for _, srcID := range sources {
-			w.emitPhpAssignment(srcID, localID, line)
+			w.emitPhpAssignment(srcID, localID, left)
 		}
 		if w.mode == phpFlowBase {
 			if curlMode != basetypes.CallContentModeOutput {
@@ -454,85 +454,4 @@ func (w *phpFlowWalker) emitPhpCurlContentMode(call *sitter.Node, mode string) {
 		w.em.Result.AddEdge(basetypes.CloneEdgeWithMeta(edge, map[string]any{basetypes.MetaCallContentMode: mode}))
 		return
 	}
-}
-
-func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
-	if node.Type() != "return_statement" {
-		return
-	}
-	var expr *sitter.Node
-	for i := 0; i < int(node.NamedChildCount()); i++ {
-		c := node.NamedChild(i)
-		if c != nil {
-			expr = c
-			break
-		}
-	}
-	if expr == nil {
-		return
-	}
-	w.handlePhpReturnExpression(expr, basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row))
-}
-
-// handlePhpReturnExpression shares explicit and arrow expression return semantics.
-func (w *phpFlowWalker) handlePhpReturnExpression(expr *sitter.Node, line int) {
-	if call := phpUnderlyingCall(expr); call != nil {
-		curlMode := w.phpCurlContentMode(call)
-		if curlMode == "" {
-			w.bindPhpCapturedOutput(call, w.ownerID)
-		}
-		if curlMode == basetypes.CallContentModeOutput {
-			return
-		}
-		if w.mode == phpFlowBase {
-			w.recordPhpCallResult(call, w.ownerID)
-		} else {
-			w.handlePhpReturnsToExpr(call, w.ownerID)
-		}
-		return
-	}
-	sources := w.flowSources(expr)
-	if w.mode == phpFlowBase && len(sources) == 0 {
-		switch expr.Type() {
-		case "function_call_expression", "member_call_expression", "scoped_call_expression":
-			if callee, ok := w.phpCallTargetNode(expr); ok {
-				sources = []string{w.em.ToNodeID(callee)}
-			}
-		}
-	}
-	for _, srcID := range sources {
-		if srcID == "" {
-			continue
-		}
-		kind := basetypes.EdgeValueFlow
-		switch expr.Type() {
-		case "function_call_expression", "member_call_expression", "scoped_call_expression":
-			kind = basetypes.EdgeReturnsTo
-		}
-		if w.mode == phpFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
-			continue
-		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-			SourceFile: w.filePath, Line: line,
-		}))
-	}
-}
-
-func (w *phpFlowWalker) phpFieldPath(node *sitter.Node) string {
-	if node == nil {
-		return ""
-	}
-	obj := node.ChildByFieldName("object")
-	nameNode := node.ChildByFieldName("name")
-	if obj == nil || nameNode == nil {
-		return ""
-	}
-	objText := strings.TrimSpace(obj.Content(w.src))
-	nameText := strings.TrimSpace(nameNode.Content(w.src))
-	if objText == "" || nameText == "" {
-		return ""
-	}
-	return objText + "." + nameText
 }

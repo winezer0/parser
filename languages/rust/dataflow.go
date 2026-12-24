@@ -81,7 +81,7 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 		walker.seedRsParams(fn)
 		walker.walk(body)
 		if fn.Type() == operationSyntaxClosureExpression && body.Type() != operationSyntaxBlock {
-			walker.emitRsReturnSources(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+			walker.emitRsReturnSources(body)
 		} else {
 			walker.handleRsTailReturn(body)
 		}

@@ -140,14 +140,19 @@ func (w *csFlowWalker) flowSources(node *sitter.Node) []string {
 }
 
 // emitCSAssignment records or emits a direct C# assignment.
-func (w *csFlowWalker) emitCSAssignment(source, target string, line int, candidate bool) {
+func (w *csFlowWalker) emitCSAssignment(source, target string, node *sitter.Node, candidate bool) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == csFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, Meta: csIndexedCandidateMeta(candidate)})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col, Meta: csIndexedCandidateMeta(candidate)})
 		}
 		return
 	}
-	w.emitValueFlow(source, target, line, candidate)
+	w.emitValueFlow(source, target, line, col, candidate)
 }
 
 func csIndexedCandidateMeta(candidate bool) map[string]any {
@@ -360,13 +365,13 @@ func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
 	return id
 }
 
-func (w *csFlowWalker) emitValueFlow(fromID, toID string, line int, candidates ...bool) {
+func (w *csFlowWalker) emitValueFlow(fromID, toID string, line, col int, candidates ...bool) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
 	candidate := len(candidates) > 0 && candidates[0]
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, Meta: csIndexedCandidateMeta(candidate)})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col, Meta: csIndexedCandidateMeta(candidate)})
 	w.em.Result.AddEdge(edge)
 }
 

@@ -26,14 +26,19 @@ func isPyBaseSource(node *sitter.Node) bool {
 }
 
 // emitPyAssignment collects or emits a direct Python value binding.
-func (w *pyFlowWalker) emitPyAssignment(source, target string, line int) {
+func (w *pyFlowWalker) emitPyAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == pyFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitValueFlow(source, target, line)
+	w.emitValueFlow(source, target, line, col)
 }
 
 // pyCallEndpoint reuses structural call identity before falling back for unmodeled calls.
@@ -90,7 +95,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}
 	}
 	fact.ResultFacts = []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{
-		basetypes.MetaCalleeTarget:       callee,
+		basetypes.MetaCalleeTarget:      callee,
 		basetypes.MetaCallResultAwaited: awaited,
 	}}}
 	if w.mode == pyFlowFull {
@@ -109,7 +114,7 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitPyFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {

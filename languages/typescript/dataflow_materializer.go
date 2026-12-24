@@ -17,19 +17,23 @@ func (w *tsFlowWalker) handleReturnStatement(node *sitter.Node) {
 		expr = node.NamedChild(0)
 	}
 	if expr != nil {
-		w.handleReturnExpression(expr, int(node.StartPoint().Row)+1)
+		w.handleReturnExpression(expr)
 	}
 }
 
 // handleReturnExpression emits flow for each reachable operand of a return.
-func (w *tsFlowWalker) handleReturnExpression(expr *sitter.Node, line int) {
+func (w *tsFlowWalker) handleReturnExpression(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
 	for _, branch := range tsReturnValueBranches(expr, w.src) {
 		if call := tsUnderlyingCallExpression(branch); call != nil {
 			w.recordTSCallResult(call, w.ownerID, line)
 			continue
 		}
 		for _, srcID := range w.returnSources(branch) {
-			w.emitReturnSource(srcID, basetypes.EdgeValueFlow, line)
+			w.emitReturnSource(srcID, basetypes.EdgeValueFlow, branch)
 		}
 	}
 }
@@ -85,17 +89,22 @@ func tsLogicalReturnOperator(operator string) bool {
 }
 
 // emitReturnSource collects or emits one return source edge.
-func (w *tsFlowWalker) emitReturnSource(srcID string, kind basetypes.EdgeKind, line int) {
+func (w *tsFlowWalker) emitReturnSource(srcID string, kind basetypes.EdgeKind, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if srcID == "" {
 		return
 	}
 	if w.mode == tsFlowBase {
 		if w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 		}
 		return
 	}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind, SourceFile: w.filePath, Line: line}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind, SourceFile: w.filePath, Line: line, SourceCol: col}))
 }
 
 // returnSources preserves the callable target for return call().field and similar expressions.
@@ -139,14 +148,19 @@ func isTSBaseSource(node *sitter.Node) bool {
 }
 
 // emitTSAssignment collects or emits a direct TypeScript value binding.
-func (w *tsFlowWalker) emitTSAssignment(source, target string, line int) {
+func (w *tsFlowWalker) emitTSAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == tsFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitValueFlow(source, target, line)
+	w.emitValueFlow(source, target, line, col)
 }
 
 // recordTSCallResult records a call result target for BaseValueFlow materialization.
@@ -207,7 +221,7 @@ func materializeTSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitTSFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
@@ -232,7 +246,7 @@ func materializeTSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 
 // emitTSFactValueFlow emits one collected TypeScript value-flow fact.
 func emitTSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, Meta: cloneTSFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneTSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

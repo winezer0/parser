@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/parser/tsitter"
 )
 
-func (w *goFlowWalker) emitValueFlow(src, dst string, line int, candidate ...bool) {
+func (w *goFlowWalker) emitValueFlow(src, dst string, line, col int, candidate ...bool) {
 	if src == "" || dst == "" || src == dst {
 		return
 	}
@@ -18,7 +18,7 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line int, candidate ...boo
 	uncertain := len(candidate) > 0 && candidate[0]
 	edge := w.em.Edge(tsemitter.EdgeSpec{
 		From: src, To: basetypes.ToNode{ID: dst, IsResolved: true},
-		Kind: basetypes.EdgeValueFlow, Line: line, Origin: basetypes.OriginASTResolved, Meta: goIndexedCandidateMeta(uncertain)})
+		Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col, Origin: basetypes.OriginASTResolved, Meta: goIndexedCandidateMeta(uncertain)})
 
 	w.em.Result.AddEdge(edge)
 }

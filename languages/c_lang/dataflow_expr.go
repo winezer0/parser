@@ -136,15 +136,20 @@ func (w *cFlowWalker) flowSources(node *sitter.Node) []string {
 }
 
 // emitCAssignment records or emits a direct C assignment.
-func (w *cFlowWalker) emitCAssignment(source, target string, line int, candidate bool) {
+func (w *cFlowWalker) emitCAssignment(source, target string, node *sitter.Node, candidate bool) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	meta := cIndexedCandidateMeta(candidate)
 	if w.mode == cFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, Meta: meta})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col, Meta: meta})
 		}
 		return
 	}
-	w.emitCValueFlow(source, target, line, candidate)
+	w.emitCValueFlow(source, target, line, col, candidate)
 }
 
 func cIndexedCandidateMeta(candidate bool) map[string]any {
@@ -243,14 +248,14 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType 
 	return id
 }
 
-func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line int, candidates ...bool) {
+func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line, col int, candidates ...bool) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	candidate := len(candidates) > 0 && candidates[0]
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNodeFromID(toID),
-		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, Meta: cIndexedCandidateMeta(candidate),
+		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, SourceCol: col, Meta: cIndexedCandidateMeta(candidate),
 	}))
 }
 

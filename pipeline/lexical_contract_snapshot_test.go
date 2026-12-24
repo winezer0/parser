@@ -104,17 +104,17 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 		}
 		delete(node.Meta, basetypes.MetaLexicalDeclaration)
 	}
-	require.Equal(t, "8b0788c7d98fcafe1aba584419f9a09fd399d5ebb3686d04e7fe93967fec2a6c", snapshotDigest(extractionSnapshot(result)))
+	require.Equal(t, "286568486659157c012a1cbdd13ebfd0cff1368b803251572cb3823e49a081bc", snapshotDigest(extractionSnapshot(result)))
 }
 
 // TestNamespaceWireVersionMigration pins the namespace migration snapshot with exact call identity metadata.
 func TestNamespaceWireVersionMigration(t *testing.T) {
 	for _, tc := range []snapshotFixture{
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "e49ac719d3617f60340b9d7d5d8e2c4fb1cc3d46e04ed930791c36eda7fcf4c2", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "751cdaa932eae7f02cbcef082799f96911d380bda3be265b95e5243356ac1d10", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "3f0afc0165955ad4f3c187f6ffcffd66a0c16fe85287584bd46a041f81ae7a90", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "e3f9bcda3b1ecdd623a6416df518d0a9e34a68fe4f8612eaf6053021e1d74595", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "be1b827398a6a91653cbd10a043c9937ebf0dc656c16d3b14061808f0ba577a6", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "6f6bbf716ec70ae4a23d602b16ac93a1997bc421d90d3298e51c46cbbc44c86b", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "55675b4708f0ce74e400e8da1d9933d38818c59e7738ad4eb5297ed2436fddc6", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "17c989391ee263d901185cbe08e4e989bf3801e748a9214ed7db6333489d2409", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "5ea4cdb15399fbe59256dbcccf0d65d594e5157724bd884d61c1f81bf3fd1b18", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "082a142606c56fbf6aa6fc64d5a15a80afcfe53bb7e6d198d1e04ca1a6d02d74", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	} {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
@@ -151,10 +151,10 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 // TestLexicalSnapshotContractMigration attributes fixture digest changes to lexical metadata only.
 func TestLexicalSnapshotContractMigration(t *testing.T) {
 	for _, tc := range []snapshotFixture{
-		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "ba34efa21ea98a2b8638a7e36aaedb7abb7cfc62bb334c0cbe9a5d802822743d", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "edeff6aede31ffa11d8d25542a83292490bcc67fa8c0b90208e66200ea2caace", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
-		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "9fc37f1c5ff7c0852875adc4cf97f9377146a9786a0a9514d280ed0e9e7d7477", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
-		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "a4b411d36dbe1625b7a01bada6dbb665e528e98e89bcaa6d84c61cf34976ce47", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
+		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "9de961ea561a15b435a3b714ac5fe7269ca950bcfc366ef743beca5d203bede6", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
+		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "298df2de1a01e3d8678010b61a45759a847a7b8de7563a78f3b066d104f34420", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
+		{"main.py", []byte("def main():\n    value = 1\n    return value\n"), "400a6bd8e150532ed63eef7f198c1fc718be7e037a4cb9a3a415da69c02c0235", func() *pipeline.ExtractPipeline { return python.NewPythonExtractor() }},
+		{"main.ts", []byte("function main(): number { const value = 1; return value; }\n"), "87429dad52bde4d64741821c59ec21162290d736d1ebd30367e78ec67a42c70e", func() *pipeline.ExtractPipeline { return typescript.NewTypeScriptExtractor() }},
 	} {
 		t.Run(tc.filePath, func(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)

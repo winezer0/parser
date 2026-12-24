@@ -352,6 +352,7 @@ func (w *ktFlowWalker) emitKotlinReturnExpression(value *sitter.Node) {
 		return
 	}
 	line := basetypes.SourceLineFromTreeSitterRow(value.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(value.StartPoint().Column)
 	if call := ktUnderlyingCallExpression(value); call != nil {
 		w.recordKotlinCallResult(call, w.ownerID, line)
 		return
@@ -361,9 +362,9 @@ func (w *ktFlowWalker) emitKotlinReturnExpression(value *sitter.Node) {
 			continue
 		}
 		if w.mode == ktFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: basetypes.EdgeValueFlow})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: basetypes.EdgeValueFlow})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line}))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, SourceCol: col}))
 	}
 }

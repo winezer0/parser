@@ -33,7 +33,7 @@ func (w *rsFlowWalker) handleRsLetDecl(node *sitter.Node) {
 		sources = nil
 	}
 	for _, srcID := range sources {
-		w.emitRsAssignment(srcID, localID, line)
+		w.emitRsAssignment(srcID, localID, pattern)
 	}
 	w.recordRsCallResult(valueNode, localID, line)
 	w.scope.bindings[key] = []string{localID}
@@ -82,7 +82,7 @@ func (w *rsFlowWalker) handleRsAssignment(node *sitter.Node) {
 			sources = nil
 		}
 		for _, srcID := range sources {
-			w.emitRsAssignment(srcID, localID, line)
+			w.emitRsAssignment(srcID, localID, left)
 		}
 		w.bindLocationObject(localID, right, false)
 		w.recordRsCallResult(right, localID, line)
@@ -169,7 +169,7 @@ func (w *rsFlowWalker) handleRsReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	w.emitRsReturnSources(expr, int(node.StartPoint().Row)+1)
+	w.emitRsReturnSources(expr)
 }
 
 // handleRsTailReturn records an expression-bodied Rust function return.
@@ -178,7 +178,7 @@ func (w *rsFlowWalker) handleRsTailReturn(body *sitter.Node) {
 	if tail == nil {
 		return
 	}
-	w.emitRsReturnSources(tail, int(tail.StartPoint().Row)+1)
+	w.emitRsReturnSources(tail)
 }
 
 // rustTailExpression finds a value-bearing expression at the end of a block.
@@ -206,7 +206,12 @@ func rustTailExpression(body *sitter.Node, src []byte) *sitter.Node {
 }
 
 // emitRsReturnSources records sources for explicit and implicit returns.
-func (w *rsFlowWalker) emitRsReturnSources(expr *sitter.Node, line int) {
+func (w *rsFlowWalker) emitRsReturnSources(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	if call := rsUnderlyingCallExpression(expr); call != nil && w.mode == rsFlowBase && w.facts != nil {
 		w.recordRsCallResult(call, w.ownerID, line)
 		return
@@ -231,11 +236,11 @@ func (w *rsFlowWalker) emitRsReturnSources(expr *sitter.Node, line int) {
 			continue
 		}
 		if w.mode == rsFlowBase && w.facts != nil {
-			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true}, Kind: kind, Line: line,
+			From: srcID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true}, Kind: kind, Line: line, SourceCol: col,
 		}))
 	}
 }

@@ -325,12 +325,13 @@ type AssignmentFact struct {
 
 // ReturnFact stores a function return relationship.
 type ReturnFact struct {
-	Source   string
-	Target   string
-	Line     int
-	Position int
-	Kind     EdgeKind
-	Meta     map[string]any
+	Source    string
+	Target    string
+	Line      int
+	SourceCol int // One-based UTF-8 byte column; zero means unknown.
+	Position  int
+	Kind      EdgeKind
+	Meta      map[string]any
 }
 
 // FlowFactBuilder stores mutable, single-file flow facts during stage execution.

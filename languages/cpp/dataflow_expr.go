@@ -162,24 +162,29 @@ func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
 	return id
 }
 
-func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line int) {
+func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line, col int) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col})
 	w.em.Result.AddEdge(edge)
 }
 
 // emitCppAssignment records or emits a direct C++ assignment.
-func (w *cppFlowWalker) emitCppAssignment(source, target string, line int) {
+func (w *cppFlowWalker) emitCppAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == cppFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitValueFlow(source, target, line)
+	w.emitValueFlow(source, target, line, col)
 }
 
 // recordCppCallResult records a direct C++ call-result binding.

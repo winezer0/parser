@@ -150,14 +150,19 @@ func isJavaBaseSource(expr *sitter.Node) bool {
 }
 
 // emitJavaAssignment records or emits a direct Java assignment.
-func (w *javaFlowWalker) emitJavaAssignment(source, target string, line int) {
+func (w *javaFlowWalker) emitJavaAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == javaFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitJavaValueFlow([]string{source}, target, line)
+	w.emitJavaValueFlow([]string{source}, target, line, col)
 }
 
 // recordJavaCallResult records a direct call-result binding for BaseValueFlow.
@@ -307,13 +312,13 @@ func javaEmitLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) str
 	return idStr
 }
 
-func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, line int) {
+func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, line, col int) {
 	for _, from := range fromNodes {
 		if from == "" {
 			continue
 		}
 		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: from, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: from, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col})
 		w.em.Result.AddEdge(edge)
 	}
 }

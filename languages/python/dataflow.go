@@ -96,7 +96,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 		}
 		walker.seedParams(node)
 		walker.walk(body)
-		walker.emitPyReturnSources(body, int(body.StartPoint().Row)+1)
+		walker.emitPyReturnSources(body)
 		return true
 	})
 	walkPyNodes(root, func(node *sitter.Node) bool {

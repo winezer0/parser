@@ -107,7 +107,7 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 		}
 		walker.walk(body)
 		if fn != nil && fn.Type() == operationSyntaxArrowFunction && body.Type() != operationSyntaxStatementBlock {
-			walker.handleReturnExpression(body, basetypes.SourceLineFromTreeSitterRow(body.StartPoint().Row))
+			walker.handleReturnExpression(body)
 		}
 	}
 }

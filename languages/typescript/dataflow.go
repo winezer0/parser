@@ -116,7 +116,7 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 		walker.seedVisibleBindings(fn)
 		walker.walk(body)
 		if mode != tsFlowStructural && fn != nil && fn.Type() == "arrow_function" && body.Type() != "statement_block" {
-			walker.handleReturnExpression(body, int(body.StartPoint().Row)+1)
+			walker.handleReturnExpression(body)
 		}
 	}
 }

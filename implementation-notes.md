@@ -2782,3 +2782,12 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - Added immutable Cargo target name, identity, state, and library-target context to ParserContext and emitted node metadata. Rust crate identity is no longer inferred from the shared `src` path when Cargo proves separate library and binary targets.
 - Local module hints use the owning target. Shared source with multiple possible owners remains ambiguous so CodeIndex can preserve incomplete crate visibility rather than widen it.
 - Parser basetypes, tsemitter, and Rust language package tests passed (1,840 test events); module-wide and race acceptance remain outside this change.
+
+
+## 2026-12-24 - Preserve source occurrence columns through value-flow facts
+
+- Root cause: ordinary assignment/return collectors retained only lines, and materializers dropped known columns. The shared emitter also borrowed target declaration columns for execution, access, and data-flow edges. These positions could falsely identify different occurrences as one.
+- All eleven native language collectors and Base/Full materializers now retain actual assignment/return expression coordinates. ReturnFact carries SourceCol; rebuilt facts retain file/column/occurrence identity and collect calls before their bindings. Unknown columns remain zero. Only Defines/Contains may use a matching target declaration anchor.
+- Edge construction and invocation normalization moved intact into tsemitter/edge_emitter.go; PHP return/member expressions moved into the existing dataflow_expr.go. The touched production files now stay below 500 lines; package APIs and dependency direction are unchanged.
+- Validation: complete-mode targeted tests across basetypes, tsemitter, pipeline and all eleven language packages passed (6,621 passing events). Native tests exercise Base/Full, Unicode byte columns, multiline statements, frozen nested-call completion, and unknown positions. Eleven historical fixture graphs were compared before/after: node records and edge counts agree; only source_col changes. Snapshot digests were updated after that comparison, retaining exact assertions.
+- Coverage: languages 90.01%-91.65%, basetypes 80.75%, tsemitter 84.76%, pipeline 82.25%. Worktree fixture failures were resolved by copying tracked vulndemo files outside the repository, without junctions or production dependency edits. No full workspace, race, or model acceptance was run.

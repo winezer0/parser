@@ -176,14 +176,19 @@ const (
 )
 
 // emitPhpAssignment records or emits a direct PHP assignment.
-func (w *phpFlowWalker) emitPhpAssignment(source, target string, line int) {
+func (w *phpFlowWalker) emitPhpAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == phpFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitPhpValueFlow(source, target, line)
+	w.emitPhpValueFlow(source, target, line, col)
 }
 
 // isPhpBaseSource reports whether an expression is supported by BaseValueFlow.
@@ -269,13 +274,13 @@ func (w *phpFlowWalker) phpUnaryArg(node *sitter.Node) *sitter.Node {
 	return node.ChildByFieldName("argument")
 }
 
-func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line int) {
+func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line, col int) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNodeFromID(toID), Kind: basetypes.EdgeValueFlow,
-		SourceFile: w.filePath, Line: line,
+		SourceFile: w.filePath, Line: line, SourceCol: col,
 	}))
 }
 
@@ -310,4 +315,92 @@ func dedupePhpStrings(list []string) []string {
 		out = append(out, s)
 	}
 	return out
+}
+
+// handlePhpReturn locates the returned expression before collecting or emitting its flow.
+func (w *phpFlowWalker) handlePhpReturn(node *sitter.Node) {
+	if node.Type() != "return_statement" {
+		return
+	}
+	var expr *sitter.Node
+	for i := 0; i < int(node.NamedChildCount()); i++ {
+		c := node.NamedChild(i)
+		if c != nil {
+			expr = c
+			break
+		}
+	}
+	if expr == nil {
+		return
+	}
+	w.handlePhpReturnExpression(expr)
+}
+
+// handlePhpReturnExpression shares explicit and arrow expression return semantics.
+func (w *phpFlowWalker) handlePhpReturnExpression(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
+	if call := phpUnderlyingCall(expr); call != nil {
+		curlMode := w.phpCurlContentMode(call)
+		if curlMode == "" {
+			w.bindPhpCapturedOutput(call, w.ownerID)
+		}
+		if curlMode == basetypes.CallContentModeOutput {
+			return
+		}
+		if w.mode == phpFlowBase {
+			w.recordPhpCallResult(call, w.ownerID)
+		} else {
+			w.handlePhpReturnsToExpr(call, w.ownerID)
+		}
+		return
+	}
+	sources := w.flowSources(expr)
+	if w.mode == phpFlowBase && len(sources) == 0 {
+		switch expr.Type() {
+		case "function_call_expression", "member_call_expression", "scoped_call_expression":
+			if callee, ok := w.phpCallTargetNode(expr); ok {
+				sources = []string{w.em.ToNodeID(callee)}
+			}
+		}
+	}
+	for _, srcID := range sources {
+		if srcID == "" {
+			continue
+		}
+		kind := basetypes.EdgeValueFlow
+		switch expr.Type() {
+		case "function_call_expression", "member_call_expression", "scoped_call_expression":
+			kind = basetypes.EdgeReturnsTo
+		}
+		if w.mode == phpFlowBase && w.facts != nil {
+			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
+			continue
+		}
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			SourceFile: w.filePath, Line: line, SourceCol: col,
+		}))
+	}
+}
+
+// phpFieldPath resolves the receiver/member path of a flow expression.
+func (w *phpFlowWalker) phpFieldPath(node *sitter.Node) string {
+	if node == nil {
+		return ""
+	}
+	obj := node.ChildByFieldName("object")
+	nameNode := node.ChildByFieldName("name")
+	if obj == nil || nameNode == nil {
+		return ""
+	}
+	objText := strings.TrimSpace(obj.Content(w.src))
+	nameText := strings.TrimSpace(nameNode.Content(w.src))
+	if objText == "" || nameText == "" {
+		return ""
+	}
+	return objText + "." + nameText
 }

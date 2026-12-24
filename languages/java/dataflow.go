@@ -167,7 +167,7 @@ func (h *JavaHandler) emitJavaDataflow(src []byte, em *tsemitter.NodeEmitter, ru
 		}
 		walker.seedParams(task.declaration)
 		if task.declaration.Type() == "lambda_expression" && task.body.Type() != "block" {
-			walker.handleJavaReturnExpr(task.body, int(task.body.StartPoint().Row)+1)
+			walker.handleJavaReturnExpr(task.body)
 		}
 		walker.walk(task.body)
 	}

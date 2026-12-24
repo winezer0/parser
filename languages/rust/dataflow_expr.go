@@ -93,14 +93,19 @@ func (w *rsFlowWalker) flowSources(node *sitter.Node) []string {
 }
 
 // emitRsAssignment records or emits a direct Rust assignment.
-func (w *rsFlowWalker) emitRsAssignment(source, target string, line int) {
+func (w *rsFlowWalker) emitRsAssignment(source, target string, node *sitter.Node) {
+	if node == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	if w.mode == rsFlowBase {
 		if w.facts != nil {
-			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line})
+			w.facts.AddAssignment(basetypes.AssignmentFact{Source: source, Target: target, Line: line, SourceCol: col})
 		}
 		return
 	}
-	w.emitRsValueFlow(source, target, line)
+	w.emitRsValueFlow(source, target, line, col)
 }
 
 // isRsBaseSource reports whether an expression is supported by BaseValueFlow.

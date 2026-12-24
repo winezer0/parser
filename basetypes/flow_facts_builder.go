@@ -150,26 +150,30 @@ func (c *FlowFactBuilder) Rebuild(edges []*Edge) {
 	c.Reset()
 	c.callIndex = make(map[string]int)
 	c.baseCalls = nil
+	// Build calls first so argument/result order cannot replace a completed fact.
+	for _, edge := range edges {
+		if edge == nil || edge.Kind != EdgeCalls {
+			continue
+		}
+		idx := c.ensureCall(c.callIndex, edge.To, edge)
+		c.Calls[idx].Caller = edge.From
+	}
 	for _, edge := range edges {
 		if edge == nil {
 			continue
 		}
 		switch edge.Kind {
-		case EdgeCalls:
-			key := flowFactKey(edge.To, edge.Line)
-			c.callIndex[key] = len(c.Calls)
-			c.Calls = append(c.Calls, CallFact{Caller: edge.From, Callee: edge.To, CallLine: edge.Line})
 		case EdgeArgOf:
-			idx := c.ensureCall(c.callIndex, edge.To, edge.Line)
+			idx := c.ensureCall(c.callIndex, edge.To, edge)
 			c.Calls[idx].Arguments = appendUnique(c.Calls[idx].Arguments, edge.From)
 			c.Calls[idx].ArgumentFacts = append(c.Calls[idx].ArgumentFacts, CallArgumentFact{Source: edge.From})
 		case EdgeReturnsTo:
-			idx := c.ensureCall(c.callIndex, edge.From, edge.Line)
+			idx := c.ensureCall(c.callIndex, edge.From, edge)
 			c.Calls[idx].ResultTargets = appendUnique(c.Calls[idx].ResultTargets, edge.To)
 			c.Calls[idx].ResultFacts = append(c.Calls[idx].ResultFacts, CallResultFact{Target: edge.To})
-			c.Returns = append(c.Returns, ReturnFact{Source: edge.From, Target: edge.To, Line: edge.Line})
+			c.Returns = append(c.Returns, ReturnFact{Source: edge.From, Target: edge.To, Line: edge.Line, SourceCol: edge.SourceCol})
 		case EdgeValueFlow:
-			c.Assignments = append(c.Assignments, AssignmentFact{Source: edge.From, Target: edge.To, Line: edge.Line})
+			c.Assignments = append(c.Assignments, AssignmentFact{Source: edge.From, Target: edge.To, Line: edge.Line, SourceCol: edge.SourceCol})
 		}
 	}
 }
@@ -191,15 +195,18 @@ func (c *FlowFactBuilder) refreshBaseCall(index int) {
 	delete(c.baseCalls, key)
 }
 
-// ensureCall returns the call fact for a callee and source line, creating it when needed.
-func (c *FlowFactBuilder) ensureCall(index map[string]int, callee string, line int) int {
-	key := flowFactKey(callee, line)
+// ensureCall preserves exact file, position, and occurrence evidence when rebuilding facts.
+func (c *FlowFactBuilder) ensureCall(index map[string]int, callee string, edge *Edge) int {
+	site, _ := edge.Meta[MetaCallSiteID].(string)
+	occurrence, _ := edge.Meta[MetaOccurrenceID].(string)
+	key := edge.SourceFile + "\x00" + callFactIdentityKey(CallFact{
+		Callee: callee, CallLine: edge.Line, CallCol: edge.SourceCol, CallSiteID: site, OccurrenceID: occurrence})
 	if idx, ok := index[key]; ok {
 		return idx
 	}
 	idx := len(c.Calls)
 	index[key] = idx
-	c.Calls = append(c.Calls, CallFact{Callee: callee, CallLine: line})
+	c.Calls = append(c.Calls, CallFact{Callee: callee, CallLine: edge.Line, CallCol: edge.SourceCol, CallSiteID: site, OccurrenceID: occurrence})
 	return idx
 }
 

@@ -241,10 +241,10 @@ func (w *goFlowWalker) bindAssignmentItems(leftItems, rightItems []*sitter.Node,
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: lhsID, Line: line, Meta: goIndexedCandidateMeta(candidate)})
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: lhsID, Line: basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), SourceCol: basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column), Meta: goIndexedCandidateMeta(candidate)})
 				continue
 			}
-			w.emitValueFlow(src, lhsID, line, candidate)
+			w.emitValueFlow(src, lhsID, basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column), candidate)
 		}
 	}
 }
@@ -345,7 +345,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: int(e.StartPoint().Row) + 1, Position: i, Kind: kind, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(e) || w.hasAlternativeValues(e))})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: src, Target: w.ownerID, Line: basetypes.SourceLineFromTreeSitterRow(e.StartPoint().Row), SourceCol: basetypes.SourceColumnFromTreeSitterColumn(e.StartPoint().Column), Position: i, Kind: kind, Meta: goIndexedCandidateMeta(goContainsIndexedAccess(e) || w.hasAlternativeValues(e))})
 				continue
 			}
 			meta := goIndexedCandidateMeta(goContainsIndexedAccess(e) || w.hasAlternativeValues(e))
@@ -355,7 +355,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 			meta[basetypes.MetaReturnPosition] = i
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: src, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-				SourceFile: w.filePath, Line: int(e.StartPoint().Row) + 1,
+				SourceFile: w.filePath, SourceNode: e,
 				Origin: basetypes.OriginASTResolved,
 				Meta:   meta,
 			}))
@@ -370,7 +370,6 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 		return
 	}
 	rhsSources := w.flowSources(right)
-	line := int(n.StartPoint().Row) + 1
 	leftItems := w.expressionList(left)
 	for position, lhs := range leftItems {
 		if lhs == nil || lhs.Type() != "identifier" && lhs.Type() != basetypes.GoNilLiteral {
@@ -386,10 +385,10 @@ func (w *goFlowWalker) handleRangeClause(n *sitter.Node) {
 				continue
 			}
 			if w.mode == goFlowBase {
-				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: id, Line: line, Meta: goIndexedCandidateMeta(true)})
+				w.facts.AddAssignment(basetypes.AssignmentFact{Source: src, Target: id, Line: basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), SourceCol: basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column), Meta: goIndexedCandidateMeta(true)})
 				continue
 			}
-			w.emitValueFlow(src, id, line, true)
+			w.emitValueFlow(src, id, basetypes.SourceLineFromTreeSitterRow(lhs.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(lhs.StartPoint().Column), true)
 		}
 		if position == len(leftItems)-1 {
 			w.bindRangeElementReference(id, right, len(leftItems))

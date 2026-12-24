@@ -38,7 +38,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 			sources = w.flowSources(right)
 		}
 		for _, srcID := range sources {
-			w.emitPyAssignment(srcID, localID, line)
+			w.emitPyAssignment(srcID, localID, left)
 		}
 		w.recordPyCallResult(right, localID, line)
 		w.bindLocationObject(localID, right)
@@ -56,7 +56,7 @@ func (w *pyFlowWalker) handleAssignment(node *sitter.Node) {
 				// EdgeWrites is now emitted by emitPythonWrites in reads.go.
 				// Dataflow only tracks value flow here.
 				for _, srcID := range w.flowSources(right) {
-					w.emitValueFlow(srcID, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}), line)
+					w.emitValueFlow(srcID, w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindField, Name: attrText, TypeName: objText, IsResolved: false}), line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 				}
 			}
 		}
@@ -168,12 +168,16 @@ func (w *pyFlowWalker) handleReturn(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	line := int(node.StartPoint().Row) + 1
-	w.emitPyReturnSources(expr, line)
+	w.emitPyReturnSources(expr)
 }
 
 // emitPyReturnSources emits explicit or expression-bodied callable returns.
-func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node, line int) {
+func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	if pyUnderlyingCallExpression(expr) != nil {
 		w.recordPyCallResult(expr, w.ownerID, line)
 		return
@@ -186,13 +190,13 @@ func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node, line int) {
 		kind := basetypes.EdgeValueFlow
 		if w.mode == pyFlowBase {
 			if w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			}
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-			SourceFile: w.filePath, Line: line, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID},
+			SourceFile: w.filePath, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID},
 		}))
 	}
 }

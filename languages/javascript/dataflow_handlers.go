@@ -81,7 +81,7 @@ func (w *jsFlowWalker) handleVariableDeclaration(node *sitter.Node) {
 				sources = w.flowSources(valueNode)
 			}
 			for _, srcID := range sources {
-				w.emitJSAssignment(srcID, localID, line)
+				w.emitJSAssignment(srcID, localID, nameNode)
 			}
 			w.recordJSCallResult(valueNode, localID, line)
 			w.locationFlow().Bind(localID, valueNode, w.controlDepth > 0)
@@ -137,7 +137,7 @@ func (w *jsFlowWalker) handleAssignment(node *sitter.Node) {
 			sources = w.flowSources(right)
 		}
 		for _, srcID := range sources {
-			w.emitJSAssignment(srcID, localID, line)
+			w.emitJSAssignment(srcID, localID, left)
 		}
 		w.recordJSCallResult(right, localID, line)
 		w.locationFlow().Bind(localID, right, w.controlDepth > 0)
@@ -169,7 +169,7 @@ func (w *jsFlowWalker) handleAugmentedAssignment(node *sitter.Node) {
 			localID = w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column))
 		}
 		for _, srcID := range append(w.flowSources(left), w.flowSources(right)...) {
-			w.emitJSAssignment(srcID, localID, line)
+			w.emitJSAssignment(srcID, localID, left)
 		}
 		w.scope.bindings[name] = []string{localID}
 		return
@@ -244,11 +244,16 @@ func (w *jsFlowWalker) handleReturnStatement(node *sitter.Node) {
 	if expr == nil {
 		return
 	}
-	w.handleReturnExpression(expr, basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row))
+	w.handleReturnExpression(expr)
 }
 
 // handleReturnExpression shares explicit and expression-bodied arrow return facts.
-func (w *jsFlowWalker) handleReturnExpression(expr *sitter.Node, line int) {
+func (w *jsFlowWalker) handleReturnExpression(expr *sitter.Node) {
+	if expr == nil {
+		return
+	}
+	line := basetypes.SourceLineFromTreeSitterRow(expr.StartPoint().Row)
+	col := basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column)
 	if calls := jsReturnCallExpressions(expr); len(calls) > 0 {
 		for _, call := range calls {
 			w.recordJSCallResult(call, w.ownerID, line)
@@ -260,29 +265,29 @@ func (w *jsFlowWalker) handleReturnExpression(expr *sitter.Node, line int) {
 			continue
 		}
 		kind := basetypes.EdgeValueFlow
-		if w.mode == jsFlowFull && w.baseReturnCovered(srcID, line, kind) {
+		if w.mode == jsFlowFull && w.baseReturnCovered(srcID, line, col, kind) {
 			continue
 		}
 		if w.mode == jsFlowBase {
 			if w.facts != nil {
-				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, Kind: kind})
+				w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			}
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
-			SourceFile: w.filePath, Line: line,
+			SourceFile: w.filePath, Line: line, SourceCol: col,
 		}))
 	}
 }
 
 // baseReturnCovered reports an exact return fact already emitted by BaseValueFlow.
-func (w *jsFlowWalker) baseReturnCovered(source string, line int, kind basetypes.EdgeKind) bool {
+func (w *jsFlowWalker) baseReturnCovered(source string, line, col int, kind basetypes.EdgeKind) bool {
 	if w.facts == nil || !w.facts.Collected {
 		return false
 	}
 	for _, fact := range w.facts.Returns {
-		if fact.Source == source && fact.Target == w.ownerID && fact.Line == line && fact.Kind == kind {
+		if fact.Source == source && fact.Target == w.ownerID && fact.Line == line && fact.SourceCol == col && fact.Kind == kind {
 			return true
 		}
 	}
@@ -337,7 +342,7 @@ func (w *jsFlowWalker) bindPatternSources(patternNode *sitter.Node, sourceIDs []
 		}
 		localID := w.ensureLocalNode(name, line, basetypes.SourceColumnFromTreeSitterColumn(patternNode.StartPoint().Column))
 		for _, srcID := range sourceIDs {
-			w.emitJSAssignment(srcID, localID, line)
+			w.emitJSAssignment(srcID, localID, patternNode)
 		}
 		w.scope.bindings[name] = []string{localID}
 	case "array_pattern", "object_pattern":

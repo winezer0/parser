@@ -232,13 +232,13 @@ func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
 	return id
 }
 
-func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line int) {
+func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line, col int) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 		From: fromID, To: basetypes.ToNodeFromID(toID), Kind: basetypes.EdgeValueFlow,
-		SourceFile: w.filePath, Line: line,
+		SourceFile: w.filePath, Line: line, SourceCol: col,
 	}))
 }
 

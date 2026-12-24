@@ -277,11 +277,11 @@ func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
 	return id
 }
 
-func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line int) {
+func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line, col int) {
 	if fromID == "" || toID == "" {
 		return
 	}
 	toNode := basetypes.ToNode{ID: toID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col})
 	w.em.Result.AddEdge(edge)
 }
