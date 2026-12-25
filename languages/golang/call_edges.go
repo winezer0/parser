@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
@@ -8,65 +9,6 @@ import (
 	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/tsemitter"
 )
-
-// resolveSpawnTarget finds the real node ID registered in the graph for the goroutine spawn target function
-// Prefers resolved function/method node IDs (unified format), avoids call-edge-style ToNode encoding
-// tenv is used to resolve receiver variable name to type name
-func (h *GoHandler) resolveSpawnTarget(c goDeferredCall, result *basetypes.ExtractionResult, tenv typeEnv) basetypes.ToNode {
-	if !c.isSelector {
-		// Plain call: go SimpleFunction()
-		functionCandidates := result.Nodes
-		if result.FileFactIndex != nil {
-			functionCandidates = result.FileFactIndex.FunctionsNamed(c.callName)
-		}
-		for _, n := range functionCandidates {
-			if n.Kind == basetypes.KindFunction && n.Name == c.callName {
-				return basetypes.ToNode{ID: n.ID, IsResolved: true}
-			}
-		}
-		// Fallback to simple ToNode without ArgCount when not found
-		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: c.callName, Language: basetypes.LanguageGo, IsResolved: false}
-	}
-	// Resolve receiver type (if type environment is available)
-	receiverType := c.receiver
-	if tenv != nil && c.receiver != "" {
-		if t, ok := tenv[c.receiver]; ok {
-			receiverType = t
-		}
-	}
-	// Selector call: go obj.Method()
-	// BUG-004 fix: match by receiver type + method name to avoid incorrect binding of methods with the same name
-	var candidates []*basetypes.Node
-	methodCandidates := result.Nodes
-	if result.FileFactIndex != nil {
-		methodCandidates = result.FileFactIndex.Functions()
-	}
-	for _, n := range methodCandidates {
-		if n.Kind != basetypes.KindMethod {
-			continue
-		}
-		if n.Name != c.method {
-			continue
-		}
-		// If receiver type info is available, require TypeName match
-		if receiverType != "" && n.TypeName != "" {
-			// Check if receiver type matches (supports pointer and non-pointer types)
-			if n.TypeName == receiverType || n.TypeName == "*"+receiverType ||
-				strings.TrimPrefix(n.TypeName, "*") == strings.TrimPrefix(receiverType, "*") {
-				candidates = append(candidates, n)
-			}
-		} else {
-			// When receiver info is unavailable, match by name
-			candidates = append(candidates, n)
-		}
-	}
-	// If a unique match is found, return the resolved node
-	if len(candidates) == 1 {
-		return basetypes.ToNode{ID: candidates[0].ID, IsResolved: true}
-	}
-	// When multiple matches or no match, return unresolved
-	return basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: c.method, Language: basetypes.LanguageGo, IsResolved: false}
-}
 
 // buildCallTarget builds a target ToNode based on the call type
 func buildCallTarget(c goDeferredCall, imports map[string]string, scopeID, filePath string) basetypes.ToNode {
@@ -114,9 +56,9 @@ func (h *GoHandler) emitGoCallEdgeWithTempAdvanced(
 	if h.emitGoTemporalWrapperIfNeeded(c, ctx) {
 		return
 	}
-	edge := h.buildGoAdvancedCallEdge(c, ctx)
-	em.Result.AddEdge(edge)
-	h.emitGoSpawnEdgeIfNeeded(c, ctx)
+	spec := h.buildGoAdvancedCallSpec(c, ctx)
+	em.Result.AddEdge(em.Edge(spec))
+	h.emitGoSpawnEdgeIfNeeded(c, spec, em)
 }
 
 // goAdvancedCallCtx aggregates the advanced Go call edge emission context
@@ -132,8 +74,8 @@ type goAdvancedCallCtx struct {
 	em               *tsemitter.NodeEmitter
 }
 
-// buildGoAdvancedCallEdge constructs an advanced call edge and fills in non-Temporal-wrapper metadata
-func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCallCtx) *basetypes.Edge {
+// buildGoAdvancedCallSpec constructs one authoritative invocation specification and fills in non-Temporal-wrapper metadata
+func (h *GoHandler) buildGoAdvancedCallSpec(c goDeferredCall, ctx goAdvancedCallCtx) tsemitter.EdgeSpec {
 	imports := ctx.imports
 	if c.isSelector && goImportAliasShadowedAt(c.callNode, ctx.em.Result.LexicalIndex, c.receiver) {
 		imports = nil
@@ -158,7 +100,7 @@ func (h *GoHandler) buildGoAdvancedCallEdge(c goDeferredCall, ctx goAdvancedCall
 	h.stampGoReturnUsage(&spec, c, ctx.callerID, ctx.src, ctx.paramNamesByFunc)
 	attachGoTemporalArgNamesForCaller(h, &spec, c, ctx)
 	h.applyGoTemporalAdvancedMeta(&spec, c)
-	return ctx.em.Edge(spec)
+	return spec
 }
 
 // applyGoReceiverName preserves a local selector receiver for resolver-side value-flow binding.
@@ -317,16 +259,13 @@ func (h *GoHandler) applyGoTemporalAdvancedMeta(spec *tsemitter.EdgeSpec, c goDe
 	}
 }
 
-// emitGoSpawnEdgeIfNeeded emits a goroutine spawn edge on demand
-func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, ctx goAdvancedCallCtx) {
-	if !c.spawn {
+// emitGoSpawnEdgeIfNeeded reuses the invocation target, arguments and exact occurrence for asynchronous execution.
+func (h *GoHandler) emitGoSpawnEdgeIfNeeded(c goDeferredCall, spec tsemitter.EdgeSpec, em *tsemitter.NodeEmitter) {
+	if !c.spawn || spec.From == em.FileID {
 		return
 	}
-	spawnToNode := h.resolveSpawnTarget(c, ctx.em.Result, ctx.tenv)
-	var resolutionState basetypes.ResolutionState
-	if !spawnToNode.IsResolved {
-		resolutionState = basetypes.ResolutionUnresolved
-	}
-	spawnEdge := ctx.em.Edge(tsemitter.EdgeSpec{From: ctx.callerID, To: spawnToNode, Kind: basetypes.EdgeSpawns, Line: c.line, SourceNode: c.callNode, Meta: map[string]any{basetypes.MetaMode: "goroutine"}, Classification: basetypes.TargetClassification{State: resolutionState}})
-	ctx.em.Result.AddEdge(spawnEdge)
+	spec.Kind = basetypes.EdgeSpawns
+	spec.Meta = maps.Clone(spec.Meta)
+	ensureGoEdgeSpecMeta(&spec)[basetypes.MetaMode] = basetypes.MetaModeGoroutine
+	em.Result.AddEdge(em.Edge(spec))
 }

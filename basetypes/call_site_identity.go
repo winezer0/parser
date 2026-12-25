@@ -8,7 +8,7 @@ import (
 // EnsureCallSiteIdentity adds a language-neutral invocation identity when the
 // edge has enough exact source evidence. Existing producer identities win.
 func EnsureCallSiteIdentity(edge *Edge) {
-	if edge == nil || (edge.Kind != EdgeCalls && edge.Kind != EdgeArgOf && edge.Kind != EdgeReturnsTo) {
+	if edge == nil || (edge.Kind != EdgeCalls && edge.Kind != EdgeSpawns && edge.Kind != EdgeArgOf && edge.Kind != EdgeReturnsTo) {
 		return
 	}
 	if edge.Meta == nil {

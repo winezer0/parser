@@ -217,7 +217,7 @@ func compatibleInvocationField(left, right string) bool {
 
 // applyCallSourceSpan preserves the exact original AST occurrence without changing call identity.
 func applyCallSourceSpan(edge *basetypes.Edge, node *sitter.Node) {
-	if edge.Kind != basetypes.EdgeCalls || node == nil {
+	if (edge.Kind != basetypes.EdgeCalls && edge.Kind != basetypes.EdgeSpawns) || node == nil {
 		return
 	}
 	span := basetypes.SyntaxFact{

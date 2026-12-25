@@ -26,12 +26,10 @@ func (h *GoHandler) emitGoLiteralCall(call goDeferredCall, ownerID string, conte
 		}
 		to := basetypes.ToNodeFromID(id)
 		to.ArgCount = arity.CountFieldArguments(call.callNode, operationSyntaxArgumentsField)
-		spec := tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeCalls, SourceNode: call.callNode, Origin: basetypes.OriginASTResolved}
+		spec := tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeCalls, SourceNode: call.callNode, Origin: basetypes.OriginASTResolved, Classification: basetypes.TargetClassification{State: basetypes.ResolutionResolved}}
 		h.stampGoReturnUsage(&spec, call, ownerID, context.src, nil)
 		context.em.Result.AddEdge(context.em.Edge(spec))
-		if call.spawn && ownerID != context.em.FileID {
-			context.em.Result.AddEdge(context.em.Edge(tsemitter.EdgeSpec{From: ownerID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeSpawns, SourceNode: call.callNode, Origin: basetypes.OriginASTResolved, Meta: map[string]any{basetypes.MetaMode: basetypes.MetaModeGoroutine}}))
-		}
+		h.emitGoSpawnEdgeIfNeeded(call, spec, context.em)
 		return true
 	}
 	return false
