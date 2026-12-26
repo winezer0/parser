@@ -340,6 +340,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 
 	// Step 3: P2 post-processing is assembled once and executed in stage order.
 	runStages(p.optionalStages(src, em, ctx, fileFactBuilder), &result.Timing, result, p.options, ctx)
+	annotateCallableExecution(root, result, p.handler.Language(), src)
 
 	finalizeStarted := time.Now()
 	finalizeNodes, finalizeEdges := len(result.Nodes), len(result.Edges)
@@ -377,6 +378,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	graphrelations.NormalizeFrameworkMetadata(result)
 	graphrelations.EnsureRouteProvides(result)
 	em.NormalizeInvocationBindingOccurrences()
+	em.NormalizeInvocationAwaitFacts()
 	for _, node := range result.Nodes {
 		langendpoints.MaterializeDeclarationScope(node)
 		callable2.MarkParsedAccessScopes(node)

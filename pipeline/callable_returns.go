@@ -213,6 +213,10 @@ func emitCallableReturnSlot(em *tsemitter.NodeEmitter, owner *basetypes.Node, va
 	if callable == nil || callable.ID == owner.ID {
 		return
 	}
+	// A postfix await or invocation may share its start with a literal but returns its result.
+	if callable.EndLine != basetypes.SourceLineFromTreeSitterRow(value.EndPoint().Row) || callable.EndCol != basetypes.SourceColumnFromTreeSitterColumn(value.EndPoint().Column) {
+		return
+	}
 	emitReturnedValue(em, returnedValue{source: callable.ID, owner: owner.ID, at: value, position: position})
 }
 

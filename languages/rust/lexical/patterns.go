@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -223,7 +224,7 @@ func (b *builder) uncertainWrite(node *tsitter.Node, scope, target int) bool {
 		switch parent.Type() {
 		case "if_expression", "while_expression", "for_expression", "match_arm":
 			return true
-		case "function_item", "closure_expression":
+		case "function_item", "closure_expression", callsyntax.RustAsyncBlock:
 			return false
 		}
 	}

@@ -1,4 +1,4 @@
-package endpoints
+package callsyntax
 
 import (
 	"fmt"
@@ -17,7 +17,7 @@ import (
 // TestCallResultAwaited checks both native grammars and excludes nested computations.
 func TestCallResultAwaited(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
-	source, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../../vulndemo/others/full-value-flow/external-http/async-boundary/await-results.js"))
+	source, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../vulndemo/others/full-value-flow/external-http/async-boundary/await-results.js"))
 	require.NoError(t, err)
 	require.False(t, CallResultAwaited(nil))
 	for name, language := range map[string]*tsitter.Language{"javascript": javascript.GetLanguage(), "typescript": typescript.GetLanguage()} {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -67,7 +68,7 @@ func (w *tsFlowWalker) tsNestedReceiverResult(call *sitter.Node) []string {
 	callee := w.tsCallOccurrenceTarget(call, function)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(callee), CalleeNode: callee, CallLine: line, CallCol: col}
 	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
-	fact.ResultFacts = []basetypes.CallResultFact{{Target: value, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: endpoints.CallResultAwaited(call)}}}
+	fact.ResultFacts = []basetypes.CallResultFact{{Target: value, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: callsyntax.CallResultAwaited(call)}}}
 	materializeTSCallFact(fact, w.em)
 	return []string{value}
 }

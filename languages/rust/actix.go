@@ -119,4 +119,6 @@ func (h *RustHandler) emitActixServerRun(node *sitter.Node, src []byte, em *tsem
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line, SourceCol: col, SourceNode: node, Vias: []string{basetypes.ViaActixServer}})
 	result.AddEdge(edge)
+	result.Quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.DiagnosticAsyncExecutionUnproven, Message: "Framework launch requires proven factory and scheduling identity; original inferred relation is retained", NodeID: callerID, FilePath: em.FilePath, Line: line, Column: col})
+	result.Quality.SetOverallStatus(basetypes.StageStatusPartial)
 }

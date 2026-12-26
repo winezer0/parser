@@ -66,6 +66,7 @@ const (
 const (
 	// MetaModeGoroutine indicates that the relation executes asynchronously as a goroutine.
 	MetaModeGoroutine = "goroutine"
+	MetaModeSync      = "sync"
 	// MetaDispatchStatic indicates static dispatch.
 	MetaDispatchStatic = "static"
 )

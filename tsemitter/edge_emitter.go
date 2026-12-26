@@ -2,6 +2,7 @@ package tsemitter
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -68,6 +69,12 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		edge.ArgCount = spec.To.ArgCount
 	}
 	edge.Vias = append([]string(nil), spec.Vias...)
+	if edge.Kind == basetypes.EdgeCalls && callsyntax.CallResultAwaited(spec.SourceNode) {
+		if edge.Meta == nil {
+			edge.Meta = make(map[string]any)
+		}
+		edge.Meta[basetypes.MetaCallResultAwaited] = true
+	}
 	applyCallSourceSpan(edge, spec.SourceNode)
 	basetypes.ApplyParserContextToEdge(edge, e.context)
 	basetypes.EnsureCallSiteIdentity(edge)

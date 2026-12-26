@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -13,7 +13,7 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
-	case operationCallableKind1:
+	case operationCallableKind1, callsyntax.RustAsyncBlock:
 		return nil
 	case "identifier":
 		return append(w.exprSourcesIdentifier(node), w.rsMutableContentRead(node)...)
@@ -53,6 +53,9 @@ func (w *rsFlowWalker) exprSources(node *sitter.Node) []string {
 	case "struct_expression":
 		return w.exprSourcesStruct(node)
 	case "await_expression":
+		if child := rustAwaitedAsyncBlock(node); child != nil {
+			return append([]string(nil), w.asyncResults[child.StartByte()]...)
+		}
 		return w.exprSourcesFirstChild(node)
 	case "try_expression":
 		return w.exprSourcesFirstChild(node)
@@ -70,6 +73,11 @@ func (w *rsFlowWalker) simpleExprSources(node *sitter.Node) []string {
 		return nil
 	}
 	switch node.Type() {
+	case "await_expression":
+		if child := rustAwaitedAsyncBlock(node); child != nil {
+			return append([]string(nil), w.asyncResults[child.StartByte()]...)
+		}
+		return nil
 	case "identifier", "scoped_identifier", "scoped_type_identifier", "integer_literal", "float_literal", "string_literal", "boolean_literal", "char_literal":
 		return w.exprSources(node)
 	case "parenthesized_expression":
@@ -146,7 +154,7 @@ func (w *rsFlowWalker) recordRsCallResult(node *sitter.Node, target string, line
 		receiverValues = w.exprSources(receiver.ChildByFieldName(operationValueField))
 	}
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: rustPosition(call).Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallReceiverValues: receiverValues}}}}
-	fact.ResultFacts[0].Meta[basetypes.MetaCallResultAwaited] = endpoints.CallResultAwaited(call)
+	fact.ResultFacts[0].Meta[basetypes.MetaCallResultAwaited] = callsyntax.CallResultAwaited(call)
 	fact.ResultFacts[0].Meta[basetypes.MetaCallResultSucceeded] = rustCallResultSucceeded(call)
 	fact.BaseComplete = !w.callHasUncertainStorage(call)
 	if w.mode == rsFlowBase && w.facts != nil {

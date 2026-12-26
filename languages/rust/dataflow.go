@@ -3,6 +3,7 @@ package rust
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -38,6 +39,7 @@ type rsFlowWalker struct {
 	emittedLocals        map[string]struct{}
 	emittedParams        map[string]struct{}
 	blockTailSources     map[uint32][]string
+	asyncResults         map[uint32][]string
 	mode                 rsFlowMode
 	facts                *basetypes.FlowFactBuilder
 }
@@ -52,6 +54,13 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 	if functionBodies == nil {
 		functionBodies = functions.BuildFunctionBodyIndex(root, funcRangeIndex, "function_item", "function_signature_item")
 	}
+	asyncResults := make(map[uint32][]string)
+	priorReturns := make(map[string][]basetypes.ReturnFact)
+	if facts != nil {
+		for _, fact := range facts.Returns {
+			priorReturns[fact.Target] = append(priorReturns[fact.Target], fact)
+		}
+	}
 	for _, ownerID := range functionBodies.Order {
 		entry := functionBodies.ByID[ownerID]
 		fn := entry.Declaration
@@ -64,6 +73,7 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 		}
 		receiver := rsCallerReceiverLookup(ownerID, em.Result)
 		walker := &rsFlowWalker{
+			asyncResults:     asyncResults,
 			expressions:      newRustExpressionContext(src, em.Result, root),
 			ownerID:          ownerID,
 			ownerStartLine:   entry.StartLine,
@@ -79,11 +89,23 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 			facts:            facts,
 		}
 		walker.seedRsParams(fn)
+		edgeStart := len(em.Result.Edges)
+		returnStart := 0
+		if facts != nil {
+			returnStart = len(facts.Returns)
+		}
 		walker.walk(body)
 		if fn.Type() == operationSyntaxClosureExpression && body.Type() != operationSyntaxBlock {
 			walker.emitRsReturnSources(body)
 		} else {
 			walker.handleRsTailReturn(body)
+		}
+		if fn.Type() == callsyntax.RustAsyncBlock {
+			returns := priorReturns[ownerID]
+			if facts != nil {
+				returns = append(returns, facts.Returns[returnStart:]...)
+			}
+			asyncResults[fn.StartByte()] = rustAsyncReturnSources(em.Result.Edges[edgeStart:], returns, ownerID)
 		}
 	}
 }
@@ -171,7 +193,7 @@ func (w *rsFlowWalker) walk(node *sitter.Node) {
 		w.controlDepth++
 		defer func() { w.controlDepth-- }()
 	}
-	if node.Type() == "function_item" || node.Type() == "function_signature_item" || node.Type() == "closure_expression" {
+	if node.Type() == "function_item" || node.Type() == "function_signature_item" || node.Type() == "closure_expression" || node.Type() == callsyntax.RustAsyncBlock {
 		return
 	}
 	if node.Type() == "block" {

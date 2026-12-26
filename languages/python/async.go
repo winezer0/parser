@@ -8,81 +8,35 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// emitPyAsyncSpawns detects await and asyncio calls in a function body and emits EdgeSpawns edges.
-func (h *PyHandler) emitPyAsyncSpawns(
-	ownerID string, body *sitter.Node, src []byte,
-	em *tsemitter.NodeEmitter,
-) {
-	if body == nil {
-		return
-	}
+// reportPyAsyncScheduling records an unsupported library scheduling boundary without inventing its target.
+// Native await facts remain attached to actual Calls by the shared emitter.
+func (h *PyHandler) reportPyAsyncScheduling(ownerID string, body *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
 	walkPyNodes(body, func(n *sitter.Node) bool {
-		if n == nil {
-			return true
-		}
 		switch n.Type() {
-		case "call":
-			// asyncio.gather / asyncio.create_task / asyncio.ensure_future / asyncio.run
-			if isAsyncioCall(n, src) {
-				args := n.ChildByFieldName("arguments")
-				var target string
-				if args != nil && args.NamedChildCount() > 0 {
-					target = pyCallTargetName(args.NamedChild(0), src)
-				}
-				if target != "" {
-					line := int(n.StartPoint().Row) + 1
-					toNode := basetypes.ToNode{
-						NodeKind: basetypes.KindFunction, Name: target,
-						Language: basetypes.LanguagePython, IsResolved: false,
-					}
-					em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-						From: ownerID, To: toNode, Kind: basetypes.EdgeSpawns, Line: line,
-						Origin: basetypes.OriginASTInferred,
-						Meta:   map[string]any{basetypes.MetaMode: "async", basetypes.MetaTarget: target}, Classification: basetypes.TargetClassification{State: basetypes.ResolutionUnresolved},
-					}))
-				}
-			}
-			return true
 		case "function_definition", "class_definition", "lambda":
-			return false // Do not enter nested functions, classes, or lambdas.
+			return false
+		case "call":
+			fn := n.ChildByFieldName("function")
+			if fn == nil || fn.Type() != "attribute" {
+				return true
+			}
+			object, attribute := fn.ChildByFieldName("object"), fn.ChildByFieldName("attribute")
+			if object == nil || attribute == nil || object.Content(src) != "asyncio" {
+				return true
+			}
+			switch attribute.Content(src) {
+			case "create_task", "ensure_future", "gather", "run":
+				em.Result.Quality.AddDiagnostic(basetypes.StageDiagnostic{
+					Code:    basetypes.DiagnosticAsyncExecutionUnproven,
+					Message: "Library scheduling requires proven import, callable and task identity; original call facts are retained",
+					NodeID:  ownerID, FilePath: em.FilePath,
+					Line: int(n.StartPoint().Row) + 1, Column: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
+				})
+				em.Result.Quality.SetOverallStatus(basetypes.StageStatusPartial)
+			}
 		}
 		return true
 	})
-}
-
-// isAsyncioCall reports whether the call is an asyncio.* method.
-func isAsyncioCall(callNode *sitter.Node, src []byte) bool {
-	if callNode == nil {
-		return false
-	}
-	fn := callNode.ChildByFieldName("function")
-	if fn == nil || fn.Type() != "attribute" {
-		return false
-	}
-	obj := fn.ChildByFieldName("object")
-	if obj == nil || obj.Type() != "identifier" {
-		return false
-	}
-	return obj.Content(src) == "asyncio"
-}
-
-// pyCallTargetName extracts the callable target name from a call node.
-func pyCallTargetName(n *sitter.Node, src []byte) string {
-	if n == nil {
-		return ""
-	}
-	switch n.Type() {
-	case "call":
-		fn := n.ChildByFieldName("function")
-		if fn != nil {
-			return pyCallTargetName(fn, src)
-		}
-	case "identifier":
-		return n.Content(src)
-	case basetypes.MetaAttribute:
-		return n.Content(src)
-	}
-	return ""
 }
 
 // walkPyNodes performs a generic pre-order traversal; returning false stops descent.

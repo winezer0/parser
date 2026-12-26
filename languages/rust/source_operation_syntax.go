@@ -1,6 +1,9 @@
 package rust
 
-import "github.com/winezer0/parser/pipeline"
+import (
+	"github.com/winezer0/parser/modelutils/callsyntax"
+	"github.com/winezer0/parser/pipeline"
+)
 
 const (
 	operationCallableKind0    = "function_item"
@@ -38,7 +41,7 @@ func (*RustHandler) SourceBindingSyntax() pipeline.SourceBindingSyntax {
 
 // SourceCallableSyntax declares callable ownership boundaries for source occurrences.
 func (*RustHandler) SourceCallableSyntax() []string {
-	return []string{operationCallableKind0, operationCallableKind1}
+	return []string{operationCallableKind0, operationCallableKind1, callsyntax.RustAsyncBlock}
 }
 
 const (
@@ -57,5 +60,5 @@ const (
 
 // SourceOperationSyntax declares exact operation and scope kinds for this grammar.
 func (*RustHandler) SourceOperationSyntax() pipeline.SourceOperationSyntax {
-	return pipeline.SourceOperationSyntax{Operations: []string{operationSyntaxLetDeclaration, operationSyntaxAssignmentExpression, operationSyntaxCallExpression, operationSyntaxReturnExpression, operationSyntaxFieldExpression, operationSyntaxBinaryExpression, operationSyntaxIndexExpression, operationSyntaxUnaryExpression}, Scopes: []string{operationSyntaxBlock, operationSyntaxClosureExpression}}
+	return pipeline.SourceOperationSyntax{Operations: []string{operationSyntaxLetDeclaration, operationSyntaxAssignmentExpression, operationSyntaxCallExpression, operationSyntaxReturnExpression, operationSyntaxFieldExpression, operationSyntaxBinaryExpression, operationSyntaxIndexExpression, operationSyntaxUnaryExpression}, Scopes: []string{operationSyntaxBlock, operationSyntaxClosureExpression, callsyntax.RustAsyncBlock}}
 }

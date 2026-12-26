@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -201,7 +201,7 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 	line = basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	meta := map[string]any{basetypes.MetaCalleeTarget: calleeID, basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallLine: line, basetypes.MetaReturnPosition: 0}
-	meta[basetypes.MetaCallResultAwaited] = endpoints.CallResultAwaited(call)
+	meta[basetypes.MetaCallResultAwaited] = callsyntax.CallResultAwaited(call)
 	if w.mode != csFlowBase {
 		if w.facts == nil || !w.facts.Collected {
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))

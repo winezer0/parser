@@ -6,8 +6,8 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
-// TestPythonAsyncSpawnsKeepCallableOwner checks async call and await ownership.
-func TestPythonAsyncSpawnsKeepCallableOwner(t *testing.T) {
+// TestPythonAsyncSchedulingPreservesCallsWithoutGuessingTargets checks the unsupported scheduling boundary.
+func TestPythonAsyncSchedulingPreservesCallsWithoutGuessingTargets(t *testing.T) {
 	const source = "import asyncio\nasync def worker():\n    return 1\nasync def run():\n    task = asyncio.create_task(worker())\n    await task\n"
 	result, err := NewPythonExtractor().Extract("async_flow.py", []byte(source), nil)
 	if err != nil {
@@ -22,17 +22,28 @@ func TestPythonAsyncSpawnsKeepCallableOwner(t *testing.T) {
 	if runID == "" {
 		t.Fatal("missing run function")
 	}
-	seen := map[int]string{}
+	seen := map[string]bool{}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeSpawns {
-			continue
+		if edge.Kind == basetypes.EdgeSpawns {
+			t.Fatalf("unproven spawn: %+v", edge)
 		}
-		if edge.From != runID {
-			t.Errorf("spawn owner=%s", edge.From)
+		if edge.Kind == basetypes.EdgeCalls && edge.From == runID {
+			seen[basetypes.ToNodeFromID(edge.To).Name] = true
 		}
-		seen[edge.Line] = basetypes.ToNodeFromID(edge.To).Name
 	}
-	if len(seen) != 1 || seen[5] != "worker" {
-		t.Errorf("spawn targets=%v", seen)
+	if !seen["worker"] || !seen["create_task"] {
+		t.Errorf("original calls missing: %v", seen)
+	}
+	if len(result.Quality.Diagnostics) == 0 {
+		t.Fatal("missing scheduling diagnostic")
+	}
+	found := false
+	for _, diagnostic := range result.Quality.Diagnostics {
+		if diagnostic.Code == basetypes.DiagnosticAsyncExecutionUnproven && diagnostic.NodeID == runID && diagnostic.Line == 5 && diagnostic.Column == 12 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("incorrect scheduling diagnostic: %+v", result.Quality.Diagnostics)
 	}
 }

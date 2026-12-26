@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsitter"
 )
 
@@ -91,7 +92,7 @@ func (b *builder) callable(node *tsitter.Node, parent int, closure bool) {
 		b.parameters(params, own)
 	}
 	b.generics(node.ChildByFieldName("type_parameters"), own)
-	b.visit(node.ChildByFieldName("body"), own)
+	b.visit(callsyntax.RustCallableBody(node), own)
 }
 
 // itemEnvironment copies visible item identities without inheriting local or generic slots.

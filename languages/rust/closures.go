@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	langnaming "github.com/winezer0/parser/languages/langutils/closure"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -25,7 +26,7 @@ func rustCallableBodies(em *tsemitter.NodeEmitter, source []byte) *functions.Fun
 		if node.Type() == "function_item" || node.Type() == "function_signature_item" {
 			owner = graph[rustPosition(node)]
 		}
-		if node.Type() == "closure_expression" && owner != "" {
+		if (node.Type() == "closure_expression" || node.Type() == callsyntax.RustAsyncBlock) && owner != "" {
 			at, end := rustPosition(node), node.EndPoint()
 			closure := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(at.Line), StartLine: at.Line, StartCol: at.Column, EndLine: basetypes.SourceLineFromTreeSitterRow(end.Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(end.Column), Language: basetypes.LanguageRust, Meta: map[string]any{basetypes.MetaIsClosure: true}})
 			em.Result.AddNode(closure)
@@ -33,14 +34,19 @@ func rustCallableBodies(em *tsemitter.NodeEmitter, source []byte) *functions.Fun
 			owner = closure.ID
 			(&RustHandler{}).emitRustFunctionShapeSubGraph(owner, node, source, em, at.Line)
 		}
-		if owner != "" && (node.Type() == "function_item" || node.Type() == "closure_expression") {
-			if body := node.ChildByFieldName("body"); body != nil {
+		recordedBody := false
+		if owner != "" && (node.Type() == "function_item" || node.Type() == "closure_expression" || node.Type() == callsyntax.RustAsyncBlock) {
+			if body := callsyntax.RustCallableBody(node); body != nil {
 				index.ByID[owner] = functions.FunctionBody{Declaration: node, Body: body, StartLine: rustPosition(node).Line}
-				index.Order = append(index.Order, owner)
+				recordedBody = true
 			}
 		}
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			walk(node.NamedChild(i), owner)
+		}
+		// Publish delayed-body results before an enclosing await consumes them.
+		if recordedBody {
+			index.Order = append(index.Order, owner)
 		}
 	}
 	walk(em.Root, "")
@@ -51,12 +57,12 @@ func rustCallableBodies(em *tsemitter.NodeEmitter, source []byte) *functions.Fun
 func emitRustCaptures(context rustExpressionContext, index *functions.FunctionBodyIndex, em *tsemitter.NodeEmitter) {
 	for _, owner := range index.Order {
 		entry := index.ByID[owner]
-		if entry.Declaration.Type() != "closure_expression" {
+		if entry.Declaration.Type() != "closure_expression" && entry.Declaration.Type() != callsyntax.RustAsyncBlock {
 			continue
 		}
 		seen := make(map[string]bool)
 		walkRustNodes(entry.Body, func(node *tsitter.Node) bool {
-			if node.Type() == "function_item" || node.Type() == "closure_expression" {
+			if node.Type() == "function_item" || node.Type() == "closure_expression" || node.Type() == callsyntax.RustAsyncBlock {
 				return false
 			}
 			if node.Type() != "identifier" || !rustValueReference(node) {

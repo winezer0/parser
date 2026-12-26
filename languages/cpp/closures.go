@@ -3,6 +3,7 @@ package cpp
 import (
 	"github.com/winezer0/parser/basetypes"
 	langnaming "github.com/winezer0/parser/languages/langutils/closure"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -18,6 +19,9 @@ func (h *CppHandler) emitCppClosureNodes(ownerID string, body *sitter.Node, src 
 		}
 		startLine := int(n.StartPoint().Row) + 1
 		meta := map[string]any{basetypes.MetaIsClosure: true}
+		if mode := callsyntax.CallableExecution(n, basetypes.LanguageCpp, src); mode != "" {
+			meta[basetypes.MetaCallableExecution] = mode
+		}
 		cppDeclarationIdentity(meta, n)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(startLine),

@@ -90,7 +90,7 @@ func (h *PyHandler) emitMethodNode(
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	body := defNode.ChildByFieldName("body")
 	if body != nil {
-		h.emitPyAsyncSpawns(id, body, src, em)
+		h.reportPyAsyncScheduling(id, body, src, em)
 	}
 	return id
 }
@@ -127,7 +127,7 @@ func (h *PyHandler) emitFunctionNode(
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	body := defNode.ChildByFieldName("body")
 	if body != nil {
-		h.emitPyAsyncSpawns(id, body, src, em)
+		h.reportPyAsyncScheduling(id, body, src, em)
 	}
 	return id
 }

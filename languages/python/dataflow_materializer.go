@@ -2,7 +2,7 @@ package python
 
 import (
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -77,7 +77,7 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 	if node == nil {
 		return
 	}
-	awaited := endpoints.CallResultAwaited(node)
+	awaited := callsyntax.CallResultAwaited(node)
 	w.refinePyCallReceiver(node)
 	callee := w.pyCallExprTarget(node)
 	if callee == "" {

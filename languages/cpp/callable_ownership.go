@@ -4,6 +4,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	cpplexical "github.com/winezer0/parser/languages/cpp/lexical"
 	"github.com/winezer0/parser/languages/langutils/functions"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -14,6 +15,7 @@ func buildCppFunctionBodies(root *sitter.Node, result *basetypes.ExtractionResul
 		return index
 	}
 	identities := make(map[basetypes.LexicalPosition]string)
+	definitions := make(map[string]*basetypes.Node)
 	for _, node := range result.Nodes {
 		if node.Kind != basetypes.KindFunction && node.Kind != basetypes.KindMethod {
 			continue
@@ -24,6 +26,7 @@ func buildCppFunctionBodies(root *sitter.Node, result *basetypes.ExtractionResul
 			continue
 		}
 		identities[at] = node.ID
+		definitions[node.ID] = node
 	}
 	walkCppNodes(root, func(node *sitter.Node) bool {
 		if node.Type() != "function_definition" {
@@ -32,6 +35,13 @@ func buildCppFunctionBodies(root *sitter.Node, result *basetypes.ExtractionResul
 		token := cpplexical.DeclaratorIdentifier(node.ChildByFieldName("declarator"))
 		owner := identities[cpplexical.Position(token)]
 		if owner != "" && node.ChildByFieldName("body") != nil {
+			if mode := callsyntax.CallableExecution(node, basetypes.LanguageCpp, nil); mode != "" {
+				definition := definitions[owner]
+				if definition.Meta == nil {
+					definition.Meta = make(map[string]any)
+				}
+				definition.Meta[basetypes.MetaCallableExecution] = mode
+			}
 			index.Order = append(index.Order, owner)
 			index.ByID[owner] = functions.FunctionBody{Declaration: node, Body: node.ChildByFieldName("body"), StartLine: basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)}
 		}

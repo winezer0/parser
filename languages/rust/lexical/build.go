@@ -3,6 +3,7 @@ package lexical
 
 import (
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	shared "github.com/winezer0/parser/modelutils/lexical"
 	"github.com/winezer0/parser/tsitter"
 )
@@ -79,7 +80,7 @@ func (b *builder) visit(node *tsitter.Node, scope int) {
 	switch node.Type() {
 	case "function_item", "function_signature_item":
 		b.callable(node, scope, false)
-	case "closure_expression":
+	case "closure_expression", callsyntax.RustAsyncBlock:
 		b.callable(node, scope, true)
 	case "block":
 		b.container(node, b.scope(node, scope, basetypes.LexicalBlock))

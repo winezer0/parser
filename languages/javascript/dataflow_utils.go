@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -192,7 +192,7 @@ func (w *jsFlowWalker) recordJSCallResult(node *sitter.Node, target string, line
 	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
 	semantic := classifyJSRequestCall(functionNode, w.src)
 	fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper}
-	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: endpoints.CallResultAwaited(call)}}}
+	fact.ResultFacts = []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallResultAwaited: callsyntax.CallResultAwaited(call)}}}
 	if w.mode == jsFlowFull {
 		materializeJSCallFact(fact, w.em)
 	} else if w.facts != nil {
