@@ -27,6 +27,14 @@ func TestLookupStandardLibrarySymbols(t *testing.T) {
 			got, ok := LookupReceiverMethod(basetypes.LanguageGo, "net/http", "ResponseWriter", "Write")
 			return got.Name, "", ok
 		}, wantName: "Write"},
+		{name: "Go context error", lookup: func() (string, string, bool) {
+			got, ok := LookupReceiverMethod(basetypes.LanguageGo, "context", "Context", "Err")
+			return got.Name, langmeta.ReturnTypeAt(got.ReturnTypes, 0), ok
+		}, wantName: "Err", wantReturn: "error"},
+		{name: "Java list size", lookup: func() (string, string, bool) {
+			got, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.util", "List", "size")
+			return got.Name, langmeta.ReturnTypeAt(got.ReturnTypes, 0), ok
+		}, wantName: "size", wantReturn: "int"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

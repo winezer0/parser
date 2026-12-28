@@ -299,6 +299,7 @@ symbols:
       arity:
         min: 0
         max: 0
+    - {package: context, receiver: Context, name: Err, kind: method, return_types: [error], arity: {min: 0, max: 0}}
     - package: fmt
       name: Sprintf
       kind: function

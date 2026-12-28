@@ -125,6 +125,7 @@ symbols:
     - {package: java.util.concurrent, receiver: CompletableFuture, name: completedFuture, kind: method, return_types: ['CompletableFuture'], arity: {min: 1, max: 1}, async_payload_argument: 1}
     - {package: java.util.concurrent, receiver: CompletableFuture, name: join, kind: method, arity: {min: 0, max: 0}, async_payload_receiver: true}
     - {package: java.util.concurrent, receiver: CompletableFuture, name: get, kind: method, arity: {min: 0, max: 0}, async_payload_receiver: true}
+    - {package: java.util, receiver: List, name: size, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
     - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
     - {package: java.util.function, receiver: Supplier, name: get, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}
