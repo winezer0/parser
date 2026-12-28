@@ -105,6 +105,7 @@ func (h *JavaHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *b
 	if em.PkgName != "" {
 		stampScopePkg(em.Result, em.PkgName)
 	}
+	stampJavaContextDeclarations(em, src)
 	methodOwners := javaMethodASTOwners(em.Root, em.Result)
 	ownerAt := func(node *tsitter.Node) string { return javaCallableOwner(node, methodOwners, registry.ids) }
 	langreferences.CaptureValueRefCandidates(em, src, ownerAt)

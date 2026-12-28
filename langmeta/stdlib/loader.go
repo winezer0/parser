@@ -37,13 +37,13 @@ func init() {
 			factories = append(factories, Factory{Function: Function{ContentModel: spec.ContentModel, AsyncDeferredCallbackArgument: spec.AsyncDeferredCallbackArgument, AsyncCommunication: spec.AsyncCommunication, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, AwaitedReturnType: spec.AwaitedReturnType, ReturnPackage: spec.ReturnPackage, ElementsFromArguments: spec.ElementsFromArguments})
 		}
 		for _, spec := range groups.Methods {
-			methods = append(methods, Method{ContentModel: spec.ContentModel, AsyncStartsReceiver: spec.AsyncStartsReceiver, AsyncReturnsReceiverCallback: spec.AsyncReturnsReceiverCallback, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadReceiver: spec.AsyncPayloadReceiver, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...), InvokesReceiver: spec.InvokesReceiver})
+			methods = append(methods, Method{TypeParameters: append([]string(nil), spec.TypeParameters...), ContentModel: spec.ContentModel, AsyncStartsReceiver: spec.AsyncStartsReceiver, AsyncReturnsReceiverCallback: spec.AsyncReturnsReceiverCallback, AsyncCallbackArgument: spec.AsyncCallbackArgument, AsyncPayloadReceiver: spec.AsyncPayloadReceiver, AsyncPayloadArgument: spec.AsyncPayloadArgument, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...), InvokesReceiver: spec.InvokesReceiver})
 			methods[len(methods)-1].AwaitedReturnType = spec.AwaitedReturnType
 			methods[len(methods)-1].ReturnPackage = spec.ReturnPackage
 			methods[len(methods)-1].ReceiverPackage = spec.ReceiverPackage
 		}
 		for _, spec := range languageCatalog.Types {
-			types = append(types, Type{Language: languageCatalog.Language, PackagePath: spec.Package, Name: spec.Name})
+			types = append(types, Type{Language: languageCatalog.Language, PackagePath: spec.Package, Name: spec.Name, TypeParameters: append([]string(nil), spec.TypeParameters...), FunctionalMethod: spec.FunctionalMethod})
 		}
 		for _, spec := range languageCatalog.Fields {
 			fields = append(fields, Field{Language: languageCatalog.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Type: spec.Type})

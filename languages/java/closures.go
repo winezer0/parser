@@ -57,6 +57,10 @@ func (h *JavaHandler) emitJavaClosureNodes(ownerID string, body *sitter.Node, sr
 			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguageJava, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
+		context := javaLambdaTypeContext(n, src, em.Result)
+		if context.Target != nil {
+			stampJavaTypeContext(node.Meta, basetypes.MetaJavaLambdaContext, context)
+		}
 		closureID := node.ID
 		result.AddNode(node)
 		h.emitJavaClosureParams(closureID, n, src, em)

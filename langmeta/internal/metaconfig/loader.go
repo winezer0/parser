@@ -52,6 +52,7 @@ type SymbolSpec struct {
 	ReturnTypes                   []string                             `yaml:"return_types,omitempty"`
 	Arity                         *Arity                               `yaml:"arity,omitempty"`
 	ParamTypes                    []string                             `yaml:"param_types,omitempty"`
+	TypeParameters                []string                             `yaml:"type_parameters,omitempty"`
 	InvokesReceiver               bool                                 `yaml:"invokes_receiver,omitempty"`
 	ElementsFromArguments         bool                                 `yaml:"elements_from_arguments,omitempty"`
 	AsyncPayloadArgument          int                                  `yaml:"async_payload_argument,omitempty"`
@@ -71,8 +72,10 @@ type SymbolCatalog struct {
 
 // TypeSpec is the YAML representation of an exported named type.
 type TypeSpec struct {
-	Package string `yaml:"package"`
-	Name    string `yaml:"name"`
+	Package          string   `yaml:"package"`
+	Name             string   `yaml:"name"`
+	TypeParameters   []string `yaml:"type_parameters,omitempty"`
+	FunctionalMethod string   `yaml:"functional_method,omitempty"`
 }
 
 // NamedTypes validates and normalizes exported type metadata.
@@ -84,6 +87,9 @@ func (c SymbolCatalog) NamedTypes(context string) ([]TypeSpec, error) {
 		value.Name = strings.TrimSpace(value.Name)
 		if value.Package == "" || value.Name == "" {
 			return nil, fmt.Errorf("%s type requires package and name", context)
+		}
+		if err := validateTypeParameters(value.TypeParameters, context); err != nil {
+			return nil, err
 		}
 		key := value.Package + "\x00" + value.Name
 		if _, exists := seen[key]; exists {
@@ -154,6 +160,7 @@ const (
 
 // CallableSpec is the normalized representation consumed by runtime indexes.
 type CallableSpec struct {
+	TypeParameters                []string
 	ReceiverPackage               string
 	AwaitedReturnType             string
 	ReturnPackage                 string
@@ -201,6 +208,12 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 	result := make([]CallableSpec, 0, len(c.Symbols))
 	seen := make(map[string]struct{}, len(c.Symbols))
 	for _, value := range c.Symbols {
+		if err := validateTypeParameters(value.TypeParameters, context); err != nil {
+			return nil, err
+		}
+		if len(value.TypeParameters) > 0 && CallableKind(value.Kind) != CallableMethod {
+			return nil, fmt.Errorf("%s generic parameters require a receiver method", context)
+		}
 		value.Package = strings.TrimSpace(value.Package)
 		value.Receiver = strings.TrimSpace(value.Receiver)
 		value.Name = strings.TrimSpace(value.Name)
@@ -278,7 +291,7 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 				return nil, fmt.Errorf("%s method requires package, receiver, and name", context)
 			}
 			seen[key] = struct{}{}
-			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadReceiver: value.AsyncPayloadReceiver, AsyncPayloadArgument: value.AsyncPayloadArgument, Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...), InvokesReceiver: value.InvokesReceiver})
+			result = append(result, CallableSpec{AsyncDeferredCallbackArgument: value.AsyncDeferredCallbackArgument, AsyncStartsReceiver: value.AsyncStartsReceiver, AsyncReturnsReceiverCallback: value.AsyncReturnsReceiverCallback, AsyncCommunication: value.AsyncCommunication, AsyncCallbackArgument: value.AsyncCallbackArgument, AsyncPayloadReceiver: value.AsyncPayloadReceiver, AsyncPayloadArgument: value.AsyncPayloadArgument, TypeParameters: append([]string(nil), value.TypeParameters...), Kind: CallableMethod, Package: value.Package, Name: value.Name, Receiver: value.Receiver, ReturnTypes: append([]string(nil), value.ReturnTypes...), Arity: arity, ParamTypes: append([]string(nil), value.ParamTypes...), InvokesReceiver: value.InvokesReceiver})
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}

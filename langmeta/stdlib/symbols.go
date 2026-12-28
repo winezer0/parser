@@ -13,7 +13,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 23
+const CatalogVersion = 24
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -58,9 +58,11 @@ type Function struct {
 
 // Type describes an exact exported standard-library type.
 type Type struct {
-	Language    string
-	PackagePath string
-	Name        string
+	TypeParameters   []string
+	FunctionalMethod string
+	Language         string
+	PackagePath      string
+	Name             string
 }
 
 // Factory describes an exact standard-library function and its receiver return type.
@@ -73,6 +75,7 @@ type Factory struct {
 
 // Method describes an exact standard-library receiver method.
 type Method struct {
+	TypeParameters               []string
 	ReceiverPackage              string
 	AwaitedReturnType            string
 	ReturnPackage                string

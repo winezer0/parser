@@ -1,5 +1,6 @@
 schema_version: 1
 types:
+    - {package: java.lang, name: Throwable}
     - {package: java.io, name: InputStream}
     - {package: java.lang, name: Object}
     - {package: java.lang, name: Class}
@@ -12,6 +13,13 @@ types:
     - {package: java.net.http.HttpRequest, name: Builder}
     - {package: java.net.http.HttpResponse, name: BodyHandlers}
     - {package: java.net.http.HttpResponse, name: BodyHandler}
+    - {package: java.util, name: Map, type_parameters: [K, V]}
+    - {package: java.util, name: Collection, type_parameters: [E]}
+    - {package: java.util, name: List, type_parameters: [E]}
+    - {package: java.util.stream, name: Stream, type_parameters: [T]}
+    - {package: java.util.function, name: Function, type_parameters: [T, R], functional_method: apply}
+    - {package: java.util.function, name: BiFunction, type_parameters: [T, U, R], functional_method: apply}
+    - {package: java.util.function, name: ToIntFunction, type_parameters: [T], functional_method: applyAsInt}
 package_rules:
     - pattern: com.sun.
       match: prefix
@@ -42,6 +50,11 @@ globals:
 - {package: java.lang.System, name: printf, kind: function, visibility: prelude}
 - {package: java.lang.System, name: println, kind: function, visibility: prelude}
 symbols:
+    - {package: java.util, receiver: Map, name: put, kind: method, param_types: [K, V], return_types: [V], arity: {min: 2, max: 2}}
+    - {package: java.util, receiver: Collection, name: stream, kind: method, return_types: ['java.util.stream.Stream<E>'], arity: {min: 0, max: 0}}
+    - {package: java.util, receiver: List, name: stream, kind: method, return_types: ['java.util.stream.Stream<E>'], arity: {min: 0, max: 0}}
+    - {package: java.util.stream, receiver: Stream, name: map, kind: method, type_parameters: [R], param_types: ['java.util.function.Function<? super T, ? extends R>'], return_types: ['java.util.stream.Stream<R>'], arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: ToIntFunction, name: applyAsInt, kind: method, param_types: [T], return_types: [int], arity: {min: 1, max: 1}}
     - package: java.net.http
       receiver: HttpClient
       name: newHttpClient
@@ -132,8 +145,8 @@ symbols:
     - {package: java.lang, receiver: String, name: charAt, kind: method, return_types: [char], arity: {min: 1, max: 1}}
     - {package: java.lang, receiver: String, name: substring, kind: method, return_types: [String], arity: {min: 1, max: 2}}
     - {package: java.lang, receiver: StringBuilder, name: length, kind: method, return_types: [int], arity: {min: 0, max: 0}}
-    - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
-    - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
+    - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, param_types: [T], return_types: [R], arity: {min: 1, max: 1}}
+    - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, param_types: [T, U], return_types: [R], arity: {min: 2, max: 2}}
     - {package: java.util.function, receiver: Supplier, name: get, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}
     - {package: java.util.function, receiver: Consumer, name: accept, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
     - {package: java.util.function, receiver: BiConsumer, name: accept, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}

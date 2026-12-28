@@ -36,6 +36,9 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{}
 		javaStampCallLexical(meta, c, em, src)
+		if expression := javaTypeExpression(c.callNode.ChildByFieldName("object"), src, em.Result, 0); expression != nil {
+			stampJavaTypeContext(meta, basetypes.MetaJavaTypeExpression, expression)
+		}
 		if nested := javaNestedCatalogReceiver(c.callNode, receiverCtx); nested.typeName != "" {
 			basetypes.StampReceiverTypeEvidence(meta, em.Result, nested.typeName, basetypes.ReceiverEvidenceExplicit)
 			meta[basetypes.MetaImportPath] = nested.packagePath
