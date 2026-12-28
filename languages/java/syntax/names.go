@@ -19,7 +19,7 @@ func NormalizeTypeName(t string) string {
 	}
 	// Skip Java primitive types and common non-class types
 	switch t {
-	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void", "var", "String":
+	case "int", "long", "short", "byte", "float", "double", "boolean", "char", "void", "var":
 		return ""
 	}
 	if t == "" || (t[0] >= 'a' && t[0] <= 'z') {

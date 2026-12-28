@@ -39,7 +39,7 @@ func findSyntax(node *tsitter.Node, kind string) *tsitter.Node {
 // TestTypeNames keeps the existing normalization rules stable through extraction.
 func TestTypeNames(t *testing.T) {
 	for _, tc := range []struct{ raw, normalized, canonical string }{
-		{"", "", ""}, {" int ", "", "int"}, {"String", "", "String"},
+		{"", "", ""}, {" int ", "", "int"}, {"String", "String", "String"},
 		{"var", "", "var"}, {"lowercase", "", "lowercase"},
 		{" Widget[] ", "Widget", "Widget"}, {"Box<Item>", "Box", "Box"},
 		{"java.util.List<Item>", "", "List"},
