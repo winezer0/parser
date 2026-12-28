@@ -32,6 +32,7 @@ globals:
 - {package: java.net.http, name: HttpResponse, kind: type, visibility: imported}
 - {package: java.util.concurrent, name: CompletableFuture, kind: type, visibility: imported}
 - {package: java.lang, name: String, kind: type, visibility: prelude}
+- {package: java.lang, name: StringBuilder, kind: type, visibility: prelude}
 - {package: java.lang, name: Object, kind: type, visibility: prelude}
 - {package: java.util, name: List, kind: type, visibility: imported}
 - {package: java.util, name: Map, kind: type, visibility: imported}
@@ -130,6 +131,7 @@ symbols:
     - {package: java.lang, receiver: String, name: length, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.lang, receiver: String, name: charAt, kind: method, return_types: [char], arity: {min: 1, max: 1}}
     - {package: java.lang, receiver: String, name: substring, kind: method, return_types: [String], arity: {min: 1, max: 2}}
+    - {package: java.lang, receiver: StringBuilder, name: length, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, arity: {min: 1, max: 1}}
     - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, arity: {min: 2, max: 2}}
     - {package: java.util.function, receiver: Supplier, name: get, kind: method, invokes_receiver: true, arity: {min: 0, max: 0}}

@@ -31,7 +31,9 @@ func javaSourcePosition(node *sitter.Node) basetypes.LexicalPosition {
 // javaLexicalReceiverType preserves occupied unknown types instead of guessing a class by spelling.
 func javaLexicalReceiverType(result *basetypes.ExtractionResult, node *sitter.Node, name string) (string, bool) {
 	value := javaLexicalLookup(result, node, name, basetypes.LexicalNamespaceValue)
-	if value.State == basetypes.LexicalBound && value.Binding.Kind != basetypes.LexicalImport {
+	// A control-flow join can obscure the value without changing Java's declared storage type.
+	declaredStorage := value.State == basetypes.LexicalUnknown && !value.Deferred && basetypes.HasLexicalStorageBinding(value)
+	if (value.State == basetypes.LexicalBound || declaredStorage) && value.Binding.Kind != basetypes.LexicalImport {
 		return javasyntax.NormalizeTypeName(value.Binding.TypeName), true
 	}
 	if value.State != basetypes.LexicalAbsent {

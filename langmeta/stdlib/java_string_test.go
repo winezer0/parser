@@ -10,15 +10,19 @@ import (
 // TestJavaStringMethodDeclarations checks exact identities, return types and overload ranges.
 func TestJavaStringMethodDeclarations(t *testing.T) {
 	for _, tc := range []struct {
-		name, result string
-		min, max     int
+		receiver, name, result string
+		min, max               int
 	}{
-		{"length", "int", 0, 0},
-		{"charAt", "char", 1, 1},
-		{"substring", "String", 1, 2},
+		{"String", "length", "int", 0, 0},
+		{"String", "charAt", "char", 1, 1},
+		{"String", "substring", "String", 1, 2},
+		{"StringBuilder", "length", "int", 0, 0},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			method, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.lang", "String", tc.name)
+		t.Run(tc.receiver+"/"+tc.name, func(t *testing.T) {
+			if _, ok := LookupGlobal(basetypes.LanguageJava, "java.lang", tc.receiver); !ok {
+				t.Fatalf("receiver type missing: %s", tc.receiver)
+			}
+			method, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.lang", tc.receiver, tc.name)
 			if !ok {
 				t.Fatalf("method missing: %s", tc.name)
 			}
@@ -33,7 +37,7 @@ func TestJavaStringMethodDeclarations(t *testing.T) {
 					t.Fatalf("arity %d accepted=%v, want %v", count, got, want)
 				}
 			}
-			if _, ok := LookupReceiverMethod(basetypes.LanguageJava, "vendor", "String", tc.name); ok {
+			if _, ok := LookupReceiverMethod(basetypes.LanguageJava, "vendor", tc.receiver, tc.name); ok {
 				t.Fatal("vendor homonym matched")
 			}
 			if _, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.lang", "Other", tc.name); ok {

@@ -1,10 +1,50 @@
 package java
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
 )
+
+// TestJavaDeclaredReceiverSurvivesValueWrites separates a declared type from mutable value certainty.
+func TestJavaDeclaredReceiverSurvivesValueWrites(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"direct assignment", `String value = input; value = input; value.length();`, "String"},
+		{"loop assignment", `String value = input; while (again) { value = input; value.length(); }`, "String"},
+		{"branch assignment", `String value = input; if (again) { value = input; } value.length();`, "String"},
+		{"field assignment", `value = input; if (again) { value = input; } value.length();`, "String"},
+		{"parameter assignment", `if (again) { input = ""; } input.length();`, "String"},
+		{"unknown var shadow", `var value = choose(); value = choose(); value.length();`, ""},
+		{"untyped lambda shadow", `java.util.function.ToIntFunction<String> fn = value -> value.length();`, ""},
+		{"typed lambda", `java.util.function.ToIntFunction<String> fn = (String value) -> value.length();`, "String"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(fmt.Sprintf("class Service { String value; Object choose() { return null; } void inspect(String input, boolean again) { %s } }", tc.body))
+			result, err := NewJavaExtractor().Extract("Service.java", source, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, edge := range result.Edges {
+				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "length" {
+					continue
+				}
+				found = true
+				typed, _ := edge.Meta[basetypes.MetaReceiverType].(string)
+				if typed != tc.want {
+					t.Fatalf("receiver type = %q, want %q", typed, tc.want)
+				}
+				if (tc.name == "loop assignment" || tc.name == "branch assignment") && edge.Meta[basetypes.MetaLexicalState] != basetypes.LexicalUnknown {
+					t.Fatalf("mutable value certainty was changed: %v", edge.Meta[basetypes.MetaLexicalState])
+				}
+			}
+			if !found {
+				t.Fatal("missing length call")
+			}
+		})
+	}
+}
 
 // TestJavaCallReceiverUsesLexicalType checks sibling methods with the same local name.
 func TestJavaCallReceiverUsesLexicalType(t *testing.T) {
