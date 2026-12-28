@@ -1,3 +1,9 @@
+## 2026-12-28 Java String access and slicing declarations
+
+- Continued the Commons CLI inventory with exact java.lang.String.length(): int, charAt(int): char and substring(int[, int]): String declarations in the existing embedded catalog. The catalog's existing inclusive arity range represents both substring overloads without duplicate method identities. Catalog version 22 invalidates prior indexes. No content-flow model or SDK lookup was added.
+- The new catalog test first failed for all three missing declarations. After adding them, standard-library package tests pass with 83.5% statement coverage. Tests assert return types, accepted and rejected arities, and package/receiver identity. CodeIndex integration separately checks actual external targets, substring-result chaining and conservative boundaries.
+- Fresh native SQLite indexing of all 26 Commons CLI Java source files resolves 35 substring, 22 length and 7 charAt calls. Total unresolved calls decrease from 574 to 510. An additional fresh run with PATH limited to Windows System32 and JAVA_HOME/GOROOT pointing at missing directories reproduces those exact counts; SQLite quick_check passes. Public find_callees returns String.substring at Util.java:78/:81. Remaining calls of these names require lambda, chained-return or other receiver evidence and are not blindly promoted.
+
 ## 2026-12-28 Java String receiver preservation
 
 - Follow-up acceptance added end-to-end receiver boundaries for a local String declaration, an imported vendor String, an unknown annotation and a parameter shadowing a field. The local homonym exposed a separate CodeIndex catalog precedence defect, fixed in that module. No SDK package, compiler dependency or new runtime catalog service was introduced.
