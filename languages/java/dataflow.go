@@ -206,24 +206,18 @@ func javaCandidateSelected(candidates map[string]bool, ownerID string) bool {
 	return identity != "" && candidates[identity]
 }
 
+// seedParams uses emitted declaration identities, including package and qualified-name context.
 func (w *javaFlowWalker) seedParams(fn *sitter.Node) {
 	for _, decl := range javaCallableParameterDeclarations(fn) {
 		name := javasyntax.ParameterName(decl, w.src)
 		if name == "" || name == "_" {
 			continue
 		}
-		paramID :=
-
-			w.em.ToNodeID(basetypes.ToNode{
-				NodeKind:   basetypes.KindParam,
-				Name:       name,
-				FilePath:   w.filePath,
-				StartLine:  int(decl.StartPoint().Row) + 1,
-				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column),
-				Language:   basetypes.LanguageJava,
-				IsResolved: true,
-			})
-
+		parameter := javaDeclarationGraphNode(w.em.Result, decl, basetypes.LexicalBindingFact{Kind: basetypes.LexicalParameter, Name: name})
+		if parameter == nil {
+			continue
+		}
+		paramID := parameter.ID
 		w.scope.bindings[name] = []string{paramID}
 		if typeNode := decl.ChildByFieldName("type"); typeNode != nil && typeNode.Type() == "array_type" {
 			w.javaRecordArrayObject(paramID)

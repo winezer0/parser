@@ -57,3 +57,43 @@ func TestJavaChainedCallReceiverValuesUsesOccurrenceIdentity(t *testing.T) {
 	require.Equal(t, "$call_result@69:105", receiver.Name)
 	require.Equal(t, 3, receiver.StartLine)
 }
+
+// TestJavaParameterReceiverIdentity reuses exact emitted parameters across packages, repeated names and lambda shapes.
+func TestJavaParameterReceiverIdentity(t *testing.T) {
+	const source = `package app;
+class Flow {
+  Object first(java.io.File value) { return value.getAbsoluteFile().toPath(); }
+  Object second(java.io.File value) { return value.toString(); }
+  Object variadic(java.io.File... values) { return values.toString(); }
+  Object typed() { java.util.function.Function<java.io.File,Object> f = (java.io.File value) -> { return value.toPath(); }; return f; }
+  Object inferred() { java.util.function.Function<java.io.File,Object> f = value -> { return value.toString(); }; return f; }
+}`
+	for _, tc := range []struct {
+		name    string
+		options pipeline.ExtractOptions
+	}{
+		{"base", pipeline.DefaultExtractOptions()}, {"full", pipeline.FullValueFlowOptions()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := NewJavaExtractorWithOptions(tc.options).Extract("Flow.java", []byte(source), nil)
+			require.NoError(t, err)
+			nodes := map[string]*basetypes.Node{}
+			for _, node := range result.Nodes {
+				nodes[node.ID] = node
+			}
+			observed := map[int]bool{}
+			for _, edge := range result.Edges {
+				for _, id := range basetypes.CallReceiverValues(edge.Meta) {
+					if basetypes.ToNodeFromID(id).NodeKind != basetypes.KindParam {
+						continue
+					}
+					node := nodes[id]
+					require.NotNil(t, node, "receiver must be an emitted parameter: %s", id)
+					require.Equal(t, "app", node.PkgName)
+					observed[node.StartLine] = true
+				}
+			}
+			require.Equal(t, map[int]bool{3: true, 4: true, 5: true, 6: true, 7: true}, observed)
+		})
+	}
+}

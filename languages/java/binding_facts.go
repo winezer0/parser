@@ -77,6 +77,11 @@ func javaBindingGraphNode(result *basetypes.ExtractionResult, site *sitter.Node,
 	if fact.Kind == basetypes.LexicalParameter && (declaration.Type() == "inferred_parameters" || declaration.Type() == "lambda_expression") {
 		declaration = site
 	}
+	return javaDeclarationGraphNode(result, declaration, fact)
+}
+
+// javaDeclarationGraphNode reuses the exact emitted declaration identity for lexical and value-flow bindings.
+func javaDeclarationGraphNode(result *basetypes.ExtractionResult, declaration *sitter.Node, fact basetypes.LexicalBindingFact) *basetypes.Node {
 	at := javaSourcePosition(declaration)
 	for _, node := range result.Nodes {
 		if node.Name != fact.Name || node.StartLine != at.Line || node.StartCol != at.Column {

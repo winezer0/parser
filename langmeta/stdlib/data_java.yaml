@@ -2,6 +2,7 @@ schema_version: 1
 types:
     - {package: java.lang, name: Throwable}
     - {package: java.io, name: InputStream}
+    - {package: java.io, name: File}
     - {package: java.nio.file, name: Paths}
     - {package: java.nio.file, name: Path}
     - {package: java.net, name: URI}
@@ -39,6 +40,7 @@ package_rules:
       match: prefix
 globals:
 - {package: java.io, name: InputStream, kind: type, visibility: imported}
+- {package: java.io, name: File, kind: type, visibility: imported}
 - {package: java.nio.file, name: Paths, kind: type, visibility: imported}
 - {package: java.nio.file, name: Path, kind: type, visibility: imported}
 - {package: java.net.http, name: HttpClient, kind: type, visibility: imported}
@@ -196,6 +198,12 @@ symbols:
     - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: ofInputStream, kind: method, return_types: ['BodyHandler<InputStream>'], arity: {min: 0, max: 0}}
     - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: replacing, kind: method, return_types: ['BodyHandler<U>'], arity: {min: 1, max: 1}}
     - {package: java.net.http.HttpResponse, receiver: BodyHandlers, name: discarding, kind: method, return_types: ['BodyHandler<Void>'], arity: {min: 0, max: 0}}
+    # Observed in frozen Commons CLI TypeHandlerTest.java (testCreateFile and type fixtures).
+    # https://docs.oracle.com/javase/8/docs/api/java/io/File.html
+    # Environment-dependent paths and overridable methods do not establish complete returns or sanitization.
+    - {package: java.io, receiver: File, name: getAbsoluteFile, kind: method, return_types: [java.io.File], arity: {min: 0, max: 0}, availability: {since: '1.2'}, content_model: {id: java.file.absolute_file, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
+    - {package: java.io, receiver: File, name: toPath, kind: method, return_types: [java.nio.file.Path], arity: {min: 0, max: 0}, availability: {since: '1.7'}, content_model: {id: java.file.to_path, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
+    - {package: java.io, receiver: File, name: toString, kind: method, return_types: [java.lang.String], arity: {min: 0, max: 0}, content_model: {id: java.file.to_string, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - package: java.io
       receiver: InputStream
       name: readAllBytes

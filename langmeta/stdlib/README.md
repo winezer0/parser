@@ -20,3 +20,4 @@ Commons CLI `TypeHandlerTest.java` 的实际 `Paths.get` 调用驱动补充 Java
 
 转换链末端的 [`URL.toString`](https://docs.oracle.com/javase/8/docs/api/java/net/URL.html#toString--) 为零参数、返回 `java.lang.String`。它委托可替换的协议处理器生成表示，因此只记录接收者到返回值的可能内容依赖，不声明 `complete_returns` 或 fresh 状态。
 
+Commons CLI 原始 `TypeHandlerTest.java` 第 107、185、186 行的 File 调用驱动补充 [`File.getAbsoluteFile`、`File.toPath` 和 `File.toString`](https://docs.oracle.com/javase/8/docs/api/java/io/File.html)。三项均为零参数，分别返回 `java.io.File`、`java.nio.file.Path`、`java.lang.String`；官方声明前两项 since 为 1.2、1.7，`toString` 未给出 since，因此不猜测补填。绝对路径依赖系统与工作目录，`toPath` 使用默认文件系统且可缓存，`toString` 委托可覆写的 `getPath`。仅声明接收者到零号返回值的可能依赖，不声明 `complete_returns`、fresh、访问、目录约束或净化。对应版本／平台信息只作证据；精确签名、错误参数数、第三方／源码同名、双后端更新／删除／重开和完整原仓库调用均有回归。
