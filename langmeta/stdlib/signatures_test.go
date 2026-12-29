@@ -130,3 +130,21 @@ func TestObservedPathConversions(t *testing.T) {
 		})
 	}
 }
+
+// TestURLStringContract retains receiver dependence without closing customizable handler output.
+func TestURLStringContract(t *testing.T) {
+	method, ok := LookupReceiverMethod("java", "java.net", "URL", "toString")
+	require.True(t, ok)
+	selected, ok := MatchMethod(method, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(0))})
+	require.True(t, ok)
+	require.Equal(t, []string{"java.lang.String"}, selected.ReturnTypes)
+	require.Equal(t, "1.0", selected.Availability.Since)
+	require.Equal(t, "java.url.to_string", selected.ContentModel.ID)
+	require.Empty(t, selected.ContentModel.CompleteReturns)
+	require.Empty(t, selected.ContentModel.DefaultReturnState)
+	require.Equal(t, []basetypes.ContentEffect{{From: basetypes.ContentPort{Kind: basetypes.ContentPortReceiver}, To: basetypes.ContentPort{Kind: basetypes.ContentPortReturn, Position: 0}}}, selected.ContentModel.Effects)
+	_, ok = MatchMethod(method, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(1))})
+	require.False(t, ok)
+	_, ok = LookupReceiverMethod("java", "vendor.net", "URL", "toString")
+	require.False(t, ok)
+}

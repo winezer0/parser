@@ -18,3 +18,5 @@ Commons CLI `TypeHandlerTest.java` 的实际 `Paths.get` 调用驱动补充 Java
 
 同一文件第 207 行的转换链继续驱动补充 `Path.toAbsolutePath`、`Path.toUri` 和 `URI.toURL`，依据 [Path](https://docs.oracle.com/javase/8/docs/api/java/nio/file/Path.html) 与 [URI](https://docs.oracle.com/javase/8/docs/api/java/net/URI.html)。零参数、精确返回类型和接收者内容依赖分别声明；路径绝对化与 URI／URL 转换不证明目录约束、文件／网络访问、净化或 fresh 对象。
 
+转换链末端的 [`URL.toString`](https://docs.oracle.com/javase/8/docs/api/java/net/URL.html#toString--) 为零参数、返回 `java.lang.String`。它委托可替换的协议处理器生成表示，因此只记录接收者到返回值的可能内容依赖，不声明 `complete_returns` 或 fresh 状态。
+

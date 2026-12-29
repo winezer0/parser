@@ -97,6 +97,19 @@ symbols:
         version: 1
         complete_returns: [0]
         effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]
+    # URL stringification delegates to a replaceable protocol handler; do not close its return proof.
+    # https://docs.oracle.com/javase/8/docs/api/java/net/URL.html#toString--
+    - package: java.net
+      receiver: URL
+      name: toString
+      kind: method
+      return_types: [java.lang.String]
+      arity: {min: 0, max: 0}
+      availability: {since: '1.0'}
+      content_model:
+        id: java.url.to_string
+        version: 1
+        effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]
     # Observed in Commons CLI TypeHandlerTest; provider-specific conversion is not path validation.
     # https://docs.oracle.com/javase/8/docs/api/java/nio/file/Paths.html
     - package: java.nio.file
