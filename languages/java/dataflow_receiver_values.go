@@ -21,5 +21,24 @@ func (w *javaFlowWalker) refineJavaCallReceiver(call *sitter.Node) {
 		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
 		CallCol:  basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
 	site.CallSiteID, site.OccurrenceID = w.em.InvocationIdentity(site.Caller, site.CalleeNode, call)
-	endpoints.RefineCallReceiverValues(w.em.Result, site, w.javaExprSources(call.ChildByFieldName(sourceAccessObject)))
+	endpoints.RefineCallReceiverValues(w.em.Result, site, w.javaCallReceiverSources(call))
+}
+
+// javaCallReceiverSources freezes pre-call content so later result bindings cannot read this call's own write.
+func (w *javaFlowWalker) javaCallReceiverSources(call *sitter.Node) []string {
+	if call == nil {
+		return nil
+	}
+	if w.mode != javaFlowFull {
+		return w.javaExprSources(call.ChildByFieldName(sourceAccessObject))
+	}
+	if values, ok := w.receiverValues[call.Id()]; ok {
+		return values
+	}
+	if w.receiverValues == nil {
+		w.receiverValues = map[uintptr][]string{}
+	}
+	values := w.javaExprSources(call.ChildByFieldName(sourceAccessObject))
+	w.receiverValues[call.Id()] = values
+	return values
 }

@@ -91,6 +91,7 @@ func (s *javaFlowScope) declare(name, id, typeName string) {
 type javaFlowWalker struct {
 	locations      *tsemitter.LocationValues
 	arrayObjects   map[string]bool
+	receiverValues map[uintptr][]string
 	controlDepth   int
 	ownerID        string
 	ownerStartLine int

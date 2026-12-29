@@ -214,10 +214,15 @@ symbols:
       receiver: Runtime
       name: exec
       kind: method
-      return_types: [Process]
-      arity:
-        min: 1
-        max: 6
+      # Six Java SE 8 overloads have one, two or three arguments, never six.
+      # https://docs.oracle.com/javase/8/docs/api/java/lang/Runtime.html
+      overloads:
+        - {param_types: [String], return_types: [Process], arity: {min: 1, max: 1}}
+        - {param_types: ['String[]'], return_types: [Process], arity: {min: 1, max: 1}}
+        - {param_types: [String, 'String[]'], return_types: [Process], arity: {min: 2, max: 2}}
+        - {param_types: ['String[]', 'String[]'], return_types: [Process], arity: {min: 2, max: 2}}
+        - {param_types: [String, 'String[]', File], return_types: [Process], arity: {min: 3, max: 3}}
+        - {param_types: ['String[]', 'String[]', File], return_types: [Process], arity: {min: 3, max: 3}}
     - {package: java.util, receiver: List, name: get, kind: method, return_types: [E], arity: {min: 1, max: 1}}
     - {package: java.util, receiver: Map, name: get, kind: method, return_types: [V], arity: {min: 1, max: 1}}
     - {package: java.util, receiver: Map, name: size, kind: method, return_types: [int], arity: {min: 0, max: 0}}
@@ -228,7 +233,34 @@ symbols:
     - {package: java.lang, receiver: String, name: contains, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
     - {package: java.lang, receiver: String, name: startsWith, kind: method, return_types: [boolean], arity: {min: 1, max: 2}}
     - {package: java.lang, receiver: String, name: endsWith, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
-    - {package: java.lang, receiver: StringBuilder, name: append, kind: method, return_types: [StringBuilder], arity: {min: 1, max: 1}}
-    - {package: java.lang, receiver: StringBuilder, name: toString, kind: method, return_types: [String], arity: {min: 0, max: 0}}
+    # https://docs.oracle.com/javase/8/docs/api/java/lang/StringBuilder.html
+    - package: java.lang
+      receiver: StringBuilder
+      name: append
+      kind: method
+      overloads:
+        - param_types: [String]
+          return_types: [StringBuilder]
+          arity: {min: 1, max: 1}
+          content_model: &builder_append_content
+            id: java.stringbuilder.append
+            version: 1
+            effects:
+              - {from: {kind: argument, position: 1}, to: {kind: receiver, field: '$content'}, extent: partial}
+              - {from: {kind: argument, position: 1}, to: {kind: return, position: 0}}
+              - {from: {kind: receiver}, to: {kind: return, position: 0}}
+        - {param_types: [Object], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [StringBuffer], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [CharSequence], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: ['char[]'], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [boolean], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [char], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [int], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [long], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [float], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: [double], return_types: [StringBuilder], arity: {min: 1, max: 1}, content_model: *builder_append_content}
+        - {param_types: ['char[]', int, int], return_types: [StringBuilder], arity: {min: 3, max: 3}, content_model: *builder_append_content}
+        - {param_types: [CharSequence, int, int], return_types: [StringBuilder], arity: {min: 3, max: 3}, content_model: *builder_append_content}
+    - {package: java.lang, receiver: StringBuilder, name: toString, kind: method, return_types: [String], arity: {min: 0, max: 0}, content_model: {id: java.stringbuilder.tostring, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: String, name: strip, kind: method, return_types: [String], arity: {min: 0, max: 0}, availability: {since: "11"}, content_model: {id: java.string.strip, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: String, name: indexOf, kind: method, return_types: [int], arity: {min: 1, max: 2}}

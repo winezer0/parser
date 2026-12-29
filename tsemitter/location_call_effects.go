@@ -6,6 +6,7 @@ import "github.com/winezer0/parser/basetypes"
 type MutableCallArgument struct {
 	Access   LocationAccess
 	Position int
+	Receiver bool
 	// SummarizePriorContents retains previous definitions through the emitted pre-call read.
 	SummarizePriorContents bool
 }
@@ -27,6 +28,9 @@ func (values *LocationValues) OpaqueCallEffects(call basetypes.CallFact, argumen
 		read := values.Read(argument.Access)
 		priorRead = read
 		inputs = append(inputs, read)
+		if argument.Receiver {
+			continue
+		}
 		meta := call.ArgumentMetadata(basetypes.CallArgumentFact{Source: read, Position: argument.Position})
 		meta[basetypes.MetaCandidate], meta[basetypes.MetaValueProof] = true, basetypes.ValueProofCandidate
 		meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionOpaqueOutput
@@ -60,7 +64,7 @@ func opaqueCallContentInputs(inputs []string) []string {
 
 // validMutableCallArgument requires an actual argument slot and owner-selected object location.
 func validMutableCallArgument(call basetypes.CallFact, argument MutableCallArgument) bool {
-	return basetypes.IsKnownParameterIndex(argument.Position) && argument.Access.Node != nil &&
+	return (argument.Receiver || basetypes.IsKnownParameterIndex(argument.Position)) && argument.Access.Node != nil &&
 		argument.Access.OwnerID == call.Caller && argument.Access.Location.OwnerID == call.Caller && argument.Access.Location.ObjectID != ""
 }
 
@@ -73,11 +77,21 @@ func (values *LocationValues) writeOpaqueCallArgument(call basetypes.CallFact, a
 	if node == nil {
 		return ""
 	}
-	node.Meta[basetypes.MetaOutputArgument] = argument.Position
+	if argument.Receiver {
+		node.Meta[basetypes.MetaOutputReceiver] = true
+	} else {
+		node.Meta[basetypes.MetaOutputArgument] = argument.Position
+	}
 	site := values.emitter.Edge(EdgeSpec{From: call.Caller, To: call.CalleeNode, Kind: basetypes.EdgeCalls,
 		Line: call.CallLine, SourceCol: call.CallCol})
 	node.Meta[basetypes.MetaCallSiteID] = site.Meta[basetypes.MetaCallSiteID]
 	node.Meta[basetypes.MetaOccurrenceID] = site.Meta[basetypes.MetaOccurrenceID]
+	if call.CallSiteID != "" {
+		node.Meta[basetypes.MetaCallSiteID] = call.CallSiteID
+	}
+	if call.OccurrenceID != "" {
+		node.Meta[basetypes.MetaOccurrenceID] = call.OccurrenceID
+	}
 	node.Meta[basetypes.MetaCallLine] = call.CallLine
 	values.emitter.Result.Quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapOpaqueValueFlow,
 		FilePath: values.emitter.FilePath, Symbol: call.Caller, NodeID: id, Line: node.StartLine, Column: node.StartCol, Count: 1})

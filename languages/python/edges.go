@@ -136,7 +136,7 @@ func (h *PyHandler) resolveAttrCall(
 	imports map[string]string, tenv typeEnv,
 	result *basetypes.ExtractionResult,
 ) {
-	if importPath, _, ok := lookupPyImport(c.receiver, c.expr, result); ok {
+	if importPath, ok := lookupPyModuleImport(c.receiver, c.expr, c.src, result); ok {
 		toNode := pyCallCandidate(scopeID, filePath, c, basetypes.KindFunction, c.name, importPath)
 		classification, meta := pyImportCallSpec(c.receiver, importPath)
 		meta = pyReturnUsageMeta(meta, c.expr, c.src)

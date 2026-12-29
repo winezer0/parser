@@ -10,6 +10,7 @@ const (
 	MetaSystemVersion        = "system_version"
 	MetaSystemPlatform       = "system_platform"
 	MetaCallableAvailability = "callable_availability"
+	MetaCallableSignatures   = "callable_signatures"
 )
 
 // SystemEnvironment records explicit target evidence, never the indexing host's OS.

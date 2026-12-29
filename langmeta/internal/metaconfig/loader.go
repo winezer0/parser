@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/callshape"
 	"github.com/winezer0/parser/langmeta/internal/matcher"
 	"gopkg.in/yaml.v3"
 )
@@ -38,6 +39,7 @@ type Arity struct {
 // SymbolSpec is the shared YAML shape for built-in, standard-library, and
 // external callable metadata. Package and receiver are optional for built-ins.
 type SymbolSpec struct {
+	Overloads                     []OverloadSpec                       `yaml:"overloads,omitempty"`
 	Availability                  basetypes.CallableAvailability       `yaml:"availability,omitempty"`
 	ReceiverPackage               string                               `yaml:"receiver_package,omitempty"`
 	AwaitedReturnType             string                               `yaml:"awaited_return_type,omitempty"`
@@ -161,6 +163,7 @@ const (
 
 // CallableSpec is the normalized representation consumed by runtime indexes.
 type CallableSpec struct {
+	Signatures                    []callshape.Signature
 	Availability                  basetypes.CallableAvailability
 	TypeParameters                []string
 	ReceiverPackage               string
@@ -210,6 +213,19 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 	result := make([]CallableSpec, 0, len(c.Symbols))
 	seen := make(map[string]struct{}, len(c.Symbols))
 	for _, value := range c.Symbols {
+		if value.Overloads != nil {
+			entry, err := normalizeOverloads(value, context)
+			if err != nil {
+				return nil, err
+			}
+			key := strings.Join([]string{entry.Package, entry.Receiver, entry.Name}, "\x00")
+			if _, exists := seen[key]; exists {
+				return nil, fmt.Errorf("%s symbol %s.%s is duplicated", context, entry.Package, entry.Name)
+			}
+			seen[key] = struct{}{}
+			result = append(result, entry)
+			continue
+		}
 		if err := validateTypeParameters(value.TypeParameters, context); err != nil {
 			return nil, err
 		}
@@ -298,6 +314,7 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}
 		result[len(result)-1].Availability = value.Availability
+		result[len(result)-1].ParamTypes = append([]string(nil), value.ParamTypes...)
 		result[len(result)-1].ContentModel = value.ContentModel
 		result[len(result)-1].AwaitedReturnType = value.AwaitedReturnType
 		result[len(result)-1].ReturnPackage = value.ReturnPackage

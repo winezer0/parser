@@ -159,7 +159,7 @@ func (w *javaFlowWalker) handleCall(node *sitter.Node) {
 	calleeNode := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: basetypes.LanguageJava, IsResolved: false}
 	calleeNode.ArgCount = javaCallArgCount(node)
 	calleeID := w.em.ToNodeID(calleeNode)
-	w.recordJavaCallEffects(node, calleeNode)
+	defer w.recordJavaCallEffects(node, calleeNode)
 	if w.mode == javaFlowFull && w.facts != nil && w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, lineNum, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)) {
 		return
 	}

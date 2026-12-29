@@ -15,6 +15,9 @@ const contentModelInvalidState = "invalid receiver state contract"
 
 // ValidateSymbolContract validates shared availability and finite behavior contracts.
 func ValidateSymbolContract(symbol SymbolSpec, arity *basetypes.ArityRange, context string) error {
+	if symbol.Overloads != nil {
+		return fmt.Errorf(invalidOverloads, context, "overloads require a signature-aware catalog consumer")
+	}
 	if err := symbol.Availability.Validate(); err != nil {
 		return fmt.Errorf("%s: %w", context, err)
 	}

@@ -1,0 +1,81 @@
+package stdlib
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/callshape"
+)
+
+// TestJavaOverloadCatalogChecksAlternatives rejects arity holes without inventing overload resolution.
+func TestJavaOverloadCatalogChecksAlternatives(t *testing.T) {
+	for _, tc := range []struct {
+		receiver, name string
+		counts         []int
+		signatures     int
+	}{
+		{"Runtime", "exec", []int{1, 2, 3}, 6}, {"StringBuilder", "append", []int{1, 3}, 13},
+	} {
+		t.Run(tc.receiver, func(t *testing.T) {
+			method, ok := LookupReceiverMethod("java", "java.lang", tc.receiver, tc.name)
+			require.True(t, ok)
+			require.Len(t, method.Signatures, tc.signatures)
+			for count := 0; count <= 6; count++ {
+				want := false
+				for _, accepted := range tc.counts {
+					want = want || count == accepted
+				}
+				shape := callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(count))}
+				selected, found := MatchMethod(method, shape)
+				require.Equal(t, want, found, "argument count %d", count)
+				if found {
+					require.Equal(t, method.ReturnTypes, selected.ReturnTypes)
+				}
+			}
+		})
+	}
+}
+
+// TestMatchingKeepsAmbiguousEffectsConservative preserves only shared facts across unresolved alternatives.
+func TestMatchingKeepsAmbiguousEffectsConservative(t *testing.T) {
+	one := basetypes.ExactArity(1)
+	first, second := &basetypes.ContentModel{ID: "first", Version: 1}, &basetypes.ContentModel{ID: "second", Version: 1}
+	method := Method{Language: "go", Signatures: []callshape.Signature{
+		{ArgCount: &one, ParamTypes: []string{"string"}, ReturnTypes: []string{"string"}, ContentModel: first},
+		{ArgCount: &one, ParamTypes: []string{"int"}, ReturnTypes: []string{"string"}, ContentModel: second},
+	}}
+	got, ok := MatchMethod(method, callshape.Call{Arity: &one})
+	require.True(t, ok)
+	require.Nil(t, got.ContentModel)
+	require.Equal(t, []string{"string"}, got.ReturnTypes)
+	got, ok = MatchMethod(method, callshape.Call{Arity: &one, ArgumentTypes: []string{"string"}})
+	require.True(t, ok)
+	require.Equal(t, "first", got.ContentModel.ID)
+	function, ok := MatchFunction(Function{Language: "go", Signatures: method.Signatures}, callshape.Call{Arity: &one, ArgumentTypes: []string{"int"}})
+	require.True(t, ok)
+	require.Equal(t, "second", function.ContentModel.ID)
+	_, ok = MatchFunction(Function{Language: "go", ArgCount: &one, ParamTypes: []string{"string"}}, callshape.Call{Arity: &one, ArgumentTypes: []string{"int"}})
+	require.False(t, ok)
+	got, ok = MatchMethod(Method{Language: "java", ArgCount: &one, ContentModel: first}, callshape.Call{Arity: &one})
+	require.True(t, ok)
+	require.Equal(t, first, got.ContentModel)
+}
+
+// TestPythonJoinDoesNotInventStringReturn preserves input-dependent bytes and PathLike behavior as unknown type facts.
+func TestPythonJoinDoesNotInventStringReturn(t *testing.T) {
+	function, found := LookupFunction("python", "os.path", "join")
+	require.True(t, found)
+	require.Empty(t, function.ReturnTypes)
+	require.Len(t, function.Signatures, 2)
+	require.Equal(t, []string{"str"}, function.Signatures[0].ReturnTypes)
+	require.Equal(t, []string{"bytes"}, function.Signatures[1].ReturnTypes)
+	require.Equal(t, "python.ospath.join", function.ContentModel.ID)
+	for _, count := range []int{1, 2, 3} {
+		selected, ok := MatchFunction(function, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(count))})
+		require.True(t, ok)
+		require.Empty(t, selected.ReturnTypes)
+		require.Equal(t, function.ContentModel, selected.ContentModel)
+	}
+}

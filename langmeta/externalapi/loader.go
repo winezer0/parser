@@ -39,6 +39,9 @@ func init() {
 		}
 	}
 	groups := catalog.GroupCallables(specs)
+	if err := metaconfig.ValidateSingleSignatureCatalog(specs, "external API catalog"); err != nil {
+		panic(err)
+	}
 	for _, spec := range groups.Functions {
 		functions = append(functions, Function{Availability: spec.Availability, ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
 	}

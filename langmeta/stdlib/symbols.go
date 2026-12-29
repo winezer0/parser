@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/callshape"
 	"github.com/winezer0/parser/langmeta/internal/stdlibglobal"
 
 	"github.com/winezer0/parser/contenthash"
@@ -13,7 +14,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 28
+const CatalogVersion = 29
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -43,6 +44,8 @@ func CatalogFingerprint() string {
 
 // Function describes an exact standard-library function.
 type Function struct {
+	Signatures                    []callshape.Signature
+	ParamTypes                    []string
 	Availability                  basetypes.CallableAvailability
 	ContentModel                  *basetypes.ContentModel
 	AsyncDeferredCallbackArgument int
@@ -76,6 +79,7 @@ type Factory struct {
 
 // Method describes an exact standard-library receiver method.
 type Method struct {
+	Signatures                   []callshape.Signature
 	Availability                 basetypes.CallableAvailability
 	TypeParameters               []string
 	ReceiverPackage              string

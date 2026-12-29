@@ -305,6 +305,13 @@ symbols:
     - {package: os.path, name: exists, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
     - {package: os.path, name: isfile, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
     - {package: os.path, name: isdir, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
-    - {package: os.path, name: join, kind: function, return_types: [str], arity: {min: 1}}
+    # https://docs.python.org/3/library/os.path.html#os.path.join
+    # The result follows str/bytes and PathLike inputs; unknown variadic packing cannot select a concrete return type.
+    - package: os.path
+      name: join
+      kind: function
+      overloads:
+        - {arity: {min: 1}, param_types: ['str | os.PathLike[str]'], return_types: [str], content_model: {id: python.ospath.join, version: 1, complete_returns: [0], effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}}
+        - {arity: {min: 1}, param_types: ['bytes | os.PathLike[bytes]'], return_types: [bytes], content_model: {id: python.ospath.join, version: 1, complete_returns: [0], effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}}
     - {package: json, name: dumps, kind: function, return_types: [str], arity: {min: 1}}
     - {package: json, name: loads, kind: function, arity: {min: 1}}

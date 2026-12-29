@@ -170,21 +170,30 @@ func pyImportFromBindings(stmt *sitter.Node, src []byte) []pyImportBinding {
 
 // lookupPyImport selects the exact authoritative import occurrence chosen by lexical lookup.
 func lookupPyImport(name string, call *sitter.Node, result *basetypes.ExtractionResult) (string, string, bool) {
+	binding, ok := lookupPyImportBinding(name, call, result)
+	if !ok {
+		return "", "", false
+	}
+	symbol := binding.ImportedName
+	if symbol == "" {
+		symbol = name
+	}
+	return binding.ImportPath, symbol, true
+}
+
+// lookupPyImportBinding selects the import fact through the actual lexical root, including shadowing and rebinding.
+func lookupPyImportBinding(name string, call *sitter.Node, result *basetypes.ExtractionResult) (basetypes.ImportBindingFact, bool) {
 	selected := pyLexicalAt(call, name, result.LexicalIndex)
 	if selected.State != basetypes.LexicalBound || selected.Binding.Kind != basetypes.LexicalImport {
-		return "", "", false
+		return basetypes.ImportBindingFact{}, false
 	}
 	for _, binding := range result.ImportBindingFacts {
 		if binding.LocalName != name || binding.StartLine != selected.Binding.Declaration.Line || binding.StartCol != selected.Binding.Declaration.Column {
 			continue
 		}
-		symbol := binding.ImportedName
-		if symbol == "" {
-			symbol = name
-		}
-		return binding.ImportPath, symbol, true
+		return binding, true
 	}
-	return "", "", false
+	return basetypes.ImportBindingFact{}, false
 }
 
 // pyLexicalAt queries a prepared index without deriving visibility from graph ownership.

@@ -42,6 +42,23 @@ func TestOpaqueCallEffects(t *testing.T) {
 	}
 	require.NotEmpty(t, read)
 	require.NotEmpty(t, result.Quality.Diagnostics)
+	call.CallLine, call.CallSiteID, call.OccurrenceID = 3, "receiver-site", "receiver-occurrence"
+	values.OpaqueCallEffects(call, []MutableCallArgument{{Receiver: true, Access: LocationAccess{Node: tree.RootNode().NamedChild(1), OwnerID: "owner", Location: other}}}, []string{"receiver-input"})
+	var receiverWrite *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Meta[basetypes.MetaOutputReceiver] == true {
+			receiverWrite = node
+		}
+	}
+	require.NotNil(t, receiverWrite)
+	require.NotContains(t, receiverWrite.Meta, basetypes.MetaOutputArgument)
+	require.Equal(t, "receiver-site", receiverWrite.Meta[basetypes.MetaCallSiteID])
+	require.Equal(t, "receiver-occurrence", receiverWrite.Meta[basetypes.MetaOccurrenceID])
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeArgOf {
+			require.NotEqual(t, 0, edge.Meta[basetypes.MetaArgIndex], "receiver reads must not become argument zero")
+		}
+	}
 	var absent *LocationValues
 	absent.OpaqueCallEffects(call, nil, nil)
 	values.OpaqueCallEffects(basetypes.CallFact{}, nil, nil)

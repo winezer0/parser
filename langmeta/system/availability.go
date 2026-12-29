@@ -5,6 +5,7 @@ import (
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/builtin"
+	"github.com/winezer0/parser/langmeta/callshape"
 	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
 )
@@ -46,6 +47,31 @@ func AnnotateNodeAvailability(node *basetypes.Node) {
 	}
 	availability := CallableAvailability(SymbolIdentity{Language: node.Language, Layer: node.SystemLayer,
 		Package: node.PkgName, Receiver: node.TypeName, Name: node.Name, Kind: node.Kind})
+	var signatures []callshape.Signature
+	if node.SystemLayer == basetypes.SystemLayerStdlib || node.ModuleClass == basetypes.ModuleStandardLibrary {
+		if node.TypeName != "" {
+			method, _ := stdlib.LookupReceiverMethod(node.Language, node.PkgName, node.TypeName, node.Name)
+			signatures = method.Signatures
+		} else {
+			function, _ := stdlib.LookupFunction(node.Language, node.PkgName, node.Name)
+			signatures = function.Signatures
+		}
+	}
+	if len(signatures) > 0 {
+		// Audit metadata needs declarations and applicability; executable models remain catalog-owned.
+		signatures = append([]callshape.Signature(nil), signatures...)
+		for i := range signatures {
+			signatures[i].ContentModel = nil
+		}
+		data, err := json.Marshal(signatures)
+		if err != nil {
+			return
+		} // The contract contains only finite serializable fields.
+		if node.Meta == nil {
+			node.Meta = make(map[string]any)
+		}
+		node.Meta[basetypes.MetaCallableSignatures] = string(data)
+	}
 	if availability.Since == "" && availability.Before == "" && len(availability.Platforms) == 0 {
 		return
 	}

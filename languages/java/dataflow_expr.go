@@ -187,7 +187,7 @@ func (w *javaFlowWalker) recordJavaCallResult(expr *sitter.Node, target string, 
 	fact := basetypes.CallFact{
 		Caller: w.ownerID, Callee: w.em.ToNodeID(calleeNode), CalleeNode: calleeNode,
 		CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), BaseComplete: true,
-		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallReceiverValues: w.javaExprSources(call.ChildByFieldName(sourceAccessObject))}}},
+		ResultFacts: []basetypes.CallResultFact{{Target: target, Position: 0, Meta: map[string]any{basetypes.MetaCallReceiverValues: w.javaCallReceiverSources(call)}}},
 	}
 	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
 	if w.mode == javaFlowBase && w.facts != nil {

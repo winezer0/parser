@@ -381,12 +381,19 @@ symbols:
     - package: path/filepath
       name: Clean
       kind: function
+      return_types: [string]
+      param_types: [string]
+      # https://pkg.go.dev/path/filepath#Clean -- lexical normalization is not containment proof.
+      content_model: {id: go.filepath.clean, version: 1, complete_returns: [0], effects: [{from: {kind: argument, position: 1}, to: {kind: return, position: 0}}]}
       arity:
         min: 1
         max: 1
     - package: path/filepath
       name: Join
       kind: function
+      return_types: [string]
+      # https://pkg.go.dev/path/filepath#Join -- retain every supplied path component.
+      content_model: {id: go.filepath.join, version: 1, complete_returns: [0], effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}
       arity:
         min: 0
     - package: reflect

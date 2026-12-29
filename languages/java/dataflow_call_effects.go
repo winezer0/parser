@@ -15,7 +15,7 @@ func (w *javaFlowWalker) javaRecordArrayObject(target string) {
 	w.arrayObjects[w.locationValues().ObjectID(target)] = true
 }
 
-// recordJavaCallEffects retains a possible weak write to each actual array argument.
+// recordJavaCallEffects retains possible weak writes to actual receiver content and array arguments.
 func (w *javaFlowWalker) recordJavaCallEffects(call *sitter.Node, target basetypes.ToNode) {
 	if w.mode != javaFlowFull || call == nil {
 		return
@@ -25,6 +25,11 @@ func (w *javaFlowWalker) recordJavaCallEffects(call *sitter.Node, target basetyp
 		return
 	}
 	var outputs []tsemitter.MutableCallArgument
+	receiver := call.ChildByFieldName(sourceAccessObject)
+	if object := w.locationObject(receiver); object != "" {
+		outputs = append(outputs, tsemitter.MutableCallArgument{Receiver: true,
+			Access: tsemitter.LocationAccess{Node: receiver, OwnerID: w.ownerID, Conditional: w.controlDepth > 0, Location: w.javaOpaqueArrayLocation(object)}})
+	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		value := arg
@@ -42,14 +47,14 @@ func (w *javaFlowWalker) recordJavaCallEffects(call *sitter.Node, target basetyp
 		return
 	}
 	var inputs []string
-	if receiver := call.ChildByFieldName("object"); receiver != nil {
-		inputs = append(inputs, w.javaExprSources(receiver)...)
-	}
+	inputs = append(inputs, w.javaCallReceiverSources(call)...)
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		inputs = append(inputs, w.javaExprSources(args.NamedChild(i))...)
 	}
-	w.locationValues().OpaqueCallEffects(basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target), CalleeNode: target,
-		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}, outputs, inputs)
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target), CalleeNode: target,
+		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), CallCol: basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, call)
+	w.locationValues().OpaqueCallEffects(fact, outputs, inputs)
 }
 
 // javaOpaqueContentReads exposes only reaching possible writes for the selected object.
@@ -61,7 +66,7 @@ func (w *javaFlowWalker) javaOpaqueContentReads(node *sitter.Node) []string {
 		return nil
 	}
 	object := w.locationObject(node)
-	if object == "" || !w.arrayObjects[object] {
+	if object == "" {
 		return nil
 	}
 	access := tsemitter.LocationAccess{Node: node, OwnerID: w.ownerID, Location: w.javaOpaqueArrayLocation(object)}
@@ -71,7 +76,7 @@ func (w *javaFlowWalker) javaOpaqueContentReads(node *sitter.Node) []string {
 	return []string{w.locationValues().Read(access)}
 }
 
-// javaOpaqueArrayLocation retains possible aliasing of caller-supplied arrays.
+// javaOpaqueArrayLocation retains possible aliasing for actual receivers and array arguments.
 func (w *javaFlowWalker) javaOpaqueArrayLocation(object string) valueflow.Location {
 	location := valueflow.Location{OwnerID: w.ownerID, ObjectID: object, Field: basetypes.ContentStorageField}
 	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
