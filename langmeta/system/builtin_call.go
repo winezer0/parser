@@ -64,9 +64,6 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 	} else if !builtin.AcceptsCall(target.Language, name, kind, actual) {
 		return ResolveDecision{Status: ResolveNotFound}
 	}
-	if !CallableAvailable(SymbolIdentity{Language: target.Language, Layer: basetypes.SystemLayerBuiltin, Receiver: receiver, Name: name, Kind: kind, Environment: basetypes.SystemEnvironmentFromMeta(edgeMeta(edge))}) {
-		return ResolveDecision{Status: ResolveRuntimeMismatch}
-	}
 	return ResolveDecision{Status: ResolveResolved, Result: ResolveResult{
 		Name: name, Kind: kind, ReceiverType: receiver, Layer: basetypes.SystemLayerBuiltin, Evidence: EvidenceBuiltin,
 	}}

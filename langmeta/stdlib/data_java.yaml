@@ -223,4 +223,5 @@ symbols:
     - {package: java.lang, receiver: String, name: endsWith, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
     - {package: java.lang, receiver: StringBuilder, name: append, kind: method, return_types: [StringBuilder], arity: {min: 1, max: 1}}
     - {package: java.lang, receiver: StringBuilder, name: toString, kind: method, return_types: [String], arity: {min: 0, max: 0}}
-    - {package: java.lang, receiver: String, name: strip, kind: method, return_types: [String], arity: {min: 0, max: 0}, availability: {since: "11"}}
+    - {package: java.lang, receiver: String, name: strip, kind: method, return_types: [String], arity: {min: 0, max: 0}, availability: {since: "11"}, content_model: {id: java.string.strip, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
+    - {package: java.lang, receiver: String, name: indexOf, kind: method, return_types: [int], arity: {min: 1, max: 2}}

@@ -27,9 +27,40 @@ func TestCallableAvailabilitySharesCatalogContracts(t *testing.T) {
 			kind = basetypes.KindMethod
 		}
 		identity := SymbolIdentity{Language: tc.language, Package: tc.pkg, Receiver: tc.receiver, Name: tc.name, Kind: kind, Layer: tc.layer, Environment: basetypes.SystemEnvironment{Version: tc.version, Platform: tc.platform}}
-		require.Equal(t, tc.want, CallableAvailable(identity), "%+v", tc)
+		require.Equal(t, tc.want, CallableAvailability(identity).Allows(identity.Environment), "%+v", tc)
 		if tc.layer == basetypes.SystemLayerStdlib {
-			require.Equal(t, tc.want, ValidateIdentity(identity).Resolved())
+			require.True(t, ValidateIdentity(identity).Resolved())
 		}
 	}
+}
+
+// TestAvailabilityAnnotationIsIndependentAndDetached preserves conditions without source-name inference.
+func TestAvailabilityAnnotationIsIndependentAndDetached(t *testing.T) {
+	AnnotateNodeAvailability(nil)
+	for _, tc := range []struct {
+		name, file string
+		layer      basetypes.SystemLayer
+		want       string
+	}{
+		{"removeprefix", "", basetypes.SystemLayerBuiltin, `{"since":"3.9"}`},
+		{"strip", "", basetypes.SystemLayerBuiltin, ""},
+		{"removeprefix", "app.py", basetypes.SystemLayerBuiltin, ""},
+		{"removeprefix", "", "", ""},
+	} {
+		t.Run(tc.name+tc.file+string(tc.layer), func(t *testing.T) {
+			node := &basetypes.Node{Name: tc.name, FilePath: tc.file, Language: basetypes.LanguagePython,
+				Kind: basetypes.KindMethod, TypeName: "str", SystemLayer: tc.layer}
+			AnnotateNodeAvailability(node)
+			if tc.want == "" {
+				require.Empty(t, node.Meta)
+			} else {
+				require.Equal(t, tc.want, node.Meta[basetypes.MetaCallableAvailability])
+			}
+		})
+	}
+	identity := SymbolIdentity{Language: basetypes.LanguageC, Layer: basetypes.SystemLayerStdlib,
+		Package: "windows.h", Name: "GetCurrentProcessId", Kind: basetypes.KindFunction}
+	availability := CallableAvailability(identity)
+	availability.Platforms[0] = "linux"
+	require.Equal(t, []string{"windows"}, CallableAvailability(identity).Platforms)
 }

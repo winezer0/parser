@@ -80,17 +80,8 @@ type ResolveDecision struct {
 // Resolved reports whether the decision selected one unique system identity.
 func (decision ResolveDecision) Resolved() bool { return decision.Status == ResolveResolved }
 
-// Resolve returns a structured decision for the supplied symbol evidence.
+// Resolve selects symbol identity independently of deployment applicability.
 func Resolve(request ResolveRequest) ResolveDecision {
-	decision := resolve(request)
-	if decision.Resolved() && !CallableAvailable(SymbolIdentity{Language: request.Language, Layer: decision.Result.Layer, Package: decision.Result.PackagePath, Receiver: decision.Result.ReceiverType, Name: decision.Result.Name, Kind: decision.Result.Kind, Environment: request.Environment}) {
-		return ResolveDecision{Status: ResolveRuntimeMismatch}
-	}
-	return decision
-}
-
-// resolve selects identity before applying target-environment admission.
-func resolve(request ResolveRequest) ResolveDecision {
 	request.Language = strings.TrimSpace(request.Language)
 	request.Name = strings.TrimSpace(request.Name)
 	request.Package = strings.TrimSpace(request.Package)
@@ -141,9 +132,6 @@ func resolve(request ResolveRequest) ResolveDecision {
 
 // ValidateIdentity verifies that an attributed symbol exists in its declared system layer.
 func ValidateIdentity(identity SymbolIdentity) ResolveDecision {
-	if !CallableAvailable(identity) {
-		return ResolveDecision{Status: ResolveRuntimeMismatch}
-	}
 	identity.Language = strings.TrimSpace(identity.Language)
 	identity.Package = stdlib.CanonicalPackagePath(identity.Language, strings.TrimSpace(identity.Package))
 	identity.Receiver = strings.TrimSpace(identity.Receiver)

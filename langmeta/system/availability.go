@@ -1,15 +1,17 @@
 package system
 
 import (
+	"encoding/json"
+
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/langmeta/externalapi"
 	"github.com/winezer0/parser/langmeta/stdlib"
 )
 
-// CallableAvailable applies declared constraints without inferring missing target facts.
-// Unknown identities remain the responsibility of ordinary symbol resolution.
-func CallableAvailable(identity SymbolIdentity) bool {
+// CallableAvailability returns deployment conditions without restricting audit identity.
+// An absent catalog entry does not establish identity; normal resolution remains required.
+func CallableAvailability(identity SymbolIdentity) basetypes.CallableAvailability {
 	availability := basetypes.CallableAvailability{}
 	if identity.Layer == basetypes.SystemLayerBuiltin {
 		name := identity.Name
@@ -32,13 +34,27 @@ func CallableAvailable(identity SymbolIdentity) bool {
 			availability = value.Availability
 		}
 	}
-	return availability.Allows(identity.Environment)
+	availability.Platforms = append([]string(nil), availability.Platforms...)
+	return availability
 }
 
-// edgeMeta supports call-shape checks that intentionally lack a graph edge.
-func edgeMeta(edge *basetypes.Edge) map[string]any {
-	if edge == nil {
-		return nil
+// AnnotateNodeAvailability preserves API deployment conditions independently of project assumptions.
+// JSON text keeps metadata identical through memory and SQLite restoration.
+func AnnotateNodeAvailability(node *basetypes.Node) {
+	if node == nil || node.FilePath != "" || node.SystemLayer == "" && node.ModuleClass != basetypes.ModuleStandardLibrary && node.ModuleClass != basetypes.ModuleDependency {
+		return
 	}
-	return edge.Meta
+	availability := CallableAvailability(SymbolIdentity{Language: node.Language, Layer: node.SystemLayer,
+		Package: node.PkgName, Receiver: node.TypeName, Name: node.Name, Kind: node.Kind})
+	if availability.Since == "" && availability.Before == "" && len(availability.Platforms) == 0 {
+		return
+	}
+	data, err := json.Marshal(availability)
+	if err != nil {
+		return // The contract contains only strings and slices; serialization cannot fail.
+	}
+	if node.Meta == nil {
+		node.Meta = make(map[string]any)
+	}
+	node.Meta[basetypes.MetaCallableAvailability] = string(data)
 }

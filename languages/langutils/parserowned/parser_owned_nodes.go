@@ -40,6 +40,9 @@ func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 			applySystemResolutionEvidence(edge, result.Evidence, result.Target)
 		}
 	}
+	for _, node := range em.Result.Nodes {
+		system.AnnotateNodeAvailability(node)
+	}
 }
 
 func newParserOwnedNodeMaterializer(em *tsemitter.NodeEmitter) *parserOwnedNodeMaterializer {
@@ -98,9 +101,6 @@ func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basety
 		return materializationResult{ID: id}
 	}
 	tn, evidence := m.withSystemEvidence(tn)
-	if !system.CallableAvailable(system.SymbolIdentity{Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName, Receiver: tn.TypeName, Name: tn.SymbolName(), Kind: tn.NodeKind, Environment: m.em.SystemEnvironment()}) {
-		return materializationResult{ID: id}
-	}
 	for _, rule := range parserOwnedRules {
 		if rule.match(edge, tn, m.em.Language) {
 			resolvedID := rule.build(m, edge, tn)

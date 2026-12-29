@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	MetaSystemVersion  = "system_version"
-	MetaSystemPlatform = "system_platform"
+	MetaSystemVersion        = "system_version"
+	MetaSystemPlatform       = "system_platform"
+	MetaCallableAvailability = "callable_availability"
 )
 
 // SystemEnvironment records explicit target evidence, never the indexing host's OS.
@@ -56,7 +57,8 @@ func (availability CallableAvailability) Validate() error {
 	return nil
 }
 
-// Allows requires every declared restriction to be established by explicit evidence.
+// Allows reports a strict deployment match; false includes missing evidence.
+// This informational check must not gate audit identities, flows or vulnerability candidates.
 func (availability CallableAvailability) Allows(environment SystemEnvironment) bool {
 	if availability.Validate() != nil || environment.Validate() != nil {
 		return false
