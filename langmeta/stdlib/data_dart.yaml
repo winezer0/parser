@@ -2,3 +2,9 @@ schema_version: 1
 package_rules:
     - pattern: 'dart:'
       match: prefix
+
+symbols:
+    - {package: 'dart:core', receiver: String, name: trim, kind: method, return_types: [String], arity: {min: 0, max: 0}}
+    - {package: 'dart:core', receiver: String, name: substring, kind: method, return_types: [String], arity: {min: 1, max: 2}}
+    - {package: 'dart:core', receiver: String, name: contains, kind: method, return_types: [bool], arity: {min: 1, max: 2}}
+    - {package: 'dart:core', receiver: int, name: parse, kind: method, return_types: [int], arity: {min: 1, max: 2}}

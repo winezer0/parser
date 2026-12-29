@@ -81,7 +81,7 @@ func (h *RustHandler) emitRustDeferredReads(em *tsemitter.NodeEmitter, hc *rustH
 		if callerID == "" {
 			continue
 		}
-		recvType := hc.expressions.valueType(r.node)
+		recvType := hc.expressions.memberReceiver(hc.expressions.valueType(r.node), r.field, false, r.node)
 		fieldID := h.findRustFieldNodeID(result, recvType, r.field)
 		if fieldID != "" {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeReads, Line: r.line, SourceCol: r.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})
@@ -109,7 +109,7 @@ func (h *RustHandler) emitRustDeferredWrites(em *tsemitter.NodeEmitter, hc *rust
 		if callerID == "" {
 			continue
 		}
-		recvType := hc.expressions.valueType(w.node)
+		recvType := hc.expressions.memberReceiver(hc.expressions.valueType(w.node), w.field, false, w.node)
 		fieldID := h.findRustFieldNodeID(result, recvType, w.field)
 		if fieldID != "" {
 			edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNode{ID: fieldID, IsResolved: true}, Kind: basetypes.EdgeWrites, Line: w.line, SourceCol: w.col, Meta: map[string]any{basetypes.MetaReceiverType: recvType}})

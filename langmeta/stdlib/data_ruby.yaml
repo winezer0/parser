@@ -118,3 +118,7 @@ symbols:
     - package: YAML
       name: safe_load
       kind: function
+    - {package: String, receiver: String, name: strip, kind: method, return_types: [String], arity: {min: 0, max: 0}}
+    - {package: String, receiver: String, name: downcase, kind: method, return_types: [String], arity: {min: 0}}
+    - {package: String, receiver: String, name: upcase, kind: method, return_types: [String], arity: {min: 0}}
+    - {package: Array, receiver: Array, name: join, kind: method, return_types: [String], arity: {min: 0, max: 1}}

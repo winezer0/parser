@@ -40,14 +40,14 @@ func init() {
 	}
 	groups := catalog.GroupCallables(specs)
 	for _, spec := range groups.Functions {
-		functions = append(functions, Function{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
+		functions = append(functions, Function{Availability: spec.Availability, ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)})
 	}
 	for _, spec := range groups.Factories {
 
-		factories = append(factories, Factory{Function: Function{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, AwaitedReturnType: spec.AwaitedReturnType, ReturnPackage: spec.ReturnPackage})
+		factories = append(factories, Factory{Function: Function{Availability: spec.Availability, ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, Name: spec.Name, Kind: basetypes.KindFunction, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...)}, AwaitedReturnType: spec.AwaitedReturnType, ReturnPackage: spec.ReturnPackage})
 	}
 	for _, spec := range groups.Methods {
-		methods = append(methods, Method{ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
+		methods = append(methods, Method{Availability: spec.Availability, ContentModel: spec.ContentModel, Language: spec.Language, PackagePath: spec.Package, ReceiverType: spec.Receiver, Name: spec.Name, Kind: basetypes.KindMethod, ArgCount: spec.Arity, ReturnTypes: append([]string(nil), spec.ReturnTypes...), ParamTypes: append([]string(nil), spec.ParamTypes...)})
 		methods[len(methods)-1].AwaitedReturnType = spec.AwaitedReturnType
 		methods[len(methods)-1].ReturnPackage = spec.ReturnPackage
 		methods[len(methods)-1].ReceiverPackage = spec.ReceiverPackage

@@ -1,5 +1,6 @@
 schema_version: 1
 package_rules:
+    - {pattern: windows.h, match: exact}
     - {pattern: pthread.h, match: exact}
     - pattern: stdio.h
       match: prefix
@@ -10,6 +11,7 @@ package_rules:
     - pattern: unistd.h
       match: prefix
 globals:
+- {package: windows.h, name: GetCurrentProcessId, kind: function, visibility: imported}
 - {package: pthread.h, name: pthread_create, kind: function, visibility: imported}
 - {package: pthread.h, name: pthread_join, kind: function, visibility: imported}
 - {package: pthread.h, name: pthread_t, kind: type, visibility: imported}
@@ -51,3 +53,10 @@ symbols:
     - package: unistd.h
       name: execve
       kind: function
+    - {package: string.h, name: strlen, kind: function, return_types: [size_t], arity: {min: 1, max: 1}}
+    - {package: string.h, name: strcmp, kind: function, return_types: [int], arity: {min: 2, max: 2}}
+    - {package: string.h, name: strcpy, kind: function, return_types: [char*], arity: {min: 2, max: 2}}
+    - {package: string.h, name: strncpy, kind: function, return_types: [char*], arity: {min: 3, max: 3}}
+    - {package: stdlib.h, name: malloc, kind: function, return_types: [void*], arity: {min: 1, max: 1}}
+    - {package: stdlib.h, name: free, kind: function, arity: {min: 1, max: 1}}
+    - {package: windows.h, name: GetCurrentProcessId, kind: function, return_types: [DWORD], arity: {min: 0, max: 0}, availability: {platforms: [windows]}}

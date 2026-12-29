@@ -15,8 +15,8 @@ func TestRustTypeNormalizationPreservesMemberReceiverEvidence(t *testing.T) {
 	}{
 		{"&mut User", "User"},
 		{"impl Service where Service: Send", "Service"},
-		{"Option<Box<crate::model::User>>", "crate::model::User"},
-		{"Vec<Result<Item, Error>>", "Result"},
+		{"Option<Box<crate::model::User>>", "Option"},
+		{"Vec<Result<Item, Error>>", "Vec"},
 		{"Custom<Item>", "Custom"},
 	} {
 		t.Run(test.raw, func(t *testing.T) {

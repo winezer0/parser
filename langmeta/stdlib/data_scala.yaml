@@ -1,5 +1,6 @@
 schema_version: 1
 package_rules:
+    - {pattern: scala., match: prefix}
     - pattern: com.sun.
       match: prefix
     - pattern: jakarta.
@@ -12,3 +13,9 @@ package_rules:
       match: prefix
     - pattern: sun.
       match: prefix
+
+symbols:
+    - {package: scala.Predef, name: identity, kind: function, return_types: [A], arity: {min: 1, max: 1}}
+    - {package: scala.collection.immutable, receiver: List, name: isEmpty, kind: method, return_types: [Boolean], arity: {min: 0, max: 0}}
+    - {package: scala.collection.immutable, receiver: List, name: size, kind: method, return_types: [Int], arity: {min: 0, max: 0}}
+    - {package: java.lang, receiver: String, name: trim, kind: method, return_types: [String], arity: {min: 0, max: 0}}

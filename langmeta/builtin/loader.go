@@ -30,6 +30,7 @@ func init() {
 		language := strings.TrimSuffix(strings.TrimPrefix(path.Base(name), "data_"), ".yaml")
 		entries := make(map[string]map[basetypes.NodeKind]*basetypes.ArityRange, len(data.Symbols))
 		asyncArguments := make(map[string]map[basetypes.NodeKind]int)
+		callables := make(map[string]map[basetypes.NodeKind]Callable)
 		for _, symbol := range data.Symbols {
 			kind := basetypes.NodeKind(symbol.Kind)
 			if symbol.Name == "" || !basetypes.ValidNodeKind(kind) {
@@ -49,7 +50,14 @@ func init() {
 			if err != nil {
 				return fmt.Errorf("invalid builtin arity for %q: %w", key, err)
 			}
+			if err := metaconfig.ValidateSymbolContract(symbol, arity, name); err != nil {
+				return err
+			}
 			entries[key][kind] = arity
+			if callables[key] == nil {
+				callables[key] = make(map[basetypes.NodeKind]Callable)
+			}
+			callables[key][kind] = Callable{Availability: symbol.Availability, ReturnTypes: append([]string(nil), symbol.ReturnTypes...), ContentModel: symbol.ContentModel}
 			if err := metaconfig.ValidateAsyncPayloadArgument(symbol.AsyncPayloadArgument, arity, name); err != nil {
 				return err
 			}
@@ -57,7 +65,7 @@ func init() {
 				asyncArguments[key] = map[basetypes.NodeKind]int{kind: symbol.AsyncPayloadArgument}
 			}
 		}
-		registerSymbols(language, entries, asyncArguments)
+		registerSymbols(language, entries, asyncArguments, callables)
 		return nil
 	})
 	if err != nil {

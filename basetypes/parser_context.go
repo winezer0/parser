@@ -91,6 +91,7 @@ type ModuleContext struct {
 	// ModuleClass is the proven ownership of declarations produced from this module.
 	ModuleClass        ModuleClass
 	RuntimeEnvironment RuntimeEnvironment
+	SystemEnvironment  SystemEnvironment
 	Dependencies       map[string]string
 	WorkspacePkgs      map[string]bool
 	PathAliases        map[string]string

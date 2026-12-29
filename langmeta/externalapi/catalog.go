@@ -17,10 +17,11 @@ import (
 )
 
 // CatalogVersion identifies the embedded third-party API catalog.
-const CatalogVersion = 18
+const CatalogVersion = 19
 
 // Function describes an exact third-party package function.
 type Function struct {
+	Availability basetypes.CallableAvailability
 	ContentModel *basetypes.ContentModel
 	Language     string
 	PackagePath  string
@@ -46,6 +47,7 @@ type Factory struct {
 
 // Method describes an exact third-party receiver method.
 type Method struct {
+	Availability      basetypes.CallableAvailability
 	ReceiverPackage   string
 	AwaitedReturnType string
 	ReturnPackage     string

@@ -233,9 +233,7 @@ symbols:
     - name: startswith
       receiver: str
       kind: method
-    - name: strip
-      receiver: str
-      kind: method
+    - {name: strip, receiver: str, kind: method, return_types: [str], arity: {min: 0, max: 1}, content_model: {id: python.str.strip, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - name: upper
       receiver: str
       kind: method
@@ -473,3 +471,58 @@ symbols:
     - name: update
       receiver: set
       kind: method
+    - {name: ArithmeticError, kind: function}
+    - {name: AssertionError, kind: function}
+    - {name: AttributeError, kind: function}
+    - {name: BlockingIOError, kind: function}
+    - {name: BrokenPipeError, kind: function}
+    - {name: BufferError, kind: function}
+    - {name: ChildProcessError, kind: function}
+    - {name: ConnectionAbortedError, kind: function}
+    - {name: ConnectionError, kind: function}
+    - {name: ConnectionRefusedError, kind: function}
+    - {name: ConnectionResetError, kind: function}
+    - {name: EOFError, kind: function}
+    - {name: EnvironmentError, kind: type}
+    - {name: EnvironmentError, kind: function}
+    - {name: FileExistsError, kind: function}
+    - {name: FileNotFoundError, kind: function}
+    - {name: FloatingPointError, kind: function}
+    - {name: GeneratorExit, kind: function}
+    - {name: ImportError, kind: function}
+    - {name: IndentationError, kind: type}
+    - {name: IndentationError, kind: function}
+    - {name: InterruptedError, kind: function}
+    - {name: IsADirectoryError, kind: function}
+    - {name: LookupError, kind: function}
+    - {name: MemoryError, kind: function}
+    - {name: ModuleNotFoundError, kind: type}
+    - {name: ModuleNotFoundError, kind: function}
+    - {name: NameError, kind: function}
+    - {name: NotADirectoryError, kind: function}
+    - {name: NotImplementedError, kind: function}
+    - {name: OverflowError, kind: function}
+    - {name: PermissionError, kind: function}
+    - {name: ProcessLookupError, kind: function}
+    - {name: RecursionError, kind: function}
+    - {name: ReferenceError, kind: function}
+    - {name: StopAsyncIteration, kind: function}
+    - {name: SyntaxError, kind: type}
+    - {name: SyntaxError, kind: function}
+    - {name: SystemError, kind: function}
+    - {name: SystemExit, kind: function}
+    - {name: TabError, kind: function}
+    - {name: TimeoutError, kind: function}
+    - {name: UnboundLocalError, kind: function}
+    - {name: UnicodeDecodeError, kind: function}
+    - {name: UnicodeEncodeError, kind: function}
+    - {name: UnicodeError, kind: function}
+    - {name: UnicodeTranslateError, kind: function}
+    - {name: ZeroDivisionError, kind: function}
+    - {receiver: str, name: encode, kind: method, arity: {min: 0, max: 2}, return_types: [bytes]}
+    - {receiver: bytes, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str]}
+    - {receiver: bytearray, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str]}
+    - {receiver: tuple, name: count, kind: method, arity: {min: 1, max: 1}, return_types: [int]}
+    - {receiver: tuple, name: index, kind: method, arity: {min: 1, max: 3}, return_types: [int]}
+    - {receiver: str, name: removeprefix, kind: method, arity: {min: 1, max: 1}, return_types: [str], availability: {since: '3.9'}, content_model: {id: python.str.removeprefix, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
+    - {receiver: str, name: removesuffix, kind: method, arity: {min: 1, max: 1}, return_types: [str], availability: {since: '3.9'}, content_model: {id: python.str.removesuffix, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}

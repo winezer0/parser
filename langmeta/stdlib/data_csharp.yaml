@@ -131,3 +131,20 @@ symbols:
       kind: method
       return_package: System
       return_types: [Object]
+    - {package: System, receiver: String, name: Trim, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: String, name: ToLower, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: String, name: ToUpper, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: String, name: Contains, kind: method, return_types: [Boolean], arity: {min: 1, max: 2}}
+    - {package: System, receiver: String, name: StartsWith, kind: method, return_types: [Boolean], arity: {min: 1, max: 3}}
+    - {package: System, receiver: String, name: EndsWith, kind: method, return_types: [Boolean], arity: {min: 1, max: 3}}
+    - {package: System, receiver: String, name: Substring, kind: method, return_types: [String], arity: {min: 1, max: 2}}
+    - {package: System, receiver: String, name: Replace, kind: method, return_types: [String], arity: {min: 2, max: 3}}
+
+    - {package: System, receiver: string, name: Trim, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: string, name: ToLower, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: string, name: ToUpper, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: System, receiver: string, name: Contains, kind: method, return_types: [Boolean], arity: {min: 1, max: 2}}
+    - {package: System, receiver: string, name: StartsWith, kind: method, return_types: [Boolean], arity: {min: 1, max: 3}}
+    - {package: System, receiver: string, name: EndsWith, kind: method, return_types: [Boolean], arity: {min: 1, max: 3}}
+    - {package: System, receiver: string, name: Substring, kind: method, return_types: [String], arity: {min: 1, max: 2}}
+    - {package: System, receiver: string, name: Replace, kind: method, return_types: [String], arity: {min: 2, max: 3}}

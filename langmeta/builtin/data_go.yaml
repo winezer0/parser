@@ -2,26 +2,33 @@ schema_version: 1
 symbols:
     - name: append
       kind: function
+      arity: {min: 1}
     - name: bool
       kind: type
     - name: byte
       kind: type
     - name: cap
       kind: function
+      arity: {min: 1, max: 1}
     - name: clear
       kind: function
+      arity: {min: 1, max: 1}
     - name: close
       kind: function
+      arity: {min: 1, max: 1}
     - name: complex
       kind: function
+      arity: {min: 2, max: 2}
     - name: complex128
       kind: type
     - name: complex64
       kind: type
     - name: copy
       kind: function
+      arity: {min: 2, max: 2}
     - name: delete
       kind: function
+      arity: {min: 2, max: 2}
     - name: error
       kind: type
     - name: error.Error
@@ -34,6 +41,7 @@ symbols:
       kind: type
     - name: imag
       kind: function
+      arity: {min: 1, max: 1}
     - name: int
       kind: type
     - name: int16
@@ -48,26 +56,36 @@ symbols:
       kind: constant
     - name: len
       kind: function
+      arity: {min: 1, max: 1}
     - name: make
       kind: function
+      arity: {min: 1, max: 3}
     - name: max
       kind: function
+      arity: {min: 1}
     - name: min
       kind: function
+      arity: {min: 1}
     - name: new
       kind: function
+      arity: {min: 1, max: 1}
     - name: nil
       kind: constant
     - name: panic
       kind: function
+      arity: {min: 1, max: 1}
     - name: print
       kind: function
+      arity: {min: 0}
     - name: println
       kind: function
+      arity: {min: 0}
     - name: real
       kind: function
+      arity: {min: 1, max: 1}
     - name: recover
       kind: function
+      arity: {min: 0, max: 0}
     - name: rune
       kind: type
     - name: string

@@ -4,7 +4,7 @@ import "testing"
 
 // TestPythonNameNormalizationContracts checks type and ORM naming boundaries.
 func TestPythonNameNormalizationContracts(t *testing.T) {
-	types := []struct{ raw, want string }{{"pkg.User[int]", "User"}, {"*pkg.User", "User"}, {"typing.List[str]", "List"}, {"  int  ", ""}, {"", ""}}
+	types := []struct{ raw, want string }{{"pkg.User[int]", "User"}, {"*pkg.User", "User"}, {"typing.List[str]", "List"}, {"  int  ", "int"}, {"str", "str"}, {"list[str]", "list"}, {"vendor.str", "vendor.str"}, {"Any", ""}, {"None", ""}, {"", ""}}
 	for _, tc := range types {
 		if got := normalizePyTypeName(tc.raw); got != tc.want {
 			t.Errorf("type %q=%q, want %q", tc.raw, got, tc.want)

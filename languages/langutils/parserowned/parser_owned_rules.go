@@ -40,7 +40,7 @@ var parserOwnedRules = []parserOwnedRule{
 		name: "resolved_system_function",
 		match: func(edge *basetypes.Edge, tn basetypes.ToNode, _ string) bool {
 			return edge != nil && isCallContextEdge(edge.Kind) && tn.SystemLayer == basetypes.SystemLayerStdlib &&
-				(tn.NodeKind == basetypes.KindFunction || tn.NodeKind == basetypes.KindMethod) && validatedSystemEndpoint(tn)
+				(tn.NodeKind == basetypes.KindFunction || tn.NodeKind == basetypes.KindMethod) && validatedSystemEndpoint(tn, basetypes.SystemEnvironmentFromMeta(edge.Meta))
 		},
 		build: func(m *parserOwnedNodeMaterializer, _ *basetypes.Edge, tn basetypes.ToNode) string {
 			return m.parserOwnedFunctionNodeID(tn)
@@ -75,10 +75,10 @@ var parserOwnedRules = []parserOwnedRule{
 	},
 }
 
-func validatedSystemEndpoint(tn basetypes.ToNode) bool {
+func validatedSystemEndpoint(tn basetypes.ToNode, environment basetypes.SystemEnvironment) bool {
 	decision := system.ValidateIdentity(system.SymbolIdentity{
 		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
-		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind,
+		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind, Environment: environment,
 	})
 	if decision.Resolved() {
 		return true
@@ -88,7 +88,7 @@ func validatedSystemEndpoint(tn basetypes.ToNode) bool {
 	}
 	decision = system.ValidateIdentity(system.SymbolIdentity{
 		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
-		Name: nonEmptyString(tn.Method, tn.Name), Kind: basetypes.KindFunction,
+		Name: nonEmptyString(tn.Method, tn.Name), Kind: basetypes.KindFunction, Environment: environment,
 	})
 	return decision.Resolved()
 }

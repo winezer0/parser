@@ -161,6 +161,11 @@ func (context rustExpressionContext) memberCallTarget(call rustDeferredCall, tar
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 		return target, meta
 	}
+	if call.isSelector {
+		receiver = context.memberReceiver(receiver, call.name, true, base)
+	} else {
+		receiver = resolveRustTypeForMembers(receiver)
+	}
 	basetypes.StampReceiverTypeEvidence(meta, context.result, receiver, basetypes.ReceiverEvidenceTyped)
 	if call.isSelector {
 		meta[basetypes.MetaCallReceiverMode] = basetypes.CallReceiverBound
@@ -168,8 +173,7 @@ func (context rustExpressionContext) memberCallTarget(call rustDeferredCall, tar
 		meta[basetypes.MetaCallReceiverMode] = basetypes.CallReceiverExplicit
 	}
 	target.TypeName = receiver
-	index := (&RustHandler{}).buildRustMethodIndex(context.result)
-	if id := findRustMethodNodeID(index, receiver, call.name); id != "" {
+	if id := findRustMethodNodeID(context.methods, receiver, call.name); id != "" {
 		return basetypes.ToNode{ID: id, IsResolved: true, ArgCount: rustMethodArgCount(context.result, id)}, meta
 	}
 	if call.path != "" && strings.Contains(call.path, "::") {

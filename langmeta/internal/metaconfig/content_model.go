@@ -13,6 +13,14 @@ const contentModelInvalidPort = "invalid or undeclared content port"
 const contentModelDuplicateSlot = "duplicate or undeclared complete return slot"
 const contentModelInvalidState = "invalid receiver state contract"
 
+// ValidateSymbolContract validates shared availability and finite behavior contracts.
+func ValidateSymbolContract(symbol SymbolSpec, arity *basetypes.ArityRange, context string) error {
+	if err := symbol.Availability.Validate(); err != nil {
+		return fmt.Errorf("%s: %w", context, err)
+	}
+	return validateContentModel(symbol, arity, context)
+}
+
 // validateContentModel checks finite ports against the declared callable signature.
 func validateContentModel(symbol SymbolSpec, arity *basetypes.ArityRange, context string) error {
 	model := symbol.ContentModel

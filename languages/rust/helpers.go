@@ -41,25 +41,24 @@ normalizedPrefix:
 	return strings.TrimSpace(s)
 }
 
+// resolveRustTypeForMembers keeps the declared container as the member owner.
 func resolveRustTypeForMembers(typeName string) string {
 	normalized := normalizeRustTypeName(typeName)
 	if normalized == "" {
 		return ""
 	}
-	if inner := unwrapRustSingleTypeArg(normalized); inner != "" {
-		return inner
-	}
 	return stripRustGenericArgs(normalized)
 }
 
+// unwrapRustSingleTypeArg exposes only standard smart-pointer dereference targets.
 func unwrapRustSingleTypeArg(typeName string) string {
 	base, args := splitRustGeneric(typeName)
 	if base == "" || len(args) != 1 {
 		return ""
 	}
 	switch base {
-	case "Option", "Box", "Rc", "Arc", "Vec", "Cell", "RefCell", "Mutex", "RwLock":
-		return resolveRustTypeForMembers(args[0])
+	case "Box", "alloc::boxed::Box", "std::boxed::Box", "Rc", "alloc::rc::Rc", "std::rc::Rc", "Arc", "alloc::sync::Arc", "std::sync::Arc":
+		return normalizeRustTypeName(args[0])
 	default:
 		return ""
 	}

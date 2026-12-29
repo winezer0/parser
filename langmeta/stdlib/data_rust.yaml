@@ -1,6 +1,10 @@
 schema_version: 1
 normalization: rust_root
 types:
+    - {package: alloc::vec, name: Vec, type_parameters: [T]}
+    - {package: alloc::string, name: String}
+    - {package: core::option, name: Option, type_parameters: [T]}
+    - {package: core::result, name: Result, type_parameters: [T, E]}
     - {package: std::io, name: Result}
     - {package: std::process, name: Child}
     - {package: std::process, name: ExitStatus}
@@ -93,3 +97,20 @@ symbols:
       arity:
         min: 0
         max: 0
+    - {package: 'alloc::vec', receiver: Vec, name: len, kind: method, return_types: [usize], arity: {min: 0, max: 0}}
+    - {package: 'alloc::vec', receiver: Vec, name: is_empty, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'alloc::vec', receiver: Vec, name: capacity, kind: method, return_types: [usize], arity: {min: 0, max: 0}}
+    - {package: 'alloc::vec', receiver: Vec, name: push, kind: method, arity: {min: 1, max: 1}}
+    - {package: 'alloc::vec', receiver: Vec, name: pop, kind: method, return_types: [Option<T>], arity: {min: 0, max: 0}}
+    - {package: 'alloc::vec', receiver: Vec, name: clear, kind: method, arity: {min: 0, max: 0}}
+    - {package: 'alloc::string', receiver: String, name: len, kind: method, return_types: [usize], arity: {min: 0, max: 0}}
+    - {package: 'alloc::string', receiver: String, name: is_empty, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'alloc::string', receiver: String, name: push_str, kind: method, arity: {min: 1, max: 1}}
+    - {package: 'alloc::string', receiver: String, name: trim, kind: method, return_types: [str], arity: {min: 0, max: 0}}
+    - {package: 'core::option', receiver: Option, name: is_some, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'core::option', receiver: Option, name: is_none, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'core::option', receiver: Option, name: unwrap, kind: method, return_types: [T], arity: {min: 0, max: 0}}
+    - {package: 'core::result', receiver: Result, name: is_ok, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'core::result', receiver: Result, name: is_err, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: 'alloc::sync', receiver: Arc, name: clone, kind: method, return_types: [Arc<T>], arity: {min: 0, max: 0}}
+    - {package: 'alloc::rc', receiver: Rc, name: clone, kind: method, return_types: [Rc<T>], arity: {min: 0, max: 0}}

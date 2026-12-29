@@ -14,11 +14,13 @@ type rustExpressionContext struct {
 	result    *basetypes.ExtractionResult
 	sites     map[basetypes.LexicalPosition]*tsitter.Node
 	resolving map[basetypes.LexicalPosition]bool
+	methods   rustMethodIndex
 }
 
 // newRustExpressionContext builds an exact-token projection without name selection.
 func newRustExpressionContext(source []byte, result *basetypes.ExtractionResult, root *tsitter.Node) rustExpressionContext {
 	context := rustExpressionContext{source: source, result: result, sites: make(map[basetypes.LexicalPosition]*tsitter.Node), resolving: make(map[basetypes.LexicalPosition]bool)}
+	context.methods = (&RustHandler{}).buildRustMethodIndex(result)
 	walkRustNodes(root, func(node *tsitter.Node) bool {
 		if node.Type() == "identifier" || node.Type() == "type_identifier" || node.Type() == "self" || node.Type() == "shorthand_field_identifier" {
 			context.sites[rustPosition(node)] = node
@@ -71,11 +73,11 @@ func (context rustExpressionContext) lookup(name, namespace string, site *tsitte
 
 // typeReference proves local type occupancy before retaining explicit external type syntax.
 func (context rustExpressionContext) typeReference(raw string, site *tsitter.Node) string {
-	name := resolveRustTypeForMembers(raw)
+	name := normalizeRustTypeName(raw)
 	if name == "" || strings.Contains(name, "fn(") {
 		return ""
 	}
-	head := strings.Split(name, "::")[0]
+	head := strings.Split(stripRustGenericArgs(name), "::")[0]
 	lookup := context.lookup(head, basetypes.LexicalNamespaceType, site)
 	if lookup.State == basetypes.LexicalUnknown || lookup.State == basetypes.LexicalUninitialized {
 		return ""
@@ -91,8 +93,7 @@ func (context rustExpressionContext) typeReference(raw string, site *tsitter.Nod
 			name = lookup.Binding.TypeName
 		}
 	}
-	name = resolveRustTypeForMembers(name)
-	if context.ambiguousType(name) {
+	if context.ambiguousType(resolveRustTypeForMembers(name)) {
 		return ""
 	}
 	return name
@@ -160,7 +161,7 @@ func (context rustExpressionContext) valueType(node *tsitter.Node) string {
 		if receiver == nil || field == nil {
 			return ""
 		}
-		owner := context.valueType(receiver)
+		owner := context.memberReceiver(context.valueType(receiver), field.Content(context.source), false, receiver)
 		id := (&RustHandler{}).findRustFieldNodeID(context.result, owner, field.Content(context.source))
 		for _, candidate := range context.result.Nodes {
 			if candidate.ID == id {

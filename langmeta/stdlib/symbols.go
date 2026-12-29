@@ -13,7 +13,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 24
+const CatalogVersion = 25
 
 var (
 	catalogFingerprintOnce sync.Once
@@ -43,6 +43,7 @@ func CatalogFingerprint() string {
 
 // Function describes an exact standard-library function.
 type Function struct {
+	Availability                  basetypes.CallableAvailability
 	ContentModel                  *basetypes.ContentModel
 	AsyncDeferredCallbackArgument int
 	AsyncCommunication            basetypes.AsyncCommunicationProtocol
@@ -75,6 +76,7 @@ type Factory struct {
 
 // Method describes an exact standard-library receiver method.
 type Method struct {
+	Availability                 basetypes.CallableAvailability
 	TypeParameters               []string
 	ReceiverPackage              string
 	AwaitedReturnType            string

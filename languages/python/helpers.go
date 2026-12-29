@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/builtin"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -34,7 +35,7 @@ var pythonBuiltinNames = map[string]struct{}{
 	"compile": {}, "breakpoint": {}, "__import__": {}, "memoryview": {},
 }
 
-// normalizePyTypeName normalizes a Python type name and filters built-in types.
+// normalizePyTypeName preserves concrete built-in receiver types as local facts.
 func normalizePyTypeName(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -44,11 +45,19 @@ func normalizePyTypeName(raw string) string {
 		s = s[:i]
 	}
 	s = strings.TrimPrefix(s, "*")
+	qualified := s
 	if i := strings.LastIndex(s, "."); i >= 0 {
 		s = s[i+1:]
 	}
 	s = strings.TrimSpace(s)
-	// Filter Python built-in types.
+	// A qualified homonym must not acquire the identity of a built-in type.
+	if builtin.LookupKind(basetypes.LanguagePython, s, basetypes.KindType) && s != "None" {
+		if strings.Contains(qualified, ".") {
+			return strings.TrimSpace(qualified)
+		}
+		return s
+	}
+	// Unknown typing markers and callable names do not identify receiver types.
 	if isPythonBuiltin(s) {
 		return ""
 	}

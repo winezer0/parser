@@ -302,3 +302,9 @@ symbols:
       arity:
         min: 0
         max: 1
+    - {package: os.path, name: exists, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
+    - {package: os.path, name: isfile, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
+    - {package: os.path, name: isdir, kind: function, return_types: [bool], arity: {min: 1, max: 1}}
+    - {package: os.path, name: join, kind: function, return_types: [str], arity: {min: 1}}
+    - {package: json, name: dumps, kind: function, return_types: [str], arity: {min: 1}}
+    - {package: json, name: loads, kind: function, arity: {min: 1}}

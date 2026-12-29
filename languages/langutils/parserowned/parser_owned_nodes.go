@@ -98,6 +98,9 @@ func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basety
 		return materializationResult{ID: id}
 	}
 	tn, evidence := m.withSystemEvidence(tn)
+	if !system.CallableAvailable(system.SymbolIdentity{Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName, Receiver: tn.TypeName, Name: tn.SymbolName(), Kind: tn.NodeKind, Environment: m.em.SystemEnvironment()}) {
+		return materializationResult{ID: id}
+	}
 	for _, rule := range parserOwnedRules {
 		if rule.match(edge, tn, m.em.Language) {
 			resolvedID := rule.build(m, edge, tn)
@@ -124,7 +127,7 @@ func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id strin
 	tn := basetypes.ToNodeFromID(id)
 	decision := system.ValidateIdentity(system.SymbolIdentity{
 		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
-		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind,
+		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind, Environment: m.em.SystemEnvironment(),
 	})
 	if !decision.Resolved() {
 		return materializationResult{ID: id}
@@ -159,7 +162,7 @@ func (m *parserOwnedNodeMaterializer) withSystemEvidence(tn basetypes.ToNode) (b
 	}
 	decision := system.Resolve(system.ResolveRequest{
 		Language: nonEmptyString(tn.Language, m.em.Language), Name: catalogTypeBase(name), Kind: kind,
-		Qualifier: tn.PkgName, Imports: m.em.Result.ImportBindingFacts, Runtime: m.em.RuntimeEnvironment(),
+		Qualifier: tn.PkgName, Imports: m.em.Result.ImportBindingFacts, Runtime: m.em.RuntimeEnvironment(), Environment: m.em.SystemEnvironment(),
 	})
 	if decision.Resolved() && decision.Result.Layer == basetypes.SystemLayerBuiltin {
 		return tn, decision.Result.Evidence

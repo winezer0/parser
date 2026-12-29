@@ -1304,6 +1304,22 @@ symbols:
       arity:
         min: 1
         max: 1
+    - {package: strings, name: TrimSpace, kind: function, return_types: [string], arity: {min: 1, max: 1}, content_model: {id: go.strings.trimspace, version: 1, complete_returns: [0], effects: [{from: {kind: argument, position: 1}, to: {kind: return, position: 0}}]}}
+    - {package: strings, name: Trim, kind: function, return_types: [string], arity: {min: 2, max: 2}}
+    - {package: strings, name: TrimPrefix, kind: function, return_types: [string], arity: {min: 2, max: 2}}
+    - {package: strings, name: TrimSuffix, kind: function, return_types: [string], arity: {min: 2, max: 2}}
+    - {package: strings, name: ToLower, kind: function, return_types: [string], arity: {min: 1, max: 1}}
+    - {package: strings, name: ToUpper, kind: function, return_types: [string], arity: {min: 1, max: 1}}
+    - {package: strings, name: ReplaceAll, kind: function, return_types: [string], arity: {min: 3, max: 3}}
+    - {package: strings, name: HasSuffix, kind: function, return_types: [bool], arity: {min: 2, max: 2}}
+    - {package: strings, name: Index, kind: function, return_types: [int], arity: {min: 2, max: 2}}
+    - {package: strings, name: Count, kind: function, return_types: [int], arity: {min: 2, max: 2}}
+    - {package: encoding/json, name: Marshal, kind: function, return_types: ['[]byte', error], arity: {min: 1, max: 1}}
+    - {package: encoding/json, name: Unmarshal, kind: function, return_types: [error], arity: {min: 2, max: 2}}
+    - {package: context, name: WithCancel, kind: function, return_types: [Context, CancelFunc], arity: {min: 1, max: 1}}
+    - {package: context, name: WithTimeout, kind: function, return_types: [Context, CancelFunc], arity: {min: 2, max: 2}}
+    - {package: context, name: WithDeadline, kind: function, return_types: [Context, CancelFunc], arity: {min: 2, max: 2}}
+    - {package: context, name: WithValue, kind: function, return_types: [Context], arity: {min: 3, max: 3}}
 fields:
     - package: archive/tar
       receiver: Header

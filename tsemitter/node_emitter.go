@@ -150,6 +150,14 @@ func (e *NodeEmitter) RuntimeEnvironment() basetypes.RuntimeEnvironment {
 	return e.context.Module.RuntimeEnvironment
 }
 
+// SystemEnvironment returns only explicit target evidence from parser context.
+func (e *NodeEmitter) SystemEnvironment() basetypes.SystemEnvironment {
+	if e == nil || e.context == nil || e.context.Module == nil {
+		return basetypes.SystemEnvironment{}
+	}
+	return e.context.Module.SystemEnvironment
+}
+
 // RustCrateName returns the Cargo crate name for the current source file.
 func (e *NodeEmitter) RustCrateName() string {
 	if e == nil || e.context == nil || e.context.Module == nil {

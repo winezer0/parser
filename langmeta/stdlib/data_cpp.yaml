@@ -1,5 +1,6 @@
 schema_version: 1
 package_rules:
+    - {pattern: windows.h, match: exact}
     - {pattern: future, match: exact}
     - pattern: cstdio
       match: exact
@@ -20,6 +21,7 @@ package_rules:
     - pattern: stdlib.h
       match: prefix
 globals:
+- {package: windows.h, name: GetCurrentProcessId, kind: function, visibility: imported}
 - {package: future, qualifier: std, name: async, kind: function, visibility: qualified}
 - {package: future, qualifier: std, name: future, kind: type, visibility: qualified}
 - {package: cstdio, name: printf, kind: function, visibility: imported}
@@ -54,3 +56,9 @@ symbols:
       receiver: string
       name: c_str
       kind: method
+    - {package: string, receiver: string, name: size, kind: method, return_types: [size_t], arity: {min: 0, max: 0}}
+    - {package: string, receiver: string, name: length, kind: method, return_types: [size_t], arity: {min: 0, max: 0}}
+    - {package: string, receiver: string, name: empty, kind: method, return_types: [bool], arity: {min: 0, max: 0}}
+    - {package: string, receiver: string, name: substr, kind: method, return_types: [string], arity: {min: 0, max: 2}}
+    - {package: string, receiver: string, name: append, kind: method, return_types: [string], arity: {min: 1, max: 3}}
+    - {package: windows.h, name: GetCurrentProcessId, kind: function, return_types: [DWORD], arity: {min: 0, max: 0}, availability: {platforms: [windows]}}

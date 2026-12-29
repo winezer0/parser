@@ -11,25 +11,27 @@ import (
 
 // ResolveRequest contains the evidence required to resolve one system symbol.
 type ResolveRequest struct {
-	Language  string
-	Name      string
-	Kind      basetypes.NodeKind
-	Package   string
-	Receiver  string
-	Qualifier string
-	Imports   []basetypes.ImportBindingFact
-	Runtime   basetypes.RuntimeEnvironment
-	Shadowed  bool
+	Environment basetypes.SystemEnvironment
+	Language    string
+	Name        string
+	Kind        basetypes.NodeKind
+	Package     string
+	Receiver    string
+	Qualifier   string
+	Imports     []basetypes.ImportBindingFact
+	Runtime     basetypes.RuntimeEnvironment
+	Shadowed    bool
 }
 
 // SymbolIdentity describes an already attributed system symbol.
 type SymbolIdentity struct {
-	Language string
-	Layer    basetypes.SystemLayer
-	Package  string
-	Receiver string
-	Name     string
-	Kind     basetypes.NodeKind
+	Environment basetypes.SystemEnvironment
+	Language    string
+	Layer       basetypes.SystemLayer
+	Package     string
+	Receiver    string
+	Name        string
+	Kind        basetypes.NodeKind
 }
 
 // ResolveResult describes one uniquely visible system symbol.
@@ -80,6 +82,15 @@ func (decision ResolveDecision) Resolved() bool { return decision.Status == Reso
 
 // Resolve returns a structured decision for the supplied symbol evidence.
 func Resolve(request ResolveRequest) ResolveDecision {
+	decision := resolve(request)
+	if decision.Resolved() && !CallableAvailable(SymbolIdentity{Language: request.Language, Layer: decision.Result.Layer, Package: decision.Result.PackagePath, Receiver: decision.Result.ReceiverType, Name: decision.Result.Name, Kind: decision.Result.Kind, Environment: request.Environment}) {
+		return ResolveDecision{Status: ResolveRuntimeMismatch}
+	}
+	return decision
+}
+
+// resolve selects identity before applying target-environment admission.
+func resolve(request ResolveRequest) ResolveDecision {
 	request.Language = strings.TrimSpace(request.Language)
 	request.Name = strings.TrimSpace(request.Name)
 	request.Package = strings.TrimSpace(request.Package)
@@ -130,6 +141,9 @@ func Resolve(request ResolveRequest) ResolveDecision {
 
 // ValidateIdentity verifies that an attributed symbol exists in its declared system layer.
 func ValidateIdentity(identity SymbolIdentity) ResolveDecision {
+	if !CallableAvailable(identity) {
+		return ResolveDecision{Status: ResolveRuntimeMismatch}
+	}
 	identity.Language = strings.TrimSpace(identity.Language)
 	identity.Package = stdlib.CanonicalPackagePath(identity.Language, strings.TrimSpace(identity.Package))
 	identity.Receiver = strings.TrimSpace(identity.Receiver)

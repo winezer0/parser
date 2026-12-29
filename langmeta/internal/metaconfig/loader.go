@@ -38,6 +38,7 @@ type Arity struct {
 // SymbolSpec is the shared YAML shape for built-in, standard-library, and
 // external callable metadata. Package and receiver are optional for built-ins.
 type SymbolSpec struct {
+	Availability                  basetypes.CallableAvailability       `yaml:"availability,omitempty"`
 	ReceiverPackage               string                               `yaml:"receiver_package,omitempty"`
 	AwaitedReturnType             string                               `yaml:"awaited_return_type,omitempty"`
 	ReturnPackage                 string                               `yaml:"return_package,omitempty"`
@@ -160,6 +161,7 @@ const (
 
 // CallableSpec is the normalized representation consumed by runtime indexes.
 type CallableSpec struct {
+	Availability                  basetypes.CallableAvailability
 	TypeParameters                []string
 	ReceiverPackage               string
 	AwaitedReturnType             string
@@ -249,7 +251,7 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		if value.InvokesReceiver && CallableKind(value.Kind) != CallableMethod {
 			return nil, fmt.Errorf(receiverInvocationMethodRequired, context)
 		}
-		if err := validateContentModel(value, arity, context); err != nil {
+		if err := ValidateSymbolContract(value, arity, context); err != nil {
 			return nil, err
 		}
 		if err := ValidateAsyncPayloadArgument(value.AsyncPayloadArgument, arity, context); err != nil {
@@ -295,6 +297,7 @@ func (c SymbolCatalog) Callables(context string) ([]CallableSpec, error) {
 		default:
 			return nil, fmt.Errorf("%s symbol %s.%s has unsupported callable kind %q", context, value.Package, value.Name, value.Kind)
 		}
+		result[len(result)-1].Availability = value.Availability
 		result[len(result)-1].ContentModel = value.ContentModel
 		result[len(result)-1].AwaitedReturnType = value.AwaitedReturnType
 		result[len(result)-1].ReturnPackage = value.ReturnPackage

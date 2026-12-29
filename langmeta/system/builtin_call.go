@@ -40,6 +40,11 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 	if target.PkgName != "" && target.PkgName != "*" || name == "" {
 		return ResolveDecision{Status: ResolveNotFound}
 	}
+	if edge != nil && member {
+		if imported, _ := edge.Meta[basetypes.MetaImportPath].(string); strings.TrimSpace(imported) != "" {
+			return ResolveDecision{Status: ResolveNotFound}
+		}
+	}
 	if target.NodeKind == basetypes.KindMethod && !member && (target.TypeName != "*" || target.Method == "") {
 		return ResolveDecision{Status: ResolveNotFound}
 	}
@@ -58,6 +63,9 @@ func ResolveBuiltinCall(target basetypes.ToNode, edge *basetypes.Edge, shadowed 
 		}
 	} else if !builtin.AcceptsCall(target.Language, name, kind, actual) {
 		return ResolveDecision{Status: ResolveNotFound}
+	}
+	if !CallableAvailable(SymbolIdentity{Language: target.Language, Layer: basetypes.SystemLayerBuiltin, Receiver: receiver, Name: name, Kind: kind, Environment: basetypes.SystemEnvironmentFromMeta(edgeMeta(edge))}) {
+		return ResolveDecision{Status: ResolveRuntimeMismatch}
 	}
 	return ResolveDecision{Status: ResolveResolved, Result: ResolveResult{
 		Name: name, Kind: kind, ReceiverType: receiver, Layer: basetypes.SystemLayerBuiltin, Evidence: EvidenceBuiltin,

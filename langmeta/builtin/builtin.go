@@ -19,13 +19,14 @@ import (
 )
 
 // CatalogVersion identifies the built-in symbol catalog used by analysis.
-const CatalogVersion = 5
+const CatalogVersion = 6
 
 // langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {
 	Language       string
 	Entries        map[string]map[basetypes.NodeKind]*basetypes.ArityRange
 	AsyncArguments map[string]map[basetypes.NodeKind]int
+	Callables      map[string]map[basetypes.NodeKind]Callable
 }
 
 // registry is the global registry indexed by language name.
@@ -43,17 +44,18 @@ func Register(lang string, entries map[string]basetypes.NodeKind) {
 	for name, kind := range entries {
 		symbols[name] = map[basetypes.NodeKind]*basetypes.ArityRange{kind: nil}
 	}
-	registerSymbols(lang, symbols, nil)
+	registerSymbols(lang, symbols, nil, nil)
 }
 
 // registerSymbols registers the complete multi-kind catalog for one language.
-func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]*basetypes.ArityRange, asyncArguments map[string]map[basetypes.NodeKind]int) {
+func registerSymbols(lang string, entries map[string]map[basetypes.NodeKind]*basetypes.ArityRange, asyncArguments map[string]map[basetypes.NodeKind]int, callables map[string]map[basetypes.NodeKind]Callable) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry[lang] = &langBuiltins{
 		Language:       lang,
 		Entries:        entries,
 		AsyncArguments: asyncArguments,
+		Callables:      callables,
 	}
 }
 
@@ -146,7 +148,10 @@ func CatalogFingerprint() string {
 				}
 			}
 		}
-		payload, err := json.Marshal(entries)
+		payload, err := json.Marshal(struct {
+			Entries  []string
+			Registry map[string]*langBuiltins
+		}{entries, registry})
 		if err != nil {
 			fingerprint = "unavailable"
 			return

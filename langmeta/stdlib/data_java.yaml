@@ -211,3 +211,16 @@ symbols:
       arity:
         min: 1
         max: 6
+    - {package: java.util, receiver: List, name: get, kind: method, return_types: [E], arity: {min: 1, max: 1}}
+    - {package: java.util, receiver: Map, name: get, kind: method, return_types: [V], arity: {min: 1, max: 1}}
+    - {package: java.util, receiver: Map, name: size, kind: method, return_types: [int], arity: {min: 0, max: 0}}
+    - {package: java.util, receiver: Map, name: containsKey, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
+    - {package: java.lang, receiver: String, name: trim, kind: method, return_types: [String], arity: {min: 0, max: 0}, content_model: {id: java.string.trim, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
+    - {package: java.lang, receiver: String, name: toLowerCase, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: java.lang, receiver: String, name: toUpperCase, kind: method, return_types: [String], arity: {min: 0, max: 1}}
+    - {package: java.lang, receiver: String, name: contains, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
+    - {package: java.lang, receiver: String, name: startsWith, kind: method, return_types: [boolean], arity: {min: 1, max: 2}}
+    - {package: java.lang, receiver: String, name: endsWith, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
+    - {package: java.lang, receiver: StringBuilder, name: append, kind: method, return_types: [StringBuilder], arity: {min: 1, max: 1}}
+    - {package: java.lang, receiver: StringBuilder, name: toString, kind: method, return_types: [String], arity: {min: 0, max: 0}}
+    - {package: java.lang, receiver: String, name: strip, kind: method, return_types: [String], arity: {min: 0, max: 0}, availability: {since: "11"}}
