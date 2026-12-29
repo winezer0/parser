@@ -10,7 +10,11 @@
 
 新增条目应来自实际未解析边界和官方签名，并提供参数边界、原生解析、Memory／SQLite 重开和内容传播回归。修改目录需更新 `CatalogVersion`；完整声明参与 fingerprint，旧索引必须重建。
 
-Python 实参类型仅用字面量的 `builtins.*` 身份筛选目录签名；源码注解不证明运行时类型。固定列表／元组展开与普通实参共用有序槽位；未知长度、嵌套展开和命名参数保留未知。Java／Go 的可变参数装箱仍不作未经证明的类型排除。
+Python 实参类型仅用字面量的 `builtins.*` 身份筛选目录签名；源码注解不证明运行时类型。固定列表／元组展开与普通实参共用有序槽位；未知长度展开、嵌套展开或命名参数之前的已知位置前缀仍可筛选返回类型，后续位置不猜测。内容模型仍要求精确参数数量，未知展开保留候选内容路径，不声明完整返回证明。
+
+Java／Go 的无界可变参数签名分别按 `T[]`／`[]T` 解释末项；Go 另保存源码中的 `...` 展开事实，区分普通元素与展开切片。只按已有类型兼容契约排除已证明的冲突，未知子类型、转换和声明约定保留候选。依据 [JLS 15.12.4.2](https://docs.oracle.com/javase/specs/jls/se8/html/jls-15.html#jls-15.12.4.2)、[Go 参数展开](https://go.dev/ref/spec#Passing_arguments_to_..._parameters) 与 [filepath.Join](https://pkg.go.dev/path/filepath#Join)。
 
 Commons CLI `TypeHandlerTest.java` 的实际 `Paths.get` 调用驱动补充 Java String 可变参数与 URI 两种签名及输入到返回内容模型，依据 [Java SE 8 Paths](https://docs.oracle.com/javase/8/docs/api/java/nio/file/Paths.html)。`Runtime.getRuntime` 按 [官方方法声明](https://docs.oracle.com/javase/8/docs/api/java/lang/Runtime.html#getRuntime--) 归属 Runtime 类，零参数返回 Runtime；它不是无所属类的自由函数，也不声明内容转换、净化或新分配对象。
+
+同一文件第 207 行的转换链继续驱动补充 `Path.toAbsolutePath`、`Path.toUri` 和 `URI.toURL`，依据 [Path](https://docs.oracle.com/javase/8/docs/api/java/nio/file/Path.html) 与 [URI](https://docs.oracle.com/javase/8/docs/api/java/net/URI.html)。零参数、精确返回类型和接收者内容依赖分别声明；路径绝对化与 URI／URL 转换不证明目录约束、文件／网络访问、净化或 fresh 对象。
 

@@ -11,6 +11,7 @@ import (
 type Call struct {
 	Arity         *basetypes.ArityRange
 	ArgumentTypes []string
+	Expanded      bool
 }
 
 // Signature describes one declared alternative without merging its behavior with another overload.
@@ -28,6 +29,7 @@ func FromEdge(edge *basetypes.Edge) Call {
 		return Call{}
 	}
 	call := Call{Arity: edge.ArgCount}
+	call.Expanded, _ = edge.Meta[basetypes.MetaCallVariadicExpanded].(bool)
 	if call.Arity == nil {
 		call.Arity = basetypes.ToNodeFromID(edge.To).ArgCount
 	}

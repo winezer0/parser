@@ -391,6 +391,7 @@ symbols:
     - package: path/filepath
       name: Join
       kind: function
+      param_types: ['[]string']
       return_types: [string]
       # https://pkg.go.dev/path/filepath#Join -- retain every supplied path component.
       content_model: {id: go.filepath.join, version: 1, complete_returns: [0], effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}

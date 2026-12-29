@@ -47,3 +47,31 @@ func TestVariadicMatchingPreservesUnknownPacking(t *testing.T) {
 	}
 	require.Equal(t, basetypes.EvidenceUnknown, Evaluate(basetypes.LanguagePython, []string{"Custom"}, []string{"builtins.str"}))
 }
+
+// TestPackedVariadicArguments distinguishes actual expanded slices from individual elements.
+func TestPackedVariadicArguments(t *testing.T) {
+	for _, tc := range []struct {
+		name, language        string
+		parameters, arguments []string
+		expanded              bool
+		want                  basetypes.EvidenceVerdict
+	}{
+		{"go elements", "go", []string{"[]string"}, []string{"string", "string"}, false, basetypes.EvidenceMatch},
+		{"go invalid element", "go", []string{"[]string"}, []string{"int"}, false, basetypes.EvidenceConflict},
+		{"go packed without expansion", "go", []string{"[]string"}, []string{"[]string"}, false, basetypes.EvidenceConflict},
+		{"go expanded", "go", []string{"[]string"}, []string{"[]string"}, true, basetypes.EvidenceMatch},
+		{"go expanded invalid", "go", []string{"[]string"}, []string{"[]int"}, true, basetypes.EvidenceConflict},
+		{"go fixed prefix", "go", []string{"string", "[]string"}, []string{"string", "string", "string"}, false, basetypes.EvidenceMatch},
+		{"go missing evidence", "go", []string{"[]string"}, nil, false, basetypes.EvidenceUnknown},
+		{"java elements", "java", []string{"String[]"}, []string{"String", "String"}, false, basetypes.EvidenceMatch},
+		{"java packed", "java", []string{"String[]"}, []string{"String[]"}, false, basetypes.EvidenceMatch},
+		{"java fixed prefix", "java", []string{"String", "String[]"}, []string{"String"}, false, basetypes.EvidenceMatch},
+		{"java unknown conversion", "java", []string{"Object[]"}, []string{"Custom"}, false, basetypes.EvidenceUnknown},
+		{"unsupported convention", "go", []string{"Unknown"}, []string{"string"}, false, basetypes.EvidenceUnknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			signature := Signature{ArgCount: &basetypes.ArityRange{Min: len(tc.parameters) - 1}, ParamTypes: tc.parameters}
+			require.Equal(t, tc.want, signatureArguments(tc.language, signature, Call{ArgumentTypes: tc.arguments, Expanded: tc.expanded}))
+		})
+	}
+}

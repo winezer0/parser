@@ -105,3 +105,28 @@ func TestPythonJoinDoesNotInventStringReturn(t *testing.T) {
 		require.Equal(t, function.ContentModel, selected.ContentModel)
 	}
 }
+
+// TestObservedPathConversions checks exact catalog ownership, arity and content dependence.
+func TestObservedPathConversions(t *testing.T) {
+	for _, tc := range []struct{ pkg, receiver, method, result, model, since string }{
+		{"java.nio.file", "Path", "toAbsolutePath", "java.nio.file.Path", "java.path.to_absolute_path", "1.7"},
+		{"java.nio.file", "Path", "toUri", "java.net.URI", "java.path.to_uri", "1.7"},
+		{"java.net", "URI", "toURL", "java.net.URL", "java.uri.to_url", "1.4"},
+	} {
+		t.Run(tc.method, func(t *testing.T) {
+			method, ok := LookupReceiverMethod("java", tc.pkg, tc.receiver, tc.method)
+			require.True(t, ok)
+			selected, ok := MatchMethod(method, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(0))})
+			require.True(t, ok)
+			require.Equal(t, []string{tc.result}, selected.ReturnTypes)
+			require.Equal(t, tc.since, selected.Availability.Since)
+			require.Equal(t, tc.model, selected.ContentModel.ID)
+			require.Equal(t, []int{0}, selected.ContentModel.CompleteReturns)
+			require.Equal(t, []basetypes.ContentEffect{{From: basetypes.ContentPort{Kind: basetypes.ContentPortReceiver}, To: basetypes.ContentPort{Kind: basetypes.ContentPortReturn, Position: 0}}}, selected.ContentModel.Effects)
+			_, ok = MatchMethod(method, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(1))})
+			require.False(t, ok)
+			_, ok = LookupReceiverMethod("java", "vendor.path", tc.receiver, tc.method)
+			require.False(t, ok)
+		})
+	}
+}

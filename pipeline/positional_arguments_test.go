@@ -30,6 +30,9 @@ func TestPositionalCallArguments(t *testing.T) {
 		{"named", "target(first=value)", nil, false},
 		{"mapping", "target(**kwargs)", nil, false},
 		{"unknown", "target(*args)", nil, false},
+		{"known prefix", "target(first, *args, second)", []string{"first"}, false},
+		{"expanded prefix", "target(*[first, second], *args)", []string{"first", "second"}, false},
+		{"named after prefix", "target(first, second=value)", []string{"first"}, false},
 		{"nested", "target(*(first, *args))", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

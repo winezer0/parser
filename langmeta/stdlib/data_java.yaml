@@ -4,6 +4,8 @@ types:
     - {package: java.io, name: InputStream}
     - {package: java.nio.file, name: Paths}
     - {package: java.nio.file, name: Path}
+    - {package: java.net, name: URI}
+    - {package: java.net, name: URL}
     - {package: java.lang, name: Object}
     - {package: java.lang, name: Class}
     - {package: java.lang, name: Process}
@@ -56,6 +58,45 @@ globals:
 - {package: java.lang.System, name: printf, kind: function, visibility: prelude}
 - {package: java.lang.System, name: println, kind: function, visibility: prelude}
 symbols:
+    # Commons CLI TypeHandlerTest.java:207 uses this conversion chain.
+    # https://docs.oracle.com/javase/8/docs/api/java/nio/file/Path.html
+    # https://docs.oracle.com/javase/8/docs/api/java/net/URI.html#toURL--
+    - package: java.nio.file
+      receiver: Path
+      name: toAbsolutePath
+      kind: method
+      return_types: [java.nio.file.Path]
+      arity: {min: 0, max: 0}
+      availability: {since: '1.7'}
+      content_model:
+        id: java.path.to_absolute_path
+        version: 1
+        complete_returns: [0]
+        effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]
+    - package: java.nio.file
+      receiver: Path
+      name: toUri
+      kind: method
+      return_types: [java.net.URI]
+      arity: {min: 0, max: 0}
+      availability: {since: '1.7'}
+      content_model:
+        id: java.path.to_uri
+        version: 1
+        complete_returns: [0]
+        effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]
+    - package: java.net
+      receiver: URI
+      name: toURL
+      kind: method
+      return_types: [java.net.URL]
+      arity: {min: 0, max: 0}
+      availability: {since: '1.4'}
+      content_model:
+        id: java.uri.to_url
+        version: 1
+        complete_returns: [0]
+        effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]
     # Observed in Commons CLI TypeHandlerTest; provider-specific conversion is not path validation.
     # https://docs.oracle.com/javase/8/docs/api/java/nio/file/Paths.html
     - package: java.nio.file

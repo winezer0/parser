@@ -34,9 +34,12 @@ func pythonLiteralCompatibility(expected, actual string) basetypes.EvidenceVerdi
 	return basetypes.EvidenceUnknown
 }
 
-// signatureArguments checks a Python variadic tail without guessing packing rules in other languages.
+// signatureArguments delegates packing and uses only proven argument contradictions.
 func signatureArguments(language string, signature Signature, call Call) basetypes.EvidenceVerdict {
 	fixed := signature.ArgCount == nil || signature.ArgCount.Max != nil
+	if !fixed && (language == basetypes.LanguageJava || language == basetypes.LanguageGo) {
+		return packedSignatureArguments(language, signature.ParamTypes, call)
+	}
 	if language != basetypes.LanguagePython && fixed {
 		return Evaluate(language, signature.ParamTypes, call.ArgumentTypes)
 	}

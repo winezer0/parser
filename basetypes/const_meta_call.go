@@ -25,6 +25,7 @@ const (
 	MetaDispatchDecorator          = "dispatch_decorator"           // Dispatch decorator name.
 	MetaMethods                    = "methods"                      // Interface method list.
 	MetaArgTypes                   = "arg_types"                    // Best-effort call argument type hints.
+	MetaCallVariadicExpanded       = "call_variadic_expanded"       // Actual Go trailing slice expansion, not a declared variadic parameter.
 
 	// C++ specific parameter metadata.
 	MetaCPPParamTypes         = "cpp_param_types"          // C++ parameter type signature.
