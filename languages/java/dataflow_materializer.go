@@ -14,7 +14,9 @@ func materializeJavaBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.No
 		emitJavaFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJavaFactMeta(fact.Meta)})
+		meta := cloneJavaFactMeta(fact.Meta)
+		meta[basetypes.MetaReturnPosition] = fact.Position
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {

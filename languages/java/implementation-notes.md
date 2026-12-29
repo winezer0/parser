@@ -16,3 +16,9 @@ Unknown calls can mutate syntax-proven array allocations and declared array para
 
 - Distinguish nested result locals by the complete invocation byte span. Coincident start line/column cannot identify factory values with different return types. Remove the owner-name fallback for an unknown method invocation receiver; explicit factory identity is not explicit result-type evidence.
 - Existing full-only binding tests retain exact source/result ownership and now assert distinct synthetic names. Native Paths.get -> Path.toAbsolutePath -> Path.toUri -> URI.toURL checks prove type transitions and all four content dependencies; CustomPath and wrong arity remain negative controls. Overall Java package coverage is 91.8%.
+
+## 2026-12-29 - Actual returned parameter slot
+
+- Cross-file StringBuilder identity helpers exposed a producer defect: the parameter-to-callable ValueFlow existed, but Java discarded ReturnFact.Position during base materialization and omitted the slot in full-only return emission. The resolver correctly refused to treat an unslotted content relation as an actual returned parameter. Changing consumer alias matching alone did not repair the native reproduction.
+- Preserve the zero-based return position from the base fact and emit Java's slot zero for full-flow returned expressions. Ordinary assignments remain unslotted; no cross-file inference or new AST pass belongs in parser. Base/full/full-only regression checks the actual parameter, callable, file, line, byte column and slot. Full Java tests pass at 91.8% statement coverage; scoped vet passes. Native backend, incremental and candidate-proof acceptance is recorded in CodeIndex notes.
+- Parser contract 147 and Java extractor 70 reject earlier stored facts through the existing analysis contract. No catalog or schema change. These return dependencies are inputs to conservative alias analysis, not a general proof of reference equality.

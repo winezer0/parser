@@ -6,6 +6,7 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	javaframework "github.com/winezer0/parser/languages/java/framework"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -260,6 +261,7 @@ func (w *javaFlowWalker) skipJavaBaseCallResult(expr *sitter.Node, line int) boo
 	return w.facts.HasBaseCompleteCallAt(w.ownerID, calleeID, line, basetypes.SourceColumnFromTreeSitterColumn(expr.StartPoint().Column))
 }
 
+// handleReturnStatement records the actual returned expression in Java's single return slot.
 func (w *javaFlowWalker) handleReturnStatement(node *sitter.Node) {
 	expr := node.ChildByFieldName("expression")
 	if expr == nil {
@@ -295,6 +297,8 @@ func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			continue
 		}
-		w.emitJavaValueFlow([]string{source}, w.ownerID, line, col)
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow,
+			Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaReturnPosition: 0}})
+		w.em.Result.AddEdge(edge)
 	}
 }

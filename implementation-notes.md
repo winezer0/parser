@@ -2931,3 +2931,8 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 
 - Catalog 32 adds only the observed java.net.URL.toString(): java.lang.String, arity zero, since 1.0. Its receiver-to-return dependency is deliberately incomplete: the official method delegates to the replaceable protocol handler's toExternalForm. Do not infer complete content, a fresh object, access, containment or sanitization. Source: https://docs.oracle.com/javase/8/docs/api/java/net/URL.html#toString-- .
 - The exact catalog regression failed before the declaration and passes afterward. Wrong arity and vendor ownership remain rejected. Complete stdlib package coverage is 87.7%; no extractor or parser contract revision is needed. Native Java tests cover five distinct conversions/models, input replacement, deletion/recreation, source homonyms and both storage backends/reopen. Cache identity advances through CatalogVersion and its fingerprint.
+
+## 2026-12-29 - Preserve Java returned-value slots
+
+- Java base materialization dropped ReturnFact.Position, and full-only returned expressions omitted return_position. Preserve the actual zero-based slot so existing cross-file consumers can distinguish a returned parameter from an ordinary assignment. Producer details, unsuccessful consumer-only attempt and base/full/full-only regressions are recorded in languages/java/implementation-notes.md.
+- Complete Java tests pass at 91.8% statement coverage; scoped vet passes. Analysis identity advances to parser contract 147 / Java extractor 70 in CodeIndex. No catalog entry, runtime/platform filtering or sanitization behavior changes.
