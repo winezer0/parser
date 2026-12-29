@@ -39,7 +39,7 @@ func (w *javaFlowWalker) locationValues() *tsemitter.LocationValues {
 	return w.locations
 }
 
-// locationObject resolves the declaration identity independently of accumulated scalar sources.
+// locationObject resolves the current reference version independently of scalar sources.
 func (w *javaFlowWalker) locationObject(node *sitter.Node) string {
 	for node != nil && node.Type() == operationSyntaxParenthesizedValue {
 		node = node.NamedChild(0)
@@ -55,6 +55,12 @@ func (w *javaFlowWalker) locationObject(node *sitter.Node) string {
 		return ""
 	}
 	binding := javaSelectedBinding(w.em, node, selected.Binding)
+	if current := w.scope.bindings[selected.Binding.Name]; len(current) == 1 {
+		kind := basetypes.ToNodeFromID(current[0]).NodeKind
+		if kind == basetypes.KindLocal || kind == basetypes.KindParam {
+			binding.id = current[0]
+		}
+	}
 	kind := basetypes.ToNodeFromID(binding.id).NodeKind
 	if kind != basetypes.KindLocal && kind != basetypes.KindParam {
 		return ""
@@ -133,10 +139,14 @@ func (w *javaFlowWalker) initializeArrayLocations(target string, expression *sit
 
 // writeLocationValue binds native call results without using the callable as its returned value.
 func (w *javaFlowWalker) writeLocationValue(access tsemitter.LocationAccess, value *sitter.Node) {
+	object := w.locationObject(value)
 	if value != nil && value.Type() == operationSyntaxMethodInvocation {
 		target := w.locationValues().Write(access, nil, access.Conditional)
+		w.bindJavaReference(target, "", value)
 		w.recordJavaCallResult(value, target, basetypes.SourceLineFromTreeSitterRow(value.StartPoint().Row))
+		w.locationValues().BindLocationReference(access, object)
 		return
 	}
 	w.locationValues().Write(access, w.javaExprSources(value), access.Conditional)
+	w.locationValues().BindLocationReference(access, object)
 }

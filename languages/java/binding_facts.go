@@ -2,11 +2,12 @@ package java
 
 import (
 	"fmt"
+	"path"
+
 	"github.com/winezer0/parser/basetypes"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
-	"path"
 )
 
 // javaLexicalLookup is the sole name-selection adapter used by Java consumers.
@@ -216,7 +217,8 @@ func javaStampCallLexical(meta map[string]any, call javaDeferredCall, em *tsemit
 // javaLexicalSources separates declaration identity from the walker's value propagation.
 func (w *javaFlowWalker) javaLexicalSources(node *sitter.Node) []string {
 	fact := javaLexicalLookup(w.em.Result, node, node.Content(w.src), basetypes.LexicalNamespaceValue)
-	if fact.State != basetypes.LexicalBound {
+	unknownStorage := fact.State == basetypes.LexicalUnknown && !fact.Deferred && basetypes.HasLexicalStorageBinding(fact)
+	if fact.State != basetypes.LexicalBound && !unknownStorage {
 		return nil
 	}
 	selected := javaSelectedBinding(w.em, node, fact.Binding)

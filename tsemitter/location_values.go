@@ -172,6 +172,7 @@ func (values *LocationValues) recordReferenceAlternatives(meta map[string]any, l
 // Read binds only reaching values, retaining candidate external-parameter reads.
 func (values *LocationValues) Read(access LocationAccess) string {
 	result := values.ValueNode(access, basetypes.ValueAccessRead)
+	values.bindLocationReadReference(result, access)
 	values.recordLoopRead(result, access)
 	if access.Assumption != "" {
 		values.refineReadEvidence(result, access.Assumption)
