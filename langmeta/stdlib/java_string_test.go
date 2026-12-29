@@ -18,6 +18,8 @@ func TestJavaStringMethodDeclarations(t *testing.T) {
 		{"String", "substring", "String", 1, 2},
 		{"String", "indexOf", "int", 1, 2},
 		{"Character", "isWhitespace", "boolean", 1, 1},
+		{"Character", "isJavaIdentifierPart", "boolean", 1, 1},
+		{"Character", "toChars", "char[]", 1, 1},
 		{"StringBuilder", "length", "int", 0, 0},
 	} {
 		t.Run(tc.receiver+"/"+tc.name, func(t *testing.T) {

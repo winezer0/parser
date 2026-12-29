@@ -35,6 +35,7 @@ func (h *JavaHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *b
 		toNode.Name = c.name
 		toNode.ArgCount = c.argCount
 		meta := map[string]any{}
+		meta[basetypes.MetaArgTypes] = javaCallArgumentTypes(c.callNode, src, em.Result)
 		javaStampCallLexical(meta, c, em, src)
 		if expression := javaTypeExpression(c.callNode.ChildByFieldName("object"), src, em.Result, 0); expression != nil {
 			stampJavaTypeContext(meta, basetypes.MetaJavaTypeExpression, expression)

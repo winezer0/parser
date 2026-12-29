@@ -265,7 +265,7 @@ func javaExactCallArguments(args, params *sitter.Node, src []byte, baseType func
 		return false
 	}
 	for i := 0; i < int(args.NamedChildCount()); i++ {
-		argType := javaExactArgumentType(args.NamedChild(i), src, baseType)
+		argType := javasyntax.CanonicalTypeRef(javaExactArgumentType(args.NamedChild(i), src, baseType))
 		paramType := javasyntax.CanonicalTypeRef(javasyntax.ParameterDeclaredType(params.NamedChild(i), src))
 		if argType == "" || paramType == "" || argType != paramType {
 			return false
@@ -281,7 +281,7 @@ func javaExactArgumentType(arg *sitter.Node, src []byte, baseType func(string) s
 	}
 	switch arg.Type() {
 	case "string_literal":
-		return "String"
+		return "java.lang.String"
 	case "decimal_integer_literal":
 		raw := arg.Content(src)
 		if len(raw) > 0 && (raw[len(raw)-1] == 'L' || raw[len(raw)-1] == 'l') {
