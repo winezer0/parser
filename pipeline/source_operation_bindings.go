@@ -238,7 +238,7 @@ func syntaxValues(node *tsitter.Node, lists []string, comments []basetypes.Synta
 	var result []*tsitter.Node
 	for index := uint32(0); index < node.NamedChildCount(); index++ {
 		child := node.NamedChild(int(index))
-		if occurrenceIsOpaque(child, nil, comments) {
+		if child.Inner().IsExtra() || occurrenceIsOpaque(child, nil, comments) {
 			continue
 		}
 		if containsSyntaxKind(lists, child.Type()) {

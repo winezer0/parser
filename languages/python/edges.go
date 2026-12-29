@@ -28,6 +28,9 @@ type pyDeferredCall struct {
 }
 
 func pyCallArgCount(callNode *sitter.Node) *basetypes.ArityRange {
+	if args, ok := pyLiteralArguments(callNode); ok {
+		return basetypes.ArityPtr(basetypes.ExactArity(len(args)))
+	}
 	return arity.CountFieldArguments(callNode, "arguments")
 }
 
@@ -350,6 +353,7 @@ func pyReturnUsageMeta(meta map[string]any, callNode *sitter.Node, src []byte) m
 	if callNode == nil {
 		return meta
 	}
+	meta = pyArgumentMetadata(meta, callNode, src)
 	usage := returns.ClassifyReturnUsage(callNode, src, returns.PyReturnUsageSpec)
 	if usage == "" {
 		return meta

@@ -92,6 +92,7 @@ type javaFlowWalker struct {
 	locations      *tsemitter.LocationValues
 	arrayObjects   map[string]bool
 	receiverValues map[uintptr][]string
+	resultObjects  map[uintptr]string
 	controlDepth   int
 	ownerID        string
 	ownerStartLine int
@@ -276,7 +277,12 @@ func (w *javaFlowWalker) walk(node *sitter.Node) {
 	case "assignment_expression":
 		w.handleAssignment(node)
 	case "method_invocation":
+		// Java evaluates receiver and arguments before invoking the outer call.
+		for i := 0; i < int(node.NamedChildCount()); i++ {
+			w.walk(node.NamedChild(i))
+		}
 		w.handleCall(node)
+		return
 	case "return_statement":
 		w.handleReturnStatement(node)
 	}

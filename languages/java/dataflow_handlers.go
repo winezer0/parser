@@ -6,7 +6,6 @@ import (
 	"github.com/winezer0/parser/basetypes"
 	javaframework "github.com/winezer0/parser/languages/java/framework"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
-	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -33,7 +32,7 @@ func (w *javaFlowWalker) handleLocalVarDecl(node *sitter.Node) {
 		w.scope.declare(name, localID, typeName)
 		val := d.ChildByFieldName("value")
 		if val != nil {
-			w.locationValues().BindConditionalObject(localID, w.locationObject(val), w.ownerID, tsemitter.LocationAccess{Node: val, Conditional: w.controlDepth > 0})
+			w.bindJavaReference(localID, typeName, val)
 			w.initializeArrayLocations(localID, val)
 			w.initializeFieldLocations(localID, val)
 			if w.skipJavaBaseCallResult(val, line) {
@@ -102,7 +101,7 @@ func (w *javaFlowWalker) handleAssignment(node *sitter.Node) {
 			if w.controlDepth == 0 && selected.State == basetypes.LexicalBound {
 				targetID = w.javaEnsureLocalNode(name, basetypes.SourceLineFromTreeSitterRow(left.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), w.scope.types[name])
 			}
-			w.locationValues().BindConditionalObject(targetID, w.locationObject(right), w.ownerID, tsemitter.LocationAccess{Node: right, Conditional: w.controlDepth > 0})
+			w.bindJavaReference(targetID, w.scope.types[name], right)
 			w.initializeArrayLocations(targetID, right)
 			w.initializeFieldLocations(targetID, right)
 			for _, source := range sources {

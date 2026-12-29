@@ -11,6 +11,37 @@ import (
 	"github.com/winezer0/parser/tsitter/golang"
 )
 
+// TestPossibleResultObject preserves weak writes and isolates unrelated objects.
+func TestPossibleResultObject(t *testing.T) {
+	parser := sitter.NewParser()
+	t.Cleanup(parser.Close)
+	require.NoError(t, parser.SetLanguage(golang.GetLanguage()))
+	tree, err := parser.ParseCtx(t.Context(), nil, []byte("package sample\nfunc run() {}"))
+	require.NoError(t, err)
+	t.Cleanup(tree.Close)
+	values := NewLocationValues(NewNodeEmitter(NodeEmitterConfig{FilePath: "possible.go", Language: basetypes.LanguageGo, Result: &basetypes.ExtractionResult{}}), nil)
+	access := LocationAccess{Node: tree.RootNode()}
+	values.BindObject("receiver", "", "owner", access.Node)
+	receiver := values.ObjectID("receiver")
+	location := valueflow.Location{ObjectID: receiver, OwnerID: "owner", Field: "value"}
+	values.State.Write(location, []valueflow.Value{{ID: "before"}}, false)
+	values.BindPossibleObject("result", "receiver", "owner", access)
+	result := values.ObjectID("result")
+	require.NotEqual(t, receiver, result)
+	require.ElementsMatch(t, []string{receiver, result}, values.State.PossibleObjects("owner", result))
+	location.ObjectID = result
+	values.State.Write(location, []valueflow.Value{{ID: "after"}}, false)
+	location.ObjectID = receiver
+	require.ElementsMatch(t, []valueflow.Value{{ID: "before", Candidate: true}, {ID: "after", Candidate: true}}, values.State.Read(location))
+	location.ObjectID = "unrelated"
+	require.Empty(t, values.State.Read(location))
+	values.BindPossibleObject("ignored", "receiver", "owner", LocationAccess{})
+	require.Equal(t, "ignored", values.ObjectID("ignored"))
+	values.BindPossibleObject("", "receiver", "owner", access)
+	values.BindPossibleObject("unknown", "", "owner", access)
+	require.Empty(t, values.State.PossibleObjects("owner", values.ObjectID("unknown")))
+}
+
 // TestConditionalCopyObject preserves previous values while isolating later source mutations.
 func TestConditionalCopyObject(t *testing.T) {
 	parser := sitter.NewParser()

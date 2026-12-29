@@ -101,9 +101,17 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey}
 	positional := 0
 	unknownPosition := false
-	for i := 0; i < int(argList.NamedChildCount()); i++ {
-		arg := argList.NamedChild(i)
+	arguments, exact := pyLiteralArguments(node)
+	if !exact {
+		for i := 0; i < int(argList.NamedChildCount()); i++ {
+			arguments = append(arguments, argList.NamedChild(i))
+		}
+	}
+	for _, arg := range arguments {
 		if arg == nil {
+			continue
+		}
+		if arg.Inner().IsExtra() {
 			continue
 		}
 		position := 0

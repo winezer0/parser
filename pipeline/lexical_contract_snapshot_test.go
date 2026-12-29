@@ -104,7 +104,7 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 		}
 		delete(node.Meta, basetypes.MetaLexicalDeclaration)
 	}
-	require.Equal(t, "286568486659157c012a1cbdd13ebfd0cff1368b803251572cb3823e49a081bc", snapshotDigest(extractionSnapshot(result)))
+	require.Equal(t, "fdce2f40a73d0b2899dbd060a43521ffb7716ed8727fdfae844e2cd43d01d6cb", snapshotDigest(extractionSnapshot(result)))
 }
 
 // TestNamespaceWireVersionMigration pins the namespace migration snapshot with exact call identity metadata.

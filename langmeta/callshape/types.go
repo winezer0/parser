@@ -8,6 +8,11 @@ import (
 
 // Evaluate excludes proven argument contradictions while retaining unknown conversions.
 func Evaluate(language string, expected, actual []string) basetypes.EvidenceVerdict {
+	// Python source annotations do not constrain runtime values. Catalog signatures
+	// apply their finite builtin contracts through signatureArguments instead.
+	if language == basetypes.LanguagePython {
+		return basetypes.EvidenceUnknown
+	}
 	if len(expected) == 0 || len(actual) == 0 {
 		return basetypes.EvidenceUnknown
 	}

@@ -94,6 +94,16 @@ func (values *LocationValues) BindConditionalObject(target, source, owner string
 	values.ReportBudget(access)
 }
 
+// BindPossibleObject retains an opaque result's possible alias without proving reference equality.
+func (values *LocationValues) BindPossibleObject(target, source, owner string, access LocationAccess) {
+	if target == "" || access.Node == nil {
+		return
+	}
+	object := values.objectNode(target, owner, access.Node, locationAllocationName).ID
+	values.State.JoinObjects(owner, object, values.ObjectID(source))
+	values.BindConditionalObject(target, object, owner, access)
+}
+
 // BindCopyObject snapshots value storage and preserves a previous target on conditional assignment.
 func (values *LocationValues) BindCopyObject(target, source, owner string, access LocationAccess) {
 	if target == "" || access.Node == nil {

@@ -5,3 +5,9 @@ Unknown calls can mutate syntax-proven array allocations and declared array para
 ## 2026-12-02 反射证据
 
 - 反射识别读取实际查找接收者 AST，不再搜索整个调用文本。源码同名方法经共享 `PreferSourceCall` 校验后保留普通调用；实参中的查找表达式不代表外层反射调用。共享职责见 [dynamicdispatch](../../modelutils/dynamicdispatch/README.md)。
+
+## 2026-12-29 Possible receiver-return aliases
+
+- Evaluate an invocation's receiver and arguments before its outer effects. Cache a distinct result object by AST identity and join only a possible compatible receiver alias through shared LocationValues.BindPossibleObject. Reference assignments reuse this identity; explicitly incompatible declared types keep ordinary opaque flow without inventing alias equality.
+- Possible joins and writes retain candidate provenance and prior content; an opaque result does not prove that a method returns this. Partial StringBuilder writes, returned receivers, chains and aliases reach later toString results, while distinct allocations and pre-write snapshots remain isolated in native Memory/SQLite public QueryFlowPaths tests.
+- Unknown inherited members can shadow a prelude type. The original Servlet fixture retains that valid lexical uncertainty; adding a Controller acceptance case does not remove the Servlet from the scan or claim its unresolved Runtime target is fixed. No member-name whitelist or compiler-grade alias analysis is introduced. Full Java package coverage is 91.9%; shared and consumer validation is recorded in the parent module notes.

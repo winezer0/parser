@@ -41,6 +41,12 @@ func (w *javaFlowWalker) locationValues() *tsemitter.LocationValues {
 
 // locationObject resolves the declaration identity independently of accumulated scalar sources.
 func (w *javaFlowWalker) locationObject(node *sitter.Node) string {
+	for node != nil && node.Type() == operationSyntaxParenthesizedValue {
+		node = node.NamedChild(0)
+	}
+	if node != nil && node.Type() == operationSyntaxMethodInvocation && w.mode == javaFlowFull {
+		return w.javaCallResultObject(node, "")
+	}
 	if node == nil || node.Type() != sourceAccessIdentifier {
 		return ""
 	}

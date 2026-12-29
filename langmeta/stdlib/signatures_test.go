@@ -9,6 +9,32 @@ import (
 	"github.com/winezer0/parser/langmeta/callshape"
 )
 
+// TestJavaPathAndRuntimeContracts checks observed static APIs without a JDK.
+func TestJavaPathAndRuntimeContracts(t *testing.T) {
+	paths, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.nio.file", "Paths", "get")
+	require.True(t, ok)
+	require.Len(t, paths.Signatures, 2)
+	require.Equal(t, []string{"String", "String[]"}, paths.Signatures[0].ParamTypes)
+	require.Equal(t, []string{"java.net.URI"}, paths.Signatures[1].ParamTypes)
+	for _, count := range []int{0, 1, 2, 8} {
+		matched, ok := MatchMethod(paths, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(count))})
+		require.Equal(t, count > 0, ok)
+		if ok {
+			require.Equal(t, []string{"Path"}, matched.ReturnTypes)
+			require.Equal(t, "java.paths.get", matched.ContentModel.ID)
+		}
+	}
+	_, ok = LookupReceiverMethod(basetypes.LanguageJava, "vendor.nio.file", "Paths", "get")
+	require.False(t, ok)
+	runtime, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.lang", "Runtime", "getRuntime")
+	require.True(t, ok)
+	require.Equal(t, []string{"Runtime"}, runtime.ReturnTypes)
+	for _, count := range []int{0, 1} {
+		_, ok = MatchMethod(runtime, callshape.Call{Arity: basetypes.ArityPtr(basetypes.ExactArity(count))})
+		require.Equal(t, count == 0, ok)
+	}
+}
+
 // TestJavaOverloadCatalogChecksAlternatives rejects arity holes without inventing overload resolution.
 func TestJavaOverloadCatalogChecksAlternatives(t *testing.T) {
 	for _, tc := range []struct {

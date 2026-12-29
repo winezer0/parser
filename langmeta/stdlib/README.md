@@ -10,3 +10,7 @@
 
 新增条目应来自实际未解析边界和官方签名，并提供参数边界、原生解析、Memory／SQLite 重开和内容传播回归。修改目录需更新 `CatalogVersion`；完整声明参与 fingerprint，旧索引必须重建。
 
+Python 实参类型仅用字面量的 `builtins.*` 身份筛选目录签名；源码注解不证明运行时类型。固定列表／元组展开与普通实参共用有序槽位；未知长度、嵌套展开和命名参数保留未知。Java／Go 的可变参数装箱仍不作未经证明的类型排除。
+
+Commons CLI `TypeHandlerTest.java` 的实际 `Paths.get` 调用驱动补充 Java String 可变参数与 URI 两种签名及输入到返回内容模型，依据 [Java SE 8 Paths](https://docs.oracle.com/javase/8/docs/api/java/nio/file/Paths.html)。`Runtime.getRuntime` 按 [官方方法声明](https://docs.oracle.com/javase/8/docs/api/java/lang/Runtime.html#getRuntime--) 归属 Runtime 类，零参数返回 Runtime；它不是无所属类的自由函数，也不声明内容转换、净化或新分配对象。
+

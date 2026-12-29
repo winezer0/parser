@@ -50,8 +50,7 @@ func Select(language string, signatures []Signature, call Call) (Signature, bool
 		if signature.ArgCount != nil && call.Arity != nil && !signature.ArgCount.Intersects(*call.Arity) {
 			continue
 		}
-		fixed := signature.ArgCount == nil || signature.ArgCount.Max != nil
-		if fixed && Evaluate(language, signature.ParamTypes, call.ArgumentTypes) == basetypes.EvidenceConflict {
+		if signatureArguments(language, signature, call) == basetypes.EvidenceConflict {
 			continue
 		}
 		matches = append(matches, signature)

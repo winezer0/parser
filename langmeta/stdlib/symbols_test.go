@@ -456,7 +456,6 @@ func TestStandardLibraryCatalogCoversCrossLanguageProcessAPIs(t *testing.T) {
 		{basetypes.LanguagePython, "subprocess", "run"},
 		{basetypes.LanguageJavaScript, "child_process", "execSync"},
 		{basetypes.LanguageTypeScript, "node:child_process", "spawn"},
-		{basetypes.LanguageJava, "java.lang", "getRuntime"},
 		{basetypes.LanguageKotlin, "java.lang", "getRuntime"},
 		{basetypes.LanguageRust, "std::process", "new"},
 		{basetypes.LanguagePHP, "builtins", "exec"},
@@ -467,6 +466,9 @@ func TestStandardLibraryCatalogCoversCrossLanguageProcessAPIs(t *testing.T) {
 				t.Fatalf("missing exact function catalog entry")
 			}
 		})
+	}
+	if method, ok := LookupReceiverMethod(basetypes.LanguageJava, "java.lang", "Runtime", "getRuntime"); !ok || len(method.ReturnTypes) != 1 || method.ReturnTypes[0] != "Runtime" {
+		t.Fatal("missing exact Runtime.getRuntime method contract")
 	}
 }
 

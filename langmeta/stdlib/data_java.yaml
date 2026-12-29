@@ -2,6 +2,8 @@ schema_version: 1
 types:
     - {package: java.lang, name: Throwable}
     - {package: java.io, name: InputStream}
+    - {package: java.nio.file, name: Paths}
+    - {package: java.nio.file, name: Path}
     - {package: java.lang, name: Object}
     - {package: java.lang, name: Class}
     - {package: java.lang, name: Process}
@@ -35,6 +37,8 @@ package_rules:
       match: prefix
 globals:
 - {package: java.io, name: InputStream, kind: type, visibility: imported}
+- {package: java.nio.file, name: Paths, kind: type, visibility: imported}
+- {package: java.nio.file, name: Path, kind: type, visibility: imported}
 - {package: java.net.http, name: HttpClient, kind: type, visibility: imported}
 - {package: java.net.http, name: HttpRequest, kind: type, visibility: imported}
 - {package: java.net.http, name: HttpResponse, kind: type, visibility: imported}
@@ -43,6 +47,7 @@ globals:
 - {package: java.lang, name: Character, kind: type, visibility: prelude}
 - {package: java.lang, name: StringBuilder, kind: type, visibility: prelude}
 - {package: java.lang, name: Object, kind: type, visibility: prelude}
+- {package: java.lang, name: Runtime, kind: type, visibility: prelude}
 - {package: java.util, name: List, kind: type, visibility: imported}
 - {package: java.util, name: Map, kind: type, visibility: imported}
 - {package: java.util, name: Set, kind: type, visibility: imported}
@@ -51,6 +56,27 @@ globals:
 - {package: java.lang.System, name: printf, kind: function, visibility: prelude}
 - {package: java.lang.System, name: println, kind: function, visibility: prelude}
 symbols:
+    # Observed in Commons CLI TypeHandlerTest; provider-specific conversion is not path validation.
+    # https://docs.oracle.com/javase/8/docs/api/java/nio/file/Paths.html
+    - package: java.nio.file
+      receiver: Paths
+      name: get
+      kind: method
+      overloads:
+        - arity: {min: 1}
+          param_types: [String, 'String[]']
+          return_types: [Path]
+          availability: {since: '1.7'}
+          content_model: &java_paths_get
+            id: java.paths.get
+            version: 1
+            complete_returns: [0]
+            effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]
+        - arity: {min: 1, max: 1}
+          param_types: [java.net.URI]
+          return_types: [Path]
+          availability: {since: '1.7'}
+          content_model: *java_paths_get
     - {package: java.util, receiver: Map, name: put, kind: method, param_types: [K, V], return_types: [V], arity: {min: 2, max: 2}}
     - {package: java.util, receiver: Collection, name: stream, kind: method, return_types: ['java.util.stream.Stream<E>'], arity: {min: 0, max: 0}}
     - {package: java.util, receiver: List, name: stream, kind: method, return_types: ['java.util.stream.Stream<E>'], arity: {min: 0, max: 0}}
@@ -176,8 +202,11 @@ symbols:
       kind: function
       return_types: [java.lang.Object]
     - package: java.lang
+      receiver: Runtime
       name: getRuntime
-      kind: factory
+      kind: method
+      # Returns the application singleton; no content transformation or fresh allocation is asserted.
+      # https://docs.oracle.com/javase/8/docs/api/java/lang/Runtime.html#getRuntime--
       return_types: ['Runtime']
       arity:
         min: 0

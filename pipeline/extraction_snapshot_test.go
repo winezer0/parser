@@ -43,7 +43,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 		{"Program.cs", []byte("class Program { static int Main() { int value = 1; return value; } }\n"), "41898414866d098faec6f600a10bb2243d58ad052648ccbd3c2b48fdb89a2669", func() *pipeline.ExtractPipeline { return csharp.NewCSharpExtractor() }},
 		// Digests retain wire 5 as an independent semantic baseline.
 		{"main.go", []byte("package main\nfunc main() { value := 1; _ = value }\n"), "8be687394be2f31a15df9269b3835fe905dbef90c008548a4ca97261592e674a", func() *pipeline.ExtractPipeline { return golang.NewGoExtractor() }},
-		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "4251743bfea906235d53416cd192403f2f9fee5a69a0d7d813e60593af82d758", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
+		{"Main.java", []byte("class Main { int run() { int value = 1; return value; } }\n"), "f1c28d30a12850daea060d2041f71a23a4e59d364de6f572b591c4caae41ed0f", func() *pipeline.ExtractPipeline { return java.NewJavaExtractor() }},
 		{"main.js", []byte("function main() { const value = 1; return value; }\n"), "efaf47bdc7ed1d7bb120975fbd8ea6ed8bfb025b598bc7c1e74278fd5fc754a1", func() *pipeline.ExtractPipeline { return javascript.NewJavaScriptExtractor() }},
 		// Kotlin persists lexical facts and exact call occurrence identities.
 		{"Main.kt", []byte("fun main() { val value = 1; println(value) }\n"), "8c670dc8ab71d14c829ec7343dc240ea76c9050f3ca06d4b21cd767abb3600a0", func() *pipeline.ExtractPipeline { return kotlin.NewKotlinExtractor() }},

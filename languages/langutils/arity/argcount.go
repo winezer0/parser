@@ -133,17 +133,19 @@ func CountArguments(node *sitter.Node) *basetypes.ArityRange {
 	if node == nil {
 		return nil
 	}
+	count := 0
 	for i := 0; i < int(node.NamedChildCount()); i++ {
 		child := node.NamedChild(i)
-		if child == nil {
+		if child == nil || child.Inner().IsExtra() {
 			continue
 		}
+		count++
 		kind := strings.ToLower(child.Type())
 		if kind == "parameter_pack_expansion" || strings.Contains(kind, "spread") || strings.Contains(kind, "splat") || strings.Contains(kind, "variadic") || strings.Contains(kind, "unpack") {
 			return nil
 		}
 	}
-	return basetypes.ArityPtr(basetypes.ExactArity(int(node.NamedChildCount())))
+	return basetypes.ArityPtr(basetypes.ExactArity(count))
 }
 
 // CountFieldArguments counts actual arguments under a named field.
