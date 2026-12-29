@@ -47,6 +47,9 @@ func (w *pyFlowWalker) pyCallEndpoint(node *sitter.Node) basetypes.ToNode {
 	col := basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column)
 	for _, edge := range w.em.Result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.From == w.ownerID && edge.Line == line && edge.SourceCol == col {
+			if span, ok := basetypes.CallSourceSpanFromMeta(edge.Meta); ok && (span.StartByte != node.StartByte() || span.EndByte != node.EndByte()) {
+				continue
+			}
 			return basetypes.ToNodeFromID(edge.To)
 		}
 	}
@@ -85,11 +88,9 @@ func (w *pyFlowWalker) recordPyCallResult(node *sitter.Node, target string, line
 	}
 	calleeNode := w.pyCallEndpoint(node)
 	calleeID := w.em.ToNodeID(calleeNode)
-	if w.mode == pyFlowFull && w.facts != nil && w.facts.Collected {
-		return
-	}
 	line = basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, node)
 	if functionNode := node.ChildByFieldName("function"); functionNode != nil {
 		semantic := classifyPythonCall(functionNode, w.src)
 		fact.Semantic = basetypes.FlowSemanticFact{Category: semantic.category, Helper: semantic.helper, QueryKey: semantic.queryKey}

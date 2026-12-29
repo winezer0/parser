@@ -57,8 +57,8 @@ func pyLiteralArgumentType(node *sitter.Node, src []byte) string {
 
 // pyArgumentMetadata preserves unknown argument lists and exact positional literal types.
 func pyArgumentMetadata(meta map[string]any, call *sitter.Node, src []byte) map[string]any {
-	args, ok := pyLiteralArguments(call)
-	if !ok || len(args) == 0 {
+	args, _ := pyLiteralArguments(call)
+	if len(args) == 0 {
 		return meta
 	}
 	types := make([]string, len(args))

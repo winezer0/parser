@@ -20,7 +20,15 @@ func stampGoArgumentTypes(spec *tsemitter.EdgeSpec, call goDeferredCall, tenv ty
 	}
 	types := make([]string, 0, arguments.NamedChildCount())
 	for i := 0; i < int(arguments.NamedChildCount()); i++ {
-		types = append(types, goArgumentTypeHint(arguments.NamedChild(i), tenv, src, index))
+		argument := arguments.NamedChild(i)
+		if argument.Inner().IsExtra() {
+			continue
+		}
+		if argument.Type() == operationSyntaxVariadicArgument && argument.NamedChildCount() == 1 {
+			ensureGoEdgeSpecMeta(spec)[basetypes.MetaCallVariadicExpanded] = true
+			argument = argument.NamedChild(0)
+		}
+		types = append(types, goArgumentTypeHint(argument, tenv, src, index))
 	}
 	ensureGoEdgeSpecMeta(spec)[basetypes.MetaArgTypes] = types
 }

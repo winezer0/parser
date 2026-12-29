@@ -98,11 +98,13 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 		}
 	}
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeTo, CalleeNode: calleeNode, CallLine: line, CallCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), BaseComplete: true}
+	fact.CallSiteID, fact.OccurrenceID = w.em.InvocationIdentity(fact.Caller, fact.CalleeNode, node)
 	fact.Semantic = basetypes.FlowSemanticFact{Category: cs.category, Helper: cs.helper, QueryKey: queryKey}
 	positional := 0
 	unknownPosition := false
 	arguments, exact := pyLiteralArguments(node)
 	if !exact {
+		arguments = nil
 		for i := 0; i < int(argList.NamedChildCount()); i++ {
 			arguments = append(arguments, argList.NamedChild(i))
 		}
@@ -132,7 +134,8 @@ func (w *pyFlowWalker) handleCall(node *sitter.Node) {
 			}
 		}
 		for _, srcID := range w.flowSources(arg) {
-			meta := map[string]any{basetypes.MetaArgIndex: position, basetypes.MetaCallerCallable: w.ownerID}
+			meta := map[string]any{basetypes.MetaArgIndex: position, basetypes.MetaCallerCallable: w.ownerID,
+				basetypes.MetaCallSiteID: fact.CallSiteID, basetypes.MetaOccurrenceID: fact.OccurrenceID}
 			if argumentName != "" {
 				meta[basetypes.MetaArgumentName] = argumentName
 			}

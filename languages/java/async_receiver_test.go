@@ -54,6 +54,6 @@ func TestJavaChainedCallReceiverValuesUsesOccurrenceIdentity(t *testing.T) {
 	require.Len(t, values, 1)
 	receiver := basetypes.ToNodeFromID(values[0])
 	require.Equal(t, basetypes.KindLocal, receiver.NodeKind)
-	require.Equal(t, javaCallResultLocalName, receiver.Name)
+	require.Equal(t, "$call_result@69:105", receiver.Name)
 	require.Equal(t, 3, receiver.StartLine)
 }

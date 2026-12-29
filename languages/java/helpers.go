@@ -35,10 +35,8 @@ func (h *JavaHandler) resolveJavaCallReceiverType(receiver string, callNode *sit
 			if typed != "" {
 				return typed, basetypes.ReceiverEvidenceTyped
 			}
-			root := strings.SplitN(receiver, ".", 2)[0]
-			if object.Type() == "method_invocation" && javaLexicalLookup(context.result, callNode, root, basetypes.LexicalNamespaceValue).State == basetypes.LexicalAbsent {
-				return javaReceiverRootType(receiver), basetypes.ReceiverEvidenceExplicit
-			}
+			// A factory's declaring type does not describe its returned value.
+			// Leave unknown results to the exact invocation's return binding.
 			return "", basetypes.ReceiverEvidenceNone
 		}
 	}

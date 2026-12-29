@@ -1,6 +1,7 @@
 package java
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -115,7 +116,8 @@ class Use {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int]string{8: "Box", 9: "text", 10: "0xA", 11: "true", 12: "null", 13: "count", 14: javaCallResultLocalName}
+	start := strings.Index(string(src), "source());")
+	want := map[int]string{8: "Box", 9: "text", 10: "0xA", 11: "true", 12: "null", 13: "count", 14: fmt.Sprintf("$call_result@%d:%d", start, start+len("source()"))}
 	boundResult := ""
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReturnsTo && edge.Line == 14 && basetypes.ToNodeFromID(edge.From).Name == "source" {

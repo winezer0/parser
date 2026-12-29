@@ -1,12 +1,15 @@
 package python
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
+
+const pyInlineCallResultName = "$call_result@%d:%d"
 
 func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	if node == nil {
@@ -29,7 +32,10 @@ func (w *pyFlowWalker) exprSources(node *sitter.Node) []string {
 	case "call":
 		callee := w.pyCallExprTarget(node)
 		if callee != "" {
-			return []string{w.em.ToNodeID(w.pyCallEndpoint(node))}
+			result := w.ensureLocalNode(fmt.Sprintf(pyInlineCallResultName, node.StartByte(), node.EndByte()),
+				basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column))
+			w.recordPyCallResult(node, result, basetypes.SourceLineFromTreeSitterRow(node.StartPoint().Row))
+			return []string{result}
 		}
 	case "integer", "float":
 		return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: strings.TrimSpace(node.Content(w.src)), Language: basetypes.LanguagePython, IsResolved: false})}

@@ -1,13 +1,22 @@
 package java
 
 import (
+	"fmt"
+
 	"github.com/winezer0/parser/basetypes"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-const javaCallResultLocalName = "$call_result"
+const javaCallResultLocalName = "$call_result@%d:%d"
+
+// javaCallResultLocal keeps nested calls with coincident starts distinct by their complete syntax spans.
+func (w *javaFlowWalker) javaCallResultLocal(call *sitter.Node, targetType string) string {
+	return w.javaEnsureLocalNode(fmt.Sprintf(javaCallResultLocalName, call.StartByte(), call.EndByte()),
+		basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
+		basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column), targetType)
+}
 
 func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 	if expr == nil {
@@ -47,7 +56,7 @@ func (w *javaFlowWalker) javaExprSources(expr *sitter.Node) []string {
 			}
 		case "method_invocation":
 			line := basetypes.SourceLineFromTreeSitterRow(n.StartPoint().Row)
-			result := w.javaEnsureLocalNode(javaCallResultLocalName, line, basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column), "")
+			result := w.javaCallResultLocal(n, "")
 			w.recordJavaCallResult(n, result, line)
 			out = append(out, result)
 		case "object_creation_expression":

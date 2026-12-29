@@ -37,6 +37,31 @@ func TestGoPointerArgumentCallFacts(t *testing.T) {
 	}
 }
 
+// TestGoExpandedArgumentFacts retains the actual slice type and explicit expansion independently of arity.
+func TestGoExpandedArgumentFacts(t *testing.T) {
+	for _, tc := range []struct {
+		expression, want string
+		expanded         bool
+	}{
+		{"consume(values...)", "[]string", true},
+		{"consume(values)", "[]string", false},
+		{"consume(\"value\")", "string", false},
+	} {
+		t.Run(tc.expression, func(t *testing.T) {
+			node, src := exprInFunc(t, tc.expression)
+			spec := &tsemitter.EdgeSpec{}
+			stampGoArgumentTypes(spec, goDeferredCall{callNode: node}, typeEnv{"values": "[]string"}, src, nil)
+			if !reflect.DeepEqual(spec.Meta[basetypes.MetaArgTypes], []string{tc.want}) {
+				t.Fatalf("types=%v want=%s", spec.Meta[basetypes.MetaArgTypes], tc.want)
+			}
+			got, _ := spec.Meta[basetypes.MetaCallVariadicExpanded].(bool)
+			if got != tc.expanded {
+				t.Fatalf("expanded=%v want=%v", got, tc.expanded)
+			}
+		})
+	}
+}
+
 // TestGoDeclaredArgumentTypes uses visible declaration evidence rather than file-wide names.
 func TestGoDeclaredArgumentTypes(t *testing.T) {
 	for _, tc := range []struct {

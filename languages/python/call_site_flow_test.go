@@ -13,11 +13,11 @@ import (
 // TestPythonCallSiteFlowIsolation checks same-line and nested calls without merging their value sources.
 func TestPythonCallSiteFlowIsolation(t *testing.T) {
 	for _, tc := range []struct {
-		name, body                  string
-		fullArgs, baseArgs, returns []string
+		name, body                               string
+		fullArgs, baseArgs, returns, fullReturns []string
 	}{
-		{"same-line", "    a = transform(x); b = transform(y + 1)", []string{"9:x:transform", "27:y:transform", "27:1:transform"}, []string{"9:x:transform"}, []string{"9:transform:a", "27:transform:b"}},
-		{"nested", "    a = outer(inner(x))", []string{"9:inner:outer", "15:x:inner"}, []string{"15:x:inner"}, []string{"9:outer:a"}},
+		{"same-line", "    a = transform(x); b = transform(y + 1)", []string{"9:x:transform", "27:y:transform", "27:1:transform"}, []string{"9:x:transform"}, []string{"9:transform:a", "27:transform:b"}, nil},
+		{"nested", "    a = outer(inner(x))", []string{"9:$call_result@64:72:outer", "15:x:inner"}, []string{"15:x:inner"}, []string{"9:outer:a"}, []string{"9:outer:a", "15:inner:$call_result@64:72"}},
 	} {
 		fullOnly := pipeline.FullValueFlowOptions()
 		fullOnly.DisabledStages = map[pipeline.StageID]bool{pipeline.StageBaseValueFlow: true}
@@ -48,10 +48,13 @@ func TestPythonCallSiteFlowIsolation(t *testing.T) {
 					}
 				}
 				wantArgs := tc.fullArgs
+				wantReturns := tc.returns
 				if mode == "default" {
 					wantArgs = tc.baseArgs
+				} else if tc.fullReturns != nil {
+					wantReturns = tc.fullReturns
 				}
-				for label, pair := range map[string][2][]string{"args": {args, wantArgs}, "returns": {returns, tc.returns}} {
+				for label, pair := range map[string][2][]string{"args": {args, wantArgs}, "returns": {returns, wantReturns}} {
 					got, want := slices.Clone(pair[0]), slices.Clone(pair[1])
 					slices.Sort(got)
 					slices.Sort(want)

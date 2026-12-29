@@ -19,6 +19,11 @@ type goCallArgumentSite struct {
 	candidate      bool
 }
 
+// callArgumentCandidate keeps projected, expanded and alternative content distinct from scalar identity.
+func (w *goFlowWalker) callArgumentCandidate(argument *sitter.Node) bool {
+	return argument != nil && (argument.Type() == operationSyntaxVariadicArgument || goContainsIndexedAccess(argument) || w.hasAlternativeValues(argument))
+}
+
 // emitCallArgument emits one argument edge for a complex-flow call.
 func (w *goFlowWalker) emitCallArgument(source string, site goCallArgumentSite) {
 	meta := goCallArgumentMeta(site.semantics, site.queryKey, site.statementCall)

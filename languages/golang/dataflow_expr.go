@@ -68,7 +68,7 @@ func (w *goFlowWalker) simpleExprSources(n *sitter.Node) []string {
 	switch n.Type() {
 	case "identifier", basetypes.GoNilLiteral, "selector_expression":
 		return w.exprSources(n)
-	case "parenthesized_expression":
+	case "parenthesized_expression", operationSyntaxVariadicArgument:
 		return w.simpleExprSourcesFirstChild(n)
 	default:
 		return nil
@@ -184,7 +184,7 @@ func (w *goFlowWalker) exprSources(n *sitter.Node) []string {
 		return w.exprSourcesSelector(n)
 	case "call_expression":
 		return w.exprSourcesCall(n)
-	case "parenthesized_expression":
+	case "parenthesized_expression", operationSyntaxVariadicArgument:
 		return w.exprSourcesFirstNonEmptyChild(n)
 	case "unary_expression":
 		if values, ok := w.receiveChannelValue(n); ok {

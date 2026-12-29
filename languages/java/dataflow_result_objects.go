@@ -1,7 +1,6 @@
 package java
 
 import (
-	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -30,9 +29,7 @@ func (w *javaFlowWalker) javaCallResultObject(call *sitter.Node, targetType stri
 	if w.resultObjects == nil {
 		w.resultObjects = make(map[uintptr]string)
 	}
-	line := basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row)
-	column := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
-	target := w.javaEnsureLocalNode(javaCallResultLocalName, line, column, targetType)
+	target := w.javaCallResultLocal(call, targetType)
 	receiver := call.ChildByFieldName(sourceAccessObject)
 	source := w.locationObject(receiver)
 	if targetType != "" && javaExactArgumentType(receiver, w.src, func(name string) string { return w.scope.types[name] }) != targetType {

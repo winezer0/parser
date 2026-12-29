@@ -215,11 +215,11 @@ func TestExtractRuntimeExecReceiverType(t *testing.T) {
 		if target.Method != "exec" {
 			continue
 		}
-		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverType] != "Runtime" {
-			t.Fatalf("expected Runtime.exec receiver_type=Runtime, got meta=%#v to=%s", edge.Meta, edge.To)
+		if edge.Meta == nil || edge.Meta[basetypes.MetaReceiverCallSite] == "" {
+			t.Fatalf("factory result lacks return-site evidence: meta=%#v to=%s", edge.Meta, edge.To)
 		}
-		if got := edge.Meta[basetypes.MetaReceiverEvidence]; got != basetypes.ReceiverEvidenceExplicit {
-			t.Fatalf("expected explicit receiver evidence, got %v", got)
+		if got := edge.Meta[basetypes.MetaReceiverType]; got != nil {
+			t.Fatalf("factory owner was stamped as its result type: %v", got)
 		}
 		return
 	}
