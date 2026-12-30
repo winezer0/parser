@@ -19,7 +19,7 @@ import (
 )
 
 // CatalogVersion identifies the built-in symbol catalog used by analysis.
-const CatalogVersion = 6
+const CatalogVersion = 7
 
 // langBuiltins is the complete built-in symbol table for a single language.
 type langBuiltins struct {

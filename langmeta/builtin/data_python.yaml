@@ -519,9 +519,11 @@ symbols:
     - {name: UnicodeError, kind: function}
     - {name: UnicodeTranslateError, kind: function}
     - {name: ZeroDivisionError, kind: function}
-    - {receiver: str, name: encode, kind: method, arity: {min: 0, max: 2}, return_types: [bytes]}
-    - {receiver: bytes, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str]}
-    - {receiver: bytearray, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str]}
+    # https://docs.python.org/3.14/library/stdtypes.html#bytes.decode
+    # Actual codec/error-handler selection remains opaque; conversion is not sanitization.
+    - {receiver: str, name: encode, kind: method, arity: {min: 0, max: 2}, return_types: [bytes], content_model: {id: python.str.encode, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}, {from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}}
+    - {receiver: bytes, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str], content_model: {id: python.bytes.decode, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}, {from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}}
+    - {receiver: bytearray, name: decode, kind: method, arity: {min: 0, max: 2}, return_types: [str], content_model: {id: python.bytearray.decode, version: 1, effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}, {from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]}}
     - {receiver: tuple, name: count, kind: method, arity: {min: 1, max: 1}, return_types: [int]}
     - {receiver: tuple, name: index, kind: method, arity: {min: 1, max: 3}, return_types: [int]}
     - {receiver: str, name: removeprefix, kind: method, arity: {min: 1, max: 1}, return_types: [str], availability: {since: '3.9'}, content_model: {id: python.str.removeprefix, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
