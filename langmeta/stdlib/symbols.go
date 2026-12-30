@@ -14,7 +14,7 @@ import (
 
 // CatalogVersion identifies the standard-library symbol catalog used by
 // resolver enrichment. It is part of the index freshness contract.
-const CatalogVersion = 34
+const CatalogVersion = 35
 
 var (
 	catalogFingerprintOnce sync.Once

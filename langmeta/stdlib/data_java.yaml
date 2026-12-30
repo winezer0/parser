@@ -232,6 +232,8 @@ symbols:
     - {package: java.lang, receiver: String, name: isEmpty, kind: method, return_types: [boolean], arity: {min: 0, max: 0}}
     - {package: java.lang, receiver: String, name: length, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.lang, receiver: String, name: charAt, kind: method, return_types: [char], arity: {min: 1, max: 1}}
+    # Java SE 8 String.toCharArray copies the receiver's UTF-16 code units without sanitization.
+    - {package: java.lang, receiver: String, name: toCharArray, kind: method, return_types: ["char[]"], arity: {min: 0, max: 0}, content_model: {id: java.string.tochararray, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: String, name: substring, kind: method, return_types: [String], arity: {min: 1, max: 2}, content_model: {id: java.string.substring, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: Character, name: isWhitespace, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
     # Observed in Commons CLI OptionValidator; character classification is not a sanitizer model.
@@ -239,6 +241,8 @@ symbols:
     # Java SE Character.toChars(int): the three-argument buffer overload has different effects.
     # https://docs.oracle.com/javase/8/docs/api/java/lang/Character.html#toChars-int-
     - {package: java.lang, receiver: Character, name: toChars, kind: method, return_types: ["char[]"], arity: {min: 1, max: 1}, availability: {since: "1.5"}, content_model: {id: java.character.tochars, version: 1, complete_returns: [0], effects: [{from: {kind: argument, position: 1}, to: {kind: return, position: 0}}]}}
+    # Java SE 8 Character.toString(char) returns exactly the supplied UTF-16 code unit.
+    - {package: java.lang, receiver: Character, name: toString, kind: method, param_types: [char], return_types: [String], arity: {min: 1, max: 1}, availability: {since: "1.4"}, content_model: {id: java.character.tostring_char, version: 1, complete_returns: [0], effects: [{from: {kind: argument, position: 1}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: StringBuilder, name: length, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.util.function, receiver: Function, name: apply, kind: method, invokes_receiver: true, param_types: [T], return_types: [R], arity: {min: 1, max: 1}}
     - {package: java.util.function, receiver: BiFunction, name: apply, kind: method, invokes_receiver: true, param_types: [T, U], return_types: [R], arity: {min: 2, max: 2}}
