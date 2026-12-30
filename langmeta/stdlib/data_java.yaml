@@ -322,6 +322,22 @@ symbols:
     - {package: java.util, receiver: Map, name: get, kind: method, return_types: [V], arity: {min: 1, max: 1}}
     - {package: java.util, receiver: Map, name: size, kind: method, return_types: [int], arity: {min: 0, max: 0}}
     - {package: java.util, receiver: Map, name: containsKey, kind: method, return_types: [boolean], arity: {min: 1, max: 1}}
+    # https://docs.oracle.com/javase/8/docs/api/java/lang/String.html#format-java.lang.String-java.lang.Object...-
+    # Locale, object conversion and Formattable callbacks keep opaque fallback active.
+    - package: java.lang
+      receiver: String
+      name: format
+      kind: method
+      overloads:
+        - param_types: [String, 'Object[]']
+          return_types: [String]
+          arity: {min: 1}
+          availability: {since: '1.5'}
+          content_model: &java_string_format
+            id: java.string.format
+            version: 1
+            effects: [{from: {kind: argument, all_arguments: true}, to: {kind: return, position: 0}}]
+        - {param_types: [java.util.Locale, String, 'Object[]'], return_types: [String], arity: {min: 2}, availability: {since: '1.5'}, content_model: *java_string_format}
     - {package: java.lang, receiver: String, name: trim, kind: method, return_types: [String], arity: {min: 0, max: 0}, content_model: {id: java.string.trim, version: 1, complete_returns: [0], effects: [{from: {kind: receiver}, to: {kind: return, position: 0}}]}}
     - {package: java.lang, receiver: String, name: toLowerCase, kind: method, return_types: [String], arity: {min: 0, max: 1}}
     - {package: java.lang, receiver: String, name: toUpperCase, kind: method, return_types: [String], arity: {min: 0, max: 1}}
