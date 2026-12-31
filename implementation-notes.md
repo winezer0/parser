@@ -2998,3 +2998,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - Refine both Calls and existing ReturnsTo at the exact owner/file/position/occurrence boundary. Structural method and base-flow function placeholders can differ, so the result must match either the selected call target or the actual CallFact target. Do not use a name-only match or duplicate a return edge. Result-materialization-only refinement was insufficient because full flow reuses completed base facts; that attempt was removed in favor of the existing endpoint refinement owner.
 - Regression preserves one receiver, frozen content, result synchronization, nested-occurrence isolation, clone ownership, empty content and JSON round trips. Normal-mode complete package tests pass: basetypes 81.3%, Java 91.8%, endpoints 85.4%; Pipeline 83.3%. Scoped vet passes. The Pipeline runner first failed because legacy relative fixture reads ignored the override in an isolated tree; build the isolated test binary and run it from the original Pipeline directory. No fixture copy, junction, production path change or snapshot adjustment is used.
 - CodeIndex owns matching consumer selection and analysis invalidation (Parser 153, Java 76, Resolver 156), plus native Memory/SQLite replacement/reopen and HTTP regression. No other language extractor, catalog content, dependency or public query API changes. No workspace-wide or race pass, live model improvement or historical snapshot reconstruction is claimed.
+
+## 原生图身份编码
+
+采用现有 SHA-256 实现，输入按身份版本、对象类别和字段组依次编码。组数、字段数和 UTF-8 字节长度使用无符号 varint。摘要前八字节按大端序编码为无填充的大写 Base36。节点沿用现有规范字段的选取、排列和缺省值归一化。身份比较直接检查规范字段，供后续短 ID 去重与持久化拒绝碰撞使用。
+
+本阶段交付编码、解析、结构化节点身份和跨平台测试向量。现有 Node.InitNodeID 仍以旧契约生成生产节点，切换前需迁移反向解析消费者并接通 Parser 去重和存储碰撞检查。定向 basetypes 测试通过，语句覆盖率 81.5%，go vet 通过。
