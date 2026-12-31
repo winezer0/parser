@@ -36,12 +36,12 @@ func javaReturnChainEvidence(object *sitter.Node, src []byte, result *basetypes.
 			if edge == nil || edge.Kind != basetypes.EdgeCalls || edge.From != ownerID || edge.Line != line || edge.SourceCol != col {
 				continue
 			}
-			if basetypes.ToNodeFromID(edge.To).Name == name.Content(src) {
+			if result.EdgeTargetIdentity(edge).Name == name.Content(src) {
 				site, _ := edge.Meta[basetypes.MetaCallSiteID].(string)
 				return site, ""
 			}
 		}
-		probe := &basetypes.Edge{Kind: basetypes.EdgeCalls, SourceFile: basetypes.ToNodeFromID(ownerID).FilePath, Line: line, SourceCol: col}
+		probe := &basetypes.Edge{Kind: basetypes.EdgeCalls, SourceFile: result.EndpointIdentity(ownerID).FilePath, Line: line, SourceCol: col}
 		basetypes.EnsureCallSiteIdentity(probe)
 		site, _ := probe.Meta[basetypes.MetaCallSiteID].(string)
 		return site, ""

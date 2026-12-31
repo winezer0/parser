@@ -69,21 +69,7 @@ func (ctx *Context) emitClassMethod(m prequery.QueryResult, enclosing *sitter.No
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		declare.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	classID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       className,
-			NodeKind:   basetypes.KindType,
-			StartLine:  int(classNode.StartPoint().Row) + 1,
-			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		})
-
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: classID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
+	ctx.memberOf(id, classNode, startLine1)
 	if def.Node != nil && javasyntax.MethodHasAnnotation(def.Node, src, "Bean") {
 		if rt, ok := meta[basetypes.MetaReturnType].(string); ok && rt != "" {
 			toNode := basetypes.ToNode{NodeKind: basetypes.KindType, Name: javasyntax.CanonicalTypeRef(rt), Language: basetypes.LanguageJava, IsResolved: false}
@@ -133,21 +119,7 @@ func (ctx *Context) emitInterfaceMethod(m prequery.QueryResult, enclosing *sitte
 	if tp := m.Captures["method.type_params"]; tp != nil {
 		declare.EmitGenericParams(id, tp.Node, src, em, startLine1, "type_parameter")
 	}
-	ifaceID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       ifaceName,
-			NodeKind:   basetypes.KindInterface,
-			StartLine:  int(ifaceNode.StartPoint().Row) + 1,
-			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(ifaceNode.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		})
-
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: ifaceID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine1}))
+	ctx.memberOf(id, ifaceNode, startLine1)
 	ctx.emitJavaAnnotationEdges(javasyntax.Annotations(def.Node, src), id)
 	ctx.emitJavaThrowsEdges(def.Node, id, startLine1)
 	ctx.emitJavaFunctionShape(id, def.Node, startLine1)
@@ -181,26 +153,7 @@ func (ctx *Context) emitConstructor(m prequery.QueryResult) {
 	if tp := m.Captures["ctor.type_params"]; tp != nil {
 		declare.EmitGenericParams(id, tp.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine), "type_parameter")
 	}
-	var typeID string
-	if classNode != nil {
-		typeID =
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       className,
-				NodeKind:   basetypes.KindType,
-				StartLine:  int(classNode.StartPoint().Row) + 1,
-				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
-				PkgName:    em.PkgName,
-				TypeName:   "",
-				ArgCount:   nil,
-				IsResolved: true,
-			})
-
-	}
-	if typeID != "" {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
-	}
+	ctx.memberOf(id, classNode, basetypes.SourceLineFromZeroBased(def.StartLine))
 	ctx.emitJavaAnnotationEdges(javasyntax.Annotations(def.Node, src), id)
 	ctx.emitJavaThrowsEdges(def.Node, id, basetypes.SourceLineFromZeroBased(def.StartLine))
 	ctx.emitJavaFunctionShape(id, def.Node, basetypes.SourceLineFromZeroBased(def.StartLine))
@@ -241,23 +194,9 @@ func (ctx *Context) emitEnumMember(m prequery.QueryResult) {
 	if enumName == "" {
 		return
 	}
-	enumID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       enumName,
-			NodeKind:   basetypes.KindType,
-			StartLine:  int(enumNode.StartPoint().Row) + 1,
-			StartCol:   basetypes.SourceColumnFromTreeSitterColumn(enumNode.StartPoint().Column),
-			PkgName:    em.PkgName,
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		})
-
 	meta := map[string]any{basetypes.MetaReceiver: enumName}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindEnumMember, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: enumName, Meta: meta, ArgCount: nil}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: enumID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
+	ctx.memberOf(id, enumNode, basetypes.SourceLineFromZeroBased(def.StartLine))
 }
 
 // EmitField emits Java declaration facts.
@@ -302,24 +241,5 @@ func (ctx *Context) EmitField(m prequery.QueryResult) {
 			em.Result.AddConstValue(value)
 		}
 	}
-	var typeID string
-	if classNode != nil {
-		typeID =
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       className,
-				NodeKind:   basetypes.KindType,
-				StartLine:  int(classNode.StartPoint().Row) + 1,
-				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column),
-				PkgName:    em.PkgName,
-				TypeName:   "",
-				ArgCount:   nil,
-				IsResolved: true,
-			})
-
-	}
-	if typeID != "" {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
-	}
+	ctx.memberOf(id, classNode, basetypes.SourceLineFromZeroBased(def.StartLine))
 }

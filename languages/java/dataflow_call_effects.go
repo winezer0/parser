@@ -79,7 +79,7 @@ func (w *javaFlowWalker) javaOpaqueContentReads(node *sitter.Node) []string {
 // javaOpaqueArrayLocation retains possible aliasing for actual receivers and array arguments.
 func (w *javaFlowWalker) javaOpaqueArrayLocation(object string) valueflow.Location {
 	location := valueflow.Location{OwnerID: w.ownerID, ObjectID: object, Field: basetypes.ContentStorageField}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return location

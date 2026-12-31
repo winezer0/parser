@@ -56,12 +56,12 @@ func (w *javaFlowWalker) locationObject(node *sitter.Node) string {
 	}
 	binding := javaSelectedBinding(w.em, node, selected.Binding)
 	if current := w.scope.bindings[selected.Binding.Name]; len(current) == 1 {
-		kind := basetypes.ToNodeFromID(current[0]).NodeKind
+		kind := w.em.Result.EndpointIdentity(current[0]).NodeKind
 		if kind == basetypes.KindLocal || kind == basetypes.KindParam {
 			binding.id = current[0]
 		}
 	}
-	kind := basetypes.ToNodeFromID(binding.id).NodeKind
+	kind := w.em.Result.EndpointIdentity(binding.id).NodeKind
 	if kind != basetypes.KindLocal && kind != basetypes.KindParam {
 		return ""
 	}
@@ -101,7 +101,7 @@ func (w *javaFlowWalker) memberLocation(node *sitter.Node) (tsemitter.LocationAc
 	if location.ObjectID == "" {
 		return tsemitter.LocationAccess{}, false
 	}
-	if basetypes.ToNodeFromID(location.ObjectID).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(location.ObjectID).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: w.ownerID, Conditional: w.controlDepth > 0}, true

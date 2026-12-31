@@ -297,7 +297,7 @@ func (w *javaFlowWalker) handleJavaReturnExpr(expr *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: source, Target: w.ownerID, Line: line, SourceCol: col, Kind: kind})
 			continue
 		}
-		edge := w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow,
+		edge := w.em.Edge(tsemitter.EdgeSpec{From: source, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeValueFlow,
 			Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaReturnPosition: 0}})
 		w.em.Result.AddEdge(edge)
 	}

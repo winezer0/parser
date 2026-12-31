@@ -102,7 +102,6 @@ type javaFlowWalker struct {
 	scope          *javaFlowScope
 	em             *tsemitter.NodeEmitter
 	fieldIndex     javaFieldInfoIndex
-	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 	mode           javaFlowMode
 	facts          *basetypes.FlowFactBuilder
@@ -158,7 +157,6 @@ func (h *JavaHandler) emitJavaDataflow(src []byte, em *tsemitter.NodeEmitter, ru
 			scope:          newJavaFlowScope(),
 			em:             em,
 			fieldIndex:     fieldIndex,
-			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
 			mode:           run.mode,
 			facts:          run.facts,

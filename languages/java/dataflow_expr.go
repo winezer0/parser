@@ -290,11 +290,6 @@ func (w *javaFlowWalker) javaFindAllFieldForReceiver(recvType string) []string {
 }
 
 func (w *javaFlowWalker) javaEnsureLocalNode(name string, line, col int, typeName string) string {
-	idStr := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: true})
-	if _, ok := w.emittedLocals[idStr]; ok {
-		return idStr
-	}
-	w.emittedLocals[idStr] = struct{}{}
 	return javaEmitLocalNode(w.em, javaLocalBindingSpec{ownerID: w.ownerID, name: name, line: line, col: col, typeName: typeName})
 }
 
@@ -306,19 +301,25 @@ type javaLocalBindingSpec struct {
 	typeName string
 }
 
-// javaEmitLocalNode materializes one lexical local for flow and capture edges.
-func javaEmitLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) string {
-	idStr := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: spec.name, StartLine: spec.line, StartCol: spec.col, FilePath: em.FilePath, IsResolved: true})
+// newJavaLocalNode builds the same lexical identity for flow and capture selection.
+func newJavaLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) *basetypes.Node {
 	meta := map[string]any{}
 	if spec.typeName != "" {
 		meta[basetypes.MetaType] = spec.typeName //todo hardcoded type string
 	}
-	em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: idStr, Kind: basetypes.KindLocal, Name: spec.name, FilePath: em.FilePath,
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: spec.name, FilePath: em.FilePath,
 		StartLine: spec.line, StartCol: spec.col, EndLine: spec.line, EndCol: spec.col + len(spec.name), Language: basetypes.LanguageJava, Meta: meta,
-	}))
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: idStr, To: basetypes.ToNodeFromID(spec.ownerID), Kind: basetypes.EdgeMemberOf, Line: spec.line}))
-	return idStr
+	})
+}
+
+func javaEmitLocalNode(em *tsemitter.NodeEmitter, spec javaLocalBindingSpec) string {
+	node := newJavaLocalNode(em, spec)
+	id := em.Result.AddNode(node)
+	if id != "" {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: em.Result.EndpointIdentity(spec.ownerID), Kind: basetypes.EdgeMemberOf, Line: spec.line}))
+	}
+	return id
 }
 
 func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, line, col int) {

@@ -143,7 +143,7 @@ func javaSelectedBinding(em *tsemitter.NodeEmitter, reference *sitter.Node, fact
 	}
 	at := javaSourcePosition(declaration)
 	spec := javaLocalBindingSpec{ownerID: owner, name: fact.Name, line: at.Line, col: at.Column, typeName: typeName}
-	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: fact.Name, FilePath: em.FilePath, StartLine: at.Line, StartCol: at.Column, IsResolved: true})
+	id := newJavaLocalNode(em, spec).ID
 	return javaResolvedBinding{javaFlowBinding: javaFlowBinding{id: id, typeName: typeName}, ownerID: owner, local: &spec}
 }
 
