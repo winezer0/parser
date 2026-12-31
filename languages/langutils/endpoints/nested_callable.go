@@ -49,15 +49,18 @@ func isNestedCallableEdge(edge *basetypes.Edge, request NestedCallableRewrite) b
 }
 
 func resolveNestedLocalRead(edge *basetypes.Edge, locals map[string][]NestedLocalBinding) {
-	if edge.Kind != basetypes.EdgeReads || !basetypes.IsUnresolvedTarget(edge.To) {
+	if edge.Kind != basetypes.EdgeReads {
 		return
 	}
-	name := basetypes.ToNodeFromID(edge.To).Name
-	local := latestNestedLocal(locals[name], edge.Line)
+	target, unresolved := edge.UnresolvedTargetInfo()
+	if !unresolved {
+		return
+	}
+	local := latestNestedLocal(locals[target.Name], edge.Line)
 	if local == "" {
 		return
 	}
-	edge.To = local
+	edge.SetTargetID(local)
 	edge.TargetModuleClass = basetypes.ModuleLocalProject
 	edge.ResolutionState = basetypes.ResolutionResolved
 	edge.TargetRelation = basetypes.RelationSameProject

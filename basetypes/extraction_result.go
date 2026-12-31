@@ -113,25 +113,24 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	if r == nil || n == nil {
 		return ""
 	}
-	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
+	if n.ID != "" {
 		r.ensureNodeIndex()
-		if existing := r.nodeIndex[n.ID]; existing != nil {
-			if existing != n && !existing.IdentityTarget().SameNodeIdentity(n.IdentityTarget()) {
+		existing := r.nodeIndex[n.ID]
+		if existing == nil || existing.ID != n.ID {
+			r.nodeIndex[n.ID] = n
+		} else {
+			localBinding := n.Kind == KindLocal || n.Kind == KindParam
+			_, nativeErr := ParseNativeID(n.ID)
+			if (localBinding || nativeErr == nil) && existing != n && !existing.IdentityTarget().SameNodeIdentity(n.IdentityTarget()) {
 				r.recordNodeIdentityConflict(n.ID, existing, n)
 				return ""
 			}
-			return existing.ID
+			if localBinding {
+				return existing.ID
+			}
 		}
 	}
 	r.Nodes = append(r.Nodes, n)
-	if n.ID != "" {
-		if r.nodeIndex == nil {
-			r.ensureNodeIndex()
-		}
-		if r.nodeIndex[n.ID] == nil {
-			r.nodeIndex[n.ID] = n
-		}
-	}
 	// Only a newly appended function or method can change the cached index.
 	if isFunctionNode(n) {
 		r.FuncRangeIndex = nil

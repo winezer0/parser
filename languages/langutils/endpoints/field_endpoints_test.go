@@ -41,6 +41,39 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 	}
 }
 
+// TestResolveNativeFieldEndpoints reads the receiver from the actual owning method.
+func TestResolveNativeFieldEndpoints(t *testing.T) {
+	const filePath = "native.ts"
+	result := &basetypes.ExtractionResult{}
+	add := func(kind basetypes.NodeKind, name, receiver string) string {
+		node := &basetypes.Node{Kind: kind, Name: name, TypeName: receiver, FilePath: filePath, Language: basetypes.LanguageTypeScript}
+		node.ID = node.IdentityTarget().NativeNodeID()
+		return result.AddNode(node)
+	}
+	owner := add(basetypes.KindMethod, "read", "Actual")
+	field := add(basetypes.KindField, "value", "Actual")
+	add(basetypes.KindField, "value", "Other")
+
+	target := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", TypeName: "this"}
+	target.ID = target.NativeNodeID()
+	read := &basetypes.Edge{From: owner, Kind: basetypes.EdgeReads, SourceFile: filePath, Line: 4}
+	read.SetTarget(target)
+	dynamic := &basetypes.Edge{From: owner, Kind: basetypes.EdgeWrites, SourceFile: filePath, Line: 5,
+		Meta: map[string]any{basetypes.MetaDynamicKeyKind: basetypes.DynamicKeyUnknown}}
+	dynamic.SetTarget(target)
+	result.AddEdge(read)
+	result.AddEdge(dynamic)
+
+	emitter := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageTypeScript, Result: result}
+	ResolveFileFieldEndpoints(emitter)
+	if read.To != field || read.HasUnresolvedTarget() {
+		t.Fatalf("read did not resolve to the owning method's field: %+v", read)
+	}
+	if dynamic.To != target.ID || !dynamic.HasUnresolvedTarget() || len(result.Nodes) != 3 {
+		t.Fatalf("dynamic field acquired a declaration: %+v", dynamic)
+	}
+}
+
 // TestResolveFileFieldEndpointsRejectsMismatchedReceiver keeps unique names from overriding receiver evidence.
 func TestResolveFileFieldEndpointsRejectsMismatchedReceiver(t *testing.T) {
 	result := &basetypes.ExtractionResult{}

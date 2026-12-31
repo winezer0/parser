@@ -121,3 +121,21 @@ func TestAddNodeRejectsConflictingLocalIdentity(t *testing.T) {
 		t.Fatalf("canonicalization lost the recorded collision: %v", err)
 	}
 }
+
+// TestAddNodeRejectsConflictingNativeCallable keeps a collision out of the endpoint index.
+func TestAddNodeRejectsConflictingNativeCallable(t *testing.T) {
+	first := &Node{Kind: KindMethod, Name: "read", TypeName: "One", FilePath: "sample.go", StartLine: 4}
+	first.ID = first.IdentityTarget().NativeNodeID()
+	second := *first
+	second.TypeName = "Two"
+	result := &ExtractionResult{Nodes: []*Node{first}}
+	if id := result.AddNode(&second); id != "" {
+		t.Fatalf("conflicting callable retained identity %q", id)
+	}
+	if len(result.Nodes) != 1 || result.NodeByID(first.ID) != first {
+		t.Fatal("collision replaced the original endpoint")
+	}
+	if err := CanonicalizeNodeIDs(result); !errors.Is(err, ErrNodeIdentityCollision) {
+		t.Fatalf("canonicalization lost the callable collision: %v", err)
+	}
+}

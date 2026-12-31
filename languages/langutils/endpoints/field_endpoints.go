@@ -13,6 +13,7 @@ type fieldEndpointKey struct {
 }
 
 type fieldEndpointIndex struct {
+	result    *basetypes.ExtractionResult
 	byType    map[fieldEndpointKey]string
 	byName    map[string]string
 	typeByID  map[string]string
@@ -39,8 +40,14 @@ func resolveFieldEdges(em *tsemitter.NodeEmitter, index *fieldEndpointIndex) {
 		if edge == nil {
 			continue
 		}
-		edge.From = resolveFieldEndpoint(edge.From, edge, index)
-		edge.To = resolveFieldEndpoint(edge.To, edge, index)
+		if id := resolveFieldEndpoint(index.result.EndpointIdentity(edge.From), edge, index); id != "" {
+			edge.From = id
+		}
+		if target, ok := edge.UnresolvedTargetInfo(); ok {
+			if id := resolveFieldEndpoint(target, edge, index); id != "" {
+				edge.SetTargetID(id)
+			}
+		}
 		annotateResolvedFieldReceiver(edge, index, edge.From)
 		annotateResolvedFieldReceiver(edge, index, edge.To)
 	}
@@ -48,6 +55,7 @@ func resolveFieldEdges(em *tsemitter.NodeEmitter, index *fieldEndpointIndex) {
 
 func buildFieldEndpointIndex(em *tsemitter.NodeEmitter) *fieldEndpointIndex {
 	index := &fieldEndpointIndex{
+		result:    em.Result,
 		byType:    map[fieldEndpointKey]string{},
 		byName:    map[string]string{},
 		typeByID:  map[string]string{},
@@ -109,26 +117,22 @@ func annotateResolvedFieldReceiver(edge *basetypes.Edge, index *fieldEndpointInd
 	}
 }
 
-func resolveFieldEndpoint(id string, edge *basetypes.Edge, index *fieldEndpointIndex) string {
-	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
-		return id
+func resolveFieldEndpoint(tn basetypes.ToNode, edge *basetypes.Edge, index *fieldEndpointIndex) string {
+	if tn.IsResolved || tn.NodeKind != basetypes.KindField || tn.Name == "" {
+		return ""
 	}
 	if edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverCallSite] != nil {
-		return id
+		return ""
 	}
-	if edge != nil && id == edge.To && hasUnknownDynamicFieldKey(edge) {
-		return id
-	}
-	tn := basetypes.ToNodeFromID(id)
-	if tn.NodeKind != basetypes.KindField || tn.Name == "" {
-		return id
+	if edge != nil && tn.ID == edge.To && hasUnknownDynamicFieldKey(edge) {
+		return ""
 	}
 	if edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceNone {
-		return id
+		return ""
 	}
 	receiver := fieldReceiver(edge, tn)
 	if receiver == "this" || receiver == "self" || receiver == "$this" {
-		receiver = enclosingMethodReceiver(edge)
+		receiver = enclosingMethodReceiver(index.result, edge)
 	}
 	if receiver != "" && receiver != "*" {
 		key := fieldEndpointKey{name: tn.Name, typeName: normalizeFieldReceiver(receiver)}
@@ -137,14 +141,14 @@ func resolveFieldEndpoint(id string, edge *basetypes.Edge, index *fieldEndpointI
 		}
 		// An explicit receiver that does not match a declared type must not
 		// fall back to a same-name field owned by an unrelated type.
-		return id
+		return ""
 	}
 	if !index.ambiguous[tn.Name] {
 		if next := index.byName[tn.Name]; next != "" {
 			return next
 		}
 	}
-	return id
+	return ""
 }
 
 func fieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string {
@@ -168,11 +172,11 @@ func materializeParserOwnedFieldEdges(em *tsemitter.NodeEmitter, index *fieldEnd
 		if !isParserOwnedFieldEdge(em.Language, edge) {
 			continue
 		}
-		tn := basetypes.ToNodeFromID(edge.To)
-		if tn.NodeKind != basetypes.KindField || tn.Name == "" {
+		tn, unresolved := edge.UnresolvedTargetInfo()
+		if !unresolved || tn.NodeKind != basetypes.KindField || tn.Name == "" {
 			continue
 		}
-		receiver := parserOwnedFieldReceiver(edge, tn)
+		receiver := parserOwnedFieldReceiver(edge, tn, em.Result.EndpointIdentity(edge.From))
 		if receiver == "" {
 			continue
 		}
@@ -180,7 +184,7 @@ func materializeParserOwnedFieldEdges(em *tsemitter.NodeEmitter, index *fieldEnd
 		if index.byType[key] != "" {
 			continue
 		}
-		edge.To = addParserOwnedFieldNode(em, tn.Name, receiver, edge.Line)
+		edge.SetTargetID(addParserOwnedFieldNode(em, tn.Name, receiver, edge.Line))
 		created = true
 	}
 	return created
@@ -195,7 +199,7 @@ func isParserOwnedFieldLanguage(language string) bool {
 }
 
 func isParserOwnedFieldEdge(language string, edge *basetypes.Edge) bool {
-	if edge == nil || !basetypes.IsUnresolvedTarget(edge.To) || hasUnknownDynamicFieldKey(edge) {
+	if edge == nil || hasUnknownDynamicFieldKey(edge) {
 		return false
 	}
 	if language == basetypes.LanguageGo {
@@ -213,19 +217,15 @@ func hasUnknownDynamicFieldKey(edge *basetypes.Edge) bool {
 	return kind == string(basetypes.DynamicKeyUnknown) || kind == basetypes.DynamicKeyUnknown
 }
 
-func parserOwnedFieldReceiver(edge *basetypes.Edge, tn basetypes.ToNode) string {
+func parserOwnedFieldReceiver(edge *basetypes.Edge, tn, source basetypes.ToNode) string {
+	if source.NodeKind != basetypes.KindMethod {
+		return ""
+	}
 	receiver := fieldReceiver(edge, tn)
 	if receiver != "this" && receiver != "self" && receiver != "" {
-		if basetypes.ToNodeFromID(edge.From).NodeKind == basetypes.KindMethod {
-			return normalizeFieldReceiver(receiver)
-		}
-		return ""
+		return normalizeFieldReceiver(receiver)
 	}
-	from := basetypes.ToNodeFromID(edge.From)
-	if from.NodeKind != basetypes.KindMethod {
-		return ""
-	}
-	return normalizeFieldReceiver(from.TypeName)
+	return normalizeFieldReceiver(source.TypeName)
 }
 
 func addParserOwnedFieldNode(em *tsemitter.NodeEmitter, name, receiver string, line int) string {
@@ -274,9 +274,15 @@ func resolveSameLineFieldValueSources(em *tsemitter.NodeEmitter, fieldIndex *fie
 		if edge == nil || !isFieldValueSourceEdge(edge.Kind) {
 			continue
 		}
-		edge.From = resolveSameLineFieldEndpoint(edge.From, edge, lineIndex)
+		if id := resolveSameLineFieldEndpoint(em.Result.EndpointIdentity(edge.From), edge, lineIndex); id != "" {
+			edge.From = id
+		}
 		if edge.Kind == basetypes.EdgeValueFlow {
-			edge.To = resolveSameLineFieldTarget(edge.To, edge, lineIndex)
+			if target, ok := edge.UnresolvedTargetInfo(); ok {
+				if id := resolveSameLineFieldTarget(target, edge, lineIndex); id != "" {
+					edge.SetTargetID(id)
+				}
+			}
 		}
 		annotateResolvedFieldReceiver(edge, fieldIndex, edge.From)
 		annotateResolvedFieldReceiver(edge, fieldIndex, edge.To)
@@ -290,7 +296,7 @@ func buildSameLineFieldIndex(em *tsemitter.NodeEmitter) map[string]string {
 		if edge == nil || !isSameLineFieldAnchor(edge.Kind) {
 			continue
 		}
-		tn := basetypes.ToNodeFromID(edge.To)
+		tn := em.Result.EdgeTargetIdentity(edge)
 		if !tn.IsResolved || tn.NodeKind != basetypes.KindField || tn.Name == "" {
 			continue
 		}
@@ -311,32 +317,18 @@ func isSameLineFieldAnchor(kind basetypes.EdgeKind) bool {
 	return kind == basetypes.EdgeReads || kind == basetypes.EdgeWrites
 }
 
-func resolveSameLineFieldEndpoint(id string, edge *basetypes.Edge, index map[string]string) string {
-	if id == "" || !basetypes.IsUnresolvedTarget(id) {
-		return id
+func resolveSameLineFieldEndpoint(tn basetypes.ToNode, edge *basetypes.Edge, index map[string]string) string {
+	if tn.IsResolved || tn.Name == "" || (tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindVariable) {
+		return ""
 	}
-	tn := basetypes.ToNodeFromID(id)
-	if tn.Name == "" || (tn.NodeKind != basetypes.KindFunction && tn.NodeKind != basetypes.KindVariable) {
-		return id
-	}
-	if next := index[fieldLineKey(edge.SourceFile, edge.Line, tn.Name)]; next != "" {
-		return next
-	}
-	return id
+	return index[fieldLineKey(edge.SourceFile, edge.Line, tn.Name)]
 }
 
-func resolveSameLineFieldTarget(id string, edge *basetypes.Edge, index map[string]string) string {
-	if id == "" || !basetypes.IsUnresolvedTarget(id) {
-		return id
-	}
-	tn := basetypes.ToNodeFromID(id)
+func resolveSameLineFieldTarget(tn basetypes.ToNode, edge *basetypes.Edge, index map[string]string) string {
 	if tn.Name == "" || tn.NodeKind != basetypes.KindField {
-		return id
+		return ""
 	}
-	if next := index[fieldLineKey(edge.SourceFile, edge.Line, tn.Name)]; next != "" {
-		return next
-	}
-	return id
+	return index[fieldLineKey(edge.SourceFile, edge.Line, tn.Name)]
 }
 
 func isFieldValueSourceEdge(kind basetypes.EdgeKind) bool {

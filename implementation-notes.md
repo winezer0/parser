@@ -1,3 +1,9 @@
+## 2027-01-01 Native identity in local endpoint resolution
+
+Local symbol, call and field resolvers inspect declared node and edge facts. A successful binding installs the exact node ID and clears the old target facts. Unknown dynamic field keys and incompatible packages or arities remain unresolved. The node index rejects a conflicting compact ID before another callable consumes that entry, while retaining matching non-local declarations for existing enrichment.
+
+The shared endpoints, basetypes, pipeline and emitter passed with 86.0%, 82.5%, 83.2% and 85.3% coverage. JavaScript, TypeScript, Go, Python, Kotlin, Java and PHP passed at 90.0%–91.8%. Scoped vet passed. Production ID generation and remaining consumers that decode legacy source placeholders still require migration.
+
 ## 2027-01-01 Structured lookup for call occurrences and parameter ownership
 
 Call occurrence selection and receiver refinement use the emitted node or the edge's unresolved facts to interpret a compact endpoint. JavaScript and TypeScript carry the selected target facts into later call materialization. Named literal parameter edges preserve the emitted owner ID and clear facts from the previous virtual endpoint when rebound. A missing opaque endpoint supplies no callable name and cannot match by name.

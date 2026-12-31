@@ -26,7 +26,7 @@ func TestCallableSymbolPackageConstraint(t *testing.T) {
 			query := target
 			query.PkgName = test.targetPackage
 			edge := &basetypes.Edge{To: target.ID, Meta: map[string]any{basetypes.MetaImportPath: test.importPackage}}
-			if got := callableSymbolCompatible(query, candidate, edge); got != test.want {
+			if got := callableSymbolCompatible(query, basetypes.ToNodeFromID(candidate), edge); got != test.want {
 				t.Fatalf("compatible=%v want=%v", got, test.want)
 			}
 		})

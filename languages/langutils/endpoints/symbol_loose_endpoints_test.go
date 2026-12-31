@@ -147,7 +147,7 @@ func TestCallableSymbolCompatible(t *testing.T) {
 		{"unknown arity", basetypes.ToNode{NodeKind: basetypes.KindMethod}, nil, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if got := callableSymbolCompatible(test.target, method, test.edge); got != test.want {
+			if got := callableSymbolCompatible(test.target, basetypes.ToNodeFromID(method), test.edge); got != test.want {
 				t.Fatalf("callableSymbolCompatible() = %t, want %t", got, test.want)
 			}
 		})

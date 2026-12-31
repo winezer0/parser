@@ -34,6 +34,62 @@ func TestResolveFileCallableEndpointsUsesReceiverType(t *testing.T) {
 	}
 }
 
+// TestResolveNativeCallableEndpoints checks both local resolution paths with opaque node identities.
+func TestResolveNativeCallableEndpoints(t *testing.T) {
+	for _, resolver := range []struct {
+		name string
+		run  func(*tsemitter.NodeEmitter)
+	}{
+		{"callable", ResolveFileCallableEndpoints},
+		{"symbol", ResolveFileSymbolEndpoints},
+	} {
+		t.Run(resolver.name, func(t *testing.T) {
+			const filePath = "native.ts"
+			method := &basetypes.Node{
+				Kind: basetypes.KindMethod, Name: "run", TypeName: "Worker", PkgName: "local",
+				FilePath: filePath, StartLine: 3, Language: basetypes.LanguageTypeScript,
+				ArgCount: basetypes.ArityPtr(basetypes.ExactArity(1)),
+			}
+			method.ID = method.IdentityTarget().NativeNodeID()
+			result := &basetypes.ExtractionResult{}
+			result.AddNode(method)
+			emitter := &tsemitter.NodeEmitter{FilePath: filePath, Language: method.Language, Result: result}
+			target := basetypes.ToNode{
+				NodeKind: method.Kind, Name: method.Name, TypeName: method.TypeName, Language: method.Language,
+			}
+			for i, test := range []struct {
+				packageName string
+				arity       int
+			}{
+				{"local", 1},
+				{"other", 1},
+				{"local", 2},
+			} {
+				target.PkgName = test.packageName
+				target.ArgCount = basetypes.ArityPtr(basetypes.ExactArity(test.arity))
+				target.ID = target.NativeNodeID()
+				edge := &basetypes.Edge{From: method.ID, Kind: basetypes.EdgeCalls, SourceFile: filePath, Line: i + 8}
+				edge.SetTarget(target)
+				result.AddEdge(edge)
+			}
+
+			resolver.run(emitter)
+
+			if edge := result.Edges[0]; edge.To != method.ID || edge.HasUnresolvedTarget() {
+				t.Fatalf("compatible target did not resolve to the emitted node: %+v", edge)
+			}
+			for _, edge := range result.Edges[1:] {
+				if !edge.HasUnresolvedTarget() || edge.To == method.ID {
+					t.Fatalf("incompatible virtual target resolved: %+v", edge)
+				}
+				if err := edge.ValidateUnresolvedTarget(); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
 func TestResolveFileCallableEndpointsUsesLocalTypeForDottedCall(t *testing.T) {
 	const filePath = "app.kt"
 	methodID := callableMethodID(filePath, "App", "transform", 6)

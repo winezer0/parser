@@ -20,9 +20,9 @@ type symbolEndpointLooseKey struct {
 }
 
 type symbolEndpointIndex struct {
-	ids            map[symbolEndpointKey]string
+	nodes          map[symbolEndpointKey]*basetypes.Node
 	ambiguous      map[symbolEndpointKey]bool
-	looseIDs       map[symbolEndpointLooseKey]string
+	looseNodes     map[symbolEndpointLooseKey]*basetypes.Node
 	looseAmbiguous map[symbolEndpointLooseKey]bool
 }
 
@@ -36,8 +36,15 @@ func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil || dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge, em.Result.LexicalIndex) {
 			continue
 		}
-		edge.From = resolveSymbolEndpoint(edge.From, index, em.Language, edge)
-		edge.To = resolveSymbolEndpoint(edge.To, index, em.Language, edge)
+		source := em.Result.EndpointIdentity(edge.From)
+		if id := resolveSymbolEndpoint(source, index, em.Language, edge); id != "" {
+			edge.From = id
+		}
+		if target, ok := edge.UnresolvedTargetInfo(); ok {
+			if id := resolveSymbolEndpoint(target, index, em.Language, edge); id != "" {
+				edge.SetTargetID(id)
+			}
+		}
 	}
 }
 
@@ -61,9 +68,9 @@ func MarkResolverOwnedUnresolvedEdges(result *basetypes.ExtractionResult) {
 
 func buildSymbolEndpointIndex(em *tsemitter.NodeEmitter) *symbolEndpointIndex {
 	index := &symbolEndpointIndex{
-		ids:            map[symbolEndpointKey]string{},
+		nodes:          map[symbolEndpointKey]*basetypes.Node{},
 		ambiguous:      map[symbolEndpointKey]bool{},
-		looseIDs:       map[symbolEndpointLooseKey]string{},
+		looseNodes:     map[symbolEndpointLooseKey]*basetypes.Node{},
 		looseAmbiguous: map[symbolEndpointLooseKey]bool{},
 	}
 	for _, node := range em.Result.Nodes {
@@ -75,36 +82,33 @@ func buildSymbolEndpointIndex(em *tsemitter.NodeEmitter) *symbolEndpointIndex {
 		if key.name == "" {
 			continue
 		}
-		if prev, ok := index.ids[key]; ok && prev != node.ID {
+		if prev := index.nodes[key]; prev != nil && prev.ID != node.ID {
 			index.ambiguous[key] = true
 			continue
 		}
-		index.ids[key] = node.ID
+		index.nodes[key] = node
 		for _, looseKind := range compatibleEndpointKinds(node.Kind) {
-			index.addLoose(symbolEndpointLooseKey{kind: looseKind, name: node.Name, language: language}, node.ID)
+			index.addLoose(symbolEndpointLooseKey{kind: looseKind, name: node.Name, language: language}, node)
 		}
 	}
 	return index
 }
 
-func (idx *symbolEndpointIndex) addLoose(key symbolEndpointLooseKey, id string) {
-	if prev, ok := idx.looseIDs[key]; ok && prev != id {
+func (idx *symbolEndpointIndex) addLoose(key symbolEndpointLooseKey, node *basetypes.Node) {
+	if prev := idx.looseNodes[key]; prev != nil && prev.ID != node.ID {
 		idx.looseAmbiguous[key] = true
 		return
 	}
-	idx.looseIDs[key] = id
+	idx.looseNodes[key] = node
 }
 
-func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang string, edge *basetypes.Edge) string {
-	if id == "" || index == nil || !basetypes.IsUnresolvedTarget(id) {
-		return id
-	}
-	tn := basetypes.ToNodeFromID(id)
-	if !isResolvableSymbolKind(tn.NodeKind) || tn.Name == "" {
-		return id
+// resolveSymbolEndpoint returns the ID of a compatible declaration, leaving other endpoints intact.
+func resolveSymbolEndpoint(tn basetypes.ToNode, index *symbolEndpointIndex, fallbackLang string, edge *basetypes.Edge) string {
+	if tn.ID == "" || tn.IsResolved || !isResolvableSymbolKind(tn.NodeKind) || tn.Name == "" {
+		return ""
 	}
 	if tn.NodeKind == basetypes.KindField && edge != nil && edge.Meta != nil && edge.Meta[basetypes.MetaReceiverEvidence] == basetypes.ReceiverEvidenceNone {
-		return id
+		return ""
 	}
 	receiverType := symbolReceiverType(edge)
 	key := symbolEndpointKey{
@@ -114,27 +118,26 @@ func resolveSymbolEndpoint(id string, index *symbolEndpointIndex, fallbackLang s
 		language: nonEmptyString(tn.Language, fallbackLang),
 	}
 	if index.ambiguous[key] {
-		return id
+		return ""
 	}
-	if next := index.ids[key]; next != "" && callableSymbolCompatible(tn, next, edge) {
-		return next
+	if next := index.nodes[key]; next != nil && callableSymbolCompatible(tn, next.IdentityTarget(), edge) {
+		return next.ID
 	}
 	if (receiverType != "" || tn.TypeName != "") && isCallableSymbolKind(tn.NodeKind) {
-		return id
+		return ""
 	}
 	looseKey := symbolEndpointLooseKey{kind: tn.NodeKind, name: tn.Name, language: nonEmptyString(tn.Language, fallbackLang)}
 	if index.looseAmbiguous[looseKey] {
-		return id
+		return ""
 	}
-	if next := index.looseIDs[looseKey]; next != "" && callableSymbolCompatible(tn, next, edge) {
-		return next
+	if next := index.looseNodes[looseKey]; next != nil && callableSymbolCompatible(tn, next.IdentityTarget(), edge) {
+		return next.ID
 	}
-	return id
+	return ""
 }
 
 // callableSymbolCompatible rejects incompatible arities and unproved function-to-method bindings.
-func callableSymbolCompatible(target basetypes.ToNode, candidateID string, edge *basetypes.Edge) bool {
-	candidate := basetypes.ToNodeFromID(candidateID)
+func callableSymbolCompatible(target, candidate basetypes.ToNode, edge *basetypes.Edge) bool {
 	if !isCallableSymbolKind(target.NodeKind) || !isCallableSymbolKind(candidate.NodeKind) {
 		return true
 	}
@@ -187,19 +190,15 @@ func compatibleEndpointKinds(nodeKind basetypes.NodeKind) []basetypes.NodeKind {
 }
 
 func edgeNeedsResolver(edge *basetypes.Edge) bool {
-	return endpointNeedsResolver(edge.From) || endpointNeedsResolver(edge.To)
-}
-
-func endpointNeedsResolver(id string) bool {
-	if !basetypes.IsUnresolvedTarget(id) {
-		return false
+	if target, ok := edge.UnresolvedTargetInfo(); ok && isResolverOwnedKind(target.NodeKind) {
+		return true
 	}
-	tn := basetypes.ToNodeFromID(id)
-	return isResolverOwnedKind(tn.NodeKind)
+	source := basetypes.ToNodeFromID(edge.From)
+	return !source.IsResolved && isResolverOwnedKind(source.NodeKind)
 }
 
 func isCurrentFileSymbol(node *basetypes.Node, filePath string) bool {
-	if node == nil || node.ID == "" || !basetypes.IsResolvedTarget(node.ID) {
+	if node == nil || node.ID == "" || !basetypes.IsResolvedTarget(node.ID) && !node.HasNativeIdentity() {
 		return false
 	}
 	if node.FilePath != "" && node.FilePath != filePath {
