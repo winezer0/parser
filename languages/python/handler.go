@@ -86,12 +86,13 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 		tenvHasExplicit: make(map[string]bool),
 	}
 	annotationSeen := make(map[string]bool)
+	classIDs := make(map[uint32]string)
 
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["func.def"] != nil:
 			funcNode := m.Captures["func.def"].Node
-			callerID := h.emitFunction(funcNode, src, em, annotationSeen)
+			callerID := h.emitFunction(funcNode, src, em, annotationSeen, classIDs)
 			if callerID != "" {
 				h.emitPyThrowsEdges(funcNode, em, callerID, src)
 			}
@@ -100,6 +101,7 @@ func (h *PyHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 			classNode := m.Captures["class.def"].Node
 			classID := h.emitClass(classNode, src, em, annotationSeen)
 			if classID != "" {
+				classIDs[classNode.StartByte()] = classID
 				hc.classes = append(hc.classes, pyDeferredClass{classNode: classNode, classID: classID})
 			}
 
@@ -317,7 +319,7 @@ func (h *PyHandler) ProcessFramework(src []byte, em *tsemitter.NodeEmitter, ctx 
 
 	// Detect ORM models by walking class definitions collected in phase P0.
 	for _, dc := range hc.classes {
-		h.detectPythonORMModel(dc.classNode, src, em)
+		h.detectPythonORMModel(dc.classNode, dc.classID, src, em)
 	}
 
 	// Detect PubSub usage by walking call expressions collected in phase P0.

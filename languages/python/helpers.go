@@ -71,9 +71,8 @@ func isPythonBuiltin(name string) bool {
 }
 
 // detectPythonORMModel detects an ORM model class and emits an EdgeModelsTable edge.
-func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter) {
+func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, classID string, src []byte, em *tsemitter.NodeEmitter) {
 	filePath, result := em.FilePath, em.Result
-	classID := em.FindNodeID(basetypes.KindType, pyClassName(classNode, src))
 	className := pyClassName(classNode, src)
 	// Filter abstract base classes: Base, DeclarativeBase, and Model do not emit table nodes.
 	if pyClassLooksLikeAbstractBase(className) {
@@ -108,7 +107,7 @@ func (h *PyHandler) detectPythonORMModel(classNode *sitter.Node, src []byte, em 
 	flavor := pyORMFlavor(bases)
 	line := int(classNode.StartPoint().Row) + 1
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: classID, To: basetypes.ToNodeFromID(tableID), Kind: basetypes.EdgeModelsTable,
+		From: classID, To: basetypes.ToNode{ID: tableID, IsResolved: true}, Kind: basetypes.EdgeModelsTable,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 		Meta: map[string]any{basetypes.MetaORM: flavor, basetypes.MetaBinding: "subclass", basetypes.MetaTableName: tableName, basetypes.MetaDerivation: derivation},
 	}))

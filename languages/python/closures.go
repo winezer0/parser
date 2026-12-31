@@ -81,7 +81,7 @@ func emitPyNestedCallableOwner(syntax *sitter.Node, owner string, em *tsemitter.
 		if node.Kind != basetypes.KindFunction || node.StartLine != line || node.StartCol != column {
 			continue
 		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner),
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: em.Result.EndpointIdentity(owner),
 			Kind: basetypes.EdgeMemberOf, SourceNode: syntax, Origin: basetypes.OriginASTResolved}))
 	}
 }

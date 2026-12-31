@@ -56,17 +56,21 @@ func (h *PyHandler) emitPyParamNodes(ownerID string, paramList *sitter.Node, src
 		if typeRef.EmitEdge {
 			meta[basetypes.MetaType] = typeRef.Target.Name
 		}
-		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			Kind: basetypes.KindParam, Name: name, FilePath: filePath, StartLine: line, EndLine: line,
-			StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), Language: basetypes.LanguagePython, Meta: meta,
-		})
+		node := newPyParameterNode(em, param, name, meta)
 		result.AddNode(node)
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: line}))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: line}))
 		h.emitPyParamTypeEdge(node.ID, param, src, em, line)
 		if !receiver {
 			pos++
 		}
 	}
+}
+
+// newPyParameterNode shares the actual declaration coordinates with flow seeding.
+func newPyParameterNode(em *tsemitter.NodeEmitter, param *sitter.Node, name string, meta map[string]any) *basetypes.Node {
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindParam, Name: name,
+		StartLine: basetypes.SourceLineFromTreeSitterRow(param.StartPoint().Row), EndLine: basetypes.SourceLineFromTreeSitterRow(param.EndPoint().Row),
+		StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column), Meta: meta})
 }
 
 // pyParameterKind identifies separator and splat boundaries without inferring call arguments.
@@ -351,7 +355,7 @@ func (h *PyHandler) emitPyGenericParamNodes(ownerID string, funcNode *sitter.Nod
 		result.AddNode(genericNode)
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{From: genericNode.ID, Kind: basetypes.EdgeTypedAs, Ref: ref, Line: line, Origin: basetypes.OriginASTInferred})
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			From: gpID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}

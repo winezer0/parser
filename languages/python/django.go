@@ -81,7 +81,7 @@ func (h *PyHandler) emitPyDjangoRoutes(events []djangoRouteEvent, em *tsemitter.
 		})
 		em.Result.AddNode(routeNode)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: em.FileID, To: basetypes.ToNodeFromID(routeNode.ID), Kind: basetypes.EdgeDefines,
+			From: em.FileID, To: routeNode.IdentityTarget(), Kind: basetypes.EdgeDefines,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaContractID: contractID},
 		}))

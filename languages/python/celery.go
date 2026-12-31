@@ -47,7 +47,7 @@ func (h *PyHandler) emitPyCeleryTasks(events []celeryTaskEvent, em *tsemitter.No
 			Meta: map[string]any{basetypes.MetaEventKind: basetypes.EventKindTask, basetypes.MetaFramework: basetypes.FrameworkCelery},
 		})
 		em.Result.AddNode(taskNode)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(taskNode.ID), Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: taskNode.IdentityTarget(), Kind: basetypes.EdgeDefines, SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred}))
 	}
 }
 

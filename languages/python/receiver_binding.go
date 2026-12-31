@@ -29,19 +29,19 @@ func classifyPyParameter(param *sitter.Node, src []byte) arity.ParameterKind {
 	return arity.ParameterRequired
 }
 
-func pyDirectClassParent(defNode *sitter.Node, src []byte) (string, int) {
+func pyDirectClassParent(defNode *sitter.Node) *sitter.Node {
 	if defNode == nil {
-		return "", 0
+		return nil
 	}
 	parent := defNode.Parent()
 	if parent == nil {
-		return "", 0
+		return nil
 	}
 	pt := parent.Type()
 	if pt == "block" {
 		grandparent := parent.Parent()
 		if grandparent != nil && grandparent.Type() == "class_definition" {
-			return pyClassName(grandparent, src), int(grandparent.StartPoint().Row) + 1
+			return grandparent
 		}
 	}
 	if pt == "decorated_definition" {
@@ -49,11 +49,11 @@ func pyDirectClassParent(defNode *sitter.Node, src []byte) (string, int) {
 		if decoratedParent != nil && decoratedParent.Type() == "block" {
 			gp := decoratedParent.Parent()
 			if gp != nil && gp.Type() == "class_definition" {
-				return pyClassName(gp, src), int(gp.StartPoint().Row) + 1
+				return gp
 			}
 		}
 	}
-	return "", 0
+	return nil
 }
 
 func pyClassName(classNode *sitter.Node, src []byte) string {
@@ -81,8 +81,7 @@ func pyImplicitReceiver(fn, param *sitter.Node, src []byte) bool {
 	if fn == nil || param == nil {
 		return false
 	}
-	className, _ := pyDirectClassParent(fn, src)
-	if className == "" {
+	if pyDirectClassParent(fn) == nil {
 		return false
 	}
 	params := fn.ChildByFieldName("parameters")

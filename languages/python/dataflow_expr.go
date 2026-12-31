@@ -221,20 +221,21 @@ func (w *pyFlowWalker) pyCallExprTarget(node *sitter.Node) string {
 	}
 }
 
+func newPyLocalNode(em *tsemitter.NodeEmitter, name string, line, col int) *basetypes.Node {
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindLocal, Name: name,
+		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name)})
+}
+
 func (w *pyFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: true})
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
+	node := newPyLocalNode(w.em, name, line, col)
+	existing := w.em.Result.NodeByID(node.ID)
+	id := w.em.Result.AddNode(node)
+	if id != "" && existing == nil {
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf,
+			SourceFile: w.filePath, Line: line,
+		}))
 	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguagePython,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,
-		SourceFile: w.filePath, Line: line,
-	}))
 	return id
 }
 
@@ -243,7 +244,7 @@ func (w *pyFlowWalker) emitValueFlow(fromID, toID string, line, col int) {
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: fromID, To: basetypes.ToNodeFromID(toID), Kind: basetypes.EdgeValueFlow,
+		From: fromID, To: w.em.Result.EndpointIdentity(toID), Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, SourceCol: col,
 	}))
 }

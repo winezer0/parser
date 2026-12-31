@@ -206,7 +206,7 @@ func (w *pyFlowWalker) emitPyReturnSources(expr *sitter.Node) {
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			From: srcID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: kind,
 			SourceFile: w.filePath, Line: line, SourceCol: col, Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID},
 		}))
 	}

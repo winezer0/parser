@@ -66,12 +66,8 @@ func (w *pyFlowWalker) bindWithTargets(alias *sitter.Node, sources []string) {
 	}
 	w.emitWithCandidates(sources, target, line, col)
 	if w.mode == pyFlowBase || w.facts == nil || !w.facts.Collected {
-		targetNode := basetypes.ToNodeFromID(target)
-		targetNode.ID = ""
-		targetNode.Language = basetypes.LanguagePython
-		canonical := w.em.ToNodeID(targetNode)
 		w.em.Result.Quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapValueDefinitionMissing,
-			FilePath: w.filePath, Symbol: name, NodeID: canonical, Line: line, Column: col, Count: 1})
+			FilePath: w.filePath, Symbol: name, NodeID: target, Line: line, Column: col, Count: 1})
 	}
 	w.scope.bindings[name] = []string{target}
 }

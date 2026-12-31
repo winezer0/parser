@@ -3107,3 +3107,8 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 
 - 类型、接口和枚举发布时登记语法位置及声明节点。方法、构造器、字段和枚举成员引用实际容器，省去重算容器 ID。捕获和值流共用局部声明生成，字段、存储参数和调用链读取结构化端点。
 - 双短 ID 预演通过 Java 的边语义、返回关系、泛型约束和 Spring 路由。普通模式 Java 91.8%、declarations 90.1%、Pipeline 83.5%，定向 vet 通过。CodeIndex 五项定向索引回归通过，覆盖嵌套字段归属、继承字段、返回链、词法和 Spring 路由的后端一致性。
+
+## Python 容器、参数与值流身份
+
+- 方法按直接类语法位置关联已登记容器，同名类的声明分别保留。ORM 使用已经发布的类 ID。参数签名及值流共享真实参数位置，多行参数的读取复用声明节点。局部绑定和外层稳定捕获使用相同构造，路由、WebSocket、配置和消息边直接消费节点。
+- 双短 ID 预演通过跨语言边语义、返回关系、泛型约束和框架路由矩阵。Python 多行参数回归在普通模式和预演模式均通过。普通模式 Python 90.1%，Pipeline 83.5%，定向 vet 通过。CodeIndex 六项回归通过，覆盖双后端事实、生成器捕获、同一行 Lambda、配置及消息契约。

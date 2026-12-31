@@ -32,7 +32,6 @@ type pyFlowWalker struct {
 	src            []byte
 	scope          *pyFlowScope
 	em             *tsemitter.NodeEmitter
-	emittedLocals  map[string]struct{}
 	mode           pyFlowMode
 	facts          *basetypes.FlowFactBuilder
 	locations      *tsemitter.LocationValues
@@ -69,7 +68,6 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 			src:            src,
 			scope:          newPyFlowScope(),
 			em:             em,
-			emittedLocals:  map[string]struct{}{},
 			mode:           mode,
 			facts:          facts,
 		}
@@ -91,7 +89,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 		walker := &pyFlowWalker{
 			ownerID: ownerID, ownerStartLine: int(node.StartPoint().Row) + 1,
 			ownerReceiver: pyCallerReceiverType(ownerID, result), filePath: filePath,
-			src: src, scope: newPyFlowScope(), em: em, emittedLocals: map[string]struct{}{},
+			src: src, scope: newPyFlowScope(), em: em,
 			mode: mode, facts: facts,
 		}
 		walker.seedParams(node)
@@ -110,7 +108,7 @@ func (h *PyHandler) emitPyDataflow(em *tsemitter.NodeEmitter, src []byte, mode p
 		walker := &pyFlowWalker{
 			ownerID: ownerID, ownerStartLine: int(node.StartPoint().Row) + 1,
 			filePath: filePath, src: src, scope: newPyFlowScope(), em: em,
-			emittedLocals: map[string]struct{}{}, mode: mode, facts: facts,
+			mode: mode, facts: facts,
 		}
 		walker.seedGeneratorCapturedParams(node)
 		walker.walk(node.ChildByFieldName("body"))
@@ -199,7 +197,7 @@ func (w *pyFlowWalker) pyStableEnclosingLocals(fn, generator *sitter.Node) (map[
 				assigned[name] = true
 				count[name]++
 				if direct && node.EndByte() <= generator.StartByte() {
-					stable[name] = w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: int(left.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column), FilePath: w.filePath, IsResolved: true})
+					stable[name] = newPyLocalNode(w.em, name, int(left.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(left.StartPoint().Column)).ID
 				}
 			}
 		}
@@ -232,7 +230,7 @@ func (w *pyFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" || pyImplicitReceiver(fn, p, w.src) {
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), Language: basetypes.LanguagePython, IsResolved: true})
+		paramID := newPyParameterNode(w.em, p, name, nil).ID
 		w.scope.bindings[strings.TrimLeft(name, "*")] = []string{paramID}
 	}
 }

@@ -22,7 +22,7 @@ func pyVisibilityByUnderscore(name string) string {
 func (h *PyHandler) emitFunction(
 	defNode *sitter.Node, src []byte,
 	em *tsemitter.NodeEmitter,
-	annotationSeen map[string]bool,
+	annotationSeen map[string]bool, classIDs map[uint32]string,
 ) string {
 	nameNode := defNode.ChildByFieldName("name")
 	if nameNode == nil {
@@ -35,9 +35,8 @@ func (h *PyHandler) emitFunction(
 	doc := extractPythonDoc(defNode, src)
 	visibility := pyVisibilityByUnderscore(name)
 
-	className, classLine := pyDirectClassParent(defNode, src)
-	if className != "" {
-		return h.emitMethodNode(name, className, classLine, doc, visibility,
+	if class := pyDirectClassParent(defNode); class != nil {
+		return h.emitMethodNode(name, pyClassName(class, src), classIDs[class.StartByte()], doc, visibility,
 			startLine, endLine, defNode, src, em, annotationSeen)
 	}
 	return h.emitFunctionNode(name, doc, visibility,
@@ -45,7 +44,7 @@ func (h *PyHandler) emitFunction(
 }
 
 func (h *PyHandler) emitMethodNode(
-	name, className string, classLine int, doc, visibility string,
+	name, className, classID, doc, visibility string,
 	startLine, endLine int,
 	defNode *sitter.Node, src []byte,
 	em *tsemitter.NodeEmitter,
@@ -71,21 +70,9 @@ func (h *PyHandler) emitMethodNode(
 	em.Result.AddNode(nodeAuto63)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto63.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto63.ID
-	typeID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       className,
-			NodeKind:   basetypes.KindType,
-			StartLine:  classLine,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			TypeName:   "",
-			ArgCount:   nil,
-			IsResolved: true,
-		})
-
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNode{ID: typeID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: startLine}))
+	if classID != "" {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: em.Result.EndpointIdentity(classID), Kind: basetypes.EdgeMemberOf, Line: startLine}))
+	}
 	h.emitPyAnnotationEdges(defNode, id, startLine, src, em, annotationSeen)
 	h.emitPyFunctionShape(id, defNode, src, em, startLine)
 	body := defNode.ChildByFieldName("body")
@@ -145,29 +132,15 @@ func (h *PyHandler) emitClass(
 	name := nameNode.Content(src)
 	startLine := int(classNode.StartPoint().Row) + 1
 	endLine := int(classNode.EndPoint().Row) + 1
-	if !em.TryAdd(em.DupeKey(name)) {
-		id :=
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       name,
-				NodeKind:   basetypes.KindType,
-				StartLine:  startLine,
-				StartCol:   0,
-				PkgName:    em.PkgName,
-				TypeName:   "",
-				ArgCount:   nil,
-				IsResolved: true,
-			})
-
-		h.emitPyAnnotationEdges(classNode, id, startLine, src, em, annotationSeen)
-		return ""
-	}
 	meta := map[string]any{basetypes.MetaVisibility: pyVisibilityByUnderscore(name)}
 	if doc := extractPythonDoc(classNode, src); doc != "" {
 		meta[basetypes.MetaDoc] = doc
 	}
 	nodeAuto156 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.StartPoint().Column), EndLine: endLine, EndCol: basetypes.SourceColumnFromTreeSitterColumn(classNode.EndPoint().Column), TypeName: "", Meta: meta, ArgCount: nil})
+	if !em.TryAddID(nodeAuto156.ID) {
+		h.emitPyAnnotationEdges(classNode, nodeAuto156.ID, startLine, src, em, annotationSeen)
+		return ""
+	}
 	em.Result.AddNode(nodeAuto156)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto156.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: startLine}))
 	id := nodeAuto156.ID

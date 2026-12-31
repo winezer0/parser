@@ -34,3 +34,28 @@ func TestPythonMixedParameterShapeChecksArity(t *testing.T) {
 		t.Errorf("missing params %v", want)
 	}
 }
+
+// TestPythonMultilineParameterUsesPublishedDeclaration verifies the value-flow source and signature agree.
+func TestPythonMultilineParameterUsesPublishedDeclaration(t *testing.T) {
+	const source = "class Service:\n    def handle(\n        self,\n        item,\n    ):\n        local = item\n        return local\n"
+	result, err := NewPythonExtractor().Extract("multiline.py", []byte(source), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parameter *basetypes.Node
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindParam && node.Name == "item" {
+			parameter = node
+			break
+		}
+	}
+	if parameter == nil || parameter.StartLine != 4 {
+		t.Fatalf("parameter declaration = %+v, want line 4", parameter)
+	}
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeValueFlow && edge.From == parameter.ID && result.EdgeTargetIdentity(edge).Name == "local" {
+			return
+		}
+	}
+	t.Fatal("local binding did not use the published parameter ID")
+}

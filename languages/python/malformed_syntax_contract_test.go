@@ -41,8 +41,7 @@ func TestPythonAbsentSyntaxNodesDoNotCreateEvidence(t *testing.T) {
 	if pyAnnotationNode(nil) != nil || len(pyCompositeTypeNames(nil, nil)) != 0 {
 		t.Error("absent annotation created type evidence")
 	}
-	parent, _ := pyDirectClassParent(nil, nil)
-	if pyRaiseExceptionName(nil, nil) != "" || parent != "" {
+	if pyRaiseExceptionName(nil, nil) != "" || pyDirectClassParent(nil) != nil {
 		t.Error("absent owner created exception or class evidence")
 	}
 	if pyStringLiteralContent(nil, nil) != "" || isPyBaseSource(nil) {

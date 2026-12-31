@@ -61,7 +61,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		if callerID == em.FileID {
 			edgeKind = basetypes.EdgeDefines
 		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: edgeKind,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: wsNode.IdentityTarget(), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: line, SourceCol: startCol, SourceNode: decoratorCall, Origin: basetypes.OriginASTResolved}))
 	}
 	for _, match := range pyWSRe.FindAllStringSubmatchIndex(text, -1) {
@@ -144,7 +144,7 @@ func (h *PyHandler) emitPyDjangoChannelsWebSockets(src []byte, em *tsemitter.Nod
 			if callerID == "" {
 				callerID = em.FileID
 			}
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeDefines,
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: wsNode.IdentityTarget(), Kind: basetypes.EdgeDefines,
 				SourceFile: em.FilePath, Line: line, SourceCol: startCol, SourceNode: callNode, Origin: basetypes.OriginASTInferred}))
 		}
 	}
@@ -248,7 +248,7 @@ func (h *PyHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		}
 		seen[configNode.ID] = struct{}{}
 		em.Result.AddNode(configNode)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(configNode.ID), Kind: basetypes.EdgeReadsConfig,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: configNode.IdentityTarget(), Kind: basetypes.EdgeReadsConfig,
 			SourceFile: em.FilePath, Line: line, SourceNode: node, Origin: basetypes.OriginASTInferred}))
 	})
 }
