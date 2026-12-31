@@ -68,17 +68,13 @@ func (e *Edge) NormalizeEdge() {
 	}
 }
 
-// normalizeEdgeTarget captures legacy producer facts and discards stale facts after retargeting.
+// normalizeEdgeTarget reads available identity facts without adding them during a graph copy.
 func normalizeEdgeTarget(e *Edge) ToNode {
 	if target := e.UnresolvedTarget; target != nil && target.ID == e.To {
 		return *target
 	}
-	target := ToNodeFromID(e.To)
 	e.UnresolvedTarget = nil
-	if target.ID != "" && !target.IsResolved {
-		e.UnresolvedTarget = &target
-	}
-	return target
+	return ToNodeFromID(e.To)
 }
 
 // StableEdgeSignature returns a stable signature for deduplicating logical edges.

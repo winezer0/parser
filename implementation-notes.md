@@ -6,9 +6,9 @@ Local endpoint rebinding clears the previous virtual target facts when selecting
 
 ## 2027-01-01 Structured unresolved edge targets
 
-Emitters retain the structured virtual target alongside the edge endpoint. Edge normalization supplies the facts for remaining canonical producers. Retargeting to a materialized node discards the virtual target facts. Scope changes rebuild the endpoint from the facts and preserve its encoding. Pending dataflow and detached edge copies keep their own target facts and arity bounds.
+Emitters retain the structured virtual target alongside the edge endpoint. Legacy canonical producers can still supply the facts through their existing IDs. Copy and normalization preserve the presence of explicit facts. Retargeting to a materialized node discards the virtual target facts. Scope changes rebuild the endpoint from the facts and preserve its encoding. Pending dataflow and detached edge copies keep their own target facts and arity bounds.
 
-The differential normalization test retains the previous edge and provenance expectations and checks the additional target facts against the canonical fixture. Native endpoint tests cover scope changes, retargeting, dataflow and mismatched facts.
+The differential normalization test retains the previous edge and provenance expectations. Native endpoint tests cover scope changes, retargeting, dataflow and mismatched facts.
 
 ## 2026-12-28 Java String access and slicing declarations
 

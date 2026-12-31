@@ -138,11 +138,6 @@ func assertNormalizeEdgeParity(t testing.TB, raw *Edge) {
 		wantAlias, gotAlias = want.Meta, got.Meta
 	}
 	frozenNormalizeEdge(want)
-	if want != nil {
-		if target := ToNodeFromID(want.To); target.ID != "" && !target.IsResolved {
-			want.UnresolvedTarget = target.Clone()
-		}
-	}
 	got.NormalizeEdge()
 	if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(wantAlias, gotAlias) {
 		t.Fatalf("normalization differs: raw=%#v\ngot=%#v\nwant=%#v\ngot alias=%#v want alias=%#v", raw, got, want, gotAlias, wantAlias)
