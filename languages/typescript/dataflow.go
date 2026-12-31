@@ -51,7 +51,6 @@ type tsFlowWalker struct {
 	scope          *tsFlowScope
 	em             *tsemitter.NodeEmitter
 	fieldIndex     tsFieldInfoIndex
-	emittedLocals  map[string]struct{}
 	mode           tsFlowMode
 	facts          *basetypes.FlowFactBuilder
 }
@@ -108,7 +107,6 @@ func (h *TSHandler) emitTSDataflow(em *tsemitter.NodeEmitter, src []byte, mode t
 			scope:          newTSFlowScope(),
 			em:             em,
 			fieldIndex:     fieldIndex,
-			emittedLocals:  map[string]struct{}{},
 			mode:           mode,
 			facts:          facts,
 		}
@@ -170,17 +168,25 @@ func (w *tsFlowWalker) seedParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := tsParamNodeID(name, basetypes.ParameterIndexFromZeroBased(pos), w.filePath, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), w.em)
+		w.seedParameterBinding(param, name, basetypes.ParameterIndexFromZeroBased(pos))
 		pos++
-		if w.mode != tsFlowStructural {
-			w.ensureParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), pos)
-		}
-		w.scope.bindings[name] = []string{paramID}
 		typeName := normalizeTypeName(tsParamTypeRaw(param, w.src))
 		if typeName != "" {
 			w.scope.types[name] = typeName
 		}
 	}
+}
+
+// seedParameterBinding shares the signature identity across structural and value-flow passes.
+func (w *tsFlowWalker) seedParameterBinding(param *sitter.Node, name string, position int) {
+	node := jsts.PrepareFlowBinding(w.em, basetypes.KindParam, name,
+		basetypes.SourceLineFromTreeSitterRow(param.StartPoint().Row),
+		basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
+	id := node.ID
+	if w.mode != tsFlowStructural {
+		id = jsts.PublishFlowBinding(w.em, w.ownerID, node, position)
+	}
+	w.scope.bindings[name] = []string{id}
 }
 
 // seedVisibleBindings carries outer parameters and preceding local declarations into a nested callable.
@@ -202,8 +208,8 @@ func (w *tsFlowWalker) seedVisibleBindings(fn *sitter.Node) {
 			if name == "" || len(w.scope.bindings[name]) != 0 {
 				continue
 			}
-			id := tsParamNodeID(name, basetypes.ParameterIndexFromZeroBased(i), w.filePath, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), w.em)
-			w.scope.bindings[name] = []string{id}
+			node := jsts.PrepareFlowBinding(w.em, basetypes.KindParam, name, basetypes.SourceLineFromTreeSitterRow(param.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
+			w.scope.bindings[name] = []string{node.ID}
 			if typeName := normalizeTypeName(tsParamTypeRaw(param, w.src)); typeName != "" {
 				w.scope.types[name] = typeName
 			}
@@ -233,7 +239,8 @@ func (w *tsFlowWalker) seedPrecedingLocalTypes(scope *sitter.Node, before uint32
 			}
 			line := int(nameNode.StartPoint().Row) + 1
 			col := basetypes.SourceColumnFromTreeSitterColumn(nameNode.StartPoint().Column)
-			w.scope.bindings[name] = []string{tsLocalNodeID(name, line, col, w.filePath, w.em)}
+			node := jsts.PrepareFlowBinding(w.em, basetypes.KindLocal, name, line, col)
+			w.scope.bindings[name] = []string{node.ID}
 			typeName := normalizeTypeName(tsParamTypeRaw(decl, w.src))
 			if typeName == "" {
 				typeName = w.constructorTypeName(decl.ChildByFieldName("value"))
@@ -255,12 +262,8 @@ func (w *tsFlowWalker) seedDestructuredParam(node *sitter.Node, pos *int) {
 		if name == "" {
 			return
 		}
-		paramID := tsParamNodeID(name, basetypes.ParameterIndexFromZeroBased(*pos), w.filePath, int(node.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), w.em)
+		w.seedParameterBinding(node, name, basetypes.ParameterIndexFromZeroBased(*pos))
 		*pos++
-		if w.mode != tsFlowStructural {
-			w.ensureParamNode(paramID, name, int(node.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column), *pos)
-		}
-		w.scope.bindings[name] = []string{paramID}
 	case "array_pattern", "object_pattern":
 		for i := 0; i < int(node.NamedChildCount()); i++ {
 			w.seedDestructuredParam(node.NamedChild(i), pos)

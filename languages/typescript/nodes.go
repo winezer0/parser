@@ -247,7 +247,7 @@ func (h *TSHandler) emitClassProperty(m prequery.QueryResult, em *tsemitter.Node
 	}
 	id := em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindField, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: className, Meta: meta, ArgCount: nil}))
 	if ownerID := tsIndexSignatureOwnerID(def.Node, className, em.Result); ownerID != "" {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	}
 }
 

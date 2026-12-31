@@ -120,7 +120,7 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
 			removeHistoricalGraphExtensions(t, result)
-			if tc.filePath == "Main.kt" {
+			if tc.filePath == "main.js" || tc.filePath == "Main.kt" {
 				projectLegacyLocalFlow(t, result)
 			}
 			require.NotNil(t, result.LexicalSnapshot)
@@ -163,6 +163,9 @@ func TestLexicalSnapshotContractMigration(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
 			removeHistoricalGraphExtensions(t, result)
+			if tc.filePath == "main.js" {
+				projectLegacyLocalFlow(t, result)
+			}
 			for _, node := range result.Nodes {
 				if node.Language == basetypes.LanguageGo && node.Kind == basetypes.KindFunction {
 					// Keep the historical wire migration baseline independent of new callable metadata.

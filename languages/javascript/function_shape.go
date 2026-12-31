@@ -36,7 +36,6 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 		}
 		name = jsParameterBindingName(name)
 		startLine := int(param.StartPoint().Row) + 1
-		paramID := jsParamNodeID(name, pos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: basetypes.ParameterIndexFromZeroBased(pos)}
 		if param.Type() == jsRestPattern {
 			meta[basetypes.MetaVariadic] = true
@@ -50,14 +49,14 @@ func (h *JSHandler) emitJSFunctionShapeSubGraph(ownerID string, declNode *sitter
 			meta[key] = value
 		}
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column),
 			EndLine: int(param.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
-			Language: "javascript", Meta: meta,
+			Language: basetypes.LanguageJavaScript, Meta: meta,
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			From: node.ID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
 		pos++

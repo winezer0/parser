@@ -75,7 +75,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			// Attribute new object identities while preserving the independent historical graph digest.
 			removeHistoricalGraphExtensions(t, first)
 			switch fixture.filePath {
-			case "main.c", "Program.cs", "Main.kt", "main.rs":
+			case "main.c", "Program.cs", "main.js", "Main.kt", "main.rs":
 				projectLegacyLocalFlow(t, first)
 			}
 			// Compare semantic baselines independently from the shared wire-version bump.

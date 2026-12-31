@@ -111,7 +111,7 @@ func (h *JSHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	if className != "" {
 		// Where is the level
 		if ownerID := em.FindNodeID(basetypes.KindType, className); ownerID != "" {
-			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
+			edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 			em.Result.AddEdge(edge)
 		}
 	}
@@ -132,7 +132,7 @@ func (h *JSHandler) emitClassArrowField(m prequery.QueryResult, em *tsemitter.No
 	h.emitJSFunctionShapeSubGraph(methodID, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	// Where is the level
 	if ownerID := em.FindNodeID(basetypes.KindType, className); ownerID != "" {
-		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: methodID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
 		em.Result.AddEdge(edge)
 	}
 }

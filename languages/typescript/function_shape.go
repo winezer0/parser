@@ -92,7 +92,6 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			startLine = declLine
 		}
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
-		paramID := tsParamNodeID(name, publicPos, filePath, startLine, basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), em)
 		meta := map[string]any{basetypes.MetaPosition: publicPos}
 		if isVariadic {
 			meta[basetypes.MetaVariadic] = true
@@ -105,14 +104,14 @@ func (h *TSHandler) emitTSParamNodes(ownerID string, params *sitter.Node, src []
 			meta[key] = value
 		}
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column),
 			EndLine: int(decl.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.EndPoint().Column),
-			Language: "typescript", Meta: meta,
+			Language: basetypes.LanguageTypeScript, Meta: meta,
 		})
-		result.AddNode(node)
+		paramID := result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			From: paramID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
@@ -227,9 +226,6 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		if name == "" {
 			continue
 		}
-		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: filePath, TypeName: "", Name: name, IsResolved: true}
-		tn.StartLine = line
-		gpID := em.ToNodeID(tn)
 		meta := map[string]any{}
 		if b := tp["bound"]; b != "" {
 			meta[basetypes.MetaBound] = b
@@ -237,13 +233,13 @@ func (h *TSHandler) emitTSGenericParamNodes(ownerID string, decl *sitter.Node, s
 		if d := tp["default"]; d != "" {
 			meta[basetypes.MetaDefault] = d
 		}
-		result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			ID: gpID, Kind: basetypes.KindGenericParam, Name: name, FilePath: filePath,
+		gpID := result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+			Kind: basetypes.KindGenericParam, Name: name, FilePath: filePath,
 			StartLine: line, StartCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column), EndLine: line,
-			EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column) + len(name), Language: "typescript", Meta: meta,
+			EndCol: basetypes.SourceColumnFromTreeSitterColumn(decl.StartPoint().Column) + len(name), Language: basetypes.LanguageTypeScript, Meta: meta,
 		}))
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: gpID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			From: gpID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: filePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 		// generic constraint type reference: <T extends SomeType> where SomeType is the typed_as target

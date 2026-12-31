@@ -3,6 +3,7 @@ package javascript
 import (
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/languages/langutils/jsts"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -66,7 +67,7 @@ func (w *jsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := jsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+				return []string{w.em.ToNodeID(callee)}
 			}
 		}
 	case "number":
@@ -240,41 +241,10 @@ func jsStringLiteralFieldName(node *sitter.Node, src []byte) string {
 	return ""
 }
 
-func (w *jsFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
-	for _, node := range w.em.Result.Nodes {
-		if node.ID == paramID {
-			if node.Meta == nil {
-				node.Meta = map[string]any{}
-			}
-			if _, exists := node.Meta[basetypes.MetaPosition]; !exists {
-				node.Meta[basetypes.MetaPosition] = position
-			}
-			return
-		}
-	}
-
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageJavaScript, Meta: map[string]any{basetypes.MetaPosition: position},
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
-}
-
-// TODO Improve the column value passing of ensureLocalNode
+// ensureLocalNode publishes the local declaration at its binding position.
 func (w *jsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := jsLocalNodeID(name, line, col, w.filePath, w.em)
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageJavaScript,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
-	return id
+	node := jsts.PrepareFlowBinding(w.em, basetypes.KindLocal, name, line, col)
+	return jsts.PublishFlowBinding(w.em, w.ownerID, node, 0)
 }
 
 func (w *jsFlowWalker) emitValueFlow(fromID, toID string, line, col int) {

@@ -45,7 +45,6 @@ type jsFlowWalker struct {
 	em             *tsemitter.NodeEmitter
 	fieldIndex     jsFieldInfoIndex
 	typeIndex      *jsTypeIndex
-	emittedLocals  map[string]struct{}
 	seenNodes      map[uintptr]struct{}
 	mode           jsFlowMode
 	facts          *basetypes.FlowFactBuilder
@@ -94,7 +93,6 @@ func (h *JSHandler) emitJSDataflow(em *tsemitter.NodeEmitter, src []byte, mode j
 			em:             em,
 			fieldIndex:     fieldIndex,
 			typeIndex:      typeIndex,
-			emittedLocals:  map[string]struct{}{},
 			seenNodes:      map[uintptr]struct{}{},
 			mode:           mode,
 			facts:          facts,
@@ -154,14 +152,8 @@ func (w *jsFlowWalker) seedParams(fn *sitter.Node) {
 		}
 		line := int(param.StartPoint().Row) + 1
 		col := basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column)
-		paramID := jsParamNodeID(name, pos, w.filePath, line, col, w.em)
-		for _, existing := range w.em.Result.Nodes {
-			if existing.Kind == basetypes.KindParam && existing.Name == name && existing.StartLine == line && existing.StartCol == col {
-				paramID = existing.ID
-				break
-			}
-		}
-		w.ensureParamNode(paramID, name, line, col, basetypes.ParameterIndexFromZeroBased(pos))
+		node := jsts.PrepareFlowBinding(w.em, basetypes.KindParam, name, line, col)
+		paramID := jsts.PublishFlowBinding(w.em, w.ownerID, node, basetypes.ParameterIndexFromZeroBased(pos))
 		pos++
 		w.scope.bindings[strings.TrimPrefix(name, "...")] = []string{paramID}
 	}

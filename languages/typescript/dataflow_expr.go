@@ -1,11 +1,12 @@
 package typescript
 
 import (
-	"github.com/winezer0/parser/tsemitter"
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/languages/langutils/endpoints"
+	"github.com/winezer0/parser/languages/langutils/jsts"
+	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -96,7 +97,7 @@ func (w *tsFlowWalker) exprSources(node *sitter.Node) []string {
 		if functionNode != nil {
 			callee := tsCallTarget(functionNode, w.src)
 			if callee.Name != "" {
-				return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+				return []string{w.em.ToNodeID(callee)}
 			}
 		}
 	}
@@ -339,36 +340,10 @@ func (w *tsFlowWalker) resolveExprType(node *sitter.Node) string {
 	}
 }
 
-// ensureParamNode retains the declared argument slot on flow-created parameters.
-func (w *tsFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
-	for _, node := range w.em.Result.Nodes {
-		// Destructured bindings may use a flow slot that differs from the formal slot.
-		if node.ID == paramID || (node.Kind == basetypes.KindParam && node.Name == name && node.FilePath == w.filePath && node.StartLine == line && node.StartCol == col) {
-			return
-		}
-	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageTypeScript, Meta: map[string]any{basetypes.MetaPosition: position},
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
-}
-
-// TODO improve column value passing in ensureLocalNode
+// ensureLocalNode publishes the local declaration at its binding position.
 func (w *tsFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := tsLocalNodeID(name, line, col, w.filePath, w.em)
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
-		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
-		Language: basetypes.LanguageTypeScript,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
-	return id
+	node := jsts.PrepareFlowBinding(w.em, basetypes.KindLocal, name, line, col)
+	return jsts.PublishFlowBinding(w.em, w.ownerID, node, 0)
 }
 
 func (w *tsFlowWalker) emitValueFlow(fromID, toID string, line, col int) {

@@ -121,7 +121,7 @@ func (w *tsFlowWalker) returnSources(node *sitter.Node) []string {
 	if callee.Name == "" && callee.ID == "" {
 		return w.flowSources(node)
 	}
-	return []string{w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false})}
+	return []string{w.em.ToNodeID(callee)}
 }
 
 // needsCallResultEdge lets standalone FullValueFlow emit returns omitted by BaseValueFlow.
@@ -239,14 +239,14 @@ func materializeTSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		em.Result.AddEdge(edge)
 	}
 	for _, result := range fact.ResultFacts {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: fact.ResultMetadata(result)})
 		em.Result.AddEdge(edge)
 	}
 }
 
 // emitTSFactValueFlow emits one collected TypeScript value-flow fact.
 func emitTSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneTSFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Origin: basetypes.OriginASTInferred, Meta: cloneTSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

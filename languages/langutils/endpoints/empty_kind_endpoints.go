@@ -43,7 +43,7 @@ func normalizeEmptyKindEndpoint(tn basetypes.ToNode, edge *basetypes.Edge, em *t
 	if tn.NodeKind != "" && tn.Name == "" && tn.Method != "" {
 		tn.Name = tn.Method
 	} else if tn.NodeKind == "" && tn.Name != "" && shouldNormalizeCallableSlot(edge, fromSide) {
-		callable := callableToNode(tn.Name, edge, em.Language)
+		callable := UnresolvedCallable(tn.Name, symbolReceiverType(edge), em.Language)
 		if nativeErr == nil {
 			tn.NodeKind, tn.Name, tn.TypeName, tn.Method = callable.NodeKind, callable.Name, callable.TypeName, callable.Method
 		} else {
@@ -76,12 +76,16 @@ func shouldNormalizeCallableSlot(edge *basetypes.Edge, fromSide bool) bool {
 	return false
 }
 
-func callableToNode(name string, edge *basetypes.Edge, lang string) basetypes.ToNode {
+// UnresolvedCallable records the available symbol facts before assigning an endpoint ID.
+func UnresolvedCallable(name, receiverType, lang string) basetypes.ToNode {
+	if name == "" {
+		return basetypes.ToNode{}
+	}
 	receiver, method, ok := callsutils.SplitReceiverCallName(name)
 	if !ok {
 		return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: name, Language: lang}
 	}
-	receiver = nonEmptyString(symbolReceiverType(edge), receiver)
+	receiver = nonEmptyString(receiverType, receiver)
 	return basetypes.ToNode{
 		NodeKind: basetypes.KindMethod,
 		Name:     method,

@@ -246,7 +246,7 @@ func (p jsPropertyEmitter) emit(access jsPropertyOccurrence) {
 		to.TypeName = receiver
 		meta = map[string]any{basetypes.MetaReceiverType: receiver}
 		if field := p.fields[receiver+"::"+access.name]; !access.dynamic && field.id != "" {
-			to = basetypes.ToNodeFromID(field.id)
+			to = p.em.Result.EndpointIdentity(field.id)
 			if field.isStatic {
 				meta[basetypes.MetaIsStaticAccess] = true
 			}

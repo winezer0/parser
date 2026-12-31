@@ -20,8 +20,7 @@ function subscribe() { kafka.subscribe("orders.created", handler); }`)
 
 // TestTypeScriptPubSubUsesCallLocationAndReceiver checks repeated calls and transport evidence.
 func TestTypeScriptPubSubUsesCallLocationAndReceiver(t *testing.T) {
-	source := []byte(`function first() { kafka.publish("orders", payload); } function second() { kafka.publish("orders", payload); }
-function other() { redis.publish("orders", payload); }
+	source := []byte(`function first() { kafka.publish("orders", payload); } function second() { kafka.publish("orders", payload); } function other() { redis.publish("orders", payload); }
 function ignore() { const text = 'kafka.publish("fake", payload)'; }`)
 	result, err := NewTypeScriptExtractor().Extract("topics.ts", source, nil)
 	if err != nil {
@@ -39,16 +38,25 @@ function ignore() { const text = 'kafka.publish("fake", payload)'; }`)
 		if edge.Kind != basetypes.EdgeEmits {
 			continue
 		}
-		name := basetypes.ToNodeFromID(edge.To).Name
-		key := edge.From + ":" + name
+		topic := result.NodeByID(edge.To)
+		if topic == nil {
+			t.Fatalf("unknown topic %q", edge.To)
+		}
+		key := edge.From + ":" + topic.Name
 		if transport, ok := want[key]; ok {
 			if edge.Meta[basetypes.MetaTransport] != transport {
 				t.Fatalf("%s transport=%v, want %s", key, edge.Meta[basetypes.MetaTransport], transport)
 			}
+			if topic.Meta[basetypes.MetaTransport] != transport {
+				t.Fatalf("%s topic transport=%v, want %s", key, topic.Meta[basetypes.MetaTransport], transport)
+			}
+			if previous := targets[transport]; previous != "" && previous != edge.To {
+				t.Fatalf("%s topic was published under two identities: %q and %q", transport, previous, edge.To)
+			}
 			delete(want, key)
 			targets[transport] = edge.To
 		}
-		if name == "fake" {
+		if topic.Name == "fake" {
 			t.Fatal("string contents emitted a pubsub event")
 		}
 	}

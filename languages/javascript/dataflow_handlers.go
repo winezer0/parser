@@ -275,7 +275,7 @@ func (w *jsFlowWalker) handleReturnExpression(expr *sitter.Node) {
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			From: srcID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: kind,
 			SourceFile: w.filePath, Line: line, SourceCol: col,
 		}))
 	}
@@ -308,12 +308,7 @@ func (w *jsFlowWalker) returnSources(node *sitter.Node) []string {
 	if callee.Name == "" && callee.ID == "" {
 		return w.flowSources(node)
 	}
-	return []string{
-
-		w.em.ToNodeID(basetypes.ToNode{
-			NodeKind: basetypes.KindFunction, Name: callee.Name, IsResolved: false,
-		}),
-	}
+	return []string{w.em.ToNodeID(callee)}
 }
 
 func (w *jsFlowWalker) bindPatternValue(patternNode, valueNode *sitter.Node) {

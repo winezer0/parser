@@ -127,7 +127,7 @@ func (h *TSHandler) emitTSClosureFacts(ownerID string, body *sitter.Node, src []
 			return false
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+			From: closureID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: em.FilePath, Line: int(n.StartPoint().Row) + 1, Origin: basetypes.OriginASTResolved,
 		}))
 		h.emitTSClosureCaptures(closureID, n, src, em.FilePath, em.Result, em)

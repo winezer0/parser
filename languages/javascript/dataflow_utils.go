@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/modelutils/callsyntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -26,14 +27,6 @@ func jsParamName(node *sitter.Node, src []byte) string {
 		}
 	}
 	return ""
-}
-
-func jsParamNodeID(name string, pos int, filePath string, line, col int, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: filePath, StartLine: line, StartCol: col, IsResolved: false})
-}
-
-func jsLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: filePath, IsResolved: false})
 }
 
 func jsIsPatternNode(node *sitter.Node) bool {
@@ -109,11 +102,7 @@ func jsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 	if node == nil {
 		return basetypes.ToNode{}
 	}
-	name := strings.TrimSpace(node.Content(src))
-	if name == "" {
-		return basetypes.ToNode{}
-	}
-	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
+	return endpoints.UnresolvedCallable(strings.TrimSpace(node.Content(src)), "", basetypes.LanguageJavaScript)
 }
 
 func dedupeStrings(values []string) []string {
@@ -231,7 +220,8 @@ func materializeJSBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitJSFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		emitJSFactValueFlow(basetypes.AssignmentFact{Source: fact.Source, Target: fact.Target, Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta}, em)
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta})
+		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
 		materializeJSCallFact(fact, em)
@@ -256,14 +246,14 @@ func materializeJSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 			meta[basetypes.MetaSemanticCategory] = fact.Semantic.Category
 			meta[basetypes.MetaHelper] = fact.Semantic.Helper
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Callee, To: toNode, Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
 
 // emitJSFactValueFlow emits one collected assignment fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJSFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Origin: basetypes.OriginASTInferred, Meta: cloneJSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

@@ -22,7 +22,7 @@ var tsPubSubMethods = map[string]string{
 func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
 	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
-	seen := make(map[string]bool)
+	topics := make(map[string]*basetypes.Node)
 	for _, call := range index.Nodes("call_expression") {
 		method, receiver := tsPubSubCallParts(call, src)
 		role := tsPubSubMethods[method]
@@ -40,12 +40,11 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 			continue
 		}
 		line := int(call.StartPoint().Row) + 1
-		topicID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: transport + ":" + topic, Ecosys: "pubsub", IsResolved: true})
-		if !seen[topicID] {
-			seen[topicID] = true
-			contractID := graphrelations.BuildTopicContractID(transport, "", topic)
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-				ID: topicID, Kind: basetypes.KindEvent, Name: topic,
+		contractID := graphrelations.BuildTopicContractID(transport, "", topic)
+		node := topics[contractID]
+		if node == nil {
+			node = em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
+				Kind: basetypes.KindEvent, Name: topic, QualName: contractID,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "pubsub",
 				StartLine: line, EndLine: line,
 				Meta: map[string]any{
@@ -53,14 +52,16 @@ func (h *TSHandler) ProcessPubSub(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 					basetypes.MetaTransport: transport, basetypes.MetaRole: basetypes.PubSubRoleUnknown,
 					basetypes.MetaContractID: contractID,
 				},
-			}))
+			})
+			em.Result.AddNode(node)
+			topics[contractID] = node
 		}
 		edgeKind := basetypes.EdgeEmits
 		if role == basetypes.PubSubRoleSubscribe {
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: ownerID, To: basetypes.ToNodeFromID(topicID), Kind: edgeKind,
+			From: ownerID, To: node.IdentityTarget(), Kind: edgeKind,
 			SourceNode: call, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: role, basetypes.MetaMethod: method},
 		}))

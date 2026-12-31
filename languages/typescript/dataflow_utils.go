@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/parser/basetypes"
-	"github.com/winezer0/parser/tsemitter"
+	"github.com/winezer0/parser/languages/langutils/endpoints"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
@@ -290,19 +290,7 @@ func tsCallTarget(node *sitter.Node, src []byte) basetypes.ToNode {
 			}
 		}
 	}
-	name := strings.TrimSpace(node.Content(src))
-	if name == "" {
-		return basetypes.ToNode{}
-	}
-	return basetypes.ToNode{ID: "[" + name + "]", Name: name, IsResolved: true}
-}
-
-func tsParamNodeID(name string, pos int, filePath string, line, col int, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: basetypes.ParameterIndexFromZeroBased(pos), FilePath: filePath, StartLine: line, StartCol: col, IsResolved: false})
-}
-
-func tsLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: filePath, IsResolved: false})
+	return endpoints.UnresolvedCallable(strings.TrimSpace(node.Content(src)), "", basetypes.LanguageTypeScript)
 }
 
 func dedupeStrings(values []string) []string {

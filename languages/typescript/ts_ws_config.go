@@ -217,7 +217,7 @@ func joinNestWebSocketPath(namespace, message string) string {
 func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx *basetypes.HandlerCtx) {
 	index := ctx.GetSyntaxFacts(em.Root)
 	hc, _ := basetypes.GetTyped[tsHandlerContext](ctx, tsCtxKey)
-	seen := make(map[string]struct{})
+	keys := make(map[string]*basetypes.Node)
 	for _, member := range index.Nodes("member_expression") {
 		object := member.ChildByFieldName("object")
 		property := member.ChildByFieldName("property")
@@ -230,21 +230,22 @@ func (h *TSHandler) ProcessConfigKeys(src []byte, em *tsemitter.NodeEmitter, ctx
 		if callerID == "" {
 			continue
 		}
-		keyID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "env", Name: key, IsResolved: true})
-		contractID := graphrelations.BuildContractID("env", "read", key)
-		if _, ok := seen[keyID]; !ok {
-			seen[keyID] = struct{}{}
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-				ID: keyID, Kind: basetypes.KindConfigKey, Name: key,
+		node := keys[key]
+		if node == nil {
+			contractID := graphrelations.BuildContractID("env", "read", key)
+			node = em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
+				Kind: basetypes.KindConfigKey, Name: key,
 				FilePath: em.FilePath, Language: basetypes.LanguageTypeScript, Ecosys: "env",
 				StartLine: line, EndLine: line,
 				Meta: map[string]any{
 					basetypes.MetaSource: "env", basetypes.MetaKey: key, basetypes.MetaContractID: contractID,
 				},
-			}))
+			})
+			em.Result.AddNode(node)
+			keys[key] = node
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: basetypes.EdgeReadsConfig,
+			From: callerID, To: node.IdentityTarget(), Kind: basetypes.EdgeReadsConfig,
 			SourceNode: member, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}

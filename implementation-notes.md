@@ -3088,3 +3088,11 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - C# 与 Rust 在函数签名和数据流阶段复用参数声明，局部变量直接生成已解析身份。Rust 方法、字段、枚举成员及泛型约束关联实际已发布节点，消除不完整的预计算标识。Rust 的保守结果边继续标记候选，实际结果边保留接收者证据。
 - 普通模式 C# 90.2%、Rust 90.4%、Pipeline 83.3%，declare 与 Rust、C++ 联合覆盖 85.2%，定向 vet 通过。多语言普通模式边语义、返回关系和泛型矩阵通过。双短 ID 预演覆盖 C、C++、C#、Go、Kotlin、Rust 的相同矩阵子集以及 Rust 泛型接收者。CodeIndex 的 Rust 调用、路由、签名及重开回归通过。
 - C# 和 Rust 历史样例中的常量赋值已逐条核对。生产边保留原有推断来源，省去临时目标标签。历史摘要仍由测试投影验证。
+
+## JavaScript 与 TypeScript 声明及调用身份
+
+- 签名和数据流共用参数声明，局部变量、泛型成员、字段访问及框架路由直接引用已发布节点。TypeScript 配置键和消息主题按原始业务身份去重。同一行的 Kafka 和 Redis 同名主题保留不同身份。
+- 实参与返回绑定携带结构化的未解析调用目标。全量值流通过精确的词法声明和被调端点识别同文件函数，避免为已知调用生成未知调用候选。未知和运行时调用保留已有候选规则。
+- JavaScript 历史赋值样例只在测试投影中恢复原临时目标标签。原始摘要、边拓扑和直接返回边的来源断言保持有效。
+- 双短 ID 预演通过 JavaScript、TypeScript 的单文件边语义、返回关系、TypeScript 泛型和消息主题、共享参数身份以及 Express 路由。普通模式 JavaScript 90.2%、TypeScript 90.0%、JavaScript 路由 91.9%、jsts 95.5%、endpoints 86.8%、Pipeline 83.5%，定向 vet 通过。CodeIndex 七项索引回归通过，包含 Memory、SQLite 和路由注册一致性。
+- 下一组预演复现 Java、PHP、Python 的归属边错误，涉及重算容器标识及从标识读取声明字段。默认编码仍待该组迁移及下游验证后切换。

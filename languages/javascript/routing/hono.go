@@ -103,8 +103,8 @@ func emitJSHonoRoutes(events []expressRouteEvent, em *tsemitter.NodeEmitter) {
 			Language: basetypes.LanguageJavaScript, StartLine: e.line, StartCol: e.col, EndLine: e.line, Meta: meta,
 		}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: em.FileID, To: basetypes.ToNodeFromID(routeID), Kind: basetypes.EdgeDefines,
-			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
+			From: em.FileID, To: basetypes.ToNode{ID: routeID, IsResolved: true}, Kind: basetypes.EdgeDefines,
+			SourceFile: em.FilePath, Line: e.line, SourceCol: e.col, Origin: basetypes.OriginASTInferred,
 		}))
 	}
 }
