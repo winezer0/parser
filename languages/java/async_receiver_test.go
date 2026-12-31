@@ -97,3 +97,34 @@ class Flow {
 		})
 	}
 }
+
+// TestJavaReceiverIdentityExcludesOpaqueContent retains content flow without treating it as another receiver.
+func TestJavaReceiverIdentityExcludesOpaqueContent(t *testing.T) {
+	const source = `class Flow { String run(String input) { Holder pending = Holder.create(input); pending.configure(input); String output = pending.join(); return output; } }`
+	result, err := NewJavaExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("receiver.java", []byte(source), nil)
+	require.NoError(t, err)
+	var receiver string
+	reads := map[string]bool{}
+	for _, node := range result.Nodes {
+		if node.Kind == basetypes.KindLocal && node.Name == "pending" {
+			receiver = node.ID
+		}
+		if node.Meta[basetypes.MetaValueAccess] == basetypes.ValueAccessRead && node.Meta[basetypes.MetaFieldPath] == basetypes.ContentStorageField {
+			reads[node.ID] = true
+		}
+	}
+	require.NotEmpty(t, receiver)
+	require.NotEmpty(t, reads)
+	observed, contentFlow := false, false
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "join" {
+			require.Equal(t, []string{receiver}, basetypes.CallReceiverValues(edge.Meta))
+			observed = true
+		}
+		if edge.Kind == basetypes.EdgeValueFlow && reads[edge.From] {
+			contentFlow = true
+		}
+	}
+	require.True(t, observed)
+	require.True(t, contentFlow)
+}

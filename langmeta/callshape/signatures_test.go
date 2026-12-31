@@ -62,6 +62,8 @@ func TestSelectUsesOnlyProvenArgumentContradictions(t *testing.T) {
 		{"blank", "go", []string{"int"}, []string{""}, basetypes.EvidenceUnknown},
 		{"alias", "go", []string{"byte", "rune", "*T"}, []string{"uint8", "int32", "T"}, basetypes.EvidenceMatch},
 		{"interface", "go", []string{"io.Reader"}, []string{"Buffer"}, basetypes.EvidenceUnknown},
+		{"any struct pointer", "go", []string{"any"}, []string{"*struct{ Value string }"}, basetypes.EvidenceMatch},
+		{"empty interface", "go", []string{"interface {}"}, []string{"string"}, basetypes.EvidenceMatch},
 		{"conflict", "go", []string{"int"}, []string{"string"}, basetypes.EvidenceConflict},
 		{"exact", "java", []string{"String"}, []string{"String"}, basetypes.EvidenceMatch},
 		{"null", "java", []string{"String"}, []string{"null"}, basetypes.EvidenceUnknown},

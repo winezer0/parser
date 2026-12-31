@@ -6,6 +6,11 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+const (
+	goAnyType            = "any"
+	goEmptyInterfaceType = "interface{}"
+)
+
 // Evaluate excludes proven argument contradictions while retaining unknown conversions.
 func Evaluate(language string, expected, actual []string) basetypes.EvidenceVerdict {
 	// Python source annotations do not constrain runtime values. Catalog signatures
@@ -37,6 +42,9 @@ func Evaluate(language string, expected, actual []string) basetypes.EvidenceVerd
 				return basetypes.EvidenceConflict
 			}
 			complete = false
+			continue
+		}
+		if language == basetypes.LanguageGo && (wanted == goAnyType || strings.ReplaceAll(wanted, " ", "") == goEmptyInterfaceType) {
 			continue
 		}
 		if normalize(wanted) == normalize(got) {

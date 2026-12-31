@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -46,12 +45,7 @@ type javaLexicalAccess struct {
 // loadJavaLexicalMatrix loads independent coordinates shared by the J2 and J3 gates.
 func loadJavaLexicalMatrix(t *testing.T) (javaLexicalMatrix, string) {
 	t.Helper()
-	_, filename, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	dir := filepath.Join(filepath.Dir(filename), "../../../vulndemo/others/builtin-binding/java")
-	if root := os.Getenv("MGSAST_TEST_VULNDEMO_ROOT"); root != "" {
-		dir = filepath.Join(root, "others/builtin-binding/java")
-	}
+	dir := javaFixturePath(t, "others/builtin-binding/java")
 	data, err := os.ReadFile(filepath.Join(dir, "matrix.json"))
 	require.NoError(t, err)
 	var matrix javaLexicalMatrix

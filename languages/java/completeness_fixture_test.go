@@ -12,7 +12,7 @@ import (
 
 // TestJavaConditionalDefinitionDiagnostics traces the original native fixture losses before query propagation.
 func TestJavaConditionalDefinitionDiagnostics(t *testing.T) {
-	source, err := os.ReadFile("../../../vulndemo/others/full-value-flow/java/ConditionalFlow.java")
+	source, err := os.ReadFile(javaFixturePath(t, "others/full-value-flow/java/ConditionalFlow.java"))
 	require.NoError(t, err)
 	result, err := NewJavaExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("ConditionalFlow.java", source, nil)
 	require.NoError(t, err)
