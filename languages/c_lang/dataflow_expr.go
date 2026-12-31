@@ -177,7 +177,7 @@ func (w *cFlowWalker) recordCCallResult(node *sitter.Node, target string, line i
 		w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: to, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Meta: meta}}})
 		return
 	}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, Meta: meta}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: w.em.Result.EndpointIdentity(target), Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, Meta: meta}))
 }
 
 func cCallTargetName(node *sitter.Node, src []byte) string {
@@ -242,7 +242,7 @@ func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType 
 		StartCol: col, EndCol: col + len(name), Meta: meta,
 	}))
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: id, To: basetypes.ToNodeFromID(w.ownerID),
+		From: id, To: w.em.Result.EndpointIdentity(w.ownerID),
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}))
 	return id
@@ -254,7 +254,7 @@ func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line, col int, candida
 	}
 	candidate := len(candidates) > 0 && candidates[0]
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: fromID, To: basetypes.ToNodeFromID(toID),
+		From: fromID, To: w.em.Result.EndpointIdentity(toID),
 		Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, SourceCol: col, Meta: cIndexedCandidateMeta(candidate),
 	}))
 }

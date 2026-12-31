@@ -245,9 +245,8 @@ func (w *cppFlowWalker) seedParams(fn *sitter.Node) {
 		}
 		at := cpplexical.Position(token)
 		position := basetypes.ParameterIndexFromZeroBased(pos)
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: position, FilePath: w.filePath, StartLine: at.Line, StartCol: at.Column, IsResolved: false})
 		pos++
-		w.ensureParamNode(paramID, name, at.Line, at.Column, position)
+		paramID := w.ensureParamNode(name, at.Line, at.Column, position)
 		w.scope.bindings[at] = []string{paramID}
 	}
 }

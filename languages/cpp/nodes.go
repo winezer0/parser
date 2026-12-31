@@ -192,24 +192,6 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 	if namespace := cppNamespaceAt(def.Node, src); namespace != "" {
 		qualName = namespace + "::" + name
 	}
-	id :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       name,
-			NodeKind:   basetypes.KindFunction,
-			StartLine:  basetypes.SourceLineFromZeroBased(nameToken.StartLine),
-			StartCol:   nameToken.StartCol,
-			QualName:   qualName,
-			ArgCount:   cppCallableArgCount(def.Node, src),
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	if em.Seen[id] {
-		return
-	}
-	em.Seen[id] = true
 	meta := map[string]any{basetypes.MetaVisibility: cppFunctionVisibility(def.Node, src), basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", basetypes.SourceLineFromZeroBased(nameToken.StartLine), nameToken.StartCol)}
 	stampCppFunctionShape(def.Node, src, meta)
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
@@ -217,10 +199,13 @@ func (h *CppHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmit
 		Language: basetypes.LanguageCpp, ArgCount: cppCallableArgCount(def.Node, src), Meta: meta,
 		StartCol: nameToken.StartCol, EndCol: def.EndCol,
 	})
+	if !em.TryAddID(node.ID) {
+		return
+	}
 	em.Result.AddNode(node)
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
-	h.emitCppTemplateParams(def.Node, id, src, em)
-	h.emitCppFunctionShapeSubGraph(id, def.Node, src, basetypes.SourceLineFromZeroBased(def.StartLine), em)
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: node.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
+	h.emitCppTemplateParams(def.Node, node.ID, src, em)
+	h.emitCppFunctionShapeSubGraph(node.ID, def.Node, src, basetypes.SourceLineFromZeroBased(def.StartLine), em)
 }
 func (h *CppHandler) emitMacro(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, isFunc bool) {
 	var name string

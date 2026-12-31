@@ -44,8 +44,7 @@ func cCallBinding(result *basetypes.ExtractionResult, call *tsitter.Node, name s
 		return to, meta
 	}
 	if selected := cSelectedFunction(result, lookup.Binding); selected != nil {
-		to = basetypes.ToNodeFromID(selected.ID)
-		to.ArgCount = cCallArgCount(call)
+		to = selected.IdentityTarget()
 	} else {
 		meta[basetypes.MetaLexicalState] = basetypes.LexicalUnknown
 	}

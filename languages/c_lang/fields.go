@@ -58,7 +58,7 @@ func (h *CHandler) cEmitField(node *sitter.Node, src []byte, classID, className 
 		em.Seen[fieldNode.ID] = true
 		result.AddNode(fieldNode)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: fieldNode.ID, To: basetypes.ToNodeFromID(classID),
+			From: fieldNode.ID, To: result.EndpointIdentity(classID),
 			Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: int(child.StartPoint().Row) + 1,
 		}))
 	}

@@ -40,20 +40,40 @@ func TestExtractVariadicFunction(t *testing.T) {
 	src := []byte(`int logf(const char *format, ...) {
     return 0;
 }
+int report(const char *message) {
+    return logf(message, 1);
+}
 `)
 	result, err := NewCExtractor().Extract("variadic.c", src, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	functionID := ""
 	for _, node := range result.Nodes {
 		if node != nil && node.Kind == basetypes.KindFunction && node.Name == "logf" {
 			if node.ArgCount == nil || node.ArgCount.String() != "1..*" {
 				t.Fatalf("variadic function ArgCount = %#v, want 1..*", node.ArgCount)
 			}
-			return
+			functionID = node.ID
 		}
 	}
-	t.Fatal("expected variadic function node logf")
+	if functionID == "" {
+		t.Fatal("expected variadic function node logf")
+	}
+	var call, argument bool
+	for _, edge := range result.Edges {
+		if edge.Line != 5 || (edge.Kind != basetypes.EdgeCalls && edge.Kind != basetypes.EdgeArgOf) {
+			continue
+		}
+		if edge.To != functionID || edge.ArgCount == nil || edge.ArgCount.String() != "2" {
+			t.Fatalf("variadic call fact = %q (%v), want %q (2)", edge.To, edge.ArgCount, functionID)
+		}
+		call = call || edge.Kind == basetypes.EdgeCalls
+		argument = argument || edge.Kind == basetypes.EdgeArgOf
+	}
+	if !call || !argument {
+		t.Fatalf("variadic call facts: call=%t argument=%t", call, argument)
+	}
 }
 
 // TestExtractStruct test structure extraction

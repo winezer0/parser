@@ -17,7 +17,7 @@ func (h *CHandler) cEmitFieldAccess(exprs []cDeferredFieldExpr, bodies *function
 		receiverType := h.cResolveReceiver(expr.argName, callerID, expr.argNode, tenv)
 		toNode := basetypes.ToNode{}
 		if resolvedID := h.cResolveFieldID(receiverType, expr.name, em.Result); resolvedID != "" {
-			toNode = basetypes.ToNodeFromID(resolvedID)
+			toNode = em.Result.EndpointIdentity(resolvedID)
 		} else {
 			toNode = basetypes.ToNode{Name: expr.name, TypeName: receiverType, Language: basetypes.LanguageC, NodeKind: basetypes.KindField, IsResolved: false}
 			if receiverType == "" {

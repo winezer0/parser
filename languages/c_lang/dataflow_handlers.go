@@ -102,6 +102,7 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 		return
 	}
 	at := cPosition(node)
+	callArity := cCallArgCount(node)
 	for i := 0; i < int(args.NamedChildCount()); i++ {
 		arg := args.NamedChild(i)
 		for _, source := range w.flowSources(arg) {
@@ -111,9 +112,9 @@ func (w *cFlowWalker) handleCCall(node *sitter.Node) {
 			}
 			meta[basetypes.MetaArgIndex] = basetypes.ParameterIndexFromZeroBased(i)
 			if w.mode == cFlowBase && w.facts != nil {
-				w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
+				w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: calleeNode, ArgCount: callArity, CallLine: at.Line, CallCol: at.Column, BaseComplete: true, ArgumentFacts: []basetypes.CallArgumentFact{{Source: source, Position: basetypes.ParameterIndexFromZeroBased(i), Meta: meta}}})
 			} else {
-				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: calleeNode, Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, Meta: meta}))
+				w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: calleeNode, Kind: basetypes.EdgeArgOf, SourceFile: w.filePath, Line: at.Line, SourceCol: at.Column, ArgCount: callArity, Meta: meta}))
 			}
 		}
 	}
@@ -162,7 +163,7 @@ func (w *cFlowWalker) handleCReturn(node *sitter.Node) {
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID),
+			From: srcID, To: w.em.Result.EndpointIdentity(w.ownerID),
 			Kind: kind, SourceFile: w.filePath, Line: line, SourceCol: col, Meta: cIndexedCandidateMeta(sitter.ContainsNamedType(expr, "subscript_expression")),
 		}))
 	}

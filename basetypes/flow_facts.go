@@ -325,6 +325,7 @@ type CallFact struct {
 	CallSiteID            string
 	OccurrenceID          string
 	CalleeNode            ToNode
+	ArgCount              *ArityRange
 	CallClassification    TargetClassification
 	Arguments             []string
 	ReceiverContentValues []string
@@ -461,6 +462,7 @@ func cloneCallFacts(in []CallFact) []CallFact {
 	out := make([]CallFact, len(in))
 	for index, fact := range in {
 		out[index] = fact
+		out[index].ArgCount = cloneArityRange(fact.ArgCount)
 		out[index].Arguments = append([]string(nil), fact.Arguments...)
 		out[index].ReceiverContentValues = slices.Clone(fact.ReceiverContentValues)
 		out[index].ResultTargets = append([]string(nil), fact.ResultTargets...)

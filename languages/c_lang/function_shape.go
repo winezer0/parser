@@ -75,7 +75,7 @@ func (h *CHandler) emitCFunctionShapeSubGraph(ownerID string, declNode *sitter.N
 		node := em.Node(nodeSpec)
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			From: node.ID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
 		// Extract parameter type declarations and emit the typed_as edge

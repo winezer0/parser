@@ -127,22 +127,23 @@ func (w *cppFlowWalker) resolveExprType(node *sitter.Node) string {
 	return w.declarations.valueType(node, 0)
 }
 
-func (w *cppFlowWalker) ensureParamNode(paramID, name string, line, col, position int) {
-	for _, node := range w.em.Result.Nodes {
-		if node.ID == paramID {
-			return
-		}
-	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: paramID, Kind: basetypes.KindParam, Name: name,
+// ensureParamNode reuses the declared parameter when its signature has already been emitted.
+func (w *cppFlowWalker) ensureParamNode(name string, line, col, position int) string {
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindParam, Name: name,
 		FilePath: w.filePath, StartLine: line, StartCol: col,
 		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
 		Meta: map[string]any{basetypes.MetaPosition: position},
-	}))
+	})
+	if w.em.Result.NodeByID(node.ID) != nil {
+		return node.ID
+	}
+	w.em.Result.AddNode(node)
 
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: toNode, Kind: basetypes.EdgeParamOf, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeParamOf, Line: line})
 	w.em.Result.AddEdge(edge)
+	return node.ID
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
@@ -221,7 +222,7 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 	if w.facts != nil && w.facts.Collected {
 		return
 	}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: w.em.Result.EndpointIdentity(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
 }
 
 // cppAttachReceiverContent supplements the base result with full-flow receiver state.
@@ -230,7 +231,7 @@ func (w *cppFlowWalker) cppAttachReceiverContent(callee, target string, line, co
 	if !ok || len(values) == 0 {
 		return
 	}
-	targetNode := basetypes.ToNodeFromID(target)
+	targetNode := w.em.Result.EndpointIdentity(target)
 	if targetNode.Language == "" {
 		targetNode.Language = w.em.Language
 	}
@@ -264,7 +265,7 @@ func (w *cppFlowWalker) cppFlowCallTarget(call *sitter.Node) basetypes.ToNode {
 		col:   basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column),
 	}
 	if target := w.callTargets[key]; target != "" {
-		return basetypes.ToNodeFromID(target)
+		return w.em.Result.EndpointIdentity(target)
 	}
 	return basetypes.ToNode{}
 }

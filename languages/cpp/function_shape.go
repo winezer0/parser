@@ -51,10 +51,6 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 		}
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(token.StartPoint().Column)
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
-		paramID := em.ToNodeID(basetypes.ToNode{
-			NodeKind: basetypes.KindParam, Name: name, PosIndex: publicPos,
-			FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false,
-		})
 		meta := map[string]any{basetypes.MetaPosition: publicPos, basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", startLine, startCol)}
 		if cppReferenceParameter(p) {
 			meta[basetypes.MetaParameterKind] = basetypes.ParameterByReference
@@ -70,7 +66,7 @@ func (h *CppHandler) emitCppFunctionShapeSubGraph(ownerID string, declNode *sitt
 			meta[basetypes.MetaFieldType] = declaredType
 		}
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(p.EndPoint().Row) + 1,
 			Language: basetypes.LanguageCpp, Meta: meta,
 			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column),

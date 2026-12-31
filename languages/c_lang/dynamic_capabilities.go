@@ -42,6 +42,6 @@ func (h *CHandler) ProcessCalls(src []byte, em *tsemitter.NodeEmitter, ctx *base
 			continue
 		}
 		meta = returns.MergeReturnUsageMeta(meta, cl.node, src, returns.ExplicitReturnUsageSpec)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: cl.line, SourceNode: cl.node, Meta: meta}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: toNode, Kind: basetypes.EdgeCalls, Line: cl.line, SourceNode: cl.node, ArgCount: cl.argCount, Meta: meta}))
 	}
 }

@@ -32,7 +32,7 @@ func (w *cppFlowWalker) seedCaptureScope(scopeID int, lambda *sitter.Node) {
 		}
 		w.scope.bindings[binding.Declaration] = append([]string(nil), sources...)
 		for _, source := range sources {
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: basetypes.ToNodeFromID(source), Kind: basetypes.EdgeCaptures, SourceNode: lambda}))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: w.ownerID, To: w.em.Result.EndpointIdentity(source), Kind: basetypes.EdgeCaptures, SourceNode: lambda}))
 		}
 	}
 }

@@ -107,6 +107,9 @@ func mergeCallFact(dst *CallFact, src CallFact) {
 	if dst.CalleeNode.Name == "" && dst.CalleeNode.ID == "" {
 		dst.CalleeNode = src.CalleeNode
 	}
+	if dst.ArgCount == nil {
+		dst.ArgCount = src.ArgCount
+	}
 	if dst.CallSiteID == "" {
 		dst.CallSiteID = src.CallSiteID
 	}
@@ -164,6 +167,7 @@ func (c *FlowFactBuilder) Rebuild(edges []*Edge) {
 		}
 		idx := c.ensureCall(c.callIndex, edge.To, edge)
 		c.Calls[idx].Caller = edge.From
+		c.Calls[idx].ArgCount = edge.ArgCount
 	}
 	for _, edge := range edges {
 		if edge == nil {

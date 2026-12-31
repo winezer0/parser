@@ -243,10 +243,10 @@ func walkTestdata(t *testing.T, relDir string) {
 
 func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResult, file string) {
 	t.Helper()
-	nodeKinds := make(map[string]basetypes.NodeKind, len(result.Nodes))
+	nodes := make(map[string]*basetypes.Node, len(result.Nodes))
 	for _, node := range result.Nodes {
 		if node != nil {
-			nodeKinds[node.ID] = node.Kind
+			nodes[node.ID] = node
 		}
 	}
 	for _, kind := range edgevalidation.UncontractedKinds(result.Edges) {
@@ -260,12 +260,19 @@ func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResul
 			continue
 		}
 		for label, endpoint := range map[string]string{"from": edge.From, "to": edge.To} {
-			if basetypes.IsUnresolvedTarget(endpoint) {
+			actual := nodes[endpoint]
+			if actual == nil || basetypes.IsUnresolvedTarget(endpoint) {
+				continue
+			}
+			if _, err := basetypes.ParseNativeID(endpoint); err == nil {
+				if !actual.HasNativeIdentity() {
+					t.Errorf("%s: %s endpoint %q disagrees with its node identity", file, label, endpoint)
+				}
 				continue
 			}
 			parsed := basetypes.ToNodeFromID(endpoint)
-			if actual, ok := nodeKinds[endpoint]; ok && actual != parsed.NodeKind {
-				t.Errorf("%s: %s endpoint kind mismatch: node=%q parsed=%q id=%q", file, label, actual, parsed.NodeKind, endpoint)
+			if actual.Kind != parsed.NodeKind {
+				t.Errorf("%s: %s endpoint kind mismatch: node=%q parsed=%q id=%q", file, label, actual.Kind, parsed.NodeKind, endpoint)
 			}
 		}
 	}

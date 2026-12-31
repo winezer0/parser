@@ -89,7 +89,7 @@ func (w *cppFlowWalker) memberLocation(node *sitter.Node) (tsemitter.LocationAcc
 			return tsemitter.LocationAccess{}, false
 		}
 	}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: w.ownerID, Conditional: cppConditionalLocation(node), Assumption: assumption}, true
