@@ -44,6 +44,7 @@ func NativeIdentityID(domain string, groups ...[]string) string {
 type identityEncoding struct {
 	digest  hash.Hash
 	scratch [binary.MaxVarintLen64]byte
+	value   []byte
 }
 
 // count encodes a nonnegative length with canonical unsigned varint encoding.
@@ -55,7 +56,8 @@ func (w *identityEncoding) count(n int) {
 // field writes a byte length followed by the original string bytes.
 func (w *identityEncoding) field(s string) {
 	w.count(len(s))
-	_, _ = w.digest.Write([]byte(s))
+	w.value = append(w.value[:0], s...)
+	_, _ = w.digest.Write(w.value)
 }
 
 // encodeNativeID writes the canonical uppercase, unpadded base-36 representation.
