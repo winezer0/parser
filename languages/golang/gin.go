@@ -100,7 +100,7 @@ func (h *GoHandler) emitGoGinRoutes(events []goGinEvent, callerLookup func(offse
 			}))
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(routeID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: basetypes.ToNode{ID: routeID, IsResolved: true}, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{
 				basetypes.MetaMethod:     e.method,

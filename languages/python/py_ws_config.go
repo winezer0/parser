@@ -97,7 +97,7 @@ func (h *PyHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		}
 		seen[wsNode.ID] = struct{}{}
 		em.Result.AddNode(wsNode)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: basetypes.ToNodeFromID(wsNode.ID), Kind: basetypes.EdgeEmits,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: callerID, To: wsNode.IdentityTarget(), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: line, SourceNode: callNode, Origin: basetypes.OriginASTInferred}))
 	}
 }

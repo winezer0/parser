@@ -50,7 +50,7 @@ func (w *pyFlowWalker) pyCallEndpoint(node *sitter.Node) basetypes.ToNode {
 			if span, ok := basetypes.CallSourceSpanFromMeta(edge.Meta); ok && (span.StartByte != node.StartByte() || span.EndByte != node.EndByte()) {
 				continue
 			}
-			return basetypes.ToNodeFromID(edge.To)
+			return w.em.Result.EdgeTargetIdentity(edge)
 		}
 	}
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: w.pyCallExprTarget(node), Language: basetypes.LanguagePython, IsResolved: false}
@@ -115,7 +115,7 @@ func materializePyBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		emitPyFactValueFlow(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
@@ -137,7 +137,7 @@ func materializePyCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		meta := fact.ResultMetadata(result)
 		meta[basetypes.MetaReturnPosition] = result.Position
 		applyPySemanticMeta(meta, fact.Semantic)
-		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 }
@@ -155,7 +155,7 @@ func applyPySemanticMeta(meta map[string]any, fact basetypes.FlowSemanticFact) {
 
 // emitPyFactValueFlow emits one collected Python value-flow fact.
 func emitPyFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: clonePyFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: clonePyFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

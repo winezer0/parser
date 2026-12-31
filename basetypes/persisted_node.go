@@ -14,6 +14,7 @@ func CanonicalNodeFromToNode(target ToNode) (*Node, error) {
 		target.Name = target.Method
 	}
 	node := &Node{
+		ID:          target.ID,
 		Kind:        target.NodeKind,
 		Name:        target.Name,
 		QualName:    target.QualName,

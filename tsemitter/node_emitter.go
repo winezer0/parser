@@ -122,11 +122,29 @@ func (e *NodeEmitter) ToNodeID(target basetypes.ToNode) string {
 	if e == nil {
 		return target.ToNodeID()
 	}
-	basetypes.ApplyParserContextToToNode(&target, e.context)
+	target = e.prepareTargetIdentity(target, "")
 	id := target.ToNodeID()
 	target.ID = id
 	e.Result.RememberVirtualEndpoint(target)
 	return id
+}
+
+// prepareTargetIdentity preserves a verified compact identity when context fills missing fields.
+func (e *NodeEmitter) prepareTargetIdentity(target basetypes.ToNode, defaultLanguage string) basetypes.ToNode {
+	original := target
+	if target.Language == "" {
+		target.Language = defaultLanguage
+	}
+	basetypes.ApplyParserContextToToNode(&target, e.context)
+	if original.ScopeID != target.ScopeID || original.Language != target.Language {
+		if _, err := basetypes.ParseNativeID(original.ID); err == nil && original.NativeNodeID() == original.ID {
+			if node := e.Result.NodeByID(original.ID); original.IsResolved && node != nil && node.ID == original.ID {
+				return original
+			}
+			target.ID = target.NativeNodeID()
+		}
+	}
+	return target
 }
 
 // ScopeID returns the immutable parser scope attached to the emitter.

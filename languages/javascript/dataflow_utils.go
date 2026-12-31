@@ -249,7 +249,7 @@ func materializeJSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		em.Result.AddEdge(edge)
 	}
 	for _, result := range fact.ResultFacts {
-		toNode := basetypes.ToNodeFromID(result.Target)
+		toNode := em.Result.EndpointIdentity(result.Target)
 		meta := fact.ResultMetadata(result)
 		meta[basetypes.MetaReturnPosition] = result.Position
 		if fact.Semantic.Category != "" {
@@ -263,7 +263,7 @@ func materializeJSCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 
 // emitJSFactValueFlow emits one collected assignment fact.
 func emitJSFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJSFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJSFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

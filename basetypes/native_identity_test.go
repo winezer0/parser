@@ -30,6 +30,27 @@ func TestParseNativeID(t *testing.T) {
 	}
 }
 
+// TestSyntheticNativeFactsSurviveEdgeDeduplication keeps a declaration when its ID-only reference arrived first.
+func TestSyntheticNativeFactsSurviveEdgeDeduplication(t *testing.T) {
+	target := ToNode{NodeKind: KindEvent, Name: "ready", IsResolved: true}
+	target.ID = target.NativeNodeID()
+	result := &ExtractionResult{}
+	bare := &Edge{From: "owner", To: target.ID, Kind: EdgeEmits}
+	result.AddEdge(bare)
+	prepared := &Edge{From: bare.From, Kind: bare.Kind}
+	prepared.SetTarget(target)
+	result.AddEdge(prepared)
+	if len(result.Edges) != 1 || bare.SyntheticTarget == nil || bare.SyntheticTarget == prepared.SyntheticTarget {
+		t.Fatalf("deduplication lost independent declaration facts: %+v", result.Edges)
+	}
+	if err := result.MaterializePersistedEndpoints(); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Nodes) != 1 || bare.To != target.ID || bare.SyntheticTarget != nil {
+		t.Fatalf("declaration handoff did not consume the prepared facts: %+v", bare)
+	}
+}
+
 // TestNativeIdentityID freezes the domain and field encoding across platforms.
 func TestNativeIdentityID(t *testing.T) {
 	const want = "2K82MGDR701F1"

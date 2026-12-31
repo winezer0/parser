@@ -14,10 +14,10 @@ func materializeRsBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 			continue
 		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol}))
 	}
 	for _, fact := range facts.Returns {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol}))
 	}
 	for _, fact := range facts.Calls {
 		materializeRsCallFact(fact, em)
@@ -32,7 +32,7 @@ func materializeRsCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter) {
 		em.Result.AddEdge(edge)
 	}
 	for _, result := range fact.ResultFacts {
-		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: result.Source, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
 		em.Result.AddEdge(edge)
 	}
 }

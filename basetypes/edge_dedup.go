@@ -77,7 +77,7 @@ func normalizeEdgeTarget(e *Edge) ToNode {
 		return *target
 	}
 	e.UnresolvedTarget = nil
-	return ToNodeFromID(e.To)
+	return e.TargetIdentity()
 }
 
 // StableEdgeSignature returns a stable signature for deduplicating logical edges.
@@ -107,6 +107,9 @@ func MergeDuplicateEdge(existing, incoming *Edge) {
 	if existing.UnresolvedSource == nil && incoming.UnresolvedSource != nil && incoming.UnresolvedSource.ID == existing.From {
 		existing.UnresolvedSource = incoming.UnresolvedSource.Clone()
 	}
+	if existing.SyntheticTarget == nil && incoming.SyntheticTarget != nil && incoming.SyntheticTarget.ID == existing.To {
+		existing.SyntheticTarget = incoming.SyntheticTarget.Clone()
+	}
 	mergeEdgeResolution(existing, incoming)
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginScore(incoming.Origin) > OriginScore(existing.Origin) {
@@ -125,6 +128,7 @@ func CloneEdgeWithMeta(edge *Edge, additions map[string]any) *Edge {
 	clone := *edge
 	clone.UnresolvedSource = edge.UnresolvedSource.Clone()
 	clone.UnresolvedTarget = edge.UnresolvedTarget.Clone()
+	clone.SyntheticTarget = edge.SyntheticTarget.Clone()
 	clone.Vias = append([]string(nil), edge.Vias...)
 	if len(edge.Meta)+len(additions) > 0 {
 		clone.Meta = make(map[string]any, len(edge.Meta)+len(additions))

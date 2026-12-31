@@ -21,6 +21,6 @@ func (em *NodeEmitter) EmitRouterFact(fact basetypes.RouterFact) {
 	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Ecosys: fact.Framework, Name: name, FilePath: em.FilePath, IsResolved: true})
 	em.Result.AddNode(em.Node(NodeSpec{OwnedByCurrentModule: true, ID: id, Kind: basetypes.KindEvent, Name: name,
 		FilePath: em.FilePath, Language: em.Language, StartLine: fact.Line, EndLine: fact.Line, Meta: fact.Meta()}))
-	em.Result.AddEdge(em.Edge(EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits,
+	em.Result.AddEdge(em.Edge(EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred}))
 }

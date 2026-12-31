@@ -16,7 +16,7 @@ func materializeJavaBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.No
 	for _, fact := range facts.Returns {
 		meta := cloneJavaFactMeta(fact.Meta)
 		meta[basetypes.MetaReturnPosition] = fact.Position
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: meta})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol, Meta: meta})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
@@ -48,7 +48,7 @@ func materializeJavaCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitter)
 		meta[basetypes.MetaReturnPosition] = result.Position
 		applyJavaSemanticMeta(meta, fact.Semantic)
 		edge := em.Edge(tsemitter.EdgeSpec{
-			From: fact.Callee, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol,
+			From: fact.Callee, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol,
 			Origin: basetypes.OriginASTInferred, Meta: meta,
 		})
 		em.Result.AddEdge(edge)
@@ -60,7 +60,7 @@ func emitJavaFactValueFlow(fact basetypes.AssignmentFact, em *tsemitter.NodeEmit
 	if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 		return
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJavaFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneJavaFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

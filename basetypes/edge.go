@@ -12,6 +12,8 @@ type Edge struct {
 	To string `json:"to"`
 	// UnresolvedTarget describes a virtual endpoint for which no node row exists.
 	UnresolvedTarget *ToNode `json:"unresolved_target,omitempty"`
+	// SyntheticTarget carries a prepared declaration until the indexer materializes it.
+	SyntheticTarget *ToNode `json:"synthetic_target,omitempty"`
 	// Kind is the edge type, using EdgeKind values such as call, inherit,
 	// implement, mount, or cross-repository relation.
 	Kind EdgeKind `json:"kind"`

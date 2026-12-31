@@ -72,12 +72,12 @@ func (r *ExtractionResult) RememberVirtualEndpoint(target ToNode) {
 		return
 	}
 	if node := r.NodeByID(target.ID); node != nil && node.ID == target.ID {
-		r.recordVirtualEndpointConflict(target.ID)
+		r.recordEndpointIdentityConflict(target.ID)
 		return
 	}
 	if previous := r.virtualEndpoints[target.ID]; previous != nil {
 		if !previous.SameNodeIdentity(target) {
-			r.recordVirtualEndpointConflict(target.ID)
+			r.recordEndpointIdentityConflict(target.ID)
 		}
 		return
 	}
@@ -87,10 +87,10 @@ func (r *ExtractionResult) RememberVirtualEndpoint(target ToNode) {
 	r.virtualEndpoints[target.ID] = target.Clone()
 }
 
-// recordVirtualEndpointConflict rejects any identity shared by different endpoint facts.
-func (r *ExtractionResult) recordVirtualEndpointConflict(id string) {
+// recordEndpointIdentityConflict rejects any identity shared by different endpoint facts.
+func (r *ExtractionResult) recordEndpointIdentityConflict(id string) {
 	if r.nodeIdentityErr == nil {
-		r.nodeIdentityErr = fmt.Errorf("%w: %q identifies distinct endpoints including a virtual endpoint", ErrNodeIdentityCollision, id)
+		r.nodeIdentityErr = fmt.Errorf("%w: %q identifies distinct endpoints", ErrNodeIdentityCollision, id)
 	}
 }
 

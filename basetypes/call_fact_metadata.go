@@ -2,7 +2,7 @@ package basetypes
 
 // ReturnBindingOrigin refines only an inferred, fully identified call-result binding.
 // It proves the result slot assignment, not that an argument contributes to the result.
-func ReturnBindingOrigin(edge *Edge) string {
+func ReturnBindingOrigin(edge *Edge, isResolved func(string) bool) string {
 	if edge == nil {
 		return OriginUnknown
 	}
@@ -11,14 +11,14 @@ func ReturnBindingOrigin(edge *Edge) string {
 		return edge.Origin
 	}
 	fact := DataflowFactFromEdge(edge)
-	if IsResolvedTarget(fact.CalleeTarget) && fact.CalleeTarget != edge.From {
-		return edge.Origin
-	}
 	if !fact.ReturnsToCall || !fact.HasReturnIndex || fact.ReturnIndex < 0 || fact.CallerCallable == "" ||
-		edge.From == fact.CallerCallable || !IsResolvedTarget(edge.From) || !IsResolvedTarget(edge.To) {
+		edge.From == fact.CallerCallable {
 		return edge.Origin
 	}
 	if fact.CallSiteID == "" && (edge.SourceFile == "" || edge.Line <= 0 || edge.SourceCol <= 0) {
+		return edge.Origin
+	}
+	if fact.CalleeTarget != edge.From && isResolved(fact.CalleeTarget) || !isResolved(edge.From) || !isResolved(edge.To) {
 		return edge.Origin
 	}
 	return OriginASTResolved

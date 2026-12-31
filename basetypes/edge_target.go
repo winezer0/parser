@@ -48,13 +48,19 @@ func (e *Edge) SetSourceID(id string) {
 	e.From = id
 }
 
-// SetTarget updates the endpoint identity and its unresolved facts together.
+// SetTarget updates the endpoint identity and any facts needed before persistence.
 func (e *Edge) SetTarget(target ToNode) {
 	e.To = target.ToNodeID()
 	e.UnresolvedTarget = nil
+	e.SyntheticTarget = nil
 	if !target.IsResolved {
 		target.ID = e.To
 		e.UnresolvedTarget = target.Clone()
+	} else if shouldMaterializeTarget(e.Kind, target) {
+		if _, err := ParseNativeID(e.To); err == nil {
+			target.ID = e.To
+			e.SyntheticTarget = target.Clone()
+		}
 	}
 }
 
@@ -62,27 +68,22 @@ func (e *Edge) SetTarget(target ToNode) {
 func (e *Edge) SetTargetID(id string) {
 	if e.To != id {
 		e.UnresolvedTarget = nil
+		e.SyntheticTarget = nil
 	}
 	e.To = id
 }
 
 // RescopeTarget rebuilds a scoped endpoint from its target facts.
 func (e *Edge) RescopeTarget(scopeID string) {
-	target, unresolved := e.UnresolvedTargetInfo()
-	if !unresolved {
-		target = ToNodeFromID(e.To)
-	}
+	target := e.TargetIdentity()
 	if target.ID == "" || target.ScopeID == scopeID {
 		return
 	}
 	_, nativeErr := ParseNativeID(target.ID)
 	target.ID = ""
 	target.ScopeID = scopeID
-	if unresolved && nativeErr == nil {
+	if nativeErr == nil {
 		target.ID = target.NativeNodeID()
-		e.To = target.ID
-		e.UnresolvedTarget = target.Clone()
-		return
 	}
 	e.SetTarget(target)
 }
@@ -93,12 +94,33 @@ func (e *Edge) HasUnresolvedTarget() bool {
 	return unresolved
 }
 
-// TargetIdentity returns structured unresolved facts or decodes an existing legacy endpoint.
+// TargetIdentity reads structured endpoint facts and supports legacy edges without those facts.
 func (e *Edge) TargetIdentity() ToNode {
+	if e == nil {
+		return ToNode{}
+	}
+	if target := e.SyntheticTarget; target != nil {
+		if e.ValidateSyntheticTarget() == nil {
+			return *target
+		}
+		return ToNode{}
+	}
 	if target, unresolved := e.UnresolvedTargetInfo(); unresolved {
 		return target
 	}
 	return ToNodeFromID(e.To)
+}
+
+// ValidateSyntheticTarget rejects mismatched or unapproved declarations at materialization.
+func (e *Edge) ValidateSyntheticTarget() error {
+	target := e.SyntheticTarget
+	if target == nil {
+		return nil
+	}
+	if target.ID == e.To && shouldMaterializeTarget(e.Kind, *target) && target.NativeNodeID() == e.To {
+		return nil
+	}
+	return fmt.Errorf("synthetic target facts disagree with endpoint %q", e.To)
 }
 
 // UnresolvedTargetInfo returns the endpoint facts, borrowing the arity descriptor.

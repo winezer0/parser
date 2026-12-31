@@ -21,7 +21,7 @@ func materializeGoBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.Node
 		meta := cloneGoFactMeta(fact.Meta)
 		meta[basetypes.MetaReturnPosition] = fact.Position
 		if fact.Kind == basetypes.EdgeReturnsTo {
-			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, SourceCol: fact.SourceCol, Meta: meta})
+			edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.Line, SourceCol: fact.SourceCol, Meta: meta})
 			em.Result.AddEdge(edge)
 			continue
 		}
@@ -114,7 +114,7 @@ func filterGoCallOccurrence(edges []*basetypes.Edge, siteID, occurrenceID string
 
 // emitGoReturnsTo emits a call result binding from a materialized fact.
 func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, em *tsemitter.NodeEmitter) {
-	toNode := basetypes.ToNodeFromID(result.Target)
+	toNode := em.Result.EndpointIdentity(result.Target)
 	meta := fact.ResultMetadata(result)
 	meta[basetypes.MetaReturnsToCall] = true
 	meta[basetypes.MetaCallLine] = fact.CallLine
@@ -124,7 +124,8 @@ func emitGoReturnsTo(fact basetypes.CallFact, result basetypes.CallResultFact, e
 	if result.Source != "" {
 		source = result.Source
 	}
-	if basetypes.IsUnresolvedTarget(source) && fact.CalleeNode.PkgName != "" {
+	endpoint := em.Result.EndpointIdentity(source)
+	if endpoint.ID != "" && !endpoint.IsResolved && fact.CalleeNode.PkgName != "" {
 		// Preserve the actual result obligation when an unresolved source cannot be persisted as a graph endpoint.
 		source = fact.Caller
 	}
@@ -137,7 +138,7 @@ func emitGoMaterializedValueFlow(fact basetypes.AssignmentFact, em *tsemitter.No
 	if fact.Source == "" || fact.Target == "" || fact.Source == fact.Target {
 		return
 	}
-	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneGoFactMeta(fact.Meta)})
+	edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow, Line: fact.Line, SourceCol: fact.SourceCol, Meta: cloneGoFactMeta(fact.Meta)})
 	em.Result.AddEdge(edge)
 }
 

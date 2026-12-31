@@ -17,7 +17,7 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 		materializeKotlinAssignmentFact(fact, em)
 	}
 	for _, fact := range facts.Returns {
-		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
+		edge := em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: fact.Kind, Line: fact.Line, SourceCol: fact.SourceCol})
 		em.Result.AddEdge(edge)
 	}
 	for _, fact := range facts.Calls {
@@ -27,7 +27,7 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 
 // materializeKotlinAssignmentFact preserves actual assignment ownership and source columns in both modes.
 func materializeKotlinAssignmentFact(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: basetypes.ToNodeFromID(fact.Target), Kind: basetypes.EdgeValueFlow,
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow,
 		Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta}))
 }
 
@@ -43,7 +43,7 @@ func materializeKotlinCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitte
 		if source == "" {
 			source = fact.Callee
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: source, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
 		em.Result.AddEdge(edge)
 	}
 }

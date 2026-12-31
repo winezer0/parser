@@ -22,8 +22,13 @@ func (t ToNode) ToNodeID() string {
 		if t.IsResolved && isCanonicalID(t.ID) {
 			return t.ID
 		}
-		if _, err := ParseNativeID(t.ID); err == nil && t.NativeNodeID() == t.ID {
-			return t.ID
+		if _, err := ParseNativeID(t.ID); err == nil {
+			if t.IsResolved && t.NodeKind == "" && t.Name == "" && t.QualName == "" && t.Method == "" {
+				return t.ID
+			}
+			if t.NativeNodeID() == t.ID {
+				return t.ID
+			}
 		}
 	}
 	return t.InitToNodeID()

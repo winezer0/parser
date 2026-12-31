@@ -74,7 +74,7 @@ func (h *GoHandler) emitGoObservabilityEvents(events []goObservabilityEvent, cal
 			}))
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(eventID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: basetypes.ToNode{ID: eventID, IsResolved: true}, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method},
 		}))

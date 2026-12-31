@@ -27,6 +27,40 @@ func TestGoReturnBindingOrigin(t *testing.T) {
 	}
 }
 
+// TestGoMaterializesNativeResultFacts keeps declared endpoints and exact binding provenance.
+func TestGoMaterializesNativeResultFacts(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo, Result: result})
+	declare := func(kind basetypes.NodeKind, name string) *basetypes.Node {
+		node := em.Node(tsemitter.NodeSpec{Kind: kind, Name: name, OwnedByCurrentModule: true})
+		node.ID = node.IdentityTarget().NativeNodeID()
+		result.AddNode(node)
+		return node
+	}
+	owner := declare(basetypes.KindFunction, "owner")
+	callee := declare(basetypes.KindFunction, "read")
+	value := declare(basetypes.KindLocal, "value")
+	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "read", Language: em.Language, PkgName: "external"}
+	method.ID = method.NativeNodeID()
+	em.ToNodeID(method)
+	for _, sample := range []struct {
+		callee     basetypes.ToNode
+		wantSource string
+		wantOrigin string
+	}{
+		{callee.IdentityTarget(), callee.ID, basetypes.OriginASTResolved},
+		{method, owner.ID, basetypes.OriginASTInferred},
+	} {
+		fact := basetypes.CallFact{Caller: owner.ID, Callee: sample.callee.ID, CalleeNode: sample.callee, CallLine: 4, CallCol: 8}
+		emitGoReturnsTo(fact, basetypes.CallResultFact{Target: value.ID, Position: 1}, em)
+		edge := result.Edges[len(result.Edges)-1]
+		if edge.From != sample.wantSource || edge.To != value.ID || edge.Origin != sample.wantOrigin ||
+			edge.Meta[basetypes.MetaCalleeTarget] != sample.callee.ID {
+			t.Fatalf("binding lost a compact endpoint or exact assignment evidence: %+v", edge)
+		}
+	}
+}
+
 func TestMaterializeGoBaseFacts(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -8,6 +8,47 @@ import (
 	"github.com/winezer0/parser/basetypes"
 )
 
+// TestNativeResolvedReferencePreservesID keeps ID-only references linked to their declaration.
+func TestNativeResolvedReferencePreservesID(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	emitter := NewNodeEmitter(NodeEmitterConfig{
+		FilePath: "module.go", Language: basetypes.LanguageGo, Result: result, Context: parserContextFixture(),
+	})
+	node := emitter.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "call", OwnedByCurrentModule: true})
+	node.ID = node.IdentityTarget().NativeNodeID()
+	arity := basetypes.ArityPtr(basetypes.ExactArity(2))
+	reference := basetypes.ToNode{ID: node.ID, IsResolved: true, ArgCount: arity}
+	edge := emitter.Edge(EdgeSpec{From: "caller", To: reference, Kind: basetypes.EdgeCalls, Line: 5})
+	require.Equal(t, node.ID, edge.To)
+	require.Equal(t, node.ID, emitter.ToNodeID(reference))
+	require.Equal(t, arity, edge.ArgCount)
+	require.Nil(t, edge.SyntheticTarget)
+	require.False(t, edge.HasUnresolvedTarget())
+
+	require.Equal(t, node.ID, result.AddNode(node))
+	require.Equal(t, node.IdentityTarget(), result.EdgeTargetIdentity(edge))
+}
+
+// TestNativeSyntheticEdgeContext fills missing identity fields without applying them to a declaration reference.
+func TestNativeSyntheticEdgeContext(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "event.go", Language: basetypes.LanguageGo, Result: result, Context: parserContextFixture()})
+	target := basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: "/ready", IsResolved: true}
+	target.ID = target.NativeNodeID()
+	edge := emitter.Edge(EdgeSpec{From: "caller", To: target, Kind: basetypes.EdgeEmits, Line: 4})
+	projected := edge.TargetIdentity()
+	require.Equal(t, emitter.ScopeID(), projected.ScopeID)
+	require.Equal(t, basetypes.LanguageGo, projected.Language)
+	require.Equal(t, projected.NativeNodeID(), edge.To)
+	require.NotEqual(t, target.ID, edge.To)
+
+	ready := &basetypes.Node{Kind: target.NodeKind, Name: target.Name}
+	ready.ID = ready.IdentityTarget().NativeNodeID()
+	require.Equal(t, ready.ID, result.AddNode(ready))
+	reference := emitter.Edge(EdgeSpec{From: "caller", To: ready.IdentityTarget(), Kind: basetypes.EdgeEmits, Line: 4})
+	require.Equal(t, ready.ID, reference.To)
+}
+
 // TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown matches parser placeholders without weakening known scope conflicts.
 func TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown(t *testing.T) {
 	wildcard := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "*", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()

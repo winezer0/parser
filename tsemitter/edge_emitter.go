@@ -9,10 +9,7 @@ import (
 // Edge constructs an edge of any kind but does not append it to the result set.
 // spec describes the edge fact, and the returned edge includes the applied parser context.
 func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
-	if spec.To.Language == "" {
-		spec.To.Language = e.Language
-	}
-	basetypes.ApplyParserContextToToNode(&spec.To, e.context)
+	spec.To = e.prepareTargetIdentity(spec.To, e.Language)
 	origin := basetypes.OriginASTResolved
 	meta := map[string]any(nil)
 	if !spec.To.IsResolved {
@@ -81,7 +78,9 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	applyCallSourceSpan(edge, spec.SourceNode)
 	basetypes.ApplyParserContextToEdge(edge, e.context)
 	basetypes.EnsureCallSiteIdentity(edge)
-	edge.Origin = basetypes.ReturnBindingOrigin(edge)
+	edge.Origin = basetypes.ReturnBindingOrigin(edge, func(id string) bool {
+		return e.Result.EndpointIdentity(id).IsResolved
+	})
 	return edge
 }
 

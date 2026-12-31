@@ -116,7 +116,7 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	}
 	if n.ID != "" {
 		if r.virtualEndpoints[n.ID] != nil {
-			r.recordVirtualEndpointConflict(n.ID)
+			r.recordEndpointIdentityConflict(n.ID)
 			return ""
 		}
 		r.ensureNodeIndex()
@@ -152,6 +152,11 @@ func (r *ExtractionResult) AddEdge(e *Edge) {
 	r.ensureEdgeIndex()
 	key := StableEdgeSignature(e)
 	if existing := r.edgeIndex[key]; existing != nil {
+		if existing.SyntheticTarget != nil && e.SyntheticTarget != nil &&
+			!existing.SyntheticTarget.SameNodeIdentity(*e.SyntheticTarget) {
+			r.recordEndpointIdentityConflict(e.To)
+			return
+		}
 		MergeDuplicateEdge(existing, e)
 		return
 	}

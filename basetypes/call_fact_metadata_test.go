@@ -40,10 +40,10 @@ func TestReturnBindingOrigin(t *testing.T) {
 					MetaCallerCallable: "owner", MetaReturnsToCall: true, MetaReturnPosition: 0,
 				}}
 			tt.change(edge)
-			require.Equal(t, tt.want, ReturnBindingOrigin(edge))
+			require.Equal(t, tt.want, ReturnBindingOrigin(edge, IsResolvedTarget))
 		})
 	}
-	require.Equal(t, OriginUnknown, ReturnBindingOrigin(nil))
+	require.Equal(t, OriginUnknown, ReturnBindingOrigin(nil, IsResolvedTarget))
 }
 
 // TestCallFactMetadata retains caller identity without sharing mutable argument metadata.

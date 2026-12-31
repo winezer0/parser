@@ -219,7 +219,7 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 			Meta: fact.Meta(),
 		}))
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: fact.ScopeID, To: basetypes.ToNodeFromID(id), Kind: basetypes.EdgeEmits,
+			From: fact.ScopeID, To: basetypes.ToNode{ID: id, IsResolved: true}, Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: fact.Line, Origin: basetypes.OriginASTInferred,
 		}))
 	}
