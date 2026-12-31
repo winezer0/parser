@@ -365,6 +365,6 @@ func (w *ktFlowWalker) emitKotlinReturnExpression(value *sitter.Node) {
 			w.facts.AddReturn(basetypes.ReturnFact{Source: srcID, Target: w.ownerID, Line: line, SourceCol: col, Kind: basetypes.EdgeValueFlow})
 			continue
 		}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, SourceCol: col}))
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: srcID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, Line: line, SourceCol: col}))
 	}
 }

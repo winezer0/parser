@@ -106,6 +106,9 @@ func (r *ExtractionResult) EdgeTargetIdentity(edge *Edge) ToNode {
 	if edge == nil {
 		return ToNode{}
 	}
+	if edge.SyntheticTarget != nil {
+		return edge.TargetIdentity()
+	}
 	if target, unresolved := edge.UnresolvedTargetInfo(); unresolved {
 		return target
 	}

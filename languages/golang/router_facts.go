@@ -196,7 +196,7 @@ func (h *GoHandler) emitGoRouterFacts(events []goRouterFactEvent, callerLookup f
 	seen := map[string]bool{}
 	for _, event := range events {
 		fact := event.fact
-		ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerLookup(event.offset))
+		ownerID, ok := graphrelations.NormalizeRouteOwnerID(em.Result, callerLookup(event.offset))
 		if !ok {
 			ownerID = em.FileID
 		}

@@ -74,7 +74,7 @@ func TestBuiltInLanguageCapabilityMatrix(t *testing.T) {
 				require.NotNil(t, edge, "edge[%d]", index)
 				require.NotEmpty(t, edge.From, "edge[%d] from", index)
 				require.NotEmpty(t, edge.To, "edge[%d] to", index)
-				require.NoError(t, edgevalidation.Validate(edge), "edge[%d]", index)
+				require.NoError(t, edgevalidation.Validate(result, edge), "edge[%d]", index)
 			}
 			result.Tree.Release()
 		})
@@ -99,7 +99,7 @@ func TestBuiltInMyBatisCapability(t *testing.T) {
 	require.NotEmpty(t, result.Edges)
 	for index, edge := range result.Edges {
 		require.NotNil(t, edge, "edge[%d]", index)
-		require.NoError(t, edgevalidation.Validate(edge), "edge[%d]", index)
+		require.NoError(t, edgevalidation.Validate(result, edge), "edge[%d]", index)
 		require.NotEmpty(t, edge.To, "edge[%d] target", index)
 	}
 }

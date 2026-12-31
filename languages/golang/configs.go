@@ -95,18 +95,19 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, owners *functions.F
 	if len(events) == 0 {
 		return
 	}
-	seen := make(map[string]struct{}, len(events))
+	type configKey struct{ source, name string }
+	keys := make(map[configKey]*basetypes.Node, len(events))
 	for _, e := range events {
 		callerID := goConfigOwner(e.node, owners, em.Result)
 		if callerID == "" {
 			continue
 		}
-		keyID := goConfigNodeID(e.source, e.key, em)
-		if _, ok := seen[keyID]; !ok {
-			seen[keyID] = struct{}{}
+		key := configKey{source: e.source, name: e.key}
+		node := keys[key]
+		if node == nil {
 			contractID := graphrelations.BuildContractID("env", e.op, e.key)
-			em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-				ID: keyID, Kind: basetypes.KindConfigKey, Name: e.key,
+			node = em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
+				Kind: basetypes.KindConfigKey, Name: e.key,
 				FilePath: em.FilePath, Language: basetypes.LanguageGo, Ecosys: e.source,
 				StartLine: e.line, EndLine: e.line,
 				Meta: map[string]any{
@@ -114,14 +115,16 @@ func (h *GoHandler) emitGoConfigKeys(events []goConfigEvent, owners *functions.F
 					basetypes.MetaKey:        e.key,
 					basetypes.MetaContractID: contractID,
 				},
-			}))
+			})
+			em.Result.AddNode(node)
+			keys[key] = node
 		}
 		edgeKind := basetypes.EdgeReadsConfig
 		if e.op == "write" {
 			edgeKind = basetypes.EdgeWritesConfig
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(keyID), Kind: edgeKind,
+			From: callerID, To: node.IdentityTarget(), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, SourceNode: e.node,
 			SourceCol: basetypes.SourceColumnFromTreeSitterColumn(e.node.StartPoint().Column), Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: e.op, basetypes.MetaMethod: e.method},
@@ -160,16 +163,6 @@ func goConfigOwner(node *sitter.Node, owners *functions.FunctionBodyIndex, resul
 		}
 	}
 	return owner
-}
-
-// goConfigNodeID returns the canonical ID of the configuration key node
-func goConfigNodeID(source, key string, em *tsemitter.NodeEmitter) string {
-	if source == "" {
-		source = "internal"
-	}
-	return em.ToNodeID(
-		basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: source, Name: key, IsResolved: true},
-	)
 }
 
 // ProcessConfigKeys configuration key reference detection

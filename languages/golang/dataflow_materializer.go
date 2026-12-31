@@ -83,7 +83,7 @@ func materializeGoClosureCall(fact basetypes.CallFact, em *tsemitter.NodeEmitter
 	if fact.CallSiteID != "" && fact.OccurrenceID != "" {
 		structural = filterGoCallOccurrence(structural, fact.CallSiteID, fact.OccurrenceID)
 	}
-	if fact.CallCol > 0 && len(structural) == 1 && (basetypes.IsUnresolvedTarget(structural[0].To) || structural[0].To == fact.Callee) {
+	if fact.CallCol > 0 && len(structural) == 1 && (structural[0].HasUnresolvedTarget() || structural[0].To == fact.Callee) {
 		if endpoints.RefineCallableCall(structural[0], fact) {
 			return
 		}

@@ -27,8 +27,8 @@ func UncontractedKinds(edges []*basetypes.Edge) []basetypes.EdgeKind {
 	return result
 }
 
-// Validate checks endpoint kinds and direction for a canonical edge.
-func Validate(edge *basetypes.Edge) error {
+// Validate checks endpoint kinds using extraction facts or existing encoded endpoints.
+func Validate(result *basetypes.ExtractionResult, edge *basetypes.Edge) error {
 	if edge == nil {
 		return fmt.Errorf("edge is nil")
 	}
@@ -36,8 +36,8 @@ func Validate(edge *basetypes.Edge) error {
 	if !ok {
 		return nil
 	}
-	from := basetypes.ToNodeFromID(edge.From)
-	to := basetypes.ToNodeFromID(edge.To)
+	from := result.EdgeSourceIdentity(edge)
+	to := result.EdgeTargetIdentity(edge)
 	return ValidateEndpointKinds(edge, from.NodeKind, to.NodeKind)
 }
 
@@ -59,10 +59,10 @@ func ValidateEndpointKinds(edge *basetypes.Edge, from, to basetypes.NodeKind) er
 	return nil
 }
 
-// ValidateAll validates every edge with a registered semantic contract.
-func ValidateAll(edges []*basetypes.Edge) error {
-	for index, edge := range edges {
-		if err := Validate(edge); err != nil {
+// ValidateAll validates every extracted edge with a registered semantic contract.
+func ValidateAll(result *basetypes.ExtractionResult) error {
+	for index, edge := range result.Edges {
+		if err := Validate(result, edge); err != nil {
 			return fmt.Errorf("edge[%d]: %w", index, err)
 		}
 	}

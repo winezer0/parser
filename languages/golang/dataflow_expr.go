@@ -129,7 +129,7 @@ func (w *goFlowWalker) calleeRef(call *sitter.Node) basetypes.ToNode {
 		return basetypes.ToNode{}
 	}
 	if id := w.boundCallableID(fn); id != "" {
-		return basetypes.ToNodeFromID(id)
+		return w.em.Result.EndpointIdentity(id)
 	}
 	switch fn.Type() {
 	case "identifier", "type_identifier":

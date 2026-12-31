@@ -32,5 +32,5 @@ func TestPHPFileScopeVariableOwnershipUsesDefines(t *testing.T) {
 		}
 	}
 	require.True(t, defined, "file scope should define its variable declaration")
-	require.NoError(t, edgevalidation.ValidateAll(result.Edges))
+	require.NoError(t, edgevalidation.ValidateAll(result))
 }

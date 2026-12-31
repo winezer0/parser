@@ -29,7 +29,7 @@ func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
 	w.scope.bindings[storage] = []string{id}
 	w.em.Result.AddNode(node)
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf,
+		From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf,
 		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
 	}))
 	return id
@@ -354,7 +354,7 @@ func (w *goFlowWalker) handleReturn(n *sitter.Node) {
 			}
 			meta[basetypes.MetaReturnPosition] = i
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-				From: src, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+				From: src, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: kind,
 				SourceFile: w.filePath, SourceNode: e,
 				Origin: basetypes.OriginASTResolved,
 				Meta:   meta,

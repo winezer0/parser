@@ -78,7 +78,7 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 			return object, true
 		}
 		object := goObjectBinding{id: ids[0]}
-		if basetypes.ToNodeFromID(ids[0]).NodeKind == basetypes.KindParam {
+		if w.em.Result.EndpointIdentity(ids[0]).NodeKind == basetypes.KindParam {
 			typeName := w.paramsByFunc[w.ownerID][node.Content(w.src)]
 			if w.em != nil && w.em.Result.FileFactIndex != nil {
 				if parameter := w.em.Result.FileFactIndex.Node(ids[0]); parameter != nil {

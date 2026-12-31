@@ -392,7 +392,7 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	if err := graphrelations.ValidateRouteEdgeContracts(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: route edge contract: %w", err))
 	}
-	if err := edgevalidation.ValidateAll(result.Edges); err != nil {
+	if err := edgevalidation.ValidateAll(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: edge semantic contract: %w", err))
 	}
 	if err := edgevalidation.ValidateParameterOwnership(result.Nodes, result.Edges); err != nil {

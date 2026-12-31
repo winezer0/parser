@@ -77,7 +77,7 @@ func (h *KtHandler) emitKotlinClosureNodes(ownerID string, root *sitter.Node, sr
 				h.emitKotlinClosureCaptures(closureID, node, src, em)
 			} else {
 				result.AddNode(closureNode)
-				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
+				result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
 				h.emitKotlinFunctionShapeSubGraph(closureID, node, src, em, startLine)
 				if body := kotlinFunctionLiteralBody(node); body != nil {
 					stage.bodies.ByID[closureID] = functions.FunctionBody{Declaration: node, Body: body, StartLine: startLine}

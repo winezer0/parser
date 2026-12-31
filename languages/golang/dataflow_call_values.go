@@ -59,12 +59,12 @@ func (w *goFlowWalker) nestedCallResult(call *sitter.Node, target basetypes.ToNo
 		Meta: map[string]any{basetypes.MetaCallerCallable: w.ownerID},
 	})
 	w.em.Result.AddNode(node)
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(w.ownerID),
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID),
 		Kind: basetypes.EdgeMemberOf, SourceNode: call, Origin: basetypes.OriginASTResolved}))
 	fact := w.callFactFor(call, target)
 	result := basetypes.CallResultFact{Target: node.ID, Position: 0}
 	_, localFunction := w.topLevelFuncs[target.Name]
-	if basetypes.IsUnresolvedTarget(fact.Callee) && !localFunction {
+	if !target.IsResolved && !localFunction {
 		// An unresolved source cannot be persisted as a graph endpoint.
 		result.Source = w.ownerID
 		result.Meta = map[string]any{basetypes.MetaCandidate: true, basetypes.MetaValueProof: basetypes.ValueProofCandidate,

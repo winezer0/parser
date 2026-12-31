@@ -8,10 +8,11 @@ import (
 	ktdecl "github.com/winezer0/parser/languages/kotlin/declarations"
 	"github.com/winezer0/parser/prequery"
 	"github.com/winezer0/parser/tsemitter"
+	sitter "github.com/winezer0/parser/tsitter"
 )
 
 // emitClass
-func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, containers map[uint32]*basetypes.Node) {
 	name := m.Captures["class.name"].Text
 	def := m.Captures["class.def"]
 	kind := basetypes.KindType
@@ -27,6 +28,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 	}
 	nodeAuto25 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto25)
+	containers[def.Node.StartByte()] = nodeAuto25
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto25.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto25.ID
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
@@ -36,7 +38,7 @@ func (h *KtHandler) emitClass(m prequery.QueryResult, em *tsemitter.NodeEmitter,
 }
 
 // emitObject emits object nodes.
-func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, containers map[uint32]*basetypes.Node) {
 	def := m.Captures["obj.def"]
 	name := ""
 	if capture := m.Captures["obj.name"]; capture != nil {
@@ -68,30 +70,19 @@ func (h *KtHandler) emitObject(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	}
 	nodeAuto52 := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindType, Name: name, StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), StartCol: def.StartCol, EndLine: basetypes.SourceLineFromZeroBased(def.EndLine), EndCol: def.EndCol, TypeName: "", Meta: meta, ArgCount: nil})
 	em.Result.AddNode(nodeAuto52)
+	containers[def.Node.StartByte()] = nodeAuto52
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: nodeAuto52.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	id := nodeAuto52.ID
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
 	if ownerName, ok := meta[basetypes.MetaReceiver].(string); ok && ownerName != "" && owner != nil {
-		ownerID :=
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       ownerName,
-				NodeKind:   basetypes.KindType,
-				StartLine:  int(owner.StartPoint().Row) + 1,
-				StartCol:   0,
-				PkgName:    em.PkgName,
-				IsResolved: true,
-			})
-
-		toNode := basetypes.ToNode{ID: id, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: ownerID, To: toNode, Kind: basetypes.EdgeContains, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
-		em.Result.AddEdge(edge)
+		if parent := containers[owner.StartByte()]; parent != nil {
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: parent.ID, To: nodeAuto52.IdentityTarget(), Kind: basetypes.EdgeContains, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
+		}
 	}
 }
 
 // emitMethod object
-func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool) {
+func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, annotationSeen map[string]bool, containers map[uint32]*basetypes.Node) {
 	def := m.Captures["method.def"]
 	container := findEnclosingKotlinContainer(def.Node)
 	if container == nil {
@@ -138,31 +129,9 @@ func (h *KtHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter
 	h.emitKotlinFunctionShapeSubGraph(id, def.Node, src, em, basetypes.SourceLineFromZeroBased(def.StartLine))
 	h.emitKotlinGenericParams(id, def.Node, src, em)
 	ktdecl.EmitAnnotations(def.Node, id, src, em, annotationSeen)
-	ownerKind := basetypes.KindType
-	ownerNode := container
-	if kotlinNodeHasChildType(container, "interface") {
-		ownerKind = basetypes.KindInterface
+	if owner := kotlinMemberOwner(container, src, containers); owner != nil {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: owner.IdentityTarget(), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	}
-	if kotlinIsCompanionObject(container, src) {
-		if owner := findEnclosingKotlinTypeOwner(container); owner != nil {
-			ownerNode = owner
-		}
-	}
-	ownerID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       containerName,
-			NodeKind:   ownerKind,
-			StartLine:  int(ownerNode.StartPoint().Row) + 1,
-			StartCol:   0,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-	edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
-	em.Result.AddEdge(edge)
 }
 
 // emitFunction preserves distinct source declarations for overloaded functions.
@@ -201,7 +170,7 @@ func (h *KtHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 }
 
 // emitProperty Error?
-func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte) {
+func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, containers map[uint32]*basetypes.Node) {
 	name := m.Captures["prop.name"].Text
 	def := m.Captures["prop.def"]
 	container := findEnclosingKotlinContainer(def.Node)
@@ -249,34 +218,23 @@ func (h *KtHandler) emitProperty(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			em.Result.AddConstValue(constValue)
 		}
 	}
-	if container != nil {
-		ownerKind := basetypes.KindType
-		ownerNode := container
-		if kotlinNodeHasChildType(container, "interface") {
-			ownerKind = basetypes.KindInterface
-		}
-		if kotlinIsCompanionObject(container, src) {
-			if owner := findEnclosingKotlinTypeOwner(container); owner != nil {
-				ownerNode = owner
-			}
-		}
-		ownerID :=
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       kotlinContainerName(container, src),
-				NodeKind:   ownerKind,
-				StartLine:  int(ownerNode.StartPoint().Row) + 1,
-				StartCol:   0,
-				PkgName:    em.PkgName,
-				IsResolved: true,
-			})
-
-		toNode := basetypes.ToNode{ID: ownerID, IsResolved: true}
-		edge := em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)})
-		em.Result.AddEdge(edge)
+	if owner := kotlinMemberOwner(container, src, containers); owner != nil {
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: id, To: owner.IdentityTarget(), Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(def.StartLine)}))
 	}
 	if fieldType, ok := meta[basetypes.MetaFieldType].(string); ok {
 		h.emitKotlinTypedAsEdge(id, fieldType, basetypes.SourceLineFromZeroBased(def.StartLine), em)
 	}
+}
+
+// kotlinMemberOwner returns the emitted declaration for a member's logical owner.
+func kotlinMemberOwner(container *sitter.Node, src []byte, containers map[uint32]*basetypes.Node) *basetypes.Node {
+	if container == nil {
+		return nil
+	}
+	if kotlinIsCompanionObject(container, src) {
+		if owner := findEnclosingKotlinTypeOwner(container); owner != nil {
+			container = owner
+		}
+	}
+	return containers[container.StartByte()]
 }

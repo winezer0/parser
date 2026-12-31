@@ -17,14 +17,27 @@ func first() { os.Getenv("TOKEN"); os.Getenv("TOKEN") }; func second() { os.Gete
 		t.Fatal(err)
 	}
 	owners := map[string]string{}
+	keyID := ""
 	for _, node := range result.Nodes {
 		if node.Kind == basetypes.KindFunction && (node.Name == "first" || node.Name == "second") {
 			owners[node.ID] = node.Name
 		}
+		if node.Kind == basetypes.KindConfigKey && node.Name == "TOKEN" {
+			if keyID != "" {
+				t.Fatal("duplicate TOKEN configuration key")
+			}
+			keyID = node.ID
+		}
+	}
+	if keyID == "" {
+		t.Fatal("missing TOKEN configuration key")
 	}
 	reads := map[string][]int{}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReadsConfig && edge.Line == 3 {
+			if edge.To != keyID {
+				t.Fatalf("config read target = %q, want %q", edge.To, keyID)
+			}
 			reads[owners[edge.From]] = append(reads[owners[edge.From]], edge.SourceCol)
 		}
 	}

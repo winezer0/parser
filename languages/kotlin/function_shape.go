@@ -64,7 +64,7 @@ func (h *KtHandler) emitKotlinFunctionShapeSubGraph(ownerID string, declNode *si
 			Meta: meta,
 		})
 		result.AddNode(paramNode)
-		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
+		result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: paramNode.ID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf, SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved}))
 		// Extract the parameter type and emit the typed_as edge
 		typeName := kotlinParamType(declNode, name, src)
 		if typeName == "" {

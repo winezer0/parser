@@ -69,7 +69,7 @@ func emitGoClosureBindingNodes(closureID string, bindings *sitter.Node, src []by
 		line, col := int(identifier.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(identifier.StartPoint().Column)
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindLocal, Name: name, FilePath: em.FilePath, StartLine: line, StartCol: col, EndLine: line, EndCol: basetypes.SourceColumnFromTreeSitterColumn(identifier.EndPoint().Column), Language: basetypes.LanguageGo})
 		em.Result.AddNode(node)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(closureID), Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: em.Result.EndpointIdentity(closureID), Kind: basetypes.EdgeMemberOf, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved}))
 		return true
 	})
 }

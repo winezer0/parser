@@ -62,7 +62,7 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := Validate(tc.edge)
+			err := Validate(nil, tc.edge)
 			if tc.valid && err != nil {
 				t.Fatalf("unexpected validation error: %v", err)
 			}
@@ -70,6 +70,31 @@ func TestValidateEdgeSemanticContract(t *testing.T) {
 				t.Fatal("expected validation error")
 			}
 		})
+	}
+}
+
+// TestValidateNativeEndpoints preserves semantic direction checks for opaque node IDs.
+func TestValidateNativeEndpoints(t *testing.T) {
+	owner := &Node{Kind: KindFunction, Name: "load", FilePath: "sample.go", StartLine: 2}
+	owner.ID = owner.IdentityTarget().NativeNodeID()
+	target := ToNode{NodeKind: KindType, Name: "Config", Language: LanguageGo}
+	target.ID = target.NativeNodeID()
+	edge := &Edge{Kind: EdgeReturns, From: owner.ID}
+	edge.SetTarget(target)
+	result := &ExtractionResult{Nodes: []*Node{owner}, Edges: []*Edge{edge}}
+	if err := ValidateAll(result); err != nil {
+		t.Fatalf("native return edge rejected: %v", err)
+	}
+	edge.SetSourceID(ToNode{NodeKind: KindFunction, Name: "unknown", IsResolved: true}.NativeNodeID())
+	if err := ValidateAll(result); err == nil {
+		t.Fatal("native return edge accepted without a source declaration")
+	}
+	edge.SetSourceID(owner.ID)
+	target.NodeKind = KindField
+	target.ID = target.NativeNodeID()
+	edge.SetTarget(target)
+	if err := ValidateAll(result); err == nil {
+		t.Fatal("native return edge accepted with a field target")
 	}
 }
 

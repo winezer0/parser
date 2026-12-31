@@ -57,7 +57,7 @@ func (w *ktFlowWalker) memberLocation(node *sitter.Node) (tsemitter.LocationAcce
 		return tsemitter.LocationAccess{}, false
 	}
 	location := valueflow.Location{ObjectID: object, OwnerID: w.ownerID, Field: parts.fieldName}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: w.ownerID, Conditional: w.controlDepth > 0}, true

@@ -155,7 +155,7 @@ func TestSingleFileReturnsToMatrix(t *testing.T) {
 					continue
 				}
 				found++
-				if err := edgevalidation.Validate(edge); err != nil {
+				if err := edgevalidation.Validate(result, edge); err != nil {
 					t.Fatalf("invalid returns_to edge: %v", err)
 				}
 			}

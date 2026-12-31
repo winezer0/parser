@@ -100,7 +100,7 @@ func (w *ktFlowWalker) kotlinOpaqueContentReads(node *sitter.Node) []string {
 
 func (w *ktFlowWalker) kotlinOpaqueArrayLocation(object string) valueflow.Location {
 	location := valueflow.Location{OwnerID: w.ownerID, ObjectID: object, Field: basetypes.ContentStorageField}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return location

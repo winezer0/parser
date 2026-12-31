@@ -58,7 +58,7 @@ func TestPHPFunctionShapeUsesTypeEndpoints(t *testing.T) {
 			t.Fatalf("missing %s edge", kind)
 		}
 	}
-	if err := edgevalidation.ValidateAll(result.Edges); err != nil {
+	if err := edgevalidation.ValidateAll(result); err != nil {
 		t.Fatal(err)
 	}
 }

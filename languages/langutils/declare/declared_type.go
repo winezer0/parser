@@ -62,7 +62,7 @@ func EmitDeclaredTypeEdge(em *tsemitter.NodeEmitter, spec DeclaredTypeEdgeSpec) 
 		SourceNode: spec.SourceNode, Line: spec.Line, SourceCol: spec.SourceCol,
 		Origin: spec.Origin, Meta: meta,
 	})
-	if err := edgevalidation.Validate(edge); err != nil {
+	if err := edgevalidation.Validate(em.Result, edge); err != nil {
 		return nil, err
 	}
 	em.Result.AddEdge(edge)
@@ -142,7 +142,7 @@ func EmitDeclaredTypeReferences(em *tsemitter.NodeEmitter, spec DeclaredTypeRefe
 			Origin: basetypes.OriginASTInferred,
 			Meta:   meta,
 		})
-		if err := edgevalidation.Validate(edge); err != nil {
+		if err := edgevalidation.Validate(em.Result, edge); err != nil {
 			return nil, err
 		}
 		em.Result.AddEdge(edge)

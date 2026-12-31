@@ -17,27 +17,35 @@ func TestKotlinNamedCompanionIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var classID, companionID string
+	var classID, companionID, methodID string
 	for _, node := range result.Nodes {
-		if node == nil || node.Kind != basetypes.KindType {
+		if node == nil {
 			continue
 		}
-		if node.Name == "Factory" {
+		if node.Kind == basetypes.KindType && node.Name == "Factory" {
 			classID = node.ID
 		}
-		if node.Name == "Named" && node.Meta[basetypes.MetaKind] == basetypes.SubKindCompanionObject && node.Meta[basetypes.MetaReceiver] == "Factory" {
+		if node.Kind == basetypes.KindType && node.Name == "Named" && node.Meta[basetypes.MetaKind] == basetypes.SubKindCompanionObject && node.Meta[basetypes.MetaReceiver] == "Factory" {
 			companionID = node.ID
 		}
-	}
-	if classID == "" || companionID == "" {
-		t.Fatalf("missing class or companion node: %q %q", classID, companionID)
-	}
-	for _, edge := range result.Edges {
-		if edge != nil && edge.Kind == basetypes.EdgeContains && edge.From == classID && edge.To == companionID {
-			return
+		if node.Kind == basetypes.KindMethod && node.Name == "make" {
+			methodID = node.ID
 		}
 	}
-	t.Fatal("named companion is not owned by Factory")
+	if classID == "" || companionID == "" || methodID == "" {
+		t.Fatalf("missing class, companion, or method node: %q %q %q", classID, companionID, methodID)
+	}
+	var containsCompanion, ownsMethod bool
+	for _, edge := range result.Edges {
+		if edge == nil {
+			continue
+		}
+		containsCompanion = containsCompanion || edge.Kind == basetypes.EdgeContains && edge.From == classID && edge.To == companionID
+		ownsMethod = ownsMethod || edge.Kind == basetypes.EdgeMemberOf && edge.From == methodID && edge.To == classID
+	}
+	if !containsCompanion || !ownsMethod {
+		t.Fatalf("Factory ownership: contains companion=%t, owns method=%t", containsCompanion, ownsMethod)
+	}
 }
 
 // TestKotlinUnnamedCompanionsHaveSeparateOwners preserves identity across classes.

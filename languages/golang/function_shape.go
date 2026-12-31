@@ -90,7 +90,7 @@ func (h *GoHandler) emitSingleParam(ctx *goParamEmitCtx, decl *sitter.Node) {
 		})
 		ctx.em.Result.AddNode(node)
 		ctx.em.Result.AddEdge(ctx.em.Edge(tsemitter.EdgeSpec{
-			From: node.ID, To: basetypes.ToNodeFromID(ctx.ownerID), Kind: basetypes.EdgeParamOf,
+			From: node.ID, To: ctx.em.Result.EndpointIdentity(ctx.ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: ctx.em.FilePath, Line: ctx.ownerLine,
 		}))
 		h.emitParamTypeEdge(node.ID, typeNode, ctx.src, ctx.em, line, ctx.imports)

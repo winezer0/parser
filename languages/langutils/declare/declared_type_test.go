@@ -50,6 +50,29 @@ func TestEmitDeclaredTypeEdge(t *testing.T) {
 	}
 }
 
+// TestEmitDeclaredTypeEdgeWithNativeEndpoints resolves opaque IDs through extracted declarations.
+func TestEmitDeclaredTypeEdgeWithNativeEndpoints(t *testing.T) {
+	param := &basetypes.Node{Kind: basetypes.KindParam, Name: "value", FilePath: "sample.go", StartLine: 3}
+	param.ID = param.IdentityTarget().NativeNodeID()
+	declaredType := &basetypes.Node{Kind: basetypes.KindType, Name: "Config", FilePath: "sample.go", StartLine: 1}
+	declaredType.ID = declaredType.IdentityTarget().NativeNodeID()
+	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{param, declaredType}}
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "sample.go", Language: basetypes.LanguageGo, Result: result})
+	ref := basetypes.DeclaredTypeRef{
+		Raw: "Config", Target: declaredType.IdentityTarget(), Shape: basetypes.DeclaredTypeShapeNamed,
+		Classification: basetypes.TargetClassification{State: basetypes.ResolutionResolved},
+		Annotation:     basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared},
+		EmitEdge: true,
+	}
+	edge, err := EmitDeclaredTypeEdge(em, DeclaredTypeEdgeSpec{From: param.ID, Kind: basetypes.EdgeTypedAs, Ref: ref})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if edge.From != param.ID || edge.To != declaredType.ID {
+		t.Fatalf("typed_as = %q -> %q, want %q -> %q", edge.From, edge.To, param.ID, declaredType.ID)
+	}
+}
+
 func TestEmitDeclaredTypeEdgeSuppressesAbsentAnnotation(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "sample.js", FileID: "sample.js", Language: basetypes.LanguageJavaScript, Result: result})

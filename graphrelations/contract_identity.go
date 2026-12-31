@@ -20,16 +20,15 @@ var tplInlineParam = regexp.MustCompile(`\$\{([^}]+)\}|\$([a-zA-Z_][a-zA-Z0-9_]*
 
 // NormalizeRouteOwnerID validates a route registration owner without choosing
 // the caller's fallback policy. Unresolved function and method IDs remain valid.
-func NormalizeRouteOwnerID(candidate string) (string, bool) {
+func NormalizeRouteOwnerID(result *basetypes.ExtractionResult, candidate string) (string, bool) {
 	if candidate == "" {
 		return "", false
 	}
-	parsed := basetypes.ToNodeFromID(candidate)
-	if parsed.NodeKind == "" || parsed.ToNodeID() != candidate {
+	owner := result.EndpointIdentity(candidate)
+	if owner.ID != candidate {
 		return "", false
 	}
-	kind := parsed.NodeKind
-	switch kind {
+	switch owner.NodeKind {
 	case basetypes.KindFile, basetypes.KindFunction, basetypes.KindMethod, basetypes.KindClosure:
 		return candidate, true
 	default:

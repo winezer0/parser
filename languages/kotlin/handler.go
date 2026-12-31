@@ -61,6 +61,7 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 
 	annotationSeen := make(map[string]bool)
 	aliases := make(kotlinAliasMap)
+	containers := make(map[uint32]*basetypes.Node)
 
 	var calls []kotlinDeferredCall
 	var reads []kotlinDeferredRead
@@ -70,15 +71,15 @@ func (h *KtHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *bas
 	prequery.EachMatch(h.qAll, em.Root, src, func(m prequery.QueryResult) {
 		switch {
 		case m.Captures["class.def"] != nil:
-			h.emitClass(m, em, src, annotationSeen)
+			h.emitClass(m, em, src, annotationSeen, containers)
 		case m.Captures["obj.def"] != nil:
-			h.emitObject(m, em, src, annotationSeen)
+			h.emitObject(m, em, src, annotationSeen, containers)
 		case m.Captures["method.def"] != nil:
-			h.emitMethod(m, em, src, annotationSeen)
+			h.emitMethod(m, em, src, annotationSeen, containers)
 		case m.Captures["func.def"] != nil:
 			h.emitFunction(m, em, src, annotationSeen)
 		case m.Captures["prop.def"] != nil:
-			h.emitProperty(m, em, src)
+			h.emitProperty(m, em, src, containers)
 		case m.Captures["import.def"] != nil:
 			h.emitImport(m, em, src, aliases)
 		case m.Captures["callm.expr"] != nil:

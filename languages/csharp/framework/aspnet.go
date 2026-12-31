@@ -166,7 +166,7 @@ func (h *Handler) EmitAction(attrList *sitter.Node, methodNode *sitter.Node, src
 		if callerID == "" {
 			continue
 		}
-		callerID, ok := graphrelations.NormalizeRouteOwnerID(callerID)
+		callerID, ok := graphrelations.NormalizeRouteOwnerID(em.Result, callerID)
 		if !ok {
 			continue
 		}

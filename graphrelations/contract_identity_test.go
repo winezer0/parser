@@ -123,11 +123,28 @@ func TestNormalizeRouteOwnerID(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got, ok := NormalizeRouteOwnerID(test.candidate)
+			got, ok := NormalizeRouteOwnerID(nil, test.candidate)
 			if ok != test.valid || (test.valid && got != test.candidate) || (!test.valid && got != "") {
 				t.Fatalf("owner = %q, %v; want %q, %v", got, ok, test.candidate, test.valid)
 			}
 		})
+	}
+}
+
+// TestNormalizeNativeRouteOwner requires structured facts for opaque route owners.
+func TestNormalizeNativeRouteOwner(t *testing.T) {
+	owner := &basetypes.Node{Kind: basetypes.KindClosure, Name: "register", FilePath: "routes.go", StartLine: 2}
+	owner.ID = owner.IdentityTarget().NativeNodeID()
+	field := &basetypes.Node{Kind: basetypes.KindField, Name: "handler", FilePath: "routes.go", StartLine: 4}
+	field.ID = field.IdentityTarget().NativeNodeID()
+	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{owner, field}}
+	if id, ok := NormalizeRouteOwnerID(result, owner.ID); !ok || id != owner.ID {
+		t.Fatalf("owner = %q, %v; want %q", id, ok, owner.ID)
+	}
+	for _, candidate := range []string{field.ID, (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "missing"}).NativeNodeID()} {
+		if id, ok := NormalizeRouteOwnerID(result, candidate); ok || id != "" {
+			t.Fatalf("invalid owner accepted: %q", candidate)
+		}
 	}
 }
 

@@ -253,7 +253,7 @@ func assertEdgeSemanticContracts(t *testing.T, result *basetypes.ExtractionResul
 		t.Errorf("%s: edge kind %q has no semantic contract", file, kind)
 	}
 	for _, edge := range result.Edges {
-		if err := edgevalidation.Validate(edge); err != nil {
+		if err := edgevalidation.Validate(result, edge); err != nil {
 			t.Errorf("%s: invalid edge semantic contract: %v", file, err)
 		}
 		if edge == nil {

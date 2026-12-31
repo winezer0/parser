@@ -52,7 +52,7 @@ func deriveRouteHandlerProvides(result *basetypes.ExtractionResult, nodes map[st
 				ensureRouteFrameworkBinding(existing, route, handler)
 				continue
 			}
-			provides := em.Edge(tsemitter.EdgeSpec{From: handler.ID, To: basetypes.ToNodeFromID(route.ID), Kind: basetypes.EdgeProvides, Line: route.StartLine, SourceFile: route.FilePath})
+			provides := em.Edge(tsemitter.EdgeSpec{From: handler.ID, To: route.IdentityTarget(), Kind: basetypes.EdgeProvides, Line: route.StartLine, SourceFile: route.FilePath})
 			provides.Origin = basetypes.OriginASTInferred
 			ensureRouteFrameworkBinding(provides, route, handler)
 			result.AddEdge(provides)

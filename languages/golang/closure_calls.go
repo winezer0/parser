@@ -24,7 +24,7 @@ func (h *GoHandler) emitGoLiteralCall(call goDeferredCall, ownerID string, conte
 		if entry.Declaration == nil || !entry.Declaration.Equal(literal) {
 			continue
 		}
-		to := basetypes.ToNodeFromID(id)
+		to := context.em.Result.EndpointIdentity(id)
 		to.ArgCount = arity.CountFieldArguments(call.callNode, operationSyntaxArgumentsField)
 		spec := tsemitter.EdgeSpec{From: ownerID, To: to, Kind: basetypes.EdgeCalls, SourceNode: call.callNode, Origin: basetypes.OriginASTResolved, Classification: basetypes.TargetClassification{State: basetypes.ResolutionResolved}}
 		h.stampGoReturnUsage(&spec, call, ownerID, context.src, nil)

@@ -180,7 +180,7 @@ func phpExtractRouteArrayHandler(array *sitter.Node, src []byte) string {
 
 // emitPhpRouteEvent emits a PHP route event node (KindEvent).
 func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line int, framework string, handlers []string, em *tsemitter.NodeEmitter) *basetypes.Node {
-	ownerID, ok := graphrelations.NormalizeRouteOwnerID(callerID)
+	ownerID, ok := graphrelations.NormalizeRouteOwnerID(em.Result, callerID)
 	if !ok {
 		ownerID = em.FileID
 	}

@@ -84,7 +84,7 @@ func emitGoClosureOwnership(node *basetypes.Node, literal *sitter.Node, ownerID 
 	if ownerID == "" {
 		from, to, kind = em.FileID, node.ID, basetypes.EdgeDefines
 	}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: from, To: basetypes.ToNodeFromID(to), Kind: kind, SourceNode: literal, Origin: basetypes.OriginASTResolved}))
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: from, To: em.Result.EndpointIdentity(to), Kind: kind, SourceNode: literal, Origin: basetypes.OriginASTResolved}))
 }
 
 // goClosureParameterTypes preserves captured receiver types while letting literal parameters shadow them.

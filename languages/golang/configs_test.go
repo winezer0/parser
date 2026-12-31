@@ -167,14 +167,6 @@ func GetPort() int {
 	}
 }
 
-func TestGoConfigs_NodeID(t *testing.T) {
-	result := goConfigNodeID("viper", "server.port", nil)
-	expected := basetypes.ToNode{NodeKind: basetypes.KindConfigKey, Ecosys: "viper", Name: "server.port", IsResolved: true}.ToNodeID()
-	if result != expected {
-		t.Errorf("goConfigNodeID('viper', 'server.port') = %q, want %q", result, expected)
-	}
-}
-
 // TestGoConfigs_ViperImportDoesNotClassifyUnrelatedGet verifies Viper methods require the imported receiver alias.
 func TestGoConfigs_ViperImportDoesNotClassifyUnrelatedGet(t *testing.T) {
 	src := []byte(`package foo

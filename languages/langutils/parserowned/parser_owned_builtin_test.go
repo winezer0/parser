@@ -52,7 +52,7 @@ func TestMaterializeParserOwnedEndpointsRejectsFunctionTypeEndpoint(t *testing.T
 	if result.Edges[0].To != invalidID {
 		t.Fatalf("invalid type endpoint was rewritten: got %s", result.Edges[0].To)
 	}
-	if err := edgevalidation.Validate(result.Edges[0]); err == nil {
+	if err := edgevalidation.Validate(result, result.Edges[0]); err == nil {
 		t.Fatal("expected function-kind return endpoint to fail semantic validation")
 	}
 }
