@@ -46,7 +46,6 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 	}
 	edge := &basetypes.Edge{
 		From:               spec.From,
-		To:                 spec.To.ToNodeID(),
 		Kind:               spec.Kind,
 		TargetModuleClass:  spec.Classification.ModuleClass,
 		ResolutionState:    spec.Classification.State,
@@ -62,6 +61,7 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		Alias:              spec.Alias,
 		Meta:               meta,
 	}
+	edge.SetTarget(spec.To)
 	if spec.Origin != "" {
 		edge.Origin = spec.Origin
 	}

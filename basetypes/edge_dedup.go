@@ -68,12 +68,15 @@ func (e *Edge) NormalizeEdge() {
 	}
 }
 
-// normalizeEdgeTarget applies target normalization and returns the strict decode result.
+// normalizeEdgeTarget captures legacy producer facts and discards stale facts after retargeting.
 func normalizeEdgeTarget(e *Edge) ToNode {
+	if target := e.UnresolvedTarget; target != nil && target.ID == e.To {
+		return *target
+	}
 	target := ToNodeFromID(e.To)
-	if target.NodeKind != "" {
-		// Strict decoding already round-tripped this ID, so retain the verified bytes.
-		e.To = target.ID
+	e.UnresolvedTarget = nil
+	if target.ID != "" && !target.IsResolved {
+		e.UnresolvedTarget = &target
 	}
 	return target
 }
@@ -118,6 +121,7 @@ func CloneEdgeWithMeta(edge *Edge, additions map[string]any) *Edge {
 		return nil
 	}
 	clone := *edge
+	clone.UnresolvedTarget = edge.UnresolvedTarget.Clone()
 	clone.Vias = append([]string(nil), edge.Vias...)
 	if len(edge.Meta)+len(additions) > 0 {
 		clone.Meta = make(map[string]any, len(edge.Meta)+len(additions))

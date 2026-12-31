@@ -6,8 +6,10 @@ package basetypes
 type Edge struct {
 	// From is the source node ID of the relation edge.
 	From string `json:"from"`
-	// To is the destination node ID of the relation edge, or a formatted string target.
+	// To is the destination node or unresolved target identity.
 	To string `json:"to"`
+	// UnresolvedTarget describes a virtual endpoint for which no node row exists.
+	UnresolvedTarget *ToNode `json:"unresolved_target,omitempty"`
 	// Kind is the edge type, using EdgeKind values such as call, inherit,
 	// implement, mount, or cross-repository relation.
 	Kind EdgeKind `json:"kind"`

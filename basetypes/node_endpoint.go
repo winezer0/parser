@@ -20,7 +20,7 @@ func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
 			continue
 		}
 		edge.From = canonicalKnownEndpoint(edge.From, result.Nodes)
-		edge.To = canonicalKnownEndpoint(edge.To, result.Nodes)
+		edge.SetTargetID(canonicalKnownEndpoint(edge.To, result.Nodes))
 	}
 	result.edgeIndex = nil
 }
@@ -101,7 +101,7 @@ func rewriteCanonicalNodeIDs(result *ExtractionResult, ids []string, first map[s
 			edge.From = id
 		}
 		if id, ok := idMap[edge.To]; ok {
-			edge.To = id
+			edge.SetTargetID(id)
 		}
 		RewriteValueBindingReferences(edge.Meta, rewrite)
 	}

@@ -1,3 +1,9 @@
+## 2027-01-01 Structured unresolved edge targets
+
+Emitters retain the structured virtual target alongside the edge endpoint. Edge normalization supplies the facts for remaining canonical producers. Retargeting to a materialized node discards the virtual target facts. Scope changes rebuild the endpoint from the facts and preserve its encoding. Pending dataflow and detached edge copies keep their own target facts and arity bounds.
+
+The differential normalization test retains the previous edge and provenance expectations and checks the additional target facts against the canonical fixture. Native endpoint tests cover scope changes, retargeting, dataflow and mismatched facts.
+
 ## 2026-12-28 Java String access and slicing declarations
 
 - Continued the Commons CLI inventory with exact java.lang.String.length(): int, charAt(int): char and substring(int[, int]): String declarations in the existing embedded catalog. The catalog's existing inclusive arity range represents both substring overloads without duplicate method identities. Catalog version 22 invalidates prior indexes. No content-flow model or SDK lookup was added.

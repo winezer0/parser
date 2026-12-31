@@ -9,6 +9,7 @@ type DataflowFact struct {
 	Kind                      EdgeKind
 	SourceKey                 string
 	TargetID                  string
+	UnresolvedTarget          *ToNode
 	SourceFile                string
 	Line                      int
 	SourceCol                 int // One-based UTF-8 byte column; zero means unknown.
@@ -72,6 +73,9 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 		return fact
 	}
 	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
+	if target, unresolved := edge.UnresolvedTargetInfo(); unresolved {
+		fact.UnresolvedTarget = target.Clone()
+	}
 	fact.SourceFile, fact.Line, fact.SourceCol, fact.ArgCount = edge.SourceFile, edge.Line, edge.SourceCol, cloneArityRange(edge.ArgCount)
 	fact.Origin = edge.Origin
 	fact.TargetModuleClass, fact.ResolutionState = edge.TargetModuleClass, edge.ResolutionState
@@ -161,6 +165,7 @@ func metaInt(value any) int {
 // CloneDataflowFact copies a fact without retaining mutable slices or arity storage.
 func CloneDataflowFact(fact DataflowFact) DataflowFact {
 	fact.ArgCount = cloneArityRange(fact.ArgCount)
+	fact.UnresolvedTarget = fact.UnresolvedTarget.Clone()
 	fact.Vias = append([]string(nil), fact.Vias...)
 	fact.CallReceiverValues = append([]string(nil), fact.CallReceiverValues...)
 	fact.CallReceiverContentValues = slices.Clone(fact.CallReceiverContentValues)
@@ -275,7 +280,8 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	edge := &Edge{
 		From: from, To: fact.TargetID, Kind: fact.Kind, SourceFile: fact.SourceFile,
-		Line: fact.Line, SourceCol: fact.SourceCol, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
+		UnresolvedTarget: fact.UnresolvedTarget.Clone(),
+		Line:             fact.Line, SourceCol: fact.SourceCol, ArgCount: cloneArityRange(fact.ArgCount), Origin: fact.Origin,
 		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
 		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, CallBoundaryKind: fact.CallBoundaryKind,
 		Vias: append([]string(nil), fact.Vias...), Meta: meta,

@@ -13,6 +13,7 @@ func CloneEdge(edge *basetypes.Edge) *basetypes.Edge {
 		return nil
 	}
 	cloned := *edge
+	cloned.UnresolvedTarget = edge.UnresolvedTarget.Clone()
 	if edge.ArgCount != nil {
 		argCount := *edge.ArgCount
 		if edge.ArgCount.Max != nil {

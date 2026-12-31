@@ -69,7 +69,7 @@ func EffectiveEdgeResolutionState(edge *Edge) ResolutionState {
 	if edge.ResolutionState != ResolutionUnspecified {
 		return edge.ResolutionState
 	}
-	if IsUnresolvedTarget(edge.To) || strings.Contains(edge.To, "::"+UnresolvedNodePrefix) {
+	if _, unresolved := edge.UnresolvedTargetInfo(); unresolved || strings.Contains(edge.To, "::"+UnresolvedNodePrefix) {
 		return ResolutionUnresolved
 	}
 	return ResolutionResolved
