@@ -42,7 +42,7 @@ func emitGoLexicalClosureCaptures(owner string, literal *sitter.Node, src []byte
 // goCapturedDeclaration preserves the exact declaration when its local node is emitted by a later flow stage.
 func goCapturedDeclaration(em *tsemitter.NodeEmitter, binding basetypes.LexicalBindingFact) basetypes.ToNode {
 	if node := goFlowDeclarationNode(em, binding); node != nil {
-		return basetypes.ToNodeFromID(node.ID)
+		return node.IdentityTarget()
 	}
 	kind := basetypes.KindLocal
 	if binding.Kind == basetypes.LexicalParameter {

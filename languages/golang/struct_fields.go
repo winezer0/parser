@@ -189,7 +189,7 @@ func (h *GoHandler) emitGoFieldNode(decl, anchor *sitter.Node, fieldName, fieldT
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: fileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines,
+		From: fileID, To: node.IdentityTarget(), Kind: basetypes.EdgeDefines,
 		SourceFile: em.FilePath, Line: startLine,
 	}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{

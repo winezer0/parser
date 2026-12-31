@@ -18,8 +18,13 @@ const (
 
 // ToNodeID encodes a ToNode into the unified format.
 func (t ToNode) ToNodeID() string {
-	if t.IsResolved && t.ID != "" && isCanonicalID(t.ID) {
-		return t.ID
+	if t.IsResolved && t.ID != "" {
+		if isCanonicalID(t.ID) {
+			return t.ID
+		}
+		if _, err := ParseNativeID(t.ID); err == nil && t.NativeNodeID() == t.ID {
+			return t.ID
+		}
 	}
 	return t.InitToNodeID()
 }

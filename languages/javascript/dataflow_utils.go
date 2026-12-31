@@ -215,7 +215,7 @@ func (w *jsFlowWalker) resolveJSFlowCallTarget(functionNode *sitter.Node) basety
 			}
 			nodeReceiver, _ := node.Meta[basetypes.MetaReceiver].(string)
 			if nodeReceiver == receiver {
-				return basetypes.ToNodeFromID(node.ID)
+				return node.IdentityTarget()
 			}
 		}
 	}

@@ -57,7 +57,7 @@ func (h *TSHandler) ProcessWebSocket(src []byte, em *tsemitter.NodeEmitter, ctx 
 		seen[node.ID] = struct{}{}
 		em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.IdentityTarget(), Kind: basetypes.EdgeEmits,
 			SourceNode: call, SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTResolved,
 		}))
 	}

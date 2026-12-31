@@ -76,7 +76,7 @@ func (h *GoHandler) emitGoWebSocketEvents(events []goGinEvent, callerLookup func
 			em.Result.AddNode(node)
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
+			From: callerID, To: node.IdentityTarget(), Kind: basetypes.EdgeEmits,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaFramework: basetypes.FrameworkWebSocket},
 		}))

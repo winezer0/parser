@@ -133,7 +133,7 @@ func kotlinConstructorTarget(result *basetypes.ExtractionResult, name string) (b
 			return basetypes.ToNode{}, false
 		}
 		if node.Kind == basetypes.KindType && node.Name == name {
-			target = basetypes.ToNodeFromID(node.ID)
+			target = node.IdentityTarget()
 		}
 	}
 	return target, true

@@ -27,7 +27,7 @@ func goLexicalIdentifierTarget(value goDeferredValueIdent, em *tsemitter.NodeEmi
 	position := selected.Binding.Declaration
 	for _, node := range em.Result.Nodes {
 		if node.Kind == kind && node.Name == value.name && node.StartLine == position.Line && node.StartCol == position.Column {
-			return basetypes.ToNodeFromID(node.ID), true
+			return node.IdentityTarget(), true
 		}
 	}
 	return basetypes.ToNode{NodeKind: kind, Name: value.name, StartLine: position.Line, StartCol: position.Column, FilePath: em.FilePath, Language: basetypes.LanguageGo, IsResolved: false}, true

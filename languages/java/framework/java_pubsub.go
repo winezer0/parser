@@ -95,7 +95,7 @@ func EmitPubSub(src []byte, em *tsemitter.NodeEmitter, owners map[uintptr]string
 			edgeKind = basetypes.EdgeListensOn
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: e.callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
+			From: e.callerID, To: node.IdentityTarget(), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaTransport: transport, basetypes.MetaRole: e.role, basetypes.MetaMethod: e.method},
 		}))

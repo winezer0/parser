@@ -1,3 +1,9 @@
+## 2027-01-01 Materialized endpoint projection in extractors
+
+Selected Go, TypeScript, JavaScript, Python, PHP, C#, Java and Kotlin relations project a materialized node directly into their target facts. This covers call and value-flow targets, captures, declarations and event boundaries. The emitter retains a verified native resolved ID when the target already has one.
+
+Local endpoint rebinding clears the previous virtual target facts when selecting a concrete node. Parser production still emits the legacy ID format until the remaining identity consumers are migrated.
+
 ## 2027-01-01 Structured unresolved edge targets
 
 Emitters retain the structured virtual target alongside the edge endpoint. Edge normalization supplies the facts for remaining canonical producers. Retargeting to a materialized node discards the virtual target facts. Scope changes rebuild the endpoint from the facts and preserve its encoding. Pending dataflow and detached edge copies keep their own target facts and arity bounds.

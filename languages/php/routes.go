@@ -208,7 +208,7 @@ func (h *PhpHandler) emitPhpRouteEvent(method, rawPath, callerID string, line in
 	})
 	em.Result.AddNode(node)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeEmits,
+		From: callerID, To: node.IdentityTarget(), Kind: basetypes.EdgeEmits,
 		SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 	}))
 	return node

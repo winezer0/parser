@@ -205,7 +205,7 @@ func (w *tsFlowWalker) resolveTSFlowCallTarget(functionNode *sitter.Node) basety
 		}
 		for _, node := range w.em.Result.Nodes {
 			if node != nil && node.Kind == basetypes.KindMethod && node.Name == method && node.TypeName == receiver {
-				return basetypes.ToNodeFromID(node.ID)
+				return node.IdentityTarget()
 			}
 		}
 	}

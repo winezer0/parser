@@ -127,7 +127,7 @@ func (h *PyHandler) detectPyPubsubCall(
 		edgeKind = basetypes.EdgeListensOn
 	}
 	result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-		From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
+		From: callerID, To: node.IdentityTarget(), Kind: edgeKind,
 		SourceFile: filePath, Line: line, Origin: basetypes.OriginASTInferred,
 		Meta: map[string]any{
 			basetypes.MetaTransport: transport, basetypes.MetaRole: info.role,

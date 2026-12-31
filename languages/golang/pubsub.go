@@ -122,7 +122,7 @@ func (h *GoHandler) emitGoPubsubEvents(events []pubsubEvent, owners *functions.F
 		}
 		col := basetypes.SourceColumnFromTreeSitterColumn(e.node.StartPoint().Column)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(node.ID), Kind: edgeKind,
+			From: callerID, To: node.IdentityTarget(), Kind: edgeKind,
 			SourceFile: em.FilePath, Line: e.line, SourceCol: col, SourceNode: e.node, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: e.method, basetypes.MetaRole: e.role, basetypes.MetaTransport: transport},
 		}))

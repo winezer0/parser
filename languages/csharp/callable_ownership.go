@@ -33,7 +33,7 @@ func (h *CSharpHandler) addNestedCallables(src []byte, em *tsemitter.NodeEmitter
 		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, FilePath: em.FilePath, StartLine: at.Line, StartCol: at.Column, EndLine: basetypes.SourceLineFromTreeSitterRow(declaration.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(declaration.EndPoint().Column), TypeName: basetypes.ShortModuleName(owner), Language: basetypes.LanguageCSharp, Meta: meta, ArgCount: csharpParameterArity(declaration, src)})
 		em.Result.AddNode(node)
 		if owner == "" {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNodeFromID(node.ID), Kind: basetypes.EdgeDefines, SourceNode: declaration}))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: node.IdentityTarget(), Kind: basetypes.EdgeDefines, SourceNode: declaration}))
 		} else {
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: declaration}))
 		}
@@ -132,7 +132,7 @@ func (context csharpExpressionContext) emitCapture(reference *tsitter.Node, owne
 		return
 	}
 	if target := context.bindingGraphNode(lookup.Binding); target != nil {
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: owner, To: basetypes.ToNodeFromID(target.ID), Kind: basetypes.EdgeCaptures, SourceNode: reference}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: owner, To: target.IdentityTarget(), Kind: basetypes.EdgeCaptures, SourceNode: reference}))
 	}
 }
 

@@ -39,7 +39,7 @@ func ResolveFileLocalBindings(em *tsemitter.NodeEmitter) {
 			continue
 		}
 		edge.From = resolveLocalBindingEndpoint(edge.From, rewrites, index)
-		edge.To = resolveLocalBindingEndpoint(edge.To, rewrites, index)
+		edge.SetTargetID(resolveLocalBindingEndpoint(edge.To, rewrites, index))
 		basetypes.RewriteValueBindingReferences(edge.Meta, rewrite)
 	}
 }
