@@ -14,9 +14,9 @@ func TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown(t *testing.T) {
 	concrete := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()
 	foreignScope := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "other", IsResolved: false}.ToNodeID()
 
-	require.True(t, sameUnresolvedInvocationTarget(wildcard, concrete))
-	require.True(t, sameUnresolvedInvocationTarget(concrete, wildcard))
-	require.False(t, sameUnresolvedInvocationTarget(wildcard, foreignScope))
+	require.True(t, sameUnresolvedInvocationTarget(basetypes.ToNodeFromID(wildcard), basetypes.ToNodeFromID(concrete)))
+	require.True(t, sameUnresolvedInvocationTarget(basetypes.ToNodeFromID(concrete), basetypes.ToNodeFromID(wildcard)))
+	require.False(t, sameUnresolvedInvocationTarget(basetypes.ToNodeFromID(wildcard), basetypes.ToNodeFromID(foreignScope)))
 }
 
 func parserContextFixture() *basetypes.ParserContext {

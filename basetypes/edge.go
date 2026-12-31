@@ -6,6 +6,8 @@ package basetypes
 type Edge struct {
 	// From is the source node ID of the relation edge.
 	From string `json:"from"`
+	// UnresolvedSource carries parser-only identity facts until dataflow detachment.
+	UnresolvedSource *ToNode `json:"unresolved_source,omitempty"`
 	// To is the destination node or unresolved target identity.
 	To string `json:"to"`
 	// UnresolvedTarget describes a virtual endpoint for which no node row exists.

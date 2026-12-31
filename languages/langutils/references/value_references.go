@@ -11,8 +11,7 @@ type valueBinding struct {
 	startLine int
 }
 
-// ResolveFileValueReferenceEndpoints resolves definite value-reference endpoints within the current file to real binding nodes.
-// Parameter: em is the emitter for the current file; it returns nothing and updates read/write/data-flow edge endpoints in place.
+// ResolveFileValueReferenceEndpoints binds definite local value references to their declarations.
 func ResolveFileValueReferenceEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
@@ -22,18 +21,21 @@ func ResolveFileValueReferenceEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		resolveValueReferenceEdge(edge, bindings)
+		resolveValueReferenceEdge(em.Result, edge, bindings)
 	}
 }
 
-func resolveValueReferenceEdge(edge *basetypes.Edge, bindings []valueBinding) {
+// resolveValueReferenceEdge applies the binding rules for the corresponding edge role.
+func resolveValueReferenceEdge(result *basetypes.ExtractionResult, edge *basetypes.Edge, bindings []valueBinding) {
 	switch edge.Kind {
 	case basetypes.EdgeReads, basetypes.EdgeSends, basetypes.EdgeRecvs:
-		edge.To = resolveValueReferenceEndpoint(edge.To, edge.Line, bindings, valueReferenceToKinds())
-	case basetypes.EdgeValueFlow:
-		edge.From = resolveValueReferenceEndpoint(edge.From, edge.Line, bindings, valueReferenceFromKinds())
-	case basetypes.EdgeArgOf:
-		edge.From = resolveValueReferenceEndpoint(edge.From, edge.Line, bindings, valueReferenceFromKinds())
+		if id := resolveValueReferenceEndpoint(result.EdgeTargetIdentity(edge), edge.Line, bindings, valueReferenceToKinds()); id != "" {
+			edge.SetTargetID(id)
+		}
+	case basetypes.EdgeValueFlow, basetypes.EdgeArgOf:
+		if id := resolveValueReferenceEndpoint(result.EdgeSourceIdentity(edge), edge.Line, bindings, valueReferenceFromKinds()); id != "" {
+			edge.SetSourceID(id)
+		}
 	}
 }
 
@@ -63,18 +65,12 @@ func isValueBindingNode(node *basetypes.Node, filePath string) bool {
 	return false
 }
 
-func resolveValueReferenceEndpoint(id string, line int, bindings []valueBinding, kinds map[basetypes.NodeKind]bool) string {
-	if id == "" || !basetypes.IsUnresolvedTarget(id) {
-		return id
+// resolveValueReferenceEndpoint selects a visible local declaration for a provisional name.
+func resolveValueReferenceEndpoint(tn basetypes.ToNode, line int, bindings []valueBinding, kinds map[basetypes.NodeKind]bool) string {
+	if tn.IsResolved || tn.Name == "" || !kinds[tn.NodeKind] {
+		return ""
 	}
-	tn := basetypes.ToNodeFromID(id)
-	if tn.Name == "" || !kinds[tn.NodeKind] {
-		return id
-	}
-	if next := nearestValueBinding(tn.Name, line, bindings); next != "" {
-		return next
-	}
-	return id
+	return nearestValueBinding(tn.Name, line, bindings)
 }
 
 func valueReferenceToKinds() map[basetypes.NodeKind]bool {

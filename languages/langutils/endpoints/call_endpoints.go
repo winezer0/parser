@@ -277,9 +277,9 @@ func (idx *callableEndpointIndex) collectLocalTypeFromEdge(edge *basetypes.Edge)
 	}
 	switch edge.Kind {
 	case basetypes.EdgeTypedAs:
-		idx.recordLocalType(idx.result.EndpointIdentity(edge.From), idx.result.EdgeTargetIdentity(edge))
+		idx.recordLocalType(idx.result.EdgeSourceIdentity(edge), idx.result.EdgeTargetIdentity(edge))
 	case basetypes.EdgeValueFlow, basetypes.EdgeReturnsTo:
-		idx.recordLocalType(idx.result.EdgeTargetIdentity(edge), idx.result.EndpointIdentity(edge.From))
+		idx.recordLocalType(idx.result.EdgeTargetIdentity(edge), idx.result.EdgeSourceIdentity(edge))
 	}
 }
 
@@ -297,8 +297,8 @@ func resolveCallableEdge(edge *basetypes.Edge, index *callableEndpointIndex) {
 	if dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge, index.lexicalQuery) {
 		return
 	}
-	if id := resolveCallableEndpoint(index.result.EndpointIdentity(edge.From), edge, index); id != "" {
-		edge.From = id
+	if id := resolveCallableEndpoint(index.result.EdgeSourceIdentity(edge), edge, index); id != "" {
+		edge.SetSourceID(id)
 	}
 	if target, ok := edge.UnresolvedTargetInfo(); ok {
 		if id := resolveCallableEndpoint(target, edge, index); id != "" {
@@ -332,7 +332,7 @@ func recordCallableResultLine(result *basetypes.ExtractionResult, edge *basetype
 	if edge == nil || !isCallableResultSourceEdge(edge.Kind) {
 		return
 	}
-	tn := result.EndpointIdentity(edge.From)
+	tn := result.EdgeSourceIdentity(edge)
 	if !tn.IsResolved || !isCallableEndpointKind(tn.NodeKind) || tn.Name == "" {
 		return
 	}
@@ -456,7 +456,7 @@ func enclosingMethodReceiver(result *basetypes.ExtractionResult, edge *basetypes
 	if edge == nil {
 		return ""
 	}
-	for _, tn := range []basetypes.ToNode{result.EndpointIdentity(edge.From), result.EdgeTargetIdentity(edge)} {
+	for _, tn := range []basetypes.ToNode{result.EdgeSourceIdentity(edge), result.EdgeTargetIdentity(edge)} {
 		if tn.NodeKind == basetypes.KindMethod && tn.TypeName != "" {
 			return normalizeCallableReceiver(tn.TypeName)
 		}

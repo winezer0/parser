@@ -7,15 +7,23 @@ func (t *Node) InitNodeID() string {
 	if t == nil {
 		return ""
 	}
-	t.ID = t.IdentityTarget().InitToNodeID()
+	t.ID = encodePreparedNodeIdentity(t.IdentityTarget())
 	return t.ID
 }
 
 func (t *Node) NodeID() string {
-	if t.ID != "" && isCanonicalID(t.ID) {
+	if t.ID != "" && (isCanonicalID(t.ID) || t.HasNativeIdentity()) {
 		return t.ID
 	}
 	return t.InitNodeID()
+}
+
+// encodePreparedNodeIdentity preserves the encoding of an already prepared compact node.
+func encodePreparedNodeIdentity(target ToNode) string {
+	if _, err := ParseNativeID(target.ID); err == nil {
+		return target.NativeNodeID()
+	}
+	return target.InitToNodeID()
 }
 
 // HasNativeIdentity verifies that a node currently carries its structured compact ID.

@@ -2,10 +2,14 @@ package basetypes
 
 // UnresolvedCallTargetMatches reports whether a provisional target can identify a resolved call target.
 func UnresolvedCallTargetMatches(unresolvedID, resolvedID string) bool {
-	if !IsUnresolvedTarget(unresolvedID) || IsUnresolvedTarget(resolvedID) {
+	return ToNodeFromID(unresolvedID).MatchesResolvedCallTarget(ToNodeFromID(resolvedID))
+}
+
+// MatchesResolvedCallTarget checks a provisional callable against a resolved declaration.
+func (unresolved ToNode) MatchesResolvedCallTarget(resolved ToNode) bool {
+	if unresolved.IsResolved || !resolved.IsResolved {
 		return false
 	}
-	unresolved, resolved := ToNodeFromID(unresolvedID), ToNodeFromID(resolvedID)
 	if unresolved.NodeKind == "" || unresolved.NodeKind != resolved.NodeKind ||
 		unresolved.SymbolName() == "" || unresolved.SymbolName() != resolved.SymbolName() {
 		return false

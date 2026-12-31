@@ -10,11 +10,11 @@ import (
 func emitConservativeCallResults(em *tsemitter.NodeEmitter, owners map[string]bool) {
 	known := localCallResultSites(em)
 	for _, edge := range append([]*basetypes.Edge(nil), em.Result.Edges...) {
-		if edge.Kind != basetypes.EdgeReturnsTo || !basetypes.IsUnresolvedTarget(edge.From) {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		kind := basetypes.ToNodeFromID(edge.From).NodeKind
-		if kind != basetypes.KindMethod && kind != basetypes.KindFunction {
+		source, unresolved := edge.UnresolvedSourceInfo()
+		if !unresolved || source.NodeKind != basetypes.KindMethod && source.NodeKind != basetypes.KindFunction {
 			continue
 		}
 		fact := basetypes.DataflowFactFromEdge(edge)

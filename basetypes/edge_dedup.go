@@ -43,6 +43,9 @@ func (e *Edge) NormalizeEdge() {
 	if e == nil {
 		return
 	}
+	if source := e.UnresolvedSource; source != nil && source.ID != e.From {
+		e.UnresolvedSource = nil
+	}
 	target := normalizeEdgeTarget(e)
 	e.Vias = NormalizeVias(e.Vias)
 	if e.Meta != nil && len(e.Meta) == 0 {
@@ -101,6 +104,9 @@ func MergeDuplicateEdge(existing, incoming *Edge) {
 		return
 	}
 	existing.Vias = MergeVias(existing.Vias, incoming.Vias)
+	if existing.UnresolvedSource == nil && incoming.UnresolvedSource != nil && incoming.UnresolvedSource.ID == existing.From {
+		existing.UnresolvedSource = incoming.UnresolvedSource.Clone()
+	}
 	mergeEdgeResolution(existing, incoming)
 	mergeDerivedEdgeMeta(existing, incoming)
 	if OriginScore(incoming.Origin) > OriginScore(existing.Origin) {
@@ -117,6 +123,7 @@ func CloneEdgeWithMeta(edge *Edge, additions map[string]any) *Edge {
 		return nil
 	}
 	clone := *edge
+	clone.UnresolvedSource = edge.UnresolvedSource.Clone()
 	clone.UnresolvedTarget = edge.UnresolvedTarget.Clone()
 	clone.Vias = append([]string(nil), edge.Vias...)
 	if len(edge.Meta)+len(additions) > 0 {

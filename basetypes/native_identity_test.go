@@ -139,3 +139,77 @@ func TestAddNodeRejectsConflictingNativeCallable(t *testing.T) {
 		t.Fatalf("canonicalization lost the callable collision: %v", err)
 	}
 }
+
+// TestNativeVirtualEndpointCollisionRejectsBothArrivalOrders verifies the materialized identity boundary.
+func TestNativeVirtualEndpointCollisionRejectsBothArrivalOrders(t *testing.T) {
+	target := ToNode{NodeKind: KindFunction, Name: "pending"}
+	target.ID = target.NativeNodeID()
+	node := &Node{ID: target.ID, Kind: KindFunction, Name: "real"}
+	for _, test := range []string{"virtual first", "node first"} {
+		t.Run(test, func(t *testing.T) {
+			result := &ExtractionResult{}
+			if test == "virtual first" {
+				result.RememberVirtualEndpoint(target)
+				if id := result.AddNode(node); id != "" {
+					t.Fatalf("colliding node was added: %q", id)
+				}
+			} else {
+				result.AddNode(node)
+				result.RememberVirtualEndpoint(target)
+				if result.virtualEndpoints[target.ID] != nil {
+					t.Fatal("colliding virtual endpoint was stored")
+				}
+			}
+			if err := ValidateCanonicalNodeIDs(result); !errors.Is(err, ErrNodeIdentityCollision) {
+				t.Fatalf("collision was not reported: %v", err)
+			}
+		})
+	}
+}
+
+// TestCanonicalizeNativeNodesPreservesPreparedIdentities checks late enrichment and endpoint binding.
+func TestCanonicalizeNativeNodesPreservesPreparedIdentities(t *testing.T) {
+	from := &Node{Kind: KindMethod, Name: "run", TypeName: "Client", FilePath: "client.go", StartLine: 4, StartCol: 2}
+	to := &Node{Kind: KindLocal, Name: "out", FilePath: "client.go", StartLine: 5, StartCol: 4}
+	from.ID, to.ID = from.IdentityTarget().NativeNodeID(), to.IdentityTarget().NativeNodeID()
+	provisional := from.IdentityTarget()
+	provisional.IsResolved = false
+	provisional.ID = provisional.NativeNodeID()
+	binding := &Edge{From: provisional.ID, UnresolvedSource: provisional.Clone(), To: to.ID, Kind: EdgeReturnsTo}
+	link := &Edge{From: from.ID, To: to.ID, Kind: EdgeValueFlow}
+	result := &ExtractionResult{Nodes: []*Node{from, to}, Edges: []*Edge{link, binding}}
+
+	oldTarget := to.ID
+	to.StartCol++
+	if err := ValidateCanonicalNodeIDs(result); err == nil {
+		t.Fatal("stale native node identity was accepted")
+	}
+	if err := CanonicalizeNodeIDs(result); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateCanonicalNodeIDs(result); err != nil {
+		t.Fatal(err)
+	}
+	if !from.HasNativeIdentity() || !to.HasNativeIdentity() || to.ID == oldTarget ||
+		link.To != to.ID || binding.To != to.ID || binding.From != from.ID || binding.UnresolvedSource != nil {
+		t.Fatalf("native declarations and endpoints diverged: %+v %+v", link, binding)
+	}
+}
+
+// TestCanonicalizeKeepsAmbiguousNativeEndpointVirtual protects coincident declarations.
+func TestCanonicalizeKeepsAmbiguousNativeEndpointVirtual(t *testing.T) {
+	first := &Node{Kind: KindMethod, Name: "run", TypeName: "Client", FilePath: "client.go", StartLine: 4, StartCol: 2}
+	second := *first
+	second.StartCol = 8
+	first.ID, second.ID = first.IdentityTarget().NativeNodeID(), second.IdentityTarget().NativeNodeID()
+	provisional := first.IdentityTarget()
+	provisional.IsResolved = false
+	provisional.StartCol = 0
+	provisional.ID = provisional.NativeNodeID()
+	edge := &Edge{From: first.ID, To: provisional.ID, UnresolvedTarget: provisional.Clone(), Kind: EdgeCalls}
+	result := &ExtractionResult{Nodes: []*Node{first, &second}, Edges: []*Edge{edge}}
+	CanonicalizeKnownNodeEndpoints(result)
+	if edge.To != provisional.ID || !edge.HasUnresolvedTarget() {
+		t.Fatal("coincident declarations were reduced to a single candidate")
+	}
+}

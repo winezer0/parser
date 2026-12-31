@@ -5,6 +5,49 @@ import (
 	"strings"
 )
 
+// UnresolvedSourceInfo reads a provisional source identity without decoding a compact ID.
+func (e *Edge) UnresolvedSourceInfo() (ToNode, bool) {
+	if e == nil {
+		return ToNode{}, false
+	}
+	return unresolvedSourceInfo(e.From, e.UnresolvedSource)
+}
+
+// unresolvedSourceInfo validates attached source facts before using them for resolution.
+func unresolvedSourceInfo(id string, endpoint *ToNode) (ToNode, bool) {
+	target, ok := unresolvedEndpointInfo(id, endpoint)
+	if ok && endpoint != nil && endpoint.ID == id && target.NativeNodeID() != id {
+		return ToNode{}, false
+	}
+	return target, ok
+}
+
+// RescopeVirtualSource updates a prepared compact source and matching call metadata.
+func (e *Edge) RescopeVirtualSource(scopeID string) {
+	if e.UnresolvedSource == nil {
+		return
+	}
+	source, ok := e.UnresolvedSourceInfo()
+	if !ok || source.ScopeID == scopeID {
+		return
+	}
+	oldID := e.From
+	source.ScopeID = scopeID
+	source.ID = source.NativeNodeID()
+	e.From, e.UnresolvedSource = source.ID, source.Clone()
+	if e.Meta[MetaCalleeTarget] == oldID {
+		e.Meta[MetaCalleeTarget] = source.ID
+	}
+}
+
+// SetSourceID changes to an existing source and detaches the former source facts.
+func (e *Edge) SetSourceID(id string) {
+	if e.From != id {
+		e.UnresolvedSource = nil
+	}
+	e.From = id
+}
+
 // SetTarget updates the endpoint identity and its unresolved facts together.
 func (e *Edge) SetTarget(target ToNode) {
 	e.To = target.ToNodeID()
@@ -64,13 +107,18 @@ func (e *Edge) UnresolvedTargetInfo() (ToNode, bool) {
 	if e == nil {
 		return ToNode{}, false
 	}
-	if target := e.UnresolvedTarget; target != nil && target.ID == e.To {
-		return *target, !target.IsResolved
+	return unresolvedEndpointInfo(e.To, e.UnresolvedTarget)
+}
+
+// unresolvedEndpointInfo reads attached virtual facts, with legacy decoding for old producers.
+func unresolvedEndpointInfo(id string, endpoint *ToNode) (ToNode, bool) {
+	if endpoint != nil && endpoint.ID == id {
+		return *endpoint, !endpoint.IsResolved
 	}
-	if !strings.HasPrefix(e.To, UnresolvedNodePrefix) {
+	if !strings.HasPrefix(id, UnresolvedNodePrefix) {
 		return ToNode{}, false
 	}
-	target := ToNodeFromID(e.To)
+	target := ToNodeFromID(id)
 	return target, target.ID != "" && !target.IsResolved
 }
 

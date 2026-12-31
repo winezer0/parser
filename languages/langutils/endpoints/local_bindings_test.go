@@ -7,6 +7,26 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+// TestNativeLocalBindingPreservesNodeIdentity verifies that binding neither re-encodes the node nor leaves stale facts.
+func TestNativeLocalBindingPreservesNodeIdentity(t *testing.T) {
+	const file = "local.go"
+	result := &basetypes.ExtractionResult{}
+	emitter := &tsemitter.NodeEmitter{FilePath: file, Language: basetypes.LanguageGo, Result: result}
+	binding := &basetypes.Node{Kind: basetypes.KindParam, Name: "input", FilePath: file, Language: emitter.Language, StartLine: 3, StartCol: 7}
+	binding.ID = binding.IdentityTarget().NativeNodeID()
+	target := binding.IdentityTarget()
+	target.IsResolved = false
+	target.ID = target.NativeNodeID()
+	edge := &basetypes.Edge{From: target.ID, UnresolvedSource: target.Clone(), To: "result", Kind: basetypes.EdgeValueFlow, Line: 5}
+	result.AddNode(binding)
+	result.AddEdge(edge)
+
+	ResolveFileLocalBindings(emitter)
+	if !binding.HasNativeIdentity() || edge.From != binding.ID || edge.UnresolvedSource != nil {
+		t.Fatalf("native local binding retained a provisional endpoint: %+v", edge)
+	}
+}
+
 func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	paramID := basetypes.ToNode{

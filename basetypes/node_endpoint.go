@@ -19,8 +19,8 @@ func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
 		if edge == nil {
 			continue
 		}
-		edge.From = canonicalKnownEndpoint(edge.From, result.Nodes)
-		edge.SetTargetID(canonicalKnownEndpoint(edge.To, result.Nodes))
+		edge.SetSourceID(result.canonicalKnownEndpoint(edge.From, edge.UnresolvedSource))
+		edge.SetTargetID(result.canonicalKnownEndpoint(edge.To, edge.UnresolvedTarget))
 	}
 	result.edgeIndex = nil
 }
@@ -28,7 +28,7 @@ func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
 // CanonicalizeNodeIDs rebuilds all persisted-node IDs after final enrichment
 // and rewrites result references that still point to the pre-enrichment IDs.
 func CanonicalizeNodeIDs(result *ExtractionResult) error {
-	return canonicalizeNodeIDs(result, ToNode.InitToNodeID)
+	return canonicalizeNodeIDs(result, encodePreparedNodeIdentity)
 }
 
 // canonicalizeNodeIDs checks each derived identity before rewriting endpoints or dropping duplicates.
@@ -82,6 +82,7 @@ func rewriteCanonicalNodeIDs(result *ExtractionResult, ids []string, first map[s
 		nodes = append(nodes, node)
 	}
 	result.Nodes = nodes
+	result.nodeIndex = nil
 	rewrite := func(id string) string {
 		if replacement, ok := idMap[id]; ok {
 			return replacement
@@ -98,7 +99,7 @@ func rewriteCanonicalNodeIDs(result *ExtractionResult, ids []string, first map[s
 			continue
 		}
 		if id, ok := idMap[edge.From]; ok {
-			edge.From = id
+			edge.SetSourceID(id)
 		}
 		if id, ok := idMap[edge.To]; ok {
 			edge.SetTargetID(id)
@@ -113,7 +114,8 @@ func rewriteCanonicalNodeIDs(result *ExtractionResult, ids []string, first map[s
 		}
 	}
 	CanonicalizeKnownNodeEndpoints(result)
-	result.rebuildIndexes()
+	result.ensureNodeIndex()
+	result.ensureEdgeIndex()
 }
 
 // recordNodeIdentityConflict prevents further finalization of an invalid extraction.
@@ -141,10 +143,11 @@ func ValidateCanonicalNodeIDs(result *ExtractionResult) error {
 		if node == nil {
 			continue
 		}
-		if !IsResolvedTarget(node.ID) {
+		_, nativeErr := ParseNativeID(node.ID)
+		if nativeErr != nil && !IsResolvedTarget(node.ID) {
 			return fmt.Errorf("node %d has non-canonical persisted ID %q", index, node.ID)
 		}
-		if expected := node.IdentityTarget().InitToNodeID(); expected != node.ID {
+		if expected := encodePreparedNodeIdentity(node.IdentityTarget()); expected != node.ID {
 			return fmt.Errorf("node %d ID %q does not match canonical identity %q", index, node.ID, expected)
 		}
 	}
@@ -202,27 +205,35 @@ func nodeIdentityWithoutQualName(node *Node) string {
 	}.InitToNodeID()
 }
 
-func canonicalKnownEndpoint(id string, nodes []*Node) string {
-	parsed := ToNodeFromID(id)
+// canonicalKnownEndpoint uses verified compact facts or existing legacy identity fields.
+func (result *ExtractionResult) canonicalKnownEndpoint(id string, virtual *ToNode) string {
+	node := result.NodeByID(id)
+	if node != nil && node.ID == id && virtual == nil {
+		if _, err := ParseNativeID(id); err == nil {
+			return id
+		}
+	}
+	parsed, native := endpointIdentityForBinding(id, virtual)
 	if parsed.ID == "" {
 		return id
 	}
 	if !parsed.IsResolved && parsed.FilePath == "" && parsed.StartLine <= 0 && parsed.StartCol <= 0 {
 		return id
 	}
-	if parsed.IsResolved || parsed.NodeKind == KindEvent && parsed.QualName != "" {
-		for _, node := range nodes {
-			if node != nil && node.ID == id {
-				return id
-			}
-		}
+	preferExactID := parsed.IsResolved || parsed.NodeKind == KindEvent && parsed.QualName != ""
+	if preferExactID && node != nil && node.ID == id {
+		return id
 	}
 	var match *Node
 	var zeroColumnMatch *Node
 	zeroColumnCount := 0
 	var relaxed *Node
 	relaxedCount := 0
-	for _, node := range nodes {
+	ambiguous := false
+	for _, node := range result.Nodes {
+		if preferExactID && node != nil && node.ID == id {
+			return id
+		}
 		if !nodeMatchesToNode(node, parsed) {
 			if nodeMatchesToNodeIgnoringColumn(node, parsed) {
 				relaxed = node
@@ -231,6 +242,9 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 			continue
 		}
 		if match != nil {
+			if match.ID != node.ID {
+				ambiguous = true
+			}
 			if node.StartCol == 0 {
 				zeroColumnMatch = node
 				zeroColumnCount++
@@ -246,6 +260,9 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 	if zeroColumnCount == 1 && parsed.StartCol <= 0 {
 		return zeroColumnMatch.ID
 	}
+	if native && ambiguous {
+		return id
+	}
 	if match == nil {
 		if relaxedCount == 1 {
 			return relaxed.ID
@@ -253,6 +270,17 @@ func canonicalKnownEndpoint(id string, nodes []*Node) string {
 		return id
 	}
 	return match.ID
+}
+
+// endpointIdentityForBinding checks native virtual identities before looking for a local declaration.
+func endpointIdentityForBinding(id string, virtual *ToNode) (ToNode, bool) {
+	if _, err := ParseNativeID(id); err == nil {
+		if virtual == nil || virtual.IsResolved || virtual.ID != id || virtual.NativeNodeID() != id {
+			return ToNode{}, true
+		}
+		return *virtual, true
+	}
+	return ToNodeFromID(id), false
 }
 
 func nodeMatchesToNodeIgnoringColumn(node *Node, parsed ToNode) bool {

@@ -123,7 +123,10 @@ func (e *NodeEmitter) ToNodeID(target basetypes.ToNode) string {
 		return target.ToNodeID()
 	}
 	basetypes.ApplyParserContextToToNode(&target, e.context)
-	return target.ToNodeID()
+	id := target.ToNodeID()
+	target.ID = id
+	e.Result.RememberVirtualEndpoint(target)
+	return id
 }
 
 // ScopeID returns the immutable parser scope attached to the emitter.

@@ -7,6 +7,27 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
+// TestNativeValueReferenceRebindsBothEndpoints verifies that provisional facts are consumed.
+func TestNativeValueReferenceRebindsBothEndpoints(t *testing.T) {
+	const file = "value.go"
+	result := &basetypes.ExtractionResult{}
+	emitter := &tsemitter.NodeEmitter{FilePath: file, Language: basetypes.LanguageGo, Result: result}
+	binding := &basetypes.Node{Kind: basetypes.KindLocal, Name: "value", FilePath: file, Language: emitter.Language, StartLine: 3}
+	binding.ID = binding.IdentityTarget().NativeNodeID()
+	result.AddNode(binding)
+	target := basetypes.ToNode{NodeKind: basetypes.KindVariable, Name: binding.Name, Language: emitter.Language}
+	target.ID = target.NativeNodeID()
+	read := &basetypes.Edge{From: "owner", To: target.ID, UnresolvedTarget: target.Clone(), Kind: basetypes.EdgeReads, Line: 5}
+	flow := &basetypes.Edge{From: target.ID, UnresolvedSource: target.Clone(), To: "result", Kind: basetypes.EdgeValueFlow, Line: 5}
+	result.AddEdge(read)
+	result.AddEdge(flow)
+
+	ResolveFileValueReferenceEndpoints(emitter)
+	if read.To != binding.ID || read.UnresolvedTarget != nil || flow.From != binding.ID || flow.UnresolvedSource != nil {
+		t.Fatalf("native value reference was not bound to its declaration: read=%+v flow=%+v", read, flow)
+	}
+}
+
 func TestResolveFileValueReferenceEndpointsUsesNearestBindingForReads(t *testing.T) {
 	const filePath = "sample.go"
 	firstID := valueBindingNodeID(filePath, "cmd", 3)

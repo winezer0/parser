@@ -8,6 +8,7 @@ import "slices"
 type DataflowFact struct {
 	Kind                      EdgeKind
 	SourceKey                 string
+	UnresolvedSource          *ToNode
 	TargetID                  string
 	UnresolvedTarget          *ToNode
 	SourceFile                string
@@ -73,6 +74,9 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 		return fact
 	}
 	fact.Kind, fact.SourceKey, fact.TargetID = edge.Kind, edge.From, edge.To
+	if edge.UnresolvedSource != nil && edge.UnresolvedSource.ID == edge.From {
+		fact.UnresolvedSource = edge.UnresolvedSource.Clone()
+	}
 	if target, unresolved := edge.UnresolvedTargetInfo(); unresolved {
 		fact.UnresolvedTarget = target.Clone()
 	}
@@ -133,6 +137,26 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	return fact
 }
 
+// UnresolvedSourceInfo reads the provisional identity retained by the parser.
+func (fact DataflowFact) UnresolvedSourceInfo() (ToNode, bool) {
+	return unresolvedSourceInfo(fact.SourceKey, fact.UnresolvedSource)
+}
+
+// RescopeSource rewrites a pending identity without deriving fields from a compact ID.
+func (fact *DataflowFact) RescopeSource(scopeID string) {
+	oldID := fact.SourceKey
+	if fact.UnresolvedSource != nil {
+		edge := Edge{From: fact.SourceKey, UnresolvedSource: fact.UnresolvedSource}
+		edge.RescopeVirtualSource(scopeID)
+		fact.SourceKey, fact.UnresolvedSource = edge.From, edge.UnresolvedSource
+	} else if id := RescopeToNodeID(oldID, scopeID); id != "" {
+		fact.SourceKey = id
+	}
+	if fact.CalleeTarget == oldID {
+		fact.CalleeTarget = fact.SourceKey
+	}
+}
+
 func metaInt(value any) int {
 	switch typed := value.(type) {
 	case int:
@@ -164,6 +188,7 @@ func metaInt(value any) int {
 
 // CloneDataflowFact copies a fact without retaining mutable slices or arity storage.
 func CloneDataflowFact(fact DataflowFact) DataflowFact {
+	fact.UnresolvedSource = fact.UnresolvedSource.Clone()
 	fact.ArgCount = cloneArityRange(fact.ArgCount)
 	fact.UnresolvedTarget = fact.UnresolvedTarget.Clone()
 	fact.Vias = append([]string(nil), fact.Vias...)
@@ -285,6 +310,9 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 		TargetModuleClass: fact.TargetModuleClass, ResolutionState: fact.ResolutionState,
 		TargetRelation: fact.TargetRelation, ResolutionEvidence: fact.ResolutionEvidence, CallBoundaryKind: fact.CallBoundaryKind,
 		Vias: append([]string(nil), fact.Vias...), Meta: meta,
+	}
+	if from == fact.SourceKey && fact.UnresolvedSource != nil && fact.UnresolvedSource.ID == from {
+		edge.UnresolvedSource = fact.UnresolvedSource.Clone()
 	}
 	EnsureCallSiteIdentity(edge)
 	return edge

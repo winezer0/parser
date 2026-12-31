@@ -20,15 +20,16 @@ type localBindingIndex struct {
 	ambiguous map[localBindingKey]bool
 }
 
-// ResolveFileLocalBindings Resolve emitted shape participation local variable endpoints in the current file into real node IDs.
-// Parameters: em is the NodeEmitter of the current file; the return value is empty, and the nodes and edges in result are directly updated in place.
+// ResolveFileLocalBindings binds local variable and parameter endpoints to declarations in the file.
 func ResolveFileLocalBindings(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
 	}
 	rewrites := normalizeLocalBindingNodes(em)
 	index := buildLocalBindingIndex(em)
-	rewrite := func(id string) string { return resolveLocalBindingEndpoint(id, rewrites, index) }
+	rewrite := func(id string) string {
+		return resolveLocalBindingEndpoint(id, em.Result.EndpointIdentity(id), rewrites, index)
+	}
 	for _, node := range em.Result.Nodes {
 		if node != nil {
 			basetypes.RewriteValueBindingReferences(node.Meta, rewrite)
@@ -38,8 +39,8 @@ func ResolveFileLocalBindings(em *tsemitter.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		edge.From = resolveLocalBindingEndpoint(edge.From, rewrites, index)
-		edge.SetTargetID(resolveLocalBindingEndpoint(edge.To, rewrites, index))
+		edge.SetSourceID(resolveLocalBindingEndpoint(edge.From, em.Result.EdgeSourceIdentity(edge), rewrites, index))
+		edge.SetTargetID(resolveLocalBindingEndpoint(edge.To, em.Result.EdgeTargetIdentity(edge), rewrites, index))
 		basetypes.RewriteValueBindingReferences(edge.Meta, rewrite)
 	}
 }
@@ -50,7 +51,7 @@ func normalizeLocalBindingNodes(em *tsemitter.NodeEmitter) map[string]string {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {
 			continue
 		}
-		tn := basetypes.ToNodeFromID(node.ID)
+		tn := em.Result.EndpointIdentity(node.ID)
 		if tn.IsResolved {
 			continue
 		}
@@ -70,20 +71,20 @@ func buildLocalBindingIndex(em *tsemitter.NodeEmitter) *localBindingIndex {
 		if !isCurrentFileLocalBinding(node, em.FilePath) {
 			continue
 		}
-		tn := basetypes.ToNodeFromID(node.ID)
+		tn := em.Result.EndpointIdentity(node.ID)
 		index.add(localBindingKeyOf(tn, node), node.ID)
 	}
 	return index
 }
 
-func resolveLocalBindingEndpoint(id string, rewrites map[string]string, index *localBindingIndex) string {
+// resolveLocalBindingEndpoint preserves materialized nodes and looks up provisional binding facts.
+func resolveLocalBindingEndpoint(id string, tn basetypes.ToNode, rewrites map[string]string, index *localBindingIndex) string {
 	if id == "" {
 		return id
 	}
 	if next, ok := rewrites[id]; ok {
 		return next
 	}
-	tn := basetypes.ToNodeFromID(id)
 	if tn.IsResolved || !isLocalBindingKind(tn.NodeKind) {
 		return id
 	}

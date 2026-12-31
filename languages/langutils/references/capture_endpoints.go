@@ -12,8 +12,7 @@ type captureBinding struct {
 	startLine int
 }
 
-// ResolveFileCaptureEndpoints Resolve closure capture endpoints to the nearest local binding node within the current file.
-// Parameters: em is the current file emitter; the return value is empty, and the captures edge is directly updated in place.
+// ResolveFileCaptureEndpoints binds closure captures to visible declarations in the file.
 func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
@@ -29,11 +28,11 @@ func ResolveFileCaptureEndpoints(em *tsemitter.NodeEmitter) {
 		}
 		if target, authoritative := lexicalCaptureEndpoint(em, index, edge); authoritative {
 			if target != "" {
-				edge.To = target
+				edge.SetTargetID(target)
 			}
 			continue
 		}
-		edge.To = resolveCaptureEndpoint(edge.To, edge, bindings)
+		edge.SetTargetID(resolveCaptureEndpoint(edge, bindings))
 	}
 }
 
@@ -52,7 +51,7 @@ func lexicalCaptureEndpoint(em *tsemitter.NodeEmitter, index *lexical.Index, edg
 	if owner == nil || owner.StartCol <= 0 {
 		return "", false
 	}
-	name := captureName(edge.To, edge)
+	name := captureName(em.Result.EdgeTargetIdentity(edge), edge)
 	at := basetypes.LexicalPosition{Line: edge.Line, Column: edge.SourceCol}
 	if at.Line <= 0 || at.Column <= 0 {
 		at = basetypes.LexicalPosition{Line: owner.StartLine, Column: owner.StartCol}
@@ -102,21 +101,24 @@ func isCaptureBindingNode(node *basetypes.Node, filePath string) bool {
 	return false
 }
 
-func resolveCaptureEndpoint(id string, edge *basetypes.Edge, bindings []captureBinding) string {
-	if id == "" || !basetypes.IsUnresolvedTarget(id) {
-		return id
+// resolveCaptureEndpoint resolves a named virtual capture when no lexical snapshot is available.
+func resolveCaptureEndpoint(edge *basetypes.Edge, bindings []captureBinding) string {
+	target, unresolved := edge.UnresolvedTargetInfo()
+	if !unresolved {
+		return edge.To
 	}
-	name := captureName(id, edge)
+	name := captureName(target, edge)
 	if name == "" {
-		return id
+		return edge.To
 	}
 	if next := nearestCaptureBinding(name, edge.Line, bindings); next != "" {
 		return next
 	}
-	return id
+	return edge.To
 }
 
-func captureName(id string, edge *basetypes.Edge) string {
+// captureName reads the explicitly captured symbol or the prepared target name.
+func captureName(target basetypes.ToNode, edge *basetypes.Edge) string {
 	if edge != nil && edge.Meta != nil {
 		if name, ok := edge.Meta[basetypes.MetaName].(string); ok && name != "" {
 			return name
@@ -125,7 +127,7 @@ func captureName(id string, edge *basetypes.Edge) string {
 			return name
 		}
 	}
-	return basetypes.ToNodeFromID(id).Name
+	return target.Name
 }
 
 func nearestCaptureBinding(name string, line int, bindings []captureBinding) string {

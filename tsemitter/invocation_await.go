@@ -43,7 +43,7 @@ func (e *NodeEmitter) NormalizeInvocationAwaitFacts() {
 		caller, _ := binding.Meta[basetypes.MetaCallerCallable].(string)
 		matched, awaited, conflict := false, false, false
 		for _, call := range calls[awaitBindingKey(binding, caller)] {
-			if !callMatchesBindingTarget(call, invocationBindingTargets(binding, caller)) {
+			if !e.callMatchesBindingTarget(call, invocationBindingTargets(binding, caller)) {
 				continue
 			}
 			value := call.Meta[basetypes.MetaCallResultAwaited] == true

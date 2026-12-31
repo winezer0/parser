@@ -1,3 +1,11 @@
+## 2027-01-01 Carry native endpoint facts through parser finalization
+
+The emitter retains a compact virtual endpoint's prepared facts within its extraction result and attaches the source facts to dataflow edges that refer to it. The cache is file-local and absent from the parser transport. The edge carries its own structured source across serialization, and a detached dataflow fact retains it until a resolver supplies a materialized source. A collision between a virtual endpoint and a declaration fails extraction in either arrival order.
+
+Final node canonicalization recomputes a prepared native ID in the same encoding and rewrites binding references. Exact native endpoints can be bound using node and edge facts. Coincident declarations without enough identity remain virtual. Capture, local binding and callable normalization, value reference binding and await/occurrence matching use these endpoint facts and discard stale placeholder facts when binding succeeds. The default Parser constructors still select the legacy encoding for a new node without a prepared identity.
+
+Parser tests cover a native call-result binding round trip, identity recomputation, ambiguous declarations and capture/value/local paths. Scoped vet passed. Basetypes, emitter, Pipeline and endpoints passed with 82.1%, 85.3%, 83.3% and 86.9% coverage. Go, JavaScript, TypeScript and Python passed at 90.0%–90.3%. The references package measured 43.6% directly and 90.6% when instrumented across its six targeted suites.
+
 ## 2027-01-01 Structured endpoints in shared value-flow emission
 
 Location values, conservative fallback edges and returned callable slots reuse the prepared node or the original edge target facts. Locally emitted native IDs remain intact, and opaque-call content propagation excludes callable inputs by their actual node kind. A missing opaque target records an explicit value-flow gap instead of emitting an anonymous endpoint.

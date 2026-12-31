@@ -41,6 +41,7 @@ type ExtractionResult struct {
 	// for multi-binding persistence.
 	ImportBindingFacts     []ImportBindingFact
 	nodeIndex              map[string]*Node
+	virtualEndpoints       map[string]*ToNode
 	nodeIdentityErr        error
 	edgeIndex              map[string]*Edge
 	fullValueFlowEdgeLimit int
@@ -114,6 +115,10 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 		return ""
 	}
 	if n.ID != "" {
+		if r.virtualEndpoints[n.ID] != nil {
+			r.recordVirtualEndpointConflict(n.ID)
+			return ""
+		}
 		r.ensureNodeIndex()
 		existing := r.nodeIndex[n.ID]
 		if existing == nil || existing.ID != n.ID {

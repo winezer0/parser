@@ -36,9 +36,9 @@ func ResolveFileSymbolEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil || dynamicdispatch.IsEdge(edge) || lexicalCallableBlocked(edge, em.Result.LexicalIndex) {
 			continue
 		}
-		source := em.Result.EndpointIdentity(edge.From)
+		source := em.Result.EdgeSourceIdentity(edge)
 		if id := resolveSymbolEndpoint(source, index, em.Language, edge); id != "" {
-			edge.From = id
+			edge.SetSourceID(id)
 		}
 		if target, ok := edge.UnresolvedTargetInfo(); ok {
 			if id := resolveSymbolEndpoint(target, index, em.Language, edge); id != "" {

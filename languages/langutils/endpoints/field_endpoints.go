@@ -40,8 +40,8 @@ func resolveFieldEdges(em *tsemitter.NodeEmitter, index *fieldEndpointIndex) {
 		if edge == nil {
 			continue
 		}
-		if id := resolveFieldEndpoint(index.result.EndpointIdentity(edge.From), edge, index); id != "" {
-			edge.From = id
+		if id := resolveFieldEndpoint(index.result.EdgeSourceIdentity(edge), edge, index); id != "" {
+			edge.SetSourceID(id)
 		}
 		if target, ok := edge.UnresolvedTargetInfo(); ok {
 			if id := resolveFieldEndpoint(target, edge, index); id != "" {
@@ -176,7 +176,7 @@ func materializeParserOwnedFieldEdges(em *tsemitter.NodeEmitter, index *fieldEnd
 		if !unresolved || tn.NodeKind != basetypes.KindField || tn.Name == "" {
 			continue
 		}
-		receiver := parserOwnedFieldReceiver(edge, tn, em.Result.EndpointIdentity(edge.From))
+		receiver := parserOwnedFieldReceiver(edge, tn, em.Result.EdgeSourceIdentity(edge))
 		if receiver == "" {
 			continue
 		}
@@ -274,8 +274,8 @@ func resolveSameLineFieldValueSources(em *tsemitter.NodeEmitter, fieldIndex *fie
 		if edge == nil || !isFieldValueSourceEdge(edge.Kind) {
 			continue
 		}
-		if id := resolveSameLineFieldEndpoint(em.Result.EndpointIdentity(edge.From), edge, lineIndex); id != "" {
-			edge.From = id
+		if id := resolveSameLineFieldEndpoint(em.Result.EdgeSourceIdentity(edge), edge, lineIndex); id != "" {
+			edge.SetSourceID(id)
 		}
 		if edge.Kind == basetypes.EdgeValueFlow {
 			if target, ok := edge.UnresolvedTargetInfo(); ok {

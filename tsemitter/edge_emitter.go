@@ -62,6 +62,9 @@ func (e *NodeEmitter) Edge(spec EdgeSpec) *basetypes.Edge {
 		Meta:               meta,
 	}
 	edge.SetTarget(spec.To)
+	spec.To.ID = edge.To
+	e.Result.RememberVirtualEndpoint(spec.To)
+	e.Result.AttachUnresolvedSource(edge)
 	if spec.Origin != "" {
 		edge.Origin = spec.Origin
 	}
@@ -133,9 +136,10 @@ func (e *NodeEmitter) NormalizeInvocationBindingOccurrences() {
 			continue
 		}
 		key := invocationBindingSite{caller: caller, sourceFile: edge.SourceFile, line: edge.Line, sourceCol: edge.SourceCol, siteID: siteID}
+		targets := invocationBindingTargets(edge, caller)
 		selected, ordinal := "", 0
 		for _, call := range callsBySite[key] {
-			if !callMatchesBindingTarget(call, invocationBindingTargets(edge, caller)) {
+			if !e.callMatchesBindingTarget(call, targets) {
 				continue
 			}
 			candidate, _ := call.Meta[basetypes.MetaOccurrenceID].(string)
@@ -183,10 +187,18 @@ func invocationBindingTargets(edge *basetypes.Edge, caller string) []string {
 	return targets
 }
 
-func callMatchesBindingTarget(call *basetypes.Edge, targets []string) bool {
-	for _, target := range targets {
-		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) ||
-			basetypes.UnresolvedCallTargetMatches(call.To, target) || sameUnresolvedInvocationTarget(target, call.To) {
+// callMatchesBindingTarget selects a call only when its identity or its structured target agrees.
+func (e *NodeEmitter) callMatchesBindingTarget(call *basetypes.Edge, targets []string) bool {
+	for _, id := range targets {
+		if id == call.To {
+			return true
+		}
+	}
+	callTarget := e.Result.EdgeTargetIdentity(call)
+	for _, id := range targets {
+		target := e.Result.EndpointIdentity(id)
+		if target.MatchesResolvedCallTarget(callTarget) || callTarget.MatchesResolvedCallTarget(target) ||
+			sameUnresolvedInvocationTarget(target, callTarget) {
 			return true
 		}
 	}
@@ -196,11 +208,10 @@ func callMatchesBindingTarget(call *basetypes.Edge, targets []string) bool {
 // sameUnresolvedInvocationTarget correlates two parser placeholders for the
 // same callable at one already-matched callsite. It is intentionally limited
 // to identities with the same kind and symbol and no conflicting known scope.
-func sameUnresolvedInvocationTarget(leftID, rightID string) bool {
-	if !basetypes.IsUnresolvedTarget(leftID) {
+func sameUnresolvedInvocationTarget(left, right basetypes.ToNode) bool {
+	if left.ID == "" || left.IsResolved {
 		return false
 	}
-	left, right := basetypes.ToNodeFromID(leftID), basetypes.ToNodeFromID(rightID)
 	if left.NodeKind == "" || !compatibleInvocationCallableKind(left.NodeKind, right.NodeKind) || left.SymbolName() == "" || left.SymbolName() != right.SymbolName() {
 		return false
 	}

@@ -6,8 +6,7 @@ import (
 	"github.com/winezer0/parser/tsemitter"
 )
 
-// NormalizeEmptyKindEndpoints Convergs call endpoints of empty kind to explicit unresolved function/method endpoints.
-// Parameters: em is the current file emitter; the return value is empty, and the edge endpoints are directly updated in place.
+// NormalizeEmptyKindEndpoints assigns explicit callable facts to provisional call slots.
 func NormalizeEmptyKindEndpoints(em *tsemitter.NodeEmitter) {
 	if em == nil || em.Result == nil {
 		return
@@ -16,28 +15,50 @@ func NormalizeEmptyKindEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil {
 			continue
 		}
-		edge.From = normalizeEmptyKindEndpoint(edge.From, edge, em.Language, true, em)
-		edge.To = normalizeEmptyKindEndpoint(edge.To, edge, em.Language, false, em)
+		if source, changed := normalizeEmptyKindEndpoint(em.Result.EdgeSourceIdentity(edge), edge, em, true); changed {
+			updateNormalizedCallee(edge, edge.From, source.ID)
+			edge.SetSourceID(source.ID)
+			em.Result.AttachUnresolvedSource(edge)
+		}
+		if target, changed := normalizeEmptyKindEndpoint(em.Result.EdgeTargetIdentity(edge), edge, em, false); changed {
+			updateNormalizedCallee(edge, edge.To, target.ID)
+			edge.SetTarget(target)
+		}
 	}
 }
 
-func normalizeEmptyKindEndpoint(id string, edge *basetypes.Edge, lang string, fromSide bool, em *tsemitter.NodeEmitter) string {
-	if id == "" {
-		return id
+// updateNormalizedCallee keeps explicit invocation metadata aligned with a rewritten endpoint.
+func updateNormalizedCallee(edge *basetypes.Edge, previous, next string) {
+	if edge.Meta[basetypes.MetaCalleeTarget] == previous {
+		edge.Meta[basetypes.MetaCalleeTarget] = next
 	}
-	tn := basetypes.ToNodeFromID(id)
-	if tn.NodeKind != "" && tn.Name != "" {
-		return id
+}
+
+// normalizeEmptyKindEndpoint updates only callable-shaped provisional symbols.
+func normalizeEmptyKindEndpoint(tn basetypes.ToNode, edge *basetypes.Edge, em *tsemitter.NodeEmitter, fromSide bool) (basetypes.ToNode, bool) {
+	if tn.ID == "" || tn.NodeKind != "" && tn.Name != "" {
+		return basetypes.ToNode{}, false
 	}
+	_, nativeErr := basetypes.ParseNativeID(tn.ID)
 	if tn.NodeKind != "" && tn.Name == "" && tn.Method != "" {
 		tn.Name = tn.Method
-		tn.IsResolved = false
-		return em.ToNodeID(tn)
+	} else if tn.NodeKind == "" && tn.Name != "" && shouldNormalizeCallableSlot(edge, fromSide) {
+		callable := callableToNode(tn.Name, edge, em.Language)
+		if nativeErr == nil {
+			tn.NodeKind, tn.Name, tn.TypeName, tn.Method = callable.NodeKind, callable.Name, callable.TypeName, callable.Method
+		} else {
+			tn = callable
+		}
+	} else {
+		return basetypes.ToNode{}, false
 	}
-	if tn.NodeKind != "" || tn.Name == "" || !shouldNormalizeCallableSlot(edge, fromSide) {
-		return id
+	tn.IsResolved = false
+	if nativeErr == nil {
+		tn.ID = tn.NativeNodeID()
 	}
-	return em.ToNodeID(callableToNode(tn.Name, edge, lang))
+	id := em.ToNodeID(tn)
+	prepared := em.Result.EndpointIdentity(id)
+	return prepared, prepared.ID != ""
 }
 
 func shouldNormalizeCallableSlot(edge *basetypes.Edge, fromSide bool) bool {

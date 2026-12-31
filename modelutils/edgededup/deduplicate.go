@@ -56,7 +56,7 @@ func Deduplicate(result *basetypes.ExtractionResult) {
 }
 
 func isPendingDataflowEdge(edge *basetypes.Edge) bool {
-	if edge == nil || !basetypes.IsCanonicalUnresolvedTarget(edge.From) {
+	if _, unresolved := edge.UnresolvedSourceInfo(); !unresolved {
 		return false
 	}
 	switch edge.Kind {
