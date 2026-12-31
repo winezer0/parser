@@ -20,10 +20,13 @@ func (w *goFlowWalker) bindLocal(name string, line, col int) string {
 	storage := w.storageKeyAt(name, basetypes.LexicalPosition{Line: line, Column: col})
 	w.scope.bindings[storage] = []string{id}
 	if existing == nil {
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+		membership := w.em.Edge(tsemitter.EdgeSpec{
 			From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf,
 			SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-		}))
+		})
+		// The owner identity includes callable arity. The membership edge has no call arguments.
+		membership.ArgCount = nil
+		w.em.Result.AddEdge(membership)
 	}
 	return id
 }

@@ -24,12 +24,11 @@ func Router() chi.Router {
 		t.Run(source, func(t *testing.T) {
 			result, err := NewGoExtractor().Extract("admin/routes.go", []byte(source), nil)
 			require.NoError(t, err)
-			var owner, emittedOwner string
+			var owner string
 			for _, node := range result.Nodes {
 				if node.Kind == basetypes.KindFunction && node.Name == "Router" {
-					emittedOwner = node.ID
+					owner = node.ID
 					require.Equal(t, 1, node.StartCol)
-					owner = (basetypes.ToNode{IsResolved: true, NodeKind: basetypes.KindFunction, Name: node.Name, FilePath: node.FilePath, StartLine: node.StartLine, StartCol: node.StartCol, PkgName: node.PkgName}).ToNodeID()
 				}
 			}
 			require.NotEmpty(t, owner)
@@ -46,7 +45,7 @@ func Router() chi.Router {
 						emitters = append(emitters, edge.From)
 					}
 				}
-				require.Equal(t, []string{emittedOwner}, emitters)
+				require.Equal(t, []string{owner}, emitters)
 			}
 			require.Equal(t, map[string]bool{basetypes.RouterOperationCreate: true, basetypes.RouterOperationRoute: true, basetypes.RouterOperationExport: true}, operations)
 		})

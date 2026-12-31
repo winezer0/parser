@@ -9,10 +9,10 @@ import (
 )
 
 // emitTypeDecl handles the generic type X <body> form
-func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool, imports map[string]string) {
+func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, seen map[string]bool, imports map[string]string) *basetypes.Node {
 	name := m.Captures["typedef.name"].Text
 	if seen[name] {
-		return
+		return nil
 	}
 	seen[name] = true
 	def := m.Captures["typedef.def"]
@@ -94,6 +94,7 @@ func (h *GoHandler) emitTypeDecl(m prequery.QueryResult, em *tsemitter.NodeEmitt
 			}
 		}
 	}
+	return node
 }
 
 // emitGoInterfaceMethods records direct interface method declarations as callable graph nodes.

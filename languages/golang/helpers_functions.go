@@ -3,7 +3,6 @@ package golang
 import (
 	"strings"
 
-	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/prequery"
 	sitter "github.com/winezer0/parser/tsitter"
 )
@@ -96,42 +95,4 @@ func indexGoFunctionBodies(root *sitter.Node) map[int]*sitter.Node {
 	}
 	walk(root)
 	return index
-}
-
-// findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.
-// In Go, type definitions are in type_declaration at the top level of source_file.
-// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType/KindInterface).
-// findGoTypeNodeInAST Finds a type definition node with the specified name from the AST root node.
-// In Go, type definitions are in type_declaration at the top level of source_file.
-// Returns the node pointer, starting row (0 base), starting column (0 base), and node type (KindType/KindInterface).
-func findGoTypeNodeInAST(root *sitter.Node, name string, src []byte) (*sitter.Node, int, int, basetypes.NodeKind) {
-	if root == nil || name == "" {
-		return nil, 0, 0, ""
-	}
-	for i := 0; i < int(root.NamedChildCount()); i++ {
-		child := root.NamedChild(i)
-		if child == nil || child.Type() != "type_declaration" {
-			continue
-		}
-		for j := 0; j < int(child.NamedChildCount()); j++ {
-			spec := child.NamedChild(j)
-			if spec == nil || spec.Type() != "type_spec" {
-				continue
-			}
-			nameNode := spec.ChildByFieldName("name")
-			if nameNode == nil {
-				continue
-			}
-			if nameNode.Content(src) != name {
-				continue
-			}
-			typeNode := spec.ChildByFieldName("type")
-			kind := basetypes.KindType
-			if typeNode != nil && typeNode.Type() == "interface_type" {
-				kind = basetypes.KindInterface
-			}
-			return spec, int(spec.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(spec.StartPoint().Column), kind
-		}
-	}
-	return nil, 0, 0, ""
 }

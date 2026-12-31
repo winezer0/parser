@@ -53,6 +53,7 @@ func (h *GoHandler) walkGoQuery(q *prequery.PreparedQuery, src []byte, em *tsemi
 	prequery.EachMatch(q, em.Root, src, func(m prequery.QueryResult) {
 		h.handleGoQueryMatch(m, ctx)
 	})
+	emitGoMethodMemberships(em, ctx.packageTypes)
 }
 
 // emitGoPlainCall processes ordinary function call query results

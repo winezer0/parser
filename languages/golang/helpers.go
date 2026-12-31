@@ -291,13 +291,4 @@ func isGoBuiltinOrKeyword(name string) bool {
 	return false
 }
 
-// disambiguateID to avoid duplication by ID deduplication (standard NODE format has encoded StartLine, conflicts almost never occur)
-func disambiguateID(seen map[string]bool, baseID string, _ int) (string, bool) {
-	if !seen[baseID] {
-		seen[baseID] = true
-		return baseID, true
-	}
-	return "", false
-}
-
 // isGoroutineSpawn checks whether the calling expression is a goroutine startup

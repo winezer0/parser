@@ -18,6 +18,7 @@ type goQueryWalkCtx struct {
 	seenTypeName     map[string]bool
 	paramsByFunc     map[string]typeEnv
 	paramNamesByFunc map[string]map[string]bool
+	packageTypes     map[string]*basetypes.Node
 	imports          map[string]string
 	tenv             typeEnv
 	wfAlias          string
@@ -55,7 +56,13 @@ func (h *GoHandler) handleGoDeclMatch(m prequery.QueryResult, ctx *goQueryWalkCt
 	case m.Captures["method.def"] != nil:
 		h.emitMethod(m, ctx.em, ctx.src, ctx.paramsByFunc, ctx.paramNamesByFunc, ctx.imports)
 	case m.Captures["typedef.def"] != nil:
-		h.emitTypeDecl(m, ctx.em, ctx.src, ctx.seenTypeName, ctx.imports)
+		node := h.emitTypeDecl(m, ctx.em, ctx.src, ctx.seenTypeName, ctx.imports)
+		if parent := m.Captures["typedef.def"].Node.Parent(); node != nil && parent != nil && parent.Type() == "source_file" {
+			if ctx.packageTypes == nil {
+				ctx.packageTypes = make(map[string]*basetypes.Node)
+			}
+			ctx.packageTypes[node.Name] = node
+		}
 	case m.Captures["alias.def"] != nil:
 		h.emitTypeAlias(m, ctx.em, ctx.src, ctx.seenTypeName)
 	case m.Captures["import.spec"] != nil:

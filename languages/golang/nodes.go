@@ -14,35 +14,18 @@ import (
 func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
 	name := m.Captures["func.name"].Text
 	def := m.Captures["func.def"]
-	baseID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       name,
-			NodeKind:   basetypes.KindFunction,
-			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
-			StartCol:   def.StartCol,
-			PkgName:    em.PkgName,
-			IsResolved: true,
-		})
-
-	id, ok := disambiguateID(em.Seen, baseID, basetypes.SourceLineFromZeroBased(def.StartLine))
-	if !ok {
-		return
-	}
-	var argCount *basetypes.ArityRange
-	if pc, ok := m.Captures["func.params"]; ok && pc != nil {
-		argCount = arity.CountGoParameters(pc.Node)
-		if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
-			paramNamesByFunc[id] = names
-		}
-	}
+	params := m.Captures["func.params"]
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindFunction, Name: name,
+		Kind: basetypes.KindFunction, Name: name,
 		StartLine: basetypes.SourceLineFromZeroBased(def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(def.EndLine),
 		StartCol: def.StartCol, EndCol: def.EndCol,
-		Language: basetypes.LanguageGo, ArgCount: argCount, Meta: make(map[string]any),
+		Language: basetypes.LanguageGo, ArgCount: goCapturedArity(params), Meta: make(map[string]any),
 	})
+	id := node.ID
+	if !em.TryAddID(id) {
+		return
+	}
+	recordGoParamNames(id, params, src, paramNamesByFunc)
 	node.Meta[basetypes.MetaSignature] = buildFuncSignature(name, m.Captures["func.params"], m.Captures["func.result"])
 	nameNode := m.Captures["func.name"].Node
 	if nameNode != nil {
@@ -78,14 +61,15 @@ func (h *GoHandler) emitFunction(m prequery.QueryResult, em *tsemitter.NodeEmitt
 // emitMethod emit method node
 // emitMethod emit method node
 func (h *GoHandler) emitMethod(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramsByFunc map[string]typeEnv, paramNamesByFunc map[string]map[string]bool, imports map[string]string) {
-	info, ok := goMethodInfoFromMatch(m, em, src, paramNamesByFunc)
-	if !ok {
+	info := goMethodInfoFromMatch(m)
+	node := h.buildGoMethodNode(info, m, src, em)
+	if !em.TryAddID(node.ID) {
 		return
 	}
-	node := h.buildGoMethodNode(info, m, src, em)
+	info.id = node.ID
+	recordGoParamNames(info.id, m.Captures["method.params"], src, paramNamesByFunc)
 	recordGoMethodParamTypes(info, m, src, paramsByFunc)
 	em.Result.AddNode(node)
-	h.emitGoMethodMemberOf(info, em, src)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
 		From: em.FileID, To: basetypes.ToNode{ID: info.id, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: basetypes.SourceLineFromZeroBased(info.def.StartLine),
 	}))
@@ -110,7 +94,7 @@ type goMethodInfo struct {
 }
 
 // goMethodInfoFromMatch extracts Go method basic information from query matching results
-func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, src []byte, paramNamesByFunc map[string]map[string]bool) (goMethodInfo, bool) {
+func goMethodInfoFromMatch(m prequery.QueryResult) goMethodInfo {
 	name := m.Captures["method.name"].Text
 	def := m.Captures["method.def"]
 	receiver := captureText(m.Captures["method.receiver"])
@@ -127,45 +111,30 @@ func goMethodInfoFromMatch(m prequery.QueryResult, em *tsemitter.NodeEmitter, sr
 	if info.recvIsPtr {
 		info.recvTypeFull = "*" + recvType
 	}
-	baseID :=
-
-		em.ToNodeID(basetypes.ToNode{
-			FilePath:   em.FilePath,
-			Name:       name,
-			NodeKind:   basetypes.KindMethod,
-			StartLine:  basetypes.SourceLineFromZeroBased(def.StartLine),
-			StartCol:   def.StartCol,
-			PkgName:    em.PkgName,
-			TypeName:   recvType,
-			IsResolved: true,
-		})
-
-	id, ok := disambiguateID(em.Seen, baseID, basetypes.SourceLineFromZeroBased(def.StartLine))
-	if !ok {
-		return goMethodInfo{}, false
-	}
-	info.id = id
-	info.argCount = goMethodArgCount(m, src, id, paramNamesByFunc)
-	return info, true
+	info.argCount = goCapturedArity(m.Captures["method.params"])
+	return info
 }
 
-// goMethodArgCount extracts the number of method parameters and records the parameter names
-func goMethodArgCount(m prequery.QueryResult, src []byte, id string, paramNamesByFunc map[string]map[string]bool) *basetypes.ArityRange {
-	pc, ok := m.Captures["method.params"]
-	if !ok || pc == nil {
+func goCapturedArity(params *prequery.CapturedNode) *basetypes.ArityRange {
+	if params == nil {
 		return nil
 	}
-	argCount := arity.CountGoParameters(pc.Node)
-	if names := extractGoParamNames(pc.Node, src); len(names) > 0 {
-		paramNamesByFunc[id] = names
+	return arity.CountGoParameters(params.Node)
+}
+
+func recordGoParamNames(id string, params *prequery.CapturedNode, src []byte, namesByFunc map[string]map[string]bool) {
+	if params == nil {
+		return
 	}
-	return argCount
+	if names := extractGoParamNames(params.Node, src); len(names) > 0 {
+		namesByFunc[id] = names
+	}
 }
 
 // buildGoMethodNode constructs a Go method node and supplements node-level metadata
 func (h *GoHandler) buildGoMethodNode(info goMethodInfo, m prequery.QueryResult, src []byte, em *tsemitter.NodeEmitter) *basetypes.Node {
 	node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: info.id, Kind: basetypes.KindMethod, Name: info.name, TypeName: info.recvType,
+		Kind: basetypes.KindMethod, Name: info.name, TypeName: info.recvType,
 		StartLine: basetypes.SourceLineFromZeroBased(info.def.StartLine), EndLine: basetypes.SourceLineFromZeroBased(info.def.EndLine),
 		StartCol: info.def.StartCol, EndCol: info.def.EndCol,
 		Language: basetypes.LanguageGo, ArgCount: info.argCount,
@@ -207,29 +176,17 @@ func recordGoMethodParamTypes(info goMethodInfo, m prequery.QueryResult, src []b
 	}
 }
 
-// emitGoMethodMemberOf emits a method to the member_of side of the receiver type
-func (h *GoHandler) emitGoMethodMemberOf(info goMethodInfo, em *tsemitter.NodeEmitter, src []byte) {
-	// Find the type definition node through AST, generate resolved ownerID and emit EdgeMemberOf
-	if em.Root == nil || info.recvType == "" {
-		return
-	}
-	if _, line, col, kind := findGoTypeNodeInAST(em.Root, info.recvType, src); kind != "" {
-		resolvedOwnerID :=
-
-			em.ToNodeID(basetypes.ToNode{
-				FilePath:   em.FilePath,
-				Name:       info.recvType,
-				NodeKind:   kind,
-				StartLine:  line + 1,
-				StartCol:   col,
-				PkgName:    em.PkgName,
-				IsResolved: true,
-			})
-
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: info.id, To: basetypes.ToNode{ID: resolvedOwnerID, IsResolved: true},
-			Kind: basetypes.EdgeMemberOf, Line: basetypes.SourceLineFromZeroBased(info.def.StartLine),
-		}))
+// emitGoMethodMemberships binds concrete methods to the package types emitted in this file.
+func emitGoMethodMemberships(em *tsemitter.NodeEmitter, packageTypes map[string]*basetypes.Node) {
+	for _, method := range em.Result.Nodes {
+		if method.Kind != basetypes.KindMethod || method.Meta[basetypes.MetaReceiverBinding] != basetypes.CallReceiverBound {
+			continue
+		}
+		if owner := packageTypes[normalizeGoTypeName(method.TypeName)]; owner != nil {
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
+				From: method.ID, To: owner.IdentityTarget(), Kind: basetypes.EdgeMemberOf, Line: method.StartLine,
+			}))
+		}
 	}
 }
 
