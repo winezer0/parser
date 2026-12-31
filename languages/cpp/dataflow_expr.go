@@ -147,20 +147,20 @@ func (w *cppFlowWalker) ensureParamNode(name string, line, col, position int) st
 }
 
 func (w *cppFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name,
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, StartCol: col,
 		EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageCpp,
-	}))
+	})
+	if _, ok := w.emittedLocals[node.ID]; ok {
+		return node.ID
+	}
+	w.emittedLocals[node.ID] = struct{}{}
+	w.em.Result.AddNode(node)
 	toNode := basetypes.ToNode{ID: w.ownerID, IsResolved: true}
-	edge := w.em.Edge(tsemitter.EdgeSpec{From: id, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
+	edge := w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: toNode, Kind: basetypes.EdgeMemberOf, Line: line})
 	w.em.Result.AddEdge(edge)
-	return id
+	return node.ID
 }
 
 func (w *cppFlowWalker) emitValueFlow(fromID, toID string, line, col int) {
@@ -210,11 +210,12 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 	col := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	meta := w.callMetadata(call)
 	meta[basetypes.MetaCallReceiverValues] = w.exprSources(fn.ChildByFieldName(sourceAccessArgument))
-	meta[basetypes.MetaCalleeTarget] = calleeID
-	meta[basetypes.MetaReturnsToCall] = true
+	fact := basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true}
+	result := basetypes.CallResultFact{Source: calleeID, Target: target, Position: 0, Meta: meta}
 	if w.mode == cppFlowBase {
 		if w.facts != nil {
-			w.facts.AddCall(basetypes.CallFact{Caller: w.ownerID, Callee: calleeID, CalleeNode: callee, CallLine: line, CallCol: col, BaseComplete: true, ResultFacts: []basetypes.CallResultFact{{Source: calleeID, Target: target, Position: 0, Meta: meta}}})
+			fact.ResultFacts = []basetypes.CallResultFact{result}
+			w.facts.AddCall(fact)
 		}
 		return
 	}
@@ -222,7 +223,7 @@ func (w *cppFlowWalker) recordCppCallResult(node *sitter.Node, target string, li
 	if w.facts != nil && w.facts.Collected {
 		return
 	}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: w.em.Result.EndpointIdentity(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: w.em.Result.EndpointIdentity(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Origin: basetypes.OriginASTInferred, Meta: fact.ResultMetadata(result)}))
 }
 
 // cppAttachReceiverContent supplements the base result with full-flow receiver state.

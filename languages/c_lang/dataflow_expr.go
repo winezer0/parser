@@ -227,25 +227,25 @@ func cCastValue(node *sitter.Node) *sitter.Node {
 
 // ensureCLocalNode emits a local once and retains its declaration spelling when available.
 func (w *cFlowWalker) ensureCLocalNode(name string, line, col int, declaredType string) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
 	meta := map[string]any{basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", line, col)}
 	if declaredType != "" {
 		meta[basetypes.MetaFieldType] = declaredType
 	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name,
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: name,
 		FilePath: w.filePath, StartLine: line, EndLine: line, Language: basetypes.LanguageC,
 		StartCol: col, EndCol: col + len(name), Meta: meta,
-	}))
+	})
+	if _, ok := w.emittedLocals[node.ID]; ok {
+		return node.ID
+	}
+	w.emittedLocals[node.ID] = struct{}{}
+	w.em.Result.AddNode(node)
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: id, To: w.em.Result.EndpointIdentity(w.ownerID),
+		From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID),
 		Kind: basetypes.EdgeMemberOf, SourceFile: w.filePath, Line: line,
 	}))
-	return id
+	return node.ID
 }
 
 func (w *cFlowWalker) emitCValueFlow(fromID, toID string, line, col int, candidates ...bool) {

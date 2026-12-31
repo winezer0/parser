@@ -45,36 +45,50 @@ func TestCppUnknownCallFlowIdentity(t *testing.T) {
 				t.Fatal(err)
 			}
 			owner := findTestCppFuncID(result, "run")
-			calls := map[int]string{}
+			calls := map[int]*basetypes.Edge{}
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeCalls && edge.From == owner {
-					calls[edge.Line] = edge.To
+					calls[edge.Line] = edge
 				}
 			}
 			for _, line := range []int{2, 3, 4} {
-				if !basetypes.IsCanonicalUnresolvedTarget(calls[line]) {
-					t.Fatalf("line %d call target=%q", line, calls[line])
+				call := calls[line]
+				if call == nil || !call.HasUnresolvedTarget() {
+					t.Fatalf("line %d missing unresolved call: %+v", line, call)
 				}
-				arguments, returns := 0, 0
+				arguments, returns, candidates := 0, 0, 0
 				for _, edge := range result.Edges {
 					if edge.Line != line {
 						continue
 					}
 					if edge.Kind == basetypes.EdgeArgOf {
 						arguments++
-						if edge.To != calls[line] {
-							t.Errorf("line %d argument target=%s want %s", line, edge.To, calls[line])
+						if edge.To != call.To {
+							t.Errorf("line %d argument target=%s want %s", line, edge.To, call.To)
 						}
 					}
 					if edge.Kind == basetypes.EdgeReturnsTo {
+						if edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
+							candidates++
+							if edge.From != owner || !basetypes.IsCandidateValueEdge(edge) ||
+								edge.Meta[basetypes.MetaCalleeTarget] != call.To ||
+								edge.Meta[basetypes.MetaOccurrenceID] != call.Meta[basetypes.MetaOccurrenceID] {
+								t.Errorf("line %d opaque result loses call identity: %+v", line, edge)
+							}
+							continue
+						}
 						returns++
-						if edge.From != calls[line] {
-							t.Errorf("line %d return source=%s want %s", line, edge.From, calls[line])
+						if edge.From != call.To {
+							t.Errorf("line %d return source=%s want %s", line, edge.From, call.To)
 						}
 					}
 				}
-				if arguments != 1 || returns != 1 {
-					t.Errorf("line %d arguments=%d returns=%d", line, arguments, returns)
+				wantCandidates := 0
+				if mode != "default" && line != 4 {
+					wantCandidates = 1
+				}
+				if arguments != 1 || returns != 1 || candidates != wantCandidates {
+					t.Errorf("line %d arguments=%d returns=%d candidates=%d, want 1, 1, %d", line, arguments, returns, candidates, wantCandidates)
 				}
 			}
 		})

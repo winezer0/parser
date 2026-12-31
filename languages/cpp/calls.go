@@ -83,7 +83,7 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 		if !call.isMember && selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalType {
 			target = basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: selected.Binding.TypeName, Language: basetypes.LanguageCpp}
 		} else if call.isMember && lexicalMeta[basetypes.MetaLookupQualifiedName] == nil {
-			target = basetypes.ToNode{TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
+			target = basetypes.ToNode{Name: call.name, TypeName: "*", Method: call.name, Language: basetypes.LanguageCpp, NodeKind: basetypes.KindMethod, IsResolved: false}
 		} else {
 			target = basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: call.name, Language: basetypes.LanguageCpp, PkgName: call.packagePath, IsResolved: false}
 		}

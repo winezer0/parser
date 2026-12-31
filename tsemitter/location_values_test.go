@@ -37,6 +37,44 @@ func TestLocationValuePathsUseNativeEndpoints(t *testing.T) {
 	require.Equal(t, []basetypes.StageDiagnostic{{Code: basetypes.GapOpaqueValueFlow, FilePath: emitter.FilePath, Symbol: callback, NodeID: missing, Count: 1}}, result.Quality.Diagnostics)
 }
 
+// TestLocationDerivationUsesDeclarationFacts checks equivalent legacy and native inputs.
+func TestLocationDerivationUsesDeclarationFacts(t *testing.T) {
+	parser := sitter.NewParser()
+	t.Cleanup(parser.Close)
+	require.NoError(t, parser.SetLanguage(golang.GetLanguage()))
+	tree, err := parser.ParseCtx(t.Context(), nil, []byte("package sample\nfunc run() {}"))
+	require.NoError(t, err)
+	t.Cleanup(tree.Close)
+	var anchors []map[string]string
+	for _, native := range []bool{false, true} {
+		result := &basetypes.ExtractionResult{}
+		emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "sample.go", Language: basetypes.LanguageGo, Result: result})
+		add := func(kind basetypes.NodeKind, name string) string {
+			node := &basetypes.Node{Kind: kind, Name: name, FilePath: emitter.FilePath, Language: emitter.Language}
+			if native {
+				node.ID = node.IdentityTarget().NativeNodeID()
+			} else {
+				node.InitNodeID()
+			}
+			return result.AddNode(node)
+		}
+		owner := add(basetypes.KindFunction, "run")
+		binding := add(basetypes.KindLocal, "value")
+		other := add(basetypes.KindLocal, "other")
+		values := NewLocationValues(emitter, nil)
+		values.BindObject(binding, "", owner, tree.RootNode())
+		values.BindObject(other, "", owner, tree.RootNode())
+		first, second := result.NodeByID(values.ObjectID(binding)), result.NodeByID(values.ObjectID(other))
+		require.NotEqual(t, first.ID, second.ID)
+		access := LocationAccess{OwnerID: owner, Node: tree.RootNode(), Location: valueflow.Location{ObjectID: first.ID, OwnerID: owner}}
+		read := result.NodeByID(values.ValueNode(access, basetypes.ValueAccessRead))
+		require.NotEqual(t, read.ID, values.ValueNode(access, basetypes.ValueAccessWrite))
+		require.Equal(t, first.ID, read.Meta[basetypes.MetaMemoryLocation])
+		anchors = append(anchors, map[string]string{"allocation": first.QualName, "other": second.QualName, "read": read.QualName})
+	}
+	require.Equal(t, anchors[0], anchors[1])
+}
+
 // TestPossibleResultObject preserves weak writes and isolates unrelated objects.
 func TestPossibleResultObject(t *testing.T) {
 	parser := sitter.NewParser()

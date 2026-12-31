@@ -1,5 +1,7 @@
 package basetypes
 
+import "strconv"
+
 // InitNodeID generates the strict persisted-node ID from the node's own fields.
 // It always recomputes the ID so changes to identity fields cannot leave a stale
 // canonical ID in place.
@@ -33,6 +35,25 @@ func (t *Node) HasNativeIdentity() bool {
 	}
 	_, err := ParseNativeID(t.ID)
 	return err == nil && t.IdentityTarget().NativeNodeID() == t.ID
+}
+
+// DerivationAnchor frames a node's identity for derived facts in the same scope.
+// The owning node and facts can be re-scoped together without changing the anchor.
+func (t *Node) DerivationAnchor() string {
+	identity := t.IdentityTarget()
+	identity.ScopeID = ""
+	var fields canonicalIDFields
+	identity.canonicalFields(&fields)
+	key := make([]byte, 0, 128)
+	for _, field := range fields.values[:fields.count] {
+		key = strconv.AppendInt(key, int64(len(field.key)), 10)
+		key = append(key, ':')
+		key = append(key, field.key...)
+		key = strconv.AppendInt(key, int64(len(field.value)), 10)
+		key = append(key, ':')
+		key = append(key, field.value...)
+	}
+	return string(key)
 }
 
 // IdentityTarget projects the resolved identity from a graph node's own fields.

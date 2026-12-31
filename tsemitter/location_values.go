@@ -1,18 +1,15 @@
 package tsemitter
 
 import (
-	"fmt"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/modelutils/valueflow"
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
 const (
-	locationValueName        = "$access_value"
-	locationAllocationFormat = "%s@allocation:%d:%d"
-	locationAllocationName   = "$allocation"
-	locationReferenceName    = "$object_reference"
+	locationValueName      = "$access_value"
+	locationAllocationName = "$allocation"
+	locationReferenceName  = "$object_reference"
 )
 
 // LocationAccess supplies a language adapter's actual operation and receiver binding.
@@ -123,7 +120,7 @@ func (values *LocationValues) objectNode(target, owner string, expression *sitte
 	line := basetypes.SourceLineFromTreeSitterRow(expression.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(expression.StartPoint().Column)
 	node := values.emitter.Node(NodeSpec{Kind: basetypes.KindLocal, Name: name, OwnedByCurrentModule: true,
-		QualName: fmt.Sprintf(locationAllocationFormat, target+name, line, col), StartLine: line, StartCol: col,
+		QualName: values.derivationAnchor(target), StartLine: line, StartCol: col,
 		EndLine: basetypes.SourceLineFromTreeSitterRow(expression.EndPoint().Row), EndCol: basetypes.SourceColumnFromTreeSitterColumn(expression.EndPoint().Column),
 		FilePath: values.emitter.FilePath, Language: values.emitter.Language, Meta: map[string]any{basetypes.MetaCallerCallable: owner}})
 	values.emitter.Result.AddNode(node)
@@ -133,13 +130,21 @@ func (values *LocationValues) objectNode(target, owner string, expression *sitte
 	return node
 }
 
+// derivationAnchor uses the declared identity when a binding refers to an emitted node.
+func (values *LocationValues) derivationAnchor(binding string) string {
+	if node := values.emitter.Result.NodeByID(binding); node != nil {
+		return "declaration:" + node.DerivationAnchor()
+	}
+	return "binding:" + binding
+}
+
 // ValueNode materializes an actual operation independently of declaration identities.
 func (values *LocationValues) ValueNode(access LocationAccess, operation string) string {
 	line := basetypes.SourceLineFromTreeSitterRow(access.Node.StartPoint().Row)
 	col := basetypes.SourceColumnFromTreeSitterColumn(access.Node.StartPoint().Column)
 	binding := values.binding(access, operation, false)
 	node := values.emitter.Node(NodeSpec{Kind: basetypes.KindLocal, Name: locationValueName, OwnedByCurrentModule: true,
-		QualName: fmt.Sprintf("%s.%s.%d.%d", access.OwnerID, operation, line, col), StartLine: line, StartCol: col,
+		QualName: operation + ":" + values.derivationAnchor(access.OwnerID), StartLine: line, StartCol: col,
 		FilePath: values.emitter.FilePath, Language: values.emitter.Language, Meta: binding.Metadata()})
 	if values.HasActiveLoop() {
 		node.Meta[basetypes.MetaLoopDepth] = len(values.loops)

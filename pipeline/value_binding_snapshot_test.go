@@ -51,6 +51,34 @@ func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionR
 	}
 }
 
+// projectLegacyCLocalFlow restores provisional endpoint annotations for the historical C fixture.
+func projectLegacyCLocalFlow(t *testing.T, result *basetypes.ExtractionResult) {
+	t.Helper()
+	flows := 0
+	for _, edge := range result.Edges {
+		if edge.Kind != basetypes.EdgeValueFlow {
+			continue
+		}
+		from, to := result.NodeByID(edge.From), result.NodeByID(edge.To)
+		if from == nil || to == nil || from.Kind != basetypes.KindConstant || to.Kind != basetypes.KindLocal {
+			continue
+		}
+		require.Equal(t, "1", from.Name)
+		require.Equal(t, "value", to.Name)
+		require.Equal(t, basetypes.OriginASTInferred, edge.Origin)
+		require.False(t, edge.HasUnresolvedTarget())
+		require.NotContains(t, edge.Meta, basetypes.MetaResolverReason)
+		require.NotContains(t, edge.Meta, basetypes.MetaSynthetic)
+		if edge.Meta == nil {
+			edge.Meta = make(map[string]any)
+		}
+		edge.Meta[basetypes.MetaResolverReason] = basetypes.ResolverReasonUnresolvedTarget
+		edge.Meta[basetypes.MetaSynthetic] = true
+		flows++
+	}
+	require.Equal(t, 1, flows)
+}
+
 // removeCallOccurrenceExtensions keeps historical graph digests independent of newer call identity fields.
 func removeCallOccurrenceExtensions(t *testing.T, result *basetypes.ExtractionResult) {
 	t.Helper()

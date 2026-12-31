@@ -110,7 +110,7 @@ func (w *goFlowWalker) objectBinding(node *sitter.Node) (goObjectBinding, bool) 
 // inlineCompositeBinding gives an address-of literal one source-anchored allocation per callable site.
 func (w *goFlowWalker) inlineCompositeBinding(literal *sitter.Node) (goObjectBinding, bool) {
 	w.memoryState()
-	key := w.ownerID + "\x00inline@" + strconv.Itoa(basetypes.SourceLineFromTreeSitterRow(literal.StartPoint().Row)) + ":" + strconv.Itoa(basetypes.SourceColumnFromTreeSitterColumn(literal.StartPoint().Column))
+	key := "inline@" + strconv.FormatUint(uint64(literal.StartByte()), 10)
 	if object, ok := w.objects[key]; ok {
 		return object, true
 	}
