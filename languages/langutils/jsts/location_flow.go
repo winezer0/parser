@@ -42,6 +42,7 @@ type LocationFlow struct {
 	sources  func(*sitter.Node) []string
 	bindCall func(*sitter.Node, string) bool
 	values   *tsemitter.LocationValues
+	result   *basetypes.ExtractionResult
 }
 
 // LocationFlowConfig supplies grammar-independent lexical and invocation adapters.
@@ -56,7 +57,11 @@ type LocationFlowConfig struct {
 
 // NewLocationFlow creates a grammar adapter; abstract updates remain in valueflow.State.
 func NewLocationFlow(config LocationFlowConfig) *LocationFlow {
-	return &LocationFlow{owner: config.Owner, source: config.Source, resolve: config.Resolve, sources: config.Sources, bindCall: config.BindCall, values: tsemitter.NewLocationValues(config.Emitter, nil)}
+	flow := &LocationFlow{owner: config.Owner, source: config.Source, resolve: config.Resolve, sources: config.Sources, bindCall: config.BindCall, values: tsemitter.NewLocationValues(config.Emitter, nil)}
+	if config.Emitter != nil {
+		flow.result = config.Emitter.Result
+	}
+	return flow
 }
 
 // Bind distinguishes lexical aliases from independent allocation expressions.
@@ -65,7 +70,7 @@ func (flow *LocationFlow) Bind(target string, expression *sitter.Node, condition
 		return
 	}
 	previous := target
-	name := basetypes.ToNodeFromID(target).Name
+	name := flow.result.EndpointIdentity(target).Name
 	if name == "" {
 		name = target
 	}
@@ -136,7 +141,7 @@ func (flow *LocationFlow) access(node *sitter.Node, conditional bool) (tsemitter
 	} else {
 		location.Key = jsLocationKey(node.ChildByFieldName(sourceAccessIndex), flow.source)
 	}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if flow.result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = flow.owner
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: flow.owner, Conditional: conditional}, true

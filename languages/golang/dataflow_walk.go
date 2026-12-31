@@ -9,35 +9,28 @@ import (
 	sitter "github.com/winezer0/parser/tsitter"
 )
 
-// bindLocal computes the canonical local binding ID, registers it with the scope, and emits the KindLocal node when first seen
-// col is the one-based identifier column at the declaration or assignment occurrence.
-func (w *goFlowWalker) bindLocal(name string, line int, col int) string {
-	id := w.localID(name, line, col)
-	storage := w.storageKeyAt(name, basetypes.LexicalPosition{Line: line, Column: col})
-	if emittedID, ok := w.emittedLocals[id]; ok {
-		// Replayed spawned closures have fresh bindings but share emitted nodes.
-		w.scope.bindings[storage] = []string{emittedID}
-		return emittedID
+// bindLocal publishes one declaration and binds it in the active lexical scope.
+func (w *goFlowWalker) bindLocal(name string, line, col int) string {
+	node := w.newLocalNode(name, line, col)
+	existing := w.em.Result.NodeByID(node.ID)
+	id := w.em.Result.AddNode(node)
+	if id == "" {
+		return ""
 	}
-	localKey := id
-	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		Kind: basetypes.KindLocal, Name: name,
-		FilePath: w.filePath, StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageGo,
-	})
-	id = node.ID
-	w.emittedLocals[localKey] = id
+	storage := w.storageKeyAt(name, basetypes.LexicalPosition{Line: line, Column: col})
 	w.scope.bindings[storage] = []string{id}
-	w.em.Result.AddNode(node)
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf,
-		SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
-	}))
+	if existing == nil {
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
+			From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf,
+			SourceFile: w.filePath, Line: line, Origin: basetypes.OriginASTResolved,
+		}))
+	}
 	return id
 }
 
-// localID returns the locally bound synthetic ID, passing in the column number to generate a precise ID
-func (w *goFlowWalker) localID(name string, line int, col int) string {
-	return w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, FilePath: w.filePath, StartCol: col, IsResolved: false})
+func (w *goFlowWalker) newLocalNode(name string, line, col int) *basetypes.Node {
+	return w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: basetypes.KindLocal, Name: name,
+		FilePath: w.filePath, StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name)})
 }
 
 // walk traverses AST nodes
@@ -161,7 +154,7 @@ func (w *goFlowWalker) emitLocalDeclaredTypes(spec *sitter.Node, names []*sitter
 			continue
 		}
 		line := basetypes.SourceLineFromTreeSitterRow(name.StartPoint().Row)
-		localID := w.localID(localName, line, basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column))
+		localID := w.newLocalNode(localName, line, basetypes.SourceColumnFromTreeSitterColumn(name.StartPoint().Column)).ID
 		w.handler.emitGoTypedAsEdge(localID, typeNode.Content(w.src), w.filePath, line, w.imports, w.em)
 	}
 }

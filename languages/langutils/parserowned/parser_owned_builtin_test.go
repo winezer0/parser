@@ -424,3 +424,36 @@ func TestMaterializeParserOwnedEndpointsQualifiesGoStdlibType(t *testing.T) {
 		t.Fatalf("unexpected stdlib type identity: package=%q qualified=%q", target.PkgName, target.QualName)
 	}
 }
+
+// TestNativeParserOwnedEndpoints covers short provisional constants and builtin targets.
+func TestNativeParserOwnedEndpoints(t *testing.T) {
+	const filePath = "value.go"
+	result := &basetypes.ExtractionResult{}
+	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{Result: result, FilePath: filePath, Language: basetypes.LanguageGo})
+	caller := em.Node(tsemitter.NodeSpec{Kind: basetypes.KindFunction, Name: "size", StartLine: 1, StartCol: 1})
+	result.AddNode(caller)
+	literal := basetypes.ToNode{NodeKind: basetypes.KindConstant, Name: "sample", Language: basetypes.LanguageGo}
+	literal.ID = literal.NativeNodeID()
+	literalID := em.ToNodeID(literal)
+	builtin := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "len", Language: basetypes.LanguageGo}
+	builtin.ID = builtin.NativeNodeID()
+	call := em.Edge(tsemitter.EdgeSpec{From: caller.ID, To: builtin, Kind: basetypes.EdgeCalls, Line: 2, SourceCol: 9})
+	argument := em.Edge(tsemitter.EdgeSpec{From: literalID, To: builtin, Kind: basetypes.EdgeArgOf, Line: 2, SourceCol: 9})
+	result.AddEdge(call)
+	result.AddEdge(argument)
+
+	MaterializeParserOwnedEndpoints(em)
+
+	function := result.EdgeTargetIdentity(call)
+	if !function.IsResolved || function.Name != "len" || function.SystemLayer != basetypes.SystemLayerBuiltin ||
+		function.ArgCount == nil || function.ArgCount.String() != "1" || argument.To != call.To {
+		t.Fatalf("builtin call and argument disagree: call=%+v argument=%+v", function, result.EdgeTargetIdentity(argument))
+	}
+	constant := result.EdgeSourceIdentity(argument)
+	if !constant.IsResolved || constant.NodeKind != basetypes.KindConstant || constant.Name != literal.Name || len(result.ConstValues) != 1 {
+		t.Fatalf("missing materialized constant: source=%+v values=%v", constant, result.ConstValues)
+	}
+	if call.UnresolvedTarget != nil || argument.UnresolvedSource != nil {
+		t.Fatal("materialized endpoints still carry provisional identity facts")
+	}
+}

@@ -78,7 +78,7 @@ func (h *GoHandler) emitGoFlagChecks(events []goFlagEvent, callerLookup func(off
 			}))
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(flagID), Kind: basetypes.EdgeTogglesFlag,
+			From: callerID, To: basetypes.ToNode{ID: flagID, IsResolved: true}, Kind: basetypes.EdgeTogglesFlag,
 			SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaOp: goFlagOpByMethod(e.method), basetypes.MetaMethod: e.method},
 		}))

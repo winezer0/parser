@@ -132,7 +132,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				}))
 			}
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: callerID, To: basetypes.ToNodeFromID(tableID), Kind: basetypes.EdgeQueries,
+				From: callerID, To: basetypes.ToNode{ID: tableID, IsResolved: true}, Kind: basetypes.EdgeQueries,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaOp: ref.Op, basetypes.MetaMethod: e.method},
 			}))
@@ -160,7 +160,7 @@ func (h *GoHandler) emitGoSQLEvents(events []goSQLEvent, dialect string, callerL
 				edgeKind = basetypes.EdgeWritesCol
 			}
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-				From: callerID, To: basetypes.ToNodeFromID(colID), Kind: edgeKind,
+				From: callerID, To: basetypes.ToNode{ID: colID, IsResolved: true}, Kind: edgeKind,
 				SourceFile: em.FilePath, Line: e.line, Origin: basetypes.OriginTextMatched,
 				Meta: map[string]any{basetypes.MetaMethod: e.method},
 			}))

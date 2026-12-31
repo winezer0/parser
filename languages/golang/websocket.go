@@ -114,10 +114,11 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 		if callerID == "" {
 			continue
 		}
-		topic := callerID
-		if i := strings.LastIndexAny(topic, ":./"); i >= 0 {
-			topic = topic[i+1:]
+		caller := em.Result.NodeByID(callerID)
+		if caller == nil {
+			continue
 		}
+		topic := caller.Name
 		nodeID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindEvent, Name: topic, Ecosys: "pubsub", QualName: transportWebSocket, IsResolved: true})
 		if !seenNode[nodeID] {
 			seenNode[nodeID] = true
@@ -129,7 +130,7 @@ func (h *GoHandler) emitGoWebSocketEdges(src []byte, em *tsemitter.NodeEmitter, 
 			}))
 		}
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: callerID, To: basetypes.ToNodeFromID(nodeID), Kind: basetypes.EdgeListensOn,
+			From: callerID, To: basetypes.ToNode{ID: nodeID, IsResolved: true}, Kind: basetypes.EdgeListensOn,
 			SourceFile: em.FilePath, Line: line, Origin: basetypes.OriginASTInferred,
 			Meta: map[string]any{basetypes.MetaMethod: "upgrade", basetypes.MetaTransport: transportWebSocket},
 		}))

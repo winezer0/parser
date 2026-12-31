@@ -34,7 +34,7 @@ func (h *GoHandler) emitGoPackageInitializerDataflows(src []byte, em *tsemitter.
 		}
 		walker := &goFlowWalker{
 			handler: h, ownerID: em.FileID, filePath: em.FilePath, src: src,
-			scope: newGoFlowScope(), em: em, emittedLocals: map[string]string{},
+			scope: newGoFlowScope(), em: em,
 			imports: imports, tenv: tenv, paramsByFunc: paramsByFunc,
 			topLevelFuncs: topLevelFuncs, mode: mode, facts: facts, functionBodies: bodies,
 		}

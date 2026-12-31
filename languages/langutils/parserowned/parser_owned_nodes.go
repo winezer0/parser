@@ -33,9 +33,9 @@ func MaterializeParserOwnedEndpoints(em *tsemitter.NodeEmitter) {
 		if edge == nil || dynamicdispatch.IsEdge(edge) {
 			continue
 		}
-		edge.From = m.materializeSourceEndpoint(edge, edge.From)
-		result := m.materializeTargetEndpoint(edge, edge.To)
-		edge.To = result.ID
+		edge.SetSourceID(m.materializeSourceEndpoint(edge))
+		result := m.materializeTargetEndpoint(edge)
+		edge.SetTargetID(result.ID)
 		if result.Resolved {
 			applySystemResolutionEvidence(edge, result.Evidence, result.Target)
 		}
@@ -65,9 +65,10 @@ func newParserOwnedNodeMaterializer(em *tsemitter.NodeEmitter) *parserOwnedNodeM
 	return m
 }
 
-func (m *parserOwnedNodeMaterializer) materializeSourceEndpoint(edge *basetypes.Edge, id string) string {
-	if id == "" || !basetypes.IsUnresolvedTarget(id) {
-		return id
+func (m *parserOwnedNodeMaterializer) materializeSourceEndpoint(edge *basetypes.Edge) string {
+	target, unresolved := edge.UnresolvedSourceInfo()
+	if !unresolved {
+		return edge.From
 	}
 	source := *edge
 	source.Meta = make(map[string]any, len(edge.Meta))
@@ -76,24 +77,25 @@ func (m *parserOwnedNodeMaterializer) materializeSourceEndpoint(edge *basetypes.
 			source.Meta[key] = value
 		}
 	}
-	return m.materializeUnresolvedEndpoint(&source, id).ID
+	return m.materializeUnresolvedEndpoint(&source, target).ID
 }
 
-func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.Edge, id string) materializationResult {
-	if id == "" {
-		return materializationResult{ID: id}
+func (m *parserOwnedNodeMaterializer) materializeTargetEndpoint(edge *basetypes.Edge) materializationResult {
+	if edge.To == "" {
+		return materializationResult{}
 	}
-	if !basetypes.IsUnresolvedTarget(id) {
-		return m.materializeResolvedSystemEndpoint(id, !m.seen[id])
+	if target, unresolved := edge.UnresolvedTargetInfo(); unresolved {
+		if edge.Meta[basetypes.MetaImportShadowed] == true {
+			return materializationResult{ID: edge.To}
+		}
+		return m.materializeUnresolvedEndpoint(edge, target)
 	}
-	if edge.Meta != nil && edge.Meta[basetypes.MetaImportShadowed] == true {
-		return materializationResult{ID: id}
-	}
-	return m.materializeUnresolvedEndpoint(edge, id)
+	target := m.em.Result.EdgeTargetIdentity(edge)
+	return m.materializeResolvedSystemEndpoint(edge.To, target, !m.seen[edge.To])
 }
 
-func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basetypes.Edge, id string) materializationResult {
-	tn := basetypes.ToNodeFromID(id)
+func (m *parserOwnedNodeMaterializer) materializeUnresolvedEndpoint(edge *basetypes.Edge, tn basetypes.ToNode) materializationResult {
+	id := tn.ID
 	if isImportedConstantEndpoint(edge, tn) {
 		return materializationResult{ID: id}
 	}
@@ -123,8 +125,7 @@ func (m *parserOwnedNodeMaterializer) hasSourceCallable(target basetypes.ToNode)
 	return false
 }
 
-func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id string, createNode bool) materializationResult {
-	tn := basetypes.ToNodeFromID(id)
+func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id string, tn basetypes.ToNode, createNode bool) materializationResult {
 	decision := system.ValidateIdentity(system.SymbolIdentity{
 		Language: tn.Language, Layer: tn.SystemLayer, Package: tn.PkgName,
 		Receiver: tn.TypeName, Name: nonEmptyString(tn.Method, tn.Name), Kind: tn.NodeKind, Environment: m.em.SystemEnvironment(),
@@ -137,7 +138,7 @@ func (m *parserOwnedNodeMaterializer) materializeResolvedSystemEndpoint(id strin
 		return materializationResult{ID: id, Resolved: true, Evidence: resolved.Evidence, Target: tn}
 	}
 	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-		ID: id, Kind: resolved.Kind, Name: resolved.Name, Language: tn.Language,
+		ID: id, Kind: resolved.Kind, Name: resolved.Name, Language: tn.Language, ArgCount: tn.ArgCount,
 		PkgName: resolved.PackagePath, TypeName: resolved.ReceiverType, SystemLayer: resolved.Layer,
 		ModuleClass: basetypes.ModuleStandardLibrary, ResolutionState: basetypes.ResolutionExternal,
 		DeclarationOrigin: basetypes.DeclarationSynthetic,

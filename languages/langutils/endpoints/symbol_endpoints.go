@@ -193,8 +193,8 @@ func edgeNeedsResolver(edge *basetypes.Edge) bool {
 	if target, ok := edge.UnresolvedTargetInfo(); ok && isResolverOwnedKind(target.NodeKind) {
 		return true
 	}
-	source := basetypes.ToNodeFromID(edge.From)
-	return !source.IsResolved && isResolverOwnedKind(source.NodeKind)
+	source, unresolved := edge.UnresolvedSourceInfo()
+	return unresolved && isResolverOwnedKind(source.NodeKind)
 }
 
 func isCurrentFileSymbol(node *basetypes.Node, filePath string) bool {

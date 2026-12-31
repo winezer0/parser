@@ -85,21 +85,21 @@ func (m *parserOwnedNodeMaterializer) parserOwnedFunctionNodeID(tn basetypes.ToN
 	}
 	id := m.em.ToNodeID(toNode)
 	if !m.seen[id] {
-		id = m.addParserOwnedFunctionNode(id, name, lang, pkgName, qualName, layer)
+		id = m.addParserOwnedFunctionNode(id, toNode)
 	}
 	return id
 }
 
-func (m *parserOwnedNodeMaterializer) addParserOwnedFunctionNode(id, name, lang, pkgName, qualName string, layer basetypes.SystemLayer) string {
+func (m *parserOwnedNodeMaterializer) addParserOwnedFunctionNode(id string, target basetypes.ToNode) string {
 	node := m.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: false,
-		ID: id, Kind: basetypes.KindFunction, Name: name, Language: lang,
-		PkgName: pkgName, SystemLayer: layer, ModuleClass: basetypes.ModuleStandardLibrary,
+		ID: id, Kind: basetypes.KindFunction, Name: target.Name, Language: target.Language,
+		PkgName: target.PkgName, SystemLayer: target.SystemLayer, ModuleClass: basetypes.ModuleStandardLibrary,
 		ResolutionState: basetypes.ResolutionExternal, DeclarationOrigin: basetypes.DeclarationSynthetic,
-		ArgCount: basetypes.ToNodeFromID(id).ArgCount,
+		ArgCount: target.ArgCount,
 	})
 	node.FilePath = ""
-	node.QualName = qualName
-	node.PkgName = pkgName
+	node.QualName = target.QualName
+	node.PkgName = target.PkgName
 	node.InitNodeID()
 	m.em.Result.AddNode(node)
 	m.seen[node.ID] = true

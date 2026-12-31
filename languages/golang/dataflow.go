@@ -33,7 +33,6 @@ type goFlowWalker struct {
 	src                  []byte
 	scope                *goFlowScope
 	em                   *tsemitter.NodeEmitter
-	emittedLocals        map[string]string
 	imports              map[string]string
 	tenv                 typeEnv
 	paramsByFunc         map[string]typeEnv
@@ -67,7 +66,6 @@ func (h *GoHandler) emitGoDataflow(ownerID string, ownerStartLine int, body *sit
 		src:            src,
 		scope:          scope,
 		em:             em,
-		emittedLocals:  map[string]string{},
 		imports:        imports,
 		tenv:           tenv,
 		paramsByFunc:   paramsByFunc,
