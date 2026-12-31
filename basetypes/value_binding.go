@@ -16,6 +16,7 @@ const (
 	MetaAsyncCallbackInvocation      = "async_callback_invocation"
 	MetaAsyncCallbackTarget          = "async_callback_target"
 	MetaCallReceiverValues           = "call_receiver_values"
+	MetaCallReceiverContentValues    = "call_receiver_content_values"
 	ValueAccessBind                  = "bind"
 	ValueAccessRead                  = "read"
 	ValueAccessWrite                 = "write"
@@ -55,18 +56,35 @@ func RewriteValueBindingReferences(meta map[string]any, rewrite func(string) str
 		}
 		meta[MetaValuePossibleObjects] = objects
 	}
-	if values := CallReceiverValues(meta); len(values) > 0 {
+	for _, key := range []string{MetaCallReceiverValues, MetaCallReceiverContentValues} {
+		values := callReceiverValues(meta, key)
 		for index, value := range values {
 			values[index] = rewrite(value)
 		}
-		meta[MetaCallReceiverValues] = values
+		if _, present := meta[key]; present {
+			meta[key] = values
+		}
 	}
 }
 
 // CallReceiverValues decodes actual receiver value identities across memory and JSON persistence.
 func CallReceiverValues(meta map[string]any) []string {
+	return callReceiverValues(meta, MetaCallReceiverValues)
+}
+
+// CallReceiverContentValues selects frozen content inputs when emitted, otherwise direct receiver values.
+// Explicit empty content is authoritative; content values never establish object identity.
+func CallReceiverContentValues(meta map[string]any) []string {
+	if _, present := meta[MetaCallReceiverContentValues]; present {
+		return callReceiverValues(meta, MetaCallReceiverContentValues)
+	}
+	return CallReceiverValues(meta)
+}
+
+// callReceiverValues copies one reference list from native or persisted metadata.
+func callReceiverValues(meta map[string]any, key string) []string {
 	var values []string
-	switch stored := meta[MetaCallReceiverValues].(type) {
+	switch stored := meta[key].(type) {
 	case []string:
 		values = append(values, stored...)
 	case []any:

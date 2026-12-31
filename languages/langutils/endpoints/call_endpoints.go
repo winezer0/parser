@@ -52,11 +52,27 @@ func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes
 	if selected == nil {
 		return false
 	}
-	if selected.Meta == nil {
-		selected.Meta = make(map[string]any)
+	setCallReceiverValues(selected, site, values)
+	for _, edge := range result.Edges {
+		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo || edge.From != selected.To && edge.From != site.Callee ||
+			edge.Line != site.CallLine || edge.SourceCol != site.CallCol || edge.Meta[basetypes.MetaCallerCallable] != site.Caller ||
+			edge.SourceFile != selected.SourceFile || !callOccurrenceMatches(edge, site) {
+			continue
+		}
+		setCallReceiverValues(edge, site, values)
 	}
-	selected.Meta[basetypes.MetaCallReceiverValues] = uniqueCallReceiverValues(values)
 	return true
+}
+
+// setCallReceiverValues copies object identities and optional frozen content for an exact occurrence.
+func setCallReceiverValues(edge *basetypes.Edge, site basetypes.CallFact, values []string) {
+	if edge.Meta == nil {
+		edge.Meta = make(map[string]any)
+	}
+	edge.Meta[basetypes.MetaCallReceiverValues] = uniqueCallReceiverValues(values)
+	if site.ReceiverContentValues != nil {
+		edge.Meta[basetypes.MetaCallReceiverContentValues] = uniqueCallReceiverValues(site.ReceiverContentValues)
+	}
 }
 
 // uniqueCallReceiverValues preserves possible object identity without repeating the same value.
@@ -95,7 +111,7 @@ func RefineCallResultReceiverValues(result *basetypes.ExtractionResult, site bas
 	if selected == nil {
 		return false
 	}
-	selected.Meta[basetypes.MetaCallReceiverValues] = append([]string(nil), values...)
+	setCallReceiverValues(selected, site, values)
 	return true
 }
 

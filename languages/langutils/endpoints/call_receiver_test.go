@@ -9,7 +9,7 @@ import (
 
 // TestRefineCallReceiverValues rejects ambiguous sites and keeps caller-selected identities owned by the endpoint boundary.
 func TestRefineCallReceiverValues(t *testing.T) {
-	site := basetypes.CallFact{Caller: "owner", CallLine: 3, CallCol: 5}
+	site := basetypes.CallFact{Caller: "owner", CallLine: 3, CallCol: 5, ReceiverContentValues: []string{"actual-instance", "content-read"}}
 	for _, test := range []struct {
 		name  string
 		count int
@@ -26,6 +26,7 @@ func TestRefineCallReceiverValues(t *testing.T) {
 			values[0] = "mutated"
 			if test.want {
 				require.Equal(t, []string{"actual-instance"}, basetypes.CallReceiverValues(result.Edges[0].Meta))
+				require.Equal(t, []string{"actual-instance", "content-read"}, basetypes.CallReceiverContentValues(result.Edges[0].Meta))
 				require.True(t, RefineCallReceiverValues(result, site, []string{"replacement"}))
 				require.Equal(t, []string{"replacement"}, basetypes.CallReceiverValues(result.Edges[0].Meta))
 			}

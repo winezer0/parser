@@ -118,6 +118,13 @@ func mergeCallFact(dst *CallFact, src CallFact) {
 	}
 	dst.BaseComplete = dst.BaseComplete && src.BaseComplete
 	dst.Arguments = appendUniqueStrings(dst.Arguments, src.Arguments...)
+	if src.ReceiverContentValues != nil {
+		if dst.ReceiverContentValues == nil {
+			dst.ReceiverContentValues = append([]string{}, src.ReceiverContentValues...)
+		} else {
+			dst.ReceiverContentValues = appendUniqueStrings(dst.ReceiverContentValues, src.ReceiverContentValues...)
+		}
+	}
 	dst.ResultTargets = appendUniqueStrings(dst.ResultTargets, src.ResultTargets...)
 	dst.ArgumentFacts = appendUniqueArgumentFacts(dst.ArgumentFacts, src.ArgumentFacts...)
 	dst.ResultFacts = appendUniqueResultFacts(dst.ResultFacts, src.ResultFacts...)

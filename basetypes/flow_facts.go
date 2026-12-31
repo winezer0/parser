@@ -1,65 +1,68 @@
 package basetypes
 
+import "slices"
+
 // DataflowFact is a compact parser-owned relation whose source is unresolved.
 // It contains the semantic projection needed to reconstruct a canonical Edge,
 // without retaining a full Edge or arbitrary metadata map.
 type DataflowFact struct {
-	Kind                    EdgeKind
-	SourceKey               string
-	TargetID                string
-	SourceFile              string
-	Line                    int
-	SourceCol               int // One-based UTF-8 byte column; zero means unknown.
-	ArgIndex                int
-	HasArgIndex             bool
-	ReturnIndex             int
-	HasReturnIndex          bool
-	ArgCount                *ArityRange
-	Origin                  string
-	TargetModuleClass       ModuleClass
-	ResolutionState         ResolutionState
-	TargetRelation          TargetRelation
-	ResolutionEvidence      ResolutionEvidence
-	CallBoundaryKind        CallBoundaryKind
-	Vias                    []string
-	SemanticSource          string
-	SemanticCategory        string
-	QueryKey                string
-	BindingVar              string
-	Helper                  string
-	CalleeTarget            string
-	CallerCallable          string
-	CallSiteID              string
-	OccurrenceID            string
-	OccurrenceOrdinal       int
-	SemanticType            string
-	Mode                    string
-	Dispatch                string
-	Binding                 string
-	RefContext              string
-	ReturnUsage             string
-	ReturnsToCall           bool
-	CallResultAwaited       bool
-	HasCallResultAwaited    bool
-	CallResultSucceeded     bool
-	HasCallResultSucceeded  bool
-	InlineCallResult        bool
-	ReceiverType            string
-	CallReceiverValues      []string
-	CallReceiverMode        string
-	ReceiverEvidence        string
-	ReceiverCallSite        string
-	ReceiverFieldPath       string
-	MemoryLocation          string
-	FieldPath               string
-	ContainerKey            string
-	ContainerKeyState       string
-	ValueAccess             string
-	ValueProof              string
-	ValueAssumption         string
-	Candidate               bool
-	AsyncCallbackInvocation bool
-	AsyncCallbackTarget     string
+	Kind                      EdgeKind
+	SourceKey                 string
+	TargetID                  string
+	SourceFile                string
+	Line                      int
+	SourceCol                 int // One-based UTF-8 byte column; zero means unknown.
+	ArgIndex                  int
+	HasArgIndex               bool
+	ReturnIndex               int
+	HasReturnIndex            bool
+	ArgCount                  *ArityRange
+	Origin                    string
+	TargetModuleClass         ModuleClass
+	ResolutionState           ResolutionState
+	TargetRelation            TargetRelation
+	ResolutionEvidence        ResolutionEvidence
+	CallBoundaryKind          CallBoundaryKind
+	Vias                      []string
+	SemanticSource            string
+	SemanticCategory          string
+	QueryKey                  string
+	BindingVar                string
+	Helper                    string
+	CalleeTarget              string
+	CallerCallable            string
+	CallSiteID                string
+	OccurrenceID              string
+	OccurrenceOrdinal         int
+	SemanticType              string
+	Mode                      string
+	Dispatch                  string
+	Binding                   string
+	RefContext                string
+	ReturnUsage               string
+	ReturnsToCall             bool
+	CallResultAwaited         bool
+	HasCallResultAwaited      bool
+	CallResultSucceeded       bool
+	HasCallResultSucceeded    bool
+	InlineCallResult          bool
+	ReceiverType              string
+	CallReceiverValues        []string
+	CallReceiverContentValues []string
+	CallReceiverMode          string
+	ReceiverEvidence          string
+	ReceiverCallSite          string
+	ReceiverFieldPath         string
+	MemoryLocation            string
+	FieldPath                 string
+	ContainerKey              string
+	ContainerKeyState         string
+	ValueAccess               string
+	ValueProof                string
+	ValueAssumption           string
+	Candidate                 bool
+	AsyncCallbackInvocation   bool
+	AsyncCallbackTarget       string
 }
 
 // DataflowFactFromEdge extracts only metadata required to rebuild a final edge.
@@ -103,6 +106,9 @@ func DataflowFactFromEdge(edge *Edge) DataflowFact {
 	fact.InlineCallResult, _ = edge.Meta[MetaInlineCallResult].(bool)
 	fact.ReceiverType, _ = edge.Meta[MetaReceiverType].(string)
 	fact.CallReceiverValues = CallReceiverValues(edge.Meta)
+	if _, present := edge.Meta[MetaCallReceiverContentValues]; present {
+		fact.CallReceiverContentValues = append([]string{}, CallReceiverContentValues(edge.Meta)...)
+	}
 	fact.CallReceiverMode, _ = edge.Meta[MetaCallReceiverMode].(string)
 	fact.ReceiverEvidence, _ = edge.Meta[MetaReceiverEvidence].(string)
 	fact.ReceiverCallSite, _ = edge.Meta[MetaReceiverCallSite].(string)
@@ -157,6 +163,7 @@ func CloneDataflowFact(fact DataflowFact) DataflowFact {
 	fact.ArgCount = cloneArityRange(fact.ArgCount)
 	fact.Vias = append([]string(nil), fact.Vias...)
 	fact.CallReceiverValues = append([]string(nil), fact.CallReceiverValues...)
+	fact.CallReceiverContentValues = slices.Clone(fact.CallReceiverContentValues)
 	return fact
 }
 
@@ -172,6 +179,9 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 	}
 	if len(fact.CallReceiverValues) > 0 {
 		meta[MetaCallReceiverValues] = append([]string(nil), fact.CallReceiverValues...)
+	}
+	if fact.CallReceiverContentValues != nil {
+		meta[MetaCallReceiverContentValues] = slices.Clone(fact.CallReceiverContentValues)
 	}
 	for key, value := range map[string]string{
 		MetaMemoryLocation: fact.MemoryLocation, MetaFieldPath: fact.FieldPath,
@@ -276,20 +286,21 @@ func (fact DataflowFact) ToEdge(from string) *Edge {
 
 // CallFact stores the materialized call relationships for one source file.
 type CallFact struct {
-	Caller             string
-	Callee             string
-	CallSiteID         string
-	OccurrenceID       string
-	CalleeNode         ToNode
-	CallClassification TargetClassification
-	Arguments          []string
-	ResultTargets      []string
-	ArgumentFacts      []CallArgumentFact
-	ResultFacts        []CallResultFact
-	CallLine           int
-	CallCol            int
-	BaseComplete       bool
-	Semantic           FlowSemanticFact
+	Caller                string
+	Callee                string
+	CallSiteID            string
+	OccurrenceID          string
+	CalleeNode            ToNode
+	CallClassification    TargetClassification
+	Arguments             []string
+	ReceiverContentValues []string
+	ResultTargets         []string
+	ArgumentFacts         []CallArgumentFact
+	ResultFacts           []CallResultFact
+	CallLine              int
+	CallCol               int
+	BaseComplete          bool
+	Semantic              FlowSemanticFact
 }
 
 // FlowSemanticFact stores optional call classification metadata.
@@ -417,6 +428,7 @@ func cloneCallFacts(in []CallFact) []CallFact {
 	for index, fact := range in {
 		out[index] = fact
 		out[index].Arguments = append([]string(nil), fact.Arguments...)
+		out[index].ReceiverContentValues = slices.Clone(fact.ReceiverContentValues)
 		out[index].ResultTargets = append([]string(nil), fact.ResultTargets...)
 		out[index].ArgumentFacts = append([]CallArgumentFact(nil), fact.ArgumentFacts...)
 		out[index].ResultFacts = append([]CallResultFact(nil), fact.ResultFacts...)

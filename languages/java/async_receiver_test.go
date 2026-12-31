@@ -119,7 +119,17 @@ func TestJavaReceiverIdentityExcludesOpaqueContent(t *testing.T) {
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "join" {
 			require.Equal(t, []string{receiver}, basetypes.CallReceiverValues(edge.Meta))
+			content := basetypes.CallReceiverContentValues(edge.Meta)
+			require.Contains(t, content, receiver)
+			require.Greater(t, len(content), 1, "join must retain its frozen opaque content independently")
+			for _, id := range content {
+				require.True(t, id == receiver || reads[id], "content must belong to the actual receiver read")
+			}
 			observed = true
+		}
+		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.From).Name == "join" {
+			require.Equal(t, []string{receiver}, basetypes.CallReceiverValues(edge.Meta))
+			require.Greater(t, len(basetypes.CallReceiverContentValues(edge.Meta)), 1)
 		}
 		if edge.Kind == basetypes.EdgeValueFlow && reads[edge.From] {
 			contentFlow = true

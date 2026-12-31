@@ -21,6 +21,7 @@ func (w *javaFlowWalker) refineJavaCallReceiver(call *sitter.Node) {
 		CallLine: basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row),
 		CallCol:  basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
 	site.CallSiteID, site.OccurrenceID = w.em.InvocationIdentity(site.Caller, site.CalleeNode, call)
+	site.ReceiverContentValues = append([]string{}, w.javaCallReceiverSources(call)...)
 	endpoints.RefineCallReceiverValues(w.em.Result, site, w.javaCallReceiverIdentity(call))
 }
 
@@ -59,4 +60,13 @@ func (w *javaFlowWalker) javaCallReceiverIdentity(call *sitter.Node) []string {
 		identities = append(identities, value)
 	}
 	return identities
+}
+
+// javaCallReceiverMetadata keeps the base contract and publishes frozen content in full mode.
+func (w *javaFlowWalker) javaCallReceiverMetadata(call *sitter.Node) map[string]any {
+	meta := map[string]any{basetypes.MetaCallReceiverValues: w.javaCallReceiverIdentity(call)}
+	if w.mode == javaFlowFull && call.ChildByFieldName(sourceAccessObject) != nil {
+		meta[basetypes.MetaCallReceiverContentValues] = append([]string{}, w.javaCallReceiverSources(call)...)
+	}
+	return meta
 }
