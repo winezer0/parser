@@ -11,7 +11,8 @@ import (
 )
 
 const (
-	nativeIdentityVersion    = "graph-identity/v1"
+	// NativeIdentityVersion identifies the input framing and short ID encoding contract.
+	NativeIdentityVersion    = "graph-identity/v1"
 	resolvedIdentityDomain   = "resolved-node"
 	unresolvedIdentityDomain = "unresolved-target"
 	base36Digits             = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -27,7 +28,7 @@ var ErrInvalidNativeID = errors.New("graph identity: invalid native ID")
 func NativeIdentityID(domain string, groups ...[]string) string {
 	digest := contenthash.New()
 	encoding := identityEncoding{digest: digest}
-	encoding.field(nativeIdentityVersion)
+	encoding.field(NativeIdentityVersion)
 	encoding.field(domain)
 	encoding.count(len(groups))
 	for _, group := range groups {
