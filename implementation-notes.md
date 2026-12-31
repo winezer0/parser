@@ -3082,3 +3082,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 
 - Go 本文件类型解析交付已匹配声明的完整类型事实，声明边可从短 ID 关联真实类型。Kotlin 参数在签名和数据流阶段共享声明身份，局部变量直接生成已解析身份。两套 Kotlin 历史摘要仅在测试投影中复原旧端点标签，原始摘要及调用位置断言继续有效。
 - Go 与 Kotlin 的边语义和返回关系通过双短 ID 单文件预演，Kotlin 部分 AST 的参数去重及补发回归也通过。正常模式 Go 90.4%、Kotlin 90.2%、Pipeline 83.3%，定向 vet 通过。扩大预演时，C#、JavaScript、Rust、TypeScript 暴露临时绑定与声明登记冲突，Java、PHP、Python 暴露所属节点引用缺失。生产默认切换仍待这些用例复验。
+
+## C#、Rust 声明与类型成员迁移
+
+- C# 与 Rust 在函数签名和数据流阶段复用参数声明，局部变量直接生成已解析身份。Rust 方法、字段、枚举成员及泛型约束关联实际已发布节点，消除不完整的预计算标识。Rust 的保守结果边继续标记候选，实际结果边保留接收者证据。
+- 普通模式 C# 90.2%、Rust 90.4%、Pipeline 83.3%，declare 与 Rust、C++ 联合覆盖 85.2%，定向 vet 通过。多语言普通模式边语义、返回关系和泛型矩阵通过。双短 ID 预演覆盖 C、C++、C#、Go、Kotlin、Rust 的相同矩阵子集以及 Rust 泛型接收者。CodeIndex 的 Rust 调用、路由、签名及重开回归通过。
+- C# 和 Rust 历史样例中的常量赋值已逐条核对。生产边保留原有推断来源，省去临时目标标签。历史摘要仍由测试投影验证。

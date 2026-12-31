@@ -276,7 +276,7 @@ func TestSingleFileGenericConstraintMatrix(t *testing.T) {
 				if edge == nil || edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
 					continue
 				}
-				if basetypes.ToNodeFromID(edge.To).NodeKind == basetypes.KindType {
+				if result.EdgeTargetIdentity(edge).NodeKind == basetypes.KindType {
 					typedAs = true
 					boundCount++
 				}

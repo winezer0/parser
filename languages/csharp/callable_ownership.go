@@ -35,7 +35,7 @@ func (h *CSharpHandler) addNestedCallables(src []byte, em *tsemitter.NodeEmitter
 		if owner == "" {
 			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: node.IdentityTarget(), Kind: basetypes.EdgeDefines, SourceNode: declaration}))
 		} else {
-			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: basetypes.ToNodeFromID(owner), Kind: basetypes.EdgeMemberOf, SourceNode: declaration}))
+			em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: node.ID, To: em.Result.EndpointIdentity(owner), Kind: basetypes.EdgeMemberOf, SourceNode: declaration}))
 		}
 		h.emitCSFunctionShapeSubGraph(node.ID, declaration, src, em.FilePath, at.Line, em)
 		bodies[node.ID] = csharpFunctionBody{declaration: declaration, body: body, startLine: at.Line}

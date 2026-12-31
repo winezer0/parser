@@ -74,7 +74,8 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 			}
 			// Attribute new object identities while preserving the independent historical graph digest.
 			removeHistoricalGraphExtensions(t, first)
-			if fixture.filePath == "main.c" || fixture.filePath == "Main.kt" {
+			switch fixture.filePath {
+			case "main.c", "Program.cs", "Main.kt", "main.rs":
 				projectLegacyLocalFlow(t, first)
 			}
 			// Compare semantic baselines independently from the shared wire-version bump.
@@ -128,6 +129,7 @@ func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	removeHistoricalGraphExtensions(t, result)
+	projectLegacyLocalFlow(t, result)
 	if result.LexicalIndex == nil || result.LexicalSnapshot == nil || !result.LexicalSnapshot.Complete {
 		t.Fatal("missing complete C# lexical facts")
 	}

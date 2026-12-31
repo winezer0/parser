@@ -87,7 +87,7 @@ func (w *csFlowWalker) memberLocation(node *sitter.Node) (tsemitter.LocationAcce
 	default:
 		return tsemitter.LocationAccess{}, false
 	}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: w.ownerID, Conditional: csConditionalLocation(node), Assumption: assumption}, true

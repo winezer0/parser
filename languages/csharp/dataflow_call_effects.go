@@ -68,7 +68,7 @@ func (w *csFlowWalker) csOpaqueContentReads(node *sitter.Node) []string {
 // csOpaqueArrayLocation keeps possible aliases between caller-supplied array parameters.
 func (w *csFlowWalker) csOpaqueArrayLocation(object string) valueflow.Location {
 	location := valueflow.Location{OwnerID: w.ownerID, ObjectID: object, Field: basetypes.ContentStorageField}
-	if basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return location

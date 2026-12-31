@@ -204,7 +204,7 @@ func (w *csFlowWalker) recordCSCallResult(node *sitter.Node, target string, line
 	meta[basetypes.MetaCallResultAwaited] = callsyntax.CallResultAwaited(call)
 	if w.mode != csFlowBase {
 		if w.facts == nil || !w.facts.Collected {
-			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Meta: meta}))
+			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: calleeID, To: w.em.Result.EndpointIdentity(target), Kind: basetypes.EdgeReturnsTo, Line: line, SourceCol: col, Origin: basetypes.OriginASTInferred, Meta: meta}))
 		}
 		return
 	}
@@ -336,33 +336,32 @@ func (w *csFlowWalker) inferReturnType(node *sitter.Node) string {
 	return ""
 }
 
-func (w *csFlowWalker) ensureParamNode(paramID, name string, line, col int) {
-	for _, node := range w.em.Result.Nodes {
-		if node.ID == paramID {
-			return
-		}
-	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
+// ensureParamNode uses the same declaration identity as the emitted signature.
+func (w *csFlowWalker) ensureParamNode(name string, line, col int) string {
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
 		Language: basetypes.LanguageCSharp,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
+	})
+	if w.em.Result.NodeByID(node.ID) == nil {
+		w.em.Result.AddNode(node)
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
+	}
+	return node.ID
 }
 
 func (w *csFlowWalker) ensureLocalNode(name string, line, col int) string {
-	id := csLocalNodeID(name, line, col, w.filePath, w.em)
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name),
 		Language: basetypes.LanguageCSharp, Meta: map[string]any{basetypes.MetaLexicalDeclaration: fmt.Sprintf("%d:%d", line, col)},
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: basetypes.ToNodeFromID(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
-	return id
+	})
+	if _, ok := w.emittedLocals[node.ID]; !ok {
+		w.emittedLocals[node.ID] = struct{}{}
+		w.em.Result.AddNode(node)
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
+	}
+	return node.ID
 }
 
 func (w *csFlowWalker) emitValueFlow(fromID, toID string, line, col int, candidates ...bool) {
@@ -373,10 +372,6 @@ func (w *csFlowWalker) emitValueFlow(fromID, toID string, line, col int, candida
 	candidate := len(candidates) > 0 && candidates[0]
 	edge := w.em.Edge(tsemitter.EdgeSpec{From: fromID, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col, Meta: csIndexedCandidateMeta(candidate)})
 	w.em.Result.AddEdge(edge)
-}
-
-func csLocalNodeID(name string, line, col int, filePath string, em *tsemitter.NodeEmitter) string {
-	return em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: filePath, IsResolved: false})
 }
 
 func dedupeStrings(list []string) []string {

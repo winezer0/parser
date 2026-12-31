@@ -40,12 +40,17 @@ func TestRustGenericMethodReceiver(t *testing.T) {
 		require.NoError(t, err)
 		found := false
 		for _, edge := range result.Edges {
-			if edge.Kind != basetypes.EdgeReturnsTo || basetypes.ToNodeFromID(edge.To).Name != "output" {
+			if edge.Kind != basetypes.EdgeReturnsTo || result.EdgeTargetIdentity(edge).Name != "output" {
 				continue
 			}
 			values := basetypes.CallReceiverValues(edge.Meta)
+			if edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
+				require.True(t, basetypes.IsCandidateValueEdge(edge))
+				require.Empty(t, values)
+				continue
+			}
 			require.Len(t, values, 1)
-			require.Equal(t, "response", basetypes.ToNodeFromID(values[0]).Name)
+			require.Equal(t, "response", result.EndpointIdentity(values[0]).Name)
 			found = true
 		}
 		require.True(t, found, "missing generic method result")

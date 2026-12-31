@@ -175,8 +175,7 @@ func (w *csFlowWalker) seedParams(fn *sitter.Node) {
 			continue
 		}
 		location := csharpParameterSource(p)
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(location.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column), IsResolved: false})
-		w.ensureParamNode(paramID, name, int(location.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column))
+		paramID := w.ensureParamNode(name, int(location.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column))
 		w.scope.bindings[w.declarationFlowKey(nameNode, name)] = []string{paramID}
 		if typeNode := p.ChildByFieldName("type"); typeNode != nil && typeNode.Type() == "array_type" {
 			w.recordArrayObject(paramID)

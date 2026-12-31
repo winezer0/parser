@@ -287,26 +287,14 @@ func findRustTypeOwnerID(em *tsemitter.NodeEmitter, root *sitter.Node, typeName 
 			if idx := strings.LastIndex(typeName, "::"); idx >= 0 {
 				shortName = typeName[idx+2:]
 			}
-			return basetypes.ToNode{
-				ID: em.ToNodeID(basetypes.ToNode{
-					FilePath:   em.FilePath,
-					Name:       shortName,
-					NodeKind:   kind,
-					StartLine:  line + 1,
-					StartCol:   col,
-					PkgName:    em.PkgName,
-					IsResolved: true,
-				}),
-
-				Name:       shortName,
-				NodeKind:   kind,
-				FilePath:   em.FilePath,
-				StartLine:  line + 1,
-				StartCol:   col,
-				IsResolved: true,
-			}
+			return rustTypeDeclaration(em, kind, shortName, line+1, col)
 		}
 	}
 	// 3. Final fallback: create unresolved target
 	return basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: typeName, IsResolved: false}
+}
+
+// rustTypeDeclaration uses the same identity fields as the emitted type declaration.
+func rustTypeDeclaration(em *tsemitter.NodeEmitter, kind basetypes.NodeKind, name string, line, column int) basetypes.ToNode {
+	return em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true, Kind: kind, Name: name, StartLine: line, StartCol: column}).IdentityTarget()
 }

@@ -264,15 +264,15 @@ func (h *CSharpHandler) emitCSFunctionShapeSubGraph(ownerID string, declNode *si
 		}
 		startCol := basetypes.SourceColumnFromTreeSitterColumn(location.StartPoint().Column)
 		publicPos := basetypes.ParameterIndexFromZeroBased(pos)
-		paramID := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, PosIndex: publicPos, FilePath: filePath, StartLine: startLine, StartCol: startCol, IsResolved: false})
-		em.Result.AddNode(em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-			ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: filePath,
+		node := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+			Kind: basetypes.KindParam, Name: name, FilePath: filePath,
 			StartLine: startLine, EndLine: int(param.EndPoint().Row) + 1,
 			StartCol: startCol, EndCol: basetypes.SourceColumnFromTreeSitterColumn(param.EndPoint().Column),
 			Language: basetypes.LanguageCSharp, Meta: csharpParameterMeta(nameNode, param, publicPos, src),
-		}))
+		})
+		paramID := em.Result.AddNode(node)
 		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: paramID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			From: paramID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
 		// Extract parameter type declarations and emit the typed_as edge

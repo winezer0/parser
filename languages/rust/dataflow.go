@@ -37,7 +37,6 @@ type rsFlowWalker struct {
 	scope                *rsFlowScope
 	em                   *tsemitter.NodeEmitter
 	emittedLocals        map[string]struct{}
-	emittedParams        map[string]struct{}
 	blockTailSources     map[uint32][]string
 	asyncResults         map[uint32][]string
 	mode                 rsFlowMode
@@ -83,7 +82,6 @@ func (h *RustHandler) emitRsDataflow(em *tsemitter.NodeEmitter, src []byte, mode
 			scope:            newRsFlowScope(),
 			em:               em,
 			emittedLocals:    map[string]struct{}{},
-			emittedParams:    map[string]struct{}{},
 			blockTailSources: map[uint32][]string{},
 			mode:             mode,
 			facts:            facts,
@@ -128,14 +126,13 @@ func (w *rsFlowWalker) seedRsParams(fn *sitter.Node) {
 		if name == "" {
 			continue
 		}
-		paramID := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindParam, Name: name, FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column), IsResolved: false})
-		if _, ok := w.emittedParams[paramID]; !ok {
-			w.emittedParams[paramID] = struct{}{}
-			node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-				ID: paramID, Kind: basetypes.KindParam, Name: name,
-				FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column),
-				EndLine: int(p.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column), Language: basetypes.LanguageRust,
-			})
+		node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+			Kind: basetypes.KindParam, Name: name,
+			FilePath: w.filePath, StartLine: int(p.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(p.StartPoint().Column),
+			EndLine: int(p.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(p.EndPoint().Column), Language: basetypes.LanguageRust,
+		})
+		paramID := node.ID
+		if w.em.Result.NodeByID(paramID) == nil {
 			w.em.Result.AddNode(node)
 			w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
 				From: paramID, To: basetypes.ToNode{ID: w.ownerID, IsResolved: true},

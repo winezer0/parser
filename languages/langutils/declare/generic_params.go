@@ -45,10 +45,6 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if name == "" {
 			continue
 		}
-		tn := basetypes.ToNode{NodeKind: basetypes.KindGenericParam, FilePath: em.FilePath, TypeName: "", Name: name, IsResolved: true}
-		tn.StartLine = line
-		paramID := em.ToNodeID(tn)
-
 		// Try to extract constraint type name
 		constraint := extractFirstTypeName(child, src)
 		bound := extractGenericBoundText(child, src)
@@ -57,7 +53,7 @@ func EmitGenericParams(ownerID string, typeParamsNode *sitter.Node, src []byte, 
 		if bound != "" {
 			paramMeta = map[string]any{basetypes.MetaBound: bound}
 		}
-		EmitGenericParamNode(em, ownerID, tsemitter.NodeSpec{OwnedByCurrentModule: true, Name: name, StartLine: line, EndLine: line, Meta: paramMeta})
+		paramID := EmitGenericParamNode(em, ownerID, tsemitter.NodeSpec{OwnedByCurrentModule: true, Name: name, StartLine: line, EndLine: line, Meta: paramMeta})
 		constraints := genericBoundNames(bound, constraint)
 		for _, constraintName := range constraints {
 			ref := basetypes.DeclaredTypeRef{Raw: constraintName, Target: basetypes.ToNode{NodeKind: basetypes.KindType, Name: constraintName, Language: em.Language}, Classification: basetypes.UnresolvedTargetClassification(), Shape: basetypes.DeclaredTypeShapeNamed, Annotation: basetypes.TypeAnnotationExplicit, Evidence: basetypes.TypeEvidence{Level: basetypes.TypeEvidenceDeclared, Source: basetypes.TypeEvidenceSourceASTAnnotation, Language: em.Language}, EmitEdge: true, Reason: basetypes.TypeDecisionUnresolvedTarget}
