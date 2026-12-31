@@ -327,7 +327,7 @@ func (w *javaFlowWalker) emitJavaValueFlow(fromNodes []string, toNodeID string, 
 		if from == "" {
 			continue
 		}
-		toNode := basetypes.ToNode{ID: toNodeID, IsResolved: true}
+		toNode := w.em.Result.EndpointIdentity(toNodeID)
 		edge := w.em.Edge(tsemitter.EdgeSpec{From: from, To: toNode, Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col})
 		w.em.Result.AddEdge(edge)
 	}

@@ -3118,3 +3118,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - 常量及系统调用直接读取边携带的结构化端点，物化后清除原未解析事实。内建函数的参数数量从已确认的符号事实传入。Go 局部和显式类型引用使用同一声明身份，SQL、Flag、ORM 和 WebSocket 的边引用已登记节点。JS/TS 位置流读取实际声明的名称和类型。
 - 新增回归检查短 ID 的常量源、内建调用目标、参数数量和端点清理。该用例及多语言语义矩阵通过双短 ID 预演。普通模式 Go 90.3%、jsts 95.5%、endpoints 86.8%、parserowned 87.5%、Pipeline 83.5%，定向 vet 通过。
 - 扩展到 CodeIndex 原生预演后，导入和 Java Spring 路由通过。部分其他索引入口在阶段 3 报告端点或归属错误，需在默认切换前修复。
+
+## 原生短 ID 的 Go 值流与 Java 字段目标
+
+- Go 全量值流通过提取结果确认来源身份，移除按旧标识分隔符筛选的逻辑。真实内存访问节点可继续连接赋值目标。
+- Java 全量赋值通过提取结果取得目标端点。尚未解析的字段保留结构化身份，避免在索引阶段被误认为缺失的真实声明。
+- Go 90.3%、Java 91.8%，相关包与定向 vet 通过。与 CodeIndex 修复联合预演时，Go 值流冷重开以及 Java 跨文件调用和返回链的 Memory/SQLite 对照通过。

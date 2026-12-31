@@ -1,8 +1,6 @@
 package golang
 
 import (
-	"strings"
-
 	"github.com/winezer0/parser/basetypes"
 	"github.com/winezer0/parser/tsemitter"
 	"github.com/winezer0/parser/tsitter"
@@ -12,12 +10,12 @@ func (w *goFlowWalker) emitValueFlow(src, dst string, line, col int, candidate .
 	if src == "" || dst == "" || src == dst {
 		return
 	}
-	if !strings.Contains(src, "::") && !strings.Contains(src, "#") {
+	if w.em.Result.EndpointIdentity(src).ID == "" {
 		return
 	}
 	uncertain := len(candidate) > 0 && candidate[0]
 	edge := w.em.Edge(tsemitter.EdgeSpec{
-		From: src, To: basetypes.ToNode{ID: dst, IsResolved: true},
+		From: src, To: w.em.Result.EndpointIdentity(dst),
 		Kind: basetypes.EdgeValueFlow, Line: line, SourceCol: col, Origin: basetypes.OriginASTResolved, Meta: goIndexedCandidateMeta(uncertain)})
 
 	w.em.Result.AddEdge(edge)
