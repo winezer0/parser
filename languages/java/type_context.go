@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/langmeta/stdlib"
 	javasyntax "github.com/winezer0/parser/languages/java/syntax"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -24,7 +25,7 @@ func javaTypeExpression(node *sitter.Node, src []byte, result *basetypes.Extract
 		lookup := javaLexicalLookup(result, node, name, basetypes.LexicalNamespaceValue)
 		storage := lookup.State == basetypes.LexicalBound || (!lookup.Dynamic && lookup.Binding.Declaration.Line > 0 && lookup.Binding.TypeName != "")
 		if !storage || lookup.Binding.Kind == basetypes.LexicalImport {
-			return nil
+			return javaStaticTypeExpression(node, src, result)
 		}
 		expression := javaRawTypeExpression(lookup.Binding.TypeName, node, src, result)
 		expression.Name, expression.Declaration = name, lookup.Binding.Declaration
@@ -34,6 +35,12 @@ func javaTypeExpression(node *sitter.Node, src []byte, result *basetypes.Extract
 	case "object_creation_expression", "cast_expression":
 		if typ := node.ChildByFieldName("type"); typ != nil {
 			return javaRawTypeExpression(typ.Content(src), node, src, result)
+		}
+	case "field_access":
+		receiver := javaTypeExpression(node.ChildByFieldName("object"), src, result, depth+1)
+		field := node.ChildByFieldName("field")
+		if receiver != nil && field != nil {
+			return &basetypes.JavaTypeExpression{Receiver: receiver, Field: field.Content(src)}
 		}
 	case "method_invocation":
 		name, args := node.ChildByFieldName("name"), node.ChildByFieldName("arguments")
@@ -47,6 +54,25 @@ func javaTypeExpression(node *sitter.Node, src []byte, result *basetypes.Extract
 		if receiver != nil {
 			return &basetypes.JavaTypeExpression{Receiver: receiver, Method: name.Content(src), ArgCount: int(args.NamedChildCount())}
 		}
+	}
+	return nil
+}
+
+// javaStaticTypeExpression accepts a declared type or an unoccupied java.lang prelude name.
+func javaStaticTypeExpression(node *sitter.Node, src []byte, result *basetypes.ExtractionResult) *basetypes.JavaTypeExpression {
+	name := node.Content(src)
+	if javaLexicalLookup(result, node, name, basetypes.LexicalNamespaceValue).State != basetypes.LexicalAbsent {
+		return nil
+	}
+	typed := javaLexicalLookup(result, node, name, basetypes.LexicalNamespaceType)
+	if typed.State == basetypes.LexicalBound {
+		return javaRawTypeExpression(name, node, src, result)
+	}
+	if typed.State != basetypes.LexicalAbsent {
+		return nil
+	}
+	if _, ok := stdlib.LookupType(basetypes.LanguageJava, "java.lang", name); ok {
+		return javaRawTypeExpression("java.lang."+name, node, src, result)
 	}
 	return nil
 }

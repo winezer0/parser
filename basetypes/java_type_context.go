@@ -16,6 +16,7 @@ type JavaTypeExpression struct {
 	Name          string              `json:"name,omitempty"`
 	Declaration   LexicalPosition     `json:"declaration,omitempty"`
 	Receiver      *JavaTypeExpression `json:"receiver,omitempty"`
+	Field         string              `json:"field,omitempty"`
 	Method        string              `json:"method,omitempty"`
 	ArgCount      int                 `json:"arg_count,omitempty"`
 }
