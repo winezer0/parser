@@ -1,3 +1,9 @@
+## 2027-01-01 Structured lookup for call occurrences and parameter ownership
+
+Call occurrence selection and receiver refinement use the emitted node or the edge's unresolved facts to interpret a compact endpoint. JavaScript and TypeScript carry the selected target facts into later call materialization. Named literal parameter edges preserve the emitted owner ID and clear facts from the previous virtual endpoint when rebound. A missing opaque endpoint supplies no callable name and cannot match by name.
+
+The regression cases cover resolved and unresolved native endpoints sharing a source position, ambiguous matching, a missing native endpoint, and native parameter ownership. Parser production still generates the legacy format. Scoped package tests and vet pass. Coverage is 82.5% for basetypes, 85.3% for tsemitter, 85.4% for endpoints, 90.1% for JavaScript and 90.0% for TypeScript.
+
 ## 2027-01-01 Recognizing an existing native node identity
 
 The scope and publication boundaries can verify an incoming native node ID against its structured fields before stamping a new scope. The node codec still generates the legacy ID on the default Parser entry point.

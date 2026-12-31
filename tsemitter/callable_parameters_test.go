@@ -36,3 +36,24 @@ func TestRebindCallableParameters(t *testing.T) {
 		})
 	}
 }
+
+// TestRebindNativeCallableParameters uses local node facts to retain compact endpoint IDs.
+func TestRebindNativeCallableParameters(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "arrow.js", Language: basetypes.LanguageJavaScript, Result: result})
+	parameter := &basetypes.Node{Kind: basetypes.KindParam, Name: "value", FilePath: "arrow.js", Language: basetypes.LanguageJavaScript}
+	owner := &basetypes.Node{Kind: basetypes.KindClosure, Name: "literal", FilePath: "arrow.js", Language: basetypes.LanguageJavaScript}
+	parameter.ID = parameter.IdentityTarget().NativeNodeID()
+	owner.ID = owner.IdentityTarget().NativeNodeID()
+	result.AddNode(parameter)
+	result.AddNode(owner)
+	virtual := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "named"}
+	virtual.ID = virtual.NativeNodeID()
+	edge := &basetypes.Edge{Kind: basetypes.EdgeParamOf, From: parameter.ID}
+	edge.SetTarget(virtual)
+	result.AddEdge(edge)
+	emitter.RebindCallableParameters(map[string]string{virtual.ID: owner.ID})
+	if edge.To != owner.ID || edge.From != parameter.ID || edge.HasUnresolvedTarget() {
+		t.Fatalf("wrong native parameter identity or unresolved facts: %+v", edge)
+	}
+}

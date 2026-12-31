@@ -57,3 +57,25 @@ func (r *ExtractionResult) NodeByID(id string) *Node {
 	r.ensureNodeIndex()
 	return r.nodeIndex[id]
 }
+
+// EndpointIdentity reads native identities from extracted nodes and decodes existing legacy IDs.
+func (r *ExtractionResult) EndpointIdentity(id string) ToNode {
+	if _, err := ParseNativeID(id); err == nil {
+		if node := r.NodeByID(id); node != nil && node.ID == id {
+			return node.IdentityTarget()
+		}
+		return ToNode{}
+	}
+	return ToNodeFromID(id)
+}
+
+// EdgeTargetIdentity uses the facts on a virtual target or the extracted node at a resolved endpoint.
+func (r *ExtractionResult) EdgeTargetIdentity(edge *Edge) ToNode {
+	if edge == nil {
+		return ToNode{}
+	}
+	if target, unresolved := edge.UnresolvedTargetInfo(); unresolved {
+		return target
+	}
+	return r.EndpointIdentity(edge.To)
+}

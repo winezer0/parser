@@ -56,10 +56,48 @@ func TestSelectCallOccurrenceMethod(t *testing.T) {
 	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{first, second}}
 	position := basetypes.CallFact{Caller: "owner", CallLine: 1, CallCol: 2}
-	require.Equal(t, second.To, SelectCallOccurrenceMethod(result, position, "then"))
+	require.Equal(t, second.To, SelectCallOccurrenceMethod(result, position, "then").ID)
 	require.Empty(t, SelectCallOccurrenceMethod(result, position, "missing"))
 	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, TypeName: "other", Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
 	require.Empty(t, SelectCallOccurrenceMethod(result, position, "then"))
+}
+
+// TestNativeCallOccurrenceUsesEndpointFacts covers same-position native methods and virtual targets.
+func TestNativeCallOccurrenceUsesEndpointFacts(t *testing.T) {
+	resolved := &basetypes.Node{Kind: basetypes.KindMethod, Name: "then", TypeName: "Promise"}
+	resolved.ID = resolved.IdentityTarget().NativeNodeID()
+	virtual := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "load"}
+	virtual.ID = virtual.NativeNodeID()
+	result := &basetypes.ExtractionResult{}
+	result.AddNode(resolved)
+	position := basetypes.CallFact{Caller: "owner", CallLine: 1, CallCol: 2}
+	known := &basetypes.Edge{From: position.Caller, To: resolved.ID, Kind: basetypes.EdgeCalls, Line: position.CallLine, SourceCol: position.CallCol}
+	pending := &basetypes.Edge{From: position.Caller, Kind: basetypes.EdgeCalls, Line: position.CallLine, SourceCol: position.CallCol}
+	pending.SetTarget(virtual)
+	require.NoError(t, pending.ValidateUnresolvedTarget())
+	result.AddEdge(known)
+	result.AddEdge(pending)
+
+	require.Equal(t, resolved.ID, SelectCallOccurrenceMethod(result, position, "then").ID)
+	selected := SelectCallOccurrenceTarget(result, position, basetypes.ToNode{Method: "load"})
+	require.Equal(t, virtual.ID, selected.ToNodeID())
+	call := position
+	call.Callee = virtual.ID
+	require.True(t, RefineCallReceiverValues(result, call, []string{"receiver"}))
+	require.Equal(t, []string{"receiver"}, basetypes.CallReceiverValues(pending.Meta))
+	require.Empty(t, basetypes.CallReceiverValues(known.Meta))
+
+	other := &basetypes.Node{Kind: basetypes.KindMethod, Name: "then", TypeName: "Other"}
+	other.ID = other.IdentityTarget().NativeNodeID()
+	result.AddNode(other)
+	result.AddEdge(&basetypes.Edge{From: known.From, To: other.ID, Kind: known.Kind, Line: known.Line, SourceCol: known.SourceCol})
+	require.Empty(t, SelectCallOccurrenceMethod(result, position, "then"))
+
+	unknown := position
+	unknown.Callee = other.ID
+	partial := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{resolved}, Edges: []*basetypes.Edge{known, pending}}
+	require.False(t, RefineCallReceiverValues(partial, unknown, []string{"incorrect"}))
+	require.Empty(t, basetypes.CallReceiverValues(known.Meta))
 }
 
 // TestSelectCallOccurrenceTargetMatchesNamedNestedCall preserves a bare call inside a chained expression.

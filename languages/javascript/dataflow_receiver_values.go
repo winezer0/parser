@@ -47,8 +47,8 @@ func (w *jsFlowWalker) jsCallOccurrenceTarget(call, function *sitter.Node) baset
 		CallCol:  basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)}
 	if function != nil && function.Type() == operationSyntaxMemberExpression {
 		if property := function.ChildByFieldName("property"); property != nil {
-			if selected := endpoints.SelectCallOccurrenceMethod(w.em.Result, fact, property.Content(w.src)); selected != "" {
-				return basetypes.ToNodeFromID(selected)
+			if selected := endpoints.SelectCallOccurrenceMethod(w.em.Result, fact, property.Content(w.src)); selected.ID != "" {
+				return selected
 			}
 		}
 	}

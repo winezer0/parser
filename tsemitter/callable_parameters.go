@@ -12,9 +12,12 @@ func (emitter *NodeEmitter) RebindCallableParameters(owners map[string]string) {
 			continue
 		}
 		owner := owners[edge.To]
-		if owner == "" || basetypes.ToNodeFromID(edge.From).NodeKind != basetypes.KindParam {
+		if owner == "" || emitter.Result.EndpointIdentity(edge.From).NodeKind != basetypes.KindParam {
 			continue
 		}
-		edge.To = emitter.ToNodeID(basetypes.ToNodeFromID(owner))
+		target := emitter.Result.EndpointIdentity(owner)
+		if target.IsResolved {
+			edge.SetTargetID(emitter.ToNodeID(target))
+		}
 	}
 }

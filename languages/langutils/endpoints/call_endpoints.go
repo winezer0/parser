@@ -41,7 +41,7 @@ func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes
 		if !callOccurrenceMatches(edge, site) {
 			continue
 		}
-		if site.Callee != "" && basetypes.ToNodeFromID(edge.To).SymbolName() != basetypes.ToNodeFromID(site.Callee).SymbolName() {
+		if !matchesReceiverCallee(result, edge, site) {
 			continue
 		}
 		if selected != nil {
@@ -62,6 +62,19 @@ func RefineCallReceiverValues(result *basetypes.ExtractionResult, site basetypes
 		setCallReceiverValues(edge, site, values)
 	}
 	return true
+}
+
+// matchesReceiverCallee permits the known local and virtual names for the same call occurrence.
+func matchesReceiverCallee(result *basetypes.ExtractionResult, edge *basetypes.Edge, site basetypes.CallFact) bool {
+	if site.Callee == "" || site.Callee == edge.To {
+		return true
+	}
+	callee := site.CalleeNode
+	if callee.ID != site.Callee {
+		callee = result.EndpointIdentity(site.Callee)
+	}
+	name := callee.SymbolName()
+	return name != "" && name == result.EdgeTargetIdentity(edge).SymbolName()
 }
 
 // setCallReceiverValues copies object identities and optional frozen content for an exact occurrence.
