@@ -28,8 +28,8 @@ func TestNormalizeNativeCallableFacts(t *testing.T) {
 func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	edge := &basetypes.Edge{
-		From: basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", IsResolved: true}.ToNodeID(),
-		To:   basetypes.ToNode{Name: "println", IsResolved: true}.ToNodeID(),
+		From: basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", IsResolved: true}.InitToNodeID(),
+		To:   basetypes.ToNode{Name: "println", IsResolved: true}.InitToNodeID(),
 		Kind: basetypes.EdgeArgOf,
 		Line: 3,
 	}
@@ -38,7 +38,7 @@ func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
 
 	NormalizeEmptyKindEndpoints(em)
 
-	target := basetypes.ToNodeFromID(edge.To)
+	target := result.EdgeTargetIdentity(edge)
 	if target.IsResolved || target.NodeKind != basetypes.KindFunction || target.Name != "println" {
 		t.Fatalf("expected unresolved function target, got %s", edge.To)
 	}
@@ -47,8 +47,8 @@ func TestNormalizeEmptyKindEndpointsRewritesBareArgTarget(t *testing.T) {
 func TestNormalizeEmptyKindEndpointsRewritesMethodName(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
 	edge := &basetypes.Edge{
-		From: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", IsResolved: true}.ToNodeID(),
-		To:   basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "trim", Language: basetypes.LanguageTypeScript}.ToNodeID(),
+		From: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", IsResolved: true}.InitToNodeID(),
+		To:   basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "trim", Language: basetypes.LanguageTypeScript}.InitToNodeID(),
 		Kind: basetypes.EdgeCalls,
 		Line: 5,
 	}
@@ -57,7 +57,7 @@ func TestNormalizeEmptyKindEndpointsRewritesMethodName(t *testing.T) {
 
 	NormalizeEmptyKindEndpoints(em)
 
-	target := basetypes.ToNodeFromID(edge.To)
+	target := result.EdgeTargetIdentity(edge)
 	if target.NodeKind != basetypes.KindMethod || target.Name != "trim" || target.Method != "trim" {
 		t.Fatalf("expected method name normalization, got %s", edge.To)
 	}

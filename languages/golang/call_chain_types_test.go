@@ -22,7 +22,7 @@ func handler(r *http.Request) string {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		switch method {
 		case "Query":
 			seenQuery = edge.Meta[basetypes.MetaReceiverType] == "URL" && edge.Meta[basetypes.MetaImportPath] == "net/url" &&
@@ -50,7 +50,7 @@ func run(command string) []byte {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Method != "CombinedOutput" {
+		if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Method != "CombinedOutput" {
 			continue
 		}
 		if edge.Meta[basetypes.MetaReceiverType] != "Cmd" || edge.Meta[basetypes.MetaImportPath] != "os/exec" {

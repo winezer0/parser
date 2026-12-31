@@ -25,7 +25,7 @@ func use() {
 		if edge.Kind != basetypes.EdgeCalls || edge.Line != 8 {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.IsResolved || edge.Meta[basetypes.MetaImportPath] != "archive/tar" || edge.Meta[basetypes.MetaReceiverType] != "Reader" {
 			t.Fatalf("factory receiver rebound: target=%+v edge=%+v", target, edge)
 		}

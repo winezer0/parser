@@ -35,7 +35,7 @@ func first(a int) { _ = Alpha{}; sink(a); _ = target; _ = SHARED_TOKEN } func se
 	wantConstValueRefs := map[string]string{"first": owners["first"], "second": owners["second"]}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeInstantiates {
-			name := basetypes.ToNodeFromID(edge.To).Name
+			name := result.EdgeTargetIdentity(edge).Name
 			if owner, ok := wantInstantiations[name]; ok {
 				if edge.From != owner {
 					t.Errorf("instantiates %s owner=%q, want %q", name, edge.From, owner)
@@ -44,7 +44,7 @@ func first(a int) { _ = Alpha{}; sink(a); _ = target; _ = SHARED_TOKEN } func se
 			}
 		}
 		if edge.Kind == basetypes.EdgeReads {
-			name := basetypes.ToNodeFromID(edge.To).Name
+			name := result.EdgeTargetIdentity(edge).Name
 			if owner, ok := wantValueReads[name]; ok {
 				if edge.From != owner {
 					t.Errorf("value read %s owner=%q, want %q", name, edge.From, owner)
@@ -52,14 +52,14 @@ func first(a int) { _ = Alpha{}; sink(a); _ = target; _ = SHARED_TOKEN } func se
 				delete(wantValueReads, name)
 			}
 		}
-		if edge.Kind == basetypes.EdgeReferences && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaCallbackCandidate && basetypes.ToNodeFromID(edge.To).Name == "target" {
+		if edge.Kind == basetypes.EdgeReferences && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaCallbackCandidate && result.EdgeTargetIdentity(edge).Name == "target" {
 			for name, owner := range wantFnValueRefs {
 				if edge.From == owner {
 					delete(wantFnValueRefs, name)
 				}
 			}
 		}
-		if edge.Kind == basetypes.EdgeReads && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaValueRefCandidate && basetypes.ToNodeFromID(edge.To).Name == "SHARED_TOKEN" {
+		if edge.Kind == basetypes.EdgeReads && len(edge.Vias) == 1 && edge.Vias[0] == basetypes.ViaValueRefCandidate && result.EdgeTargetIdentity(edge).Name == "SHARED_TOKEN" {
 			for name, owner := range wantConstValueRefs {
 				if edge.From == owner {
 					delete(wantConstValueRefs, name)

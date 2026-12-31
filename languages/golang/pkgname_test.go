@@ -90,7 +90,7 @@ func hello() string { return "world" }
 	if fileNode.PkgName != "main" {
 		t.Fatalf("file PkgName = %q, want %q", fileNode.PkgName, "main")
 	}
-	parsed := basetypes.ToNodeFromID(fileNode.ID)
+	parsed := result.EndpointIdentity(fileNode.ID)
 	if parsed.PkgName != "main" {
 		t.Fatalf("file ID PkgName = %q, want %q", parsed.PkgName, "main")
 	}

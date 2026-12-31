@@ -59,7 +59,7 @@ func run() {
 	for name, localID := range localIDs {
 		found := false
 		for _, edge := range result.Edges {
-			if edge.Kind == basetypes.EdgeTypedAs && edge.From == localID && basetypes.ToNodeFromID(edge.To).Name == "Box" {
+			if edge.Kind == basetypes.EdgeTypedAs && edge.From == localID && result.EdgeTargetIdentity(edge).Name == "Box" {
 				found = true
 				break
 			}

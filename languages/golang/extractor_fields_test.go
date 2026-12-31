@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -209,7 +208,7 @@ type Base struct{}
 		if edge.Meta[basetypes.MetaCompositionKind] != basetypes.CompositionKindEmbedded || edge.Meta[basetypes.MetaPromotesMethods] != true {
 			t.Errorf("expected embedded method-promotion metadata, got %v", edge.Meta)
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		wantPointer := target.Name == "Base"
 		if edge.Meta[basetypes.MetaEmbeddedPointer] != wantPointer {
 			t.Errorf("embedded pointer metadata for %q = %v, want %v", target.Name, edge.Meta[basetypes.MetaEmbeddedPointer], wantPointer)
@@ -284,7 +283,7 @@ func (s *Server) SetPort(p int) {
 	hasPort, hasAddr := false, false
 	hasRecvType := false
 	for _, w := range writes {
-		toNode := basetypes.ToNodeFromID(w.To)
+		toNode := result.EdgeTargetIdentity(w)
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "port" {
 			hasPort = true
 		}
@@ -332,7 +331,7 @@ func (s *Server) Snapshot() (int, string) {
 	hasPort, hasAddr := false, false
 	hasRecvType := false
 	for _, r := range reads {
-		toNode := basetypes.ToNodeFromID(r.To)
+		toNode := result.EdgeTargetIdentity(r)
 		if toNode.NodeKind == basetypes.KindField && toNode.Name == "port" {
 			hasPort = true
 		}
@@ -409,11 +408,11 @@ func Handler(client *supabase.Client) {
 	var found bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := e.To
-			if strings.Contains(to, "QualName:sqlfn") {
+			to := result.EdgeTargetIdentity(e)
+			if to.QualName == "sqlfn" {
 				found = true
-				if !strings.HasPrefix(to, "UNRS::") {
-					t.Fatalf("expected UNRS:: prefix, got %s", to)
+				if !e.HasUnresolvedTarget() {
+					t.Fatalf("expected unresolved call, got %+v", to)
 				}
 				if len(e.Vias) != 1 || e.Vias[0] != basetypes.ViaSQLCallsite {
 					t.Fatalf("expected vias=[sql.callsite], got %v", e.Vias)
@@ -426,7 +425,7 @@ func Handler(client *supabase.Client) {
 		}
 	}
 	if !found {
-		t.Fatal("expected EdgeCalls with QualName:sqlfn (UNRS format) from RPC call")
+		t.Fatal("expected EdgeCalls with QualName:sqlfn from RPC call")
 	}
 }
 
@@ -492,9 +491,9 @@ func Handler() {
 	}
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := e.To
-			if strings.Contains(to, "QualName:sqlfn") {
-				t.Fatalf("unexpected SQL callsite edge: %s", to)
+			to := result.EdgeTargetIdentity(e)
+			if to.QualName == "sqlfn" {
+				t.Fatalf("unexpected SQL callsite edge: %+v", to)
 			}
 		}
 	}

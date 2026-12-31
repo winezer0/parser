@@ -20,13 +20,13 @@ func TestGoExpandedContentFacts(t *testing.T) {
 			require.NoError(t, err)
 			var arguments []*basetypes.Edge
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeArgOf && basetypes.ToNodeFromID(edge.To).Name == "consume" {
+				if edge.Kind == basetypes.EdgeArgOf && result.EdgeTargetIdentity(edge).Name == "consume" {
 					arguments = append(arguments, edge)
 				}
 			}
 			require.Len(t, arguments, 1)
-			require.Equal(t, "parts", basetypes.ToNodeFromID(arguments[0].From).Name)
-			require.Equal(t, basetypes.KindParam, basetypes.ToNodeFromID(arguments[0].From).NodeKind)
+			require.Equal(t, "parts", result.EdgeSourceIdentity(arguments[0]).Name)
+			require.Equal(t, basetypes.KindParam, result.EdgeSourceIdentity(arguments[0]).NodeKind)
 			require.Equal(t, true, arguments[0].Meta[basetypes.MetaCandidate])
 			require.NotEmpty(t, arguments[0].Meta[basetypes.MetaCallerCallable])
 			require.NotEmpty(t, arguments[0].Meta[basetypes.MetaCallSiteID])

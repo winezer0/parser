@@ -12,14 +12,14 @@ func TestResolveFileFieldEndpointsUsesReceiverType(t *testing.T) {
 	methodID := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Name: "Read", FilePath: "model.go",
 		StartLine: 8, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	fieldID := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "Name", FilePath: "model.go",
 		StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	fieldTarget := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "Name", IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	result.AddNode(&basetypes.Node{
 		ID: fieldID, Kind: basetypes.KindField, Name: "Name",
@@ -77,9 +77,9 @@ func TestResolveNativeFieldEndpoints(t *testing.T) {
 // TestResolveFileFieldEndpointsRejectsMismatchedReceiver keeps unique names from overriding receiver evidence.
 func TestResolveFileFieldEndpointsRejectsMismatchedReceiver(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	fieldID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", FilePath: "model.js", StartLine: 1, TypeName: "A", Language: basetypes.LanguageJavaScript, IsResolved: true}.ToNodeID()
+	fieldID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", FilePath: "model.js", StartLine: 1, TypeName: "A", Language: basetypes.LanguageJavaScript, IsResolved: true}.InitToNodeID()
 	result.AddNode(&basetypes.Node{ID: fieldID, Kind: basetypes.KindField, Name: "x", FilePath: "model.js", StartLine: 1, TypeName: "A", Language: basetypes.LanguageJavaScript})
-	unknown := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", TypeName: "p", IsResolved: false}.ToNodeID()
+	unknown := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "x", TypeName: "p", IsResolved: false}.InitToNodeID()
 	edge := &basetypes.Edge{From: "caller", To: unknown, Kind: basetypes.EdgeWrites, SourceFile: "model.js", Line: 2}
 	result.AddEdge(edge)
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "model.js", FileID: "model.js", Language: basetypes.LanguageJavaScript, Result: result})
@@ -92,8 +92,8 @@ func TestResolveFileFieldEndpointsRejectsMismatchedReceiver(t *testing.T) {
 // TestResolveFileFieldEndpointsKeepsDynamicKeyUnresolved rejects parser-owned placeholder fields.
 func TestResolveFileFieldEndpointsKeepsDynamicKeyUnresolved(t *testing.T) {
 	result := &basetypes.ExtractionResult{}
-	methodID := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", FilePath: "box.js", StartLine: 2, TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: true}.ToNodeID()
-	dynamic := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "[key]", TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: false}.ToNodeID()
+	methodID := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", FilePath: "box.js", StartLine: 2, TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: true}.InitToNodeID()
+	dynamic := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "[key]", TypeName: "Box", Language: basetypes.LanguageJavaScript, IsResolved: false}.InitToNodeID()
 	edge := &basetypes.Edge{From: methodID, To: dynamic, Kind: basetypes.EdgeWrites, SourceFile: "box.js", Line: 3, Meta: map[string]any{basetypes.MetaDynKey: "key", basetypes.MetaDynamicKeyKind: string(basetypes.DynamicKeyUnknown)}}
 	result.AddEdge(edge)
 	em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "box.js", FileID: "box.js", Language: basetypes.LanguageJavaScript, Result: result})
@@ -108,17 +108,17 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueSource(t *testing.T) {
 	methodID := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Name: "Read", FilePath: "model.go",
 		StartLine: 8, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	fieldID := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "Name", FilePath: "model.go",
 		StartLine: 3, TypeName: "User", Language: basetypes.LanguageGo, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	readTarget := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "Name", TypeName: "User", IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 	valueSource := basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: "Name", QualName: "*", IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	result.AddNode(&basetypes.Node{
 		ID: fieldID, Kind: basetypes.KindField, Name: "Name",
@@ -146,11 +146,11 @@ func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
 	methodID := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Name: "setPort", FilePath: "config.js",
 		StartLine: 8, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	fieldID := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "port", FilePath: "config.js",
 		StartLine: 3, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result.AddNode(&basetypes.Node{
 		ID: fieldID, Kind: basetypes.KindField, Name: "port",
 		FilePath: "config.js", StartLine: 3, TypeName: "ServiceConfig", Language: basetypes.LanguageJavaScript,
@@ -159,7 +159,7 @@ func TestResolveFileFieldEndpointsUsesSelfReceiverFromMethod(t *testing.T) {
 		From: methodID,
 		To: basetypes.ToNode{
 			NodeKind: basetypes.KindField, Name: "port", TypeName: "this",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeReads,
 		SourceFile: "config.js",
 		Line:       9,
@@ -179,11 +179,11 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
 	methodID := basetypes.ToNode{
 		NodeKind: basetypes.KindMethod, Name: "__init__", FilePath: "config.py",
 		StartLine: 5, TypeName: "ConfigReader", Language: basetypes.LanguagePython, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	fieldID := basetypes.ToNode{
 		NodeKind: basetypes.KindField, Name: "port", FilePath: "config.py",
 		StartLine: 6, TypeName: "ConfigReader", Language: basetypes.LanguagePython, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result.AddNode(&basetypes.Node{
 		ID: fieldID, Kind: basetypes.KindField, Name: "port",
 		FilePath: "config.py", StartLine: 6, TypeName: "ConfigReader", Language: basetypes.LanguagePython,
@@ -196,10 +196,10 @@ func TestResolveFileFieldEndpointsRewritesSameLineValueTarget(t *testing.T) {
 		From: basetypes.ToNode{
 			NodeKind: basetypes.KindConstant, Name: "8080", FilePath: "config.py",
 			StartLine: 6, Language: basetypes.LanguagePython, IsResolved: true,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		To: basetypes.ToNode{
 			NodeKind: basetypes.KindField, Name: "port", TypeName: "self",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeValueFlow,
 		SourceFile: "config.py",
 		Line:       6,

@@ -52,7 +52,7 @@ func choose[T Comparable[T]](value T) T { return value }`
 	targets := map[string]bool{}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeTypedAs && edge.From == paramID {
-			targets[basetypes.ToNodeFromID(edge.To).Name] = true
+			targets[result.EdgeTargetIdentity(edge).Name] = true
 		}
 	}
 	if !targets["Comparable"] || targets["T"] {

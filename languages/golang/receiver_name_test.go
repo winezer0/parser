@@ -24,7 +24,7 @@ func Query() {
 		if edge.Kind != basetypes.EdgeCalls || edge.Meta == nil {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Method == "QueryContext" {
 			if got := edge.Meta[basetypes.MetaReceiver]; got != "db" {
 				t.Fatalf("receiver metadata = %v, want db", got)

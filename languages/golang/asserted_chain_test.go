@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -30,7 +29,7 @@ func work(value any) { value.(*Parent).Next().Run() }
 				t.Fatal(err)
 			}
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeCalls || edge.Line != 6 || !strings.Contains(edge.To, "Run") {
+				if edge.Kind != basetypes.EdgeCalls || edge.Line != 6 || result.EdgeTargetIdentity(edge).SymbolName() != "Run" {
 					continue
 				}
 				if got := edge.Meta[basetypes.MetaReceiverType]; got != "Child" {

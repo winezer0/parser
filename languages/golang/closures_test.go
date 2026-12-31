@@ -33,7 +33,7 @@ func Outer() {
 		t.Fatal("expected KindClosure node")
 	}
 	// Parse IDs via ParseToNode, validating key fields instead of hard-coded format strings
-	tn := basetypes.ToNodeFromID(closureNode.ID)
+	tn := result.EndpointIdentity(closureNode.ID)
 	if tn.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", tn.NodeKind)
 	}
@@ -80,7 +80,7 @@ func Runner() {
 	var localRead, closureCall bool
 	for _, edge := range result.Edges {
 		localRead = localRead || edge.Kind == basetypes.EdgeReferences && edge.From == closureID && edge.To == localID
-		closureCall = closureCall || edge.Kind == basetypes.EdgeCalls && edge.From == closureID && basetypes.ToNodeFromID(edge.To).Name == "consume"
+		closureCall = closureCall || edge.Kind == basetypes.EdgeCalls && edge.From == closureID && result.EdgeTargetIdentity(edge).Name == "consume"
 	}
 	if !localRead || !closureCall {
 		t.Fatalf("closure ownership missing: local_read=%t closure_call=%t", localRead, closureCall)
@@ -114,7 +114,7 @@ func Runner() {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "Runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && result.EdgeTargetIdentity(e).SymbolName() == "Runner" {
 			found = true
 			break
 		}

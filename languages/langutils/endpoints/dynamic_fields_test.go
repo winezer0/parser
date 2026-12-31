@@ -18,7 +18,7 @@ func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
 		TypeName:   "Config",
 		Language:   basetypes.LanguageJavaScript,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -37,7 +37,7 @@ func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
 			NodeKind: basetypes.KindField,
 			Name:     "host",
 			TypeName: "this",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeWrites,
 		SourceFile: filePath,
 		Line:       2,
@@ -48,7 +48,7 @@ func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
 			NodeKind: basetypes.KindField,
 			Name:     "host",
 			TypeName: "Config",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeReads,
 		SourceFile: filePath,
 		Line:       4,
@@ -61,7 +61,7 @@ func TestResolveFileFieldEndpointsMaterializesDynamicFieldWrite(t *testing.T) {
 
 	ResolveFileFieldEndpoints(em)
 
-	if !basetypes.IsResolvedTarget(writeEdge.To) {
+	if !result.EdgeTargetIdentity(writeEdge).IsResolved {
 		t.Fatalf("expected resolved dynamic field write, got %s", writeEdge.To)
 	}
 	if readEdge.To != writeEdge.To {

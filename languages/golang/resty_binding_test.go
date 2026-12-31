@@ -37,7 +37,7 @@ func use(url string) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if edge.Line == 7 {
 			require.Equal(t, "Request", edge.Meta[basetypes.MetaReceiverType])
 		}

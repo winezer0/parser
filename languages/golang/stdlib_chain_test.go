@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -24,7 +23,7 @@ func render(value string) string {
 
 	var parseCall *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && strings.Contains(edge.To, "Parse") {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).SymbolName() == "Parse" {
 			parseCall = edge
 			break
 		}

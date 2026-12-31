@@ -29,7 +29,7 @@ func run() {
 				t.Fatal(err)
 			}
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "Run" {
+				if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Name != "Run" {
 					continue
 				}
 				if receiver, ok := edge.Meta[basetypes.MetaReceiverType].(string); !ok || receiver != "Box" {

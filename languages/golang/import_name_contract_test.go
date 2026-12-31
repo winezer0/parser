@@ -23,7 +23,7 @@ func TestGoConfiguredImportNamesRetainEvidence(t *testing.T) {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls {
-			target := basetypes.ToNodeFromID(edge.To)
+			target := result.EdgeTargetIdentity(edge)
 			if target.PkgName != "example.com/vendor/v2" || target.Name != "Run" {
 				t.Fatalf("call target=%#v", target)
 			}

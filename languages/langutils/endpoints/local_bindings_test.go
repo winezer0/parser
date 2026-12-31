@@ -37,7 +37,7 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		StartCol:   10,
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 	localID := basetypes.ToNode{
 		NodeKind:   basetypes.KindLocal,
 		Name:       "out",
@@ -46,7 +46,7 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		StartCol:   2,
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", IsResolved: false}
 
 	result.AddNode(&basetypes.Node{
@@ -74,7 +74,7 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		StartCol:   10,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.NativeNodeID()
 	wantLocalID := basetypes.ToNode{
 		NodeKind:   basetypes.KindLocal,
 		Name:       "out",
@@ -83,7 +83,7 @@ func TestResolveFileLocalBindingsNormalizesNodesAndEdges(t *testing.T) {
 		StartCol:   2,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.NativeNodeID()
 
 	if result.Nodes[0].ID != wantParamID {
 		t.Fatalf("param ID mismatch: want %s, got %s", wantParamID, result.Nodes[0].ID)
@@ -109,7 +109,7 @@ func TestResolveFileLocalBindingsResolvesEndpointByCurrentFileNode(t *testing.T)
 		StartCol:   4,
 		Language:   basetypes.LanguageTypeScript,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	unresolvedEndpoint := basetypes.ToNode{
 		NodeKind:   basetypes.KindLocal,
 		Name:       "value",
@@ -118,7 +118,7 @@ func TestResolveFileLocalBindingsResolvesEndpointByCurrentFileNode(t *testing.T)
 		StartCol:   4,
 		Language:   basetypes.LanguageTypeScript,
 		IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	result.AddNode(&basetypes.Node{
 		ID: resolvedID, Kind: basetypes.KindLocal, Name: "value",
@@ -147,7 +147,7 @@ func TestResolveFileLocalBindingsIgnoresUnknownEndpointColumn(t *testing.T) {
 		StartCol:   18,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	unresolvedEndpoint := basetypes.ToNode{
 		NodeKind:   basetypes.KindParam,
 		Name:       "cmd",
@@ -156,7 +156,7 @@ func TestResolveFileLocalBindingsIgnoresUnknownEndpointColumn(t *testing.T) {
 		StartCol:   -1,
 		Language:   basetypes.LanguageGo,
 		IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	result.AddNode(&basetypes.Node{
 		ID: resolvedID, Kind: basetypes.KindParam, Name: "cmd",

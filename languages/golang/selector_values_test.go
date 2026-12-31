@@ -33,7 +33,7 @@ var unknown = dep.Value
 	owners := map[string]string{file.ID: "file", first.ID: "now", second.ID: "callback"}
 	var facts []string
 	for _, edge := range result.Edges {
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeReferences {
 			continue
 		}
@@ -83,7 +83,7 @@ var callbacks = []any{func(a Alpha) { consume(a.Value); _ = func(b Beta) { b.Val
 	labels := map[string]string{a.ID: "a", b.ID: "b", c.ID: "c"}
 	var facts []string
 	for _, edge := range result.Edges {
-		if (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) || basetypes.ToNodeFromID(edge.To).Name != "Value" {
+		if (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) || result.EdgeTargetIdentity(edge).Name != "Value" {
 			continue
 		}
 		facts = append(facts, fmt.Sprintf("%s|%s|%s|%d:%d", labels[edge.From], edge.Kind, edge.Meta[basetypes.MetaReceiverType], edge.Line, edge.SourceCol))
@@ -117,10 +117,10 @@ func Runner(time Clock) { _ = func() { consume(time.Second) } }
 	goFixtureEdgeNamed(t, result, captured.ID, "time", basetypes.EdgeCaptures)
 	var facts []string
 	for _, edge := range result.Edges {
-		if basetypes.ToNodeFromID(edge.To).Name != "Second" || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
+		if result.EdgeTargetIdentity(edge).Name != "Second" || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 			continue
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		require.Equal(t, basetypes.KindField, to.NodeKind)
 		require.NotEqual(t, "time", to.PkgName)
 		require.Equal(t, "Clock", edge.Meta[basetypes.MetaReceiverType])
@@ -153,7 +153,7 @@ func run(clock Clock) { (time.Now)(); ((clock.Tick))() }
 	goFixtureEdgeNamed(t, result, run.ID, "Now", basetypes.EdgeCalls)
 	goFixtureEdgeNamed(t, result, run.ID, "Tick", basetypes.EdgeCalls)
 	for _, edge := range result.Edges {
-		name := basetypes.ToNodeFromID(edge.To).Name
+		name := result.EdgeTargetIdentity(edge).Name
 		if edge.From == run.ID && (name == "Now" || name == "Tick") {
 			require.Equal(t, basetypes.EdgeCalls, edge.Kind)
 		}

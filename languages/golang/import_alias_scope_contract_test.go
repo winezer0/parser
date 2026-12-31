@@ -19,11 +19,11 @@ func run(fmt interface{ Println(string) }) { fmt.Println("local") }
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		caller := basetypes.ToNodeFromID(edge.From)
+		caller := result.EdgeSourceIdentity(edge)
 		if caller.Name != "run" {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "Println" {
 			continue
 		}
@@ -58,11 +58,11 @@ func run() {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		caller := basetypes.ToNodeFromID(edge.From)
+		caller := result.EdgeSourceIdentity(edge)
 		if caller.Name != "run" {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "Println" {
 			continue
 		}
@@ -104,11 +104,11 @@ func TestGoImportAliasRemainsVisibleInLocalDeclarationInitializer(t *testing.T) 
 				if edge == nil || edge.Kind != basetypes.EdgeCalls {
 					continue
 				}
-				caller := basetypes.ToNodeFromID(edge.From)
+				caller := result.EdgeSourceIdentity(edge)
 				if caller.Name != "run" {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				switch target.Name {
 				case "Sprintf":
 					seenImport = true

@@ -19,7 +19,7 @@ func query(request *web.Request) string {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeReads || edge.Line != 4 || basetypes.ToNodeFromID(edge.To).Name != "Get" {
+		if edge.Kind != basetypes.EdgeReads || edge.Line != 4 || result.EdgeTargetIdentity(edge).Name != "Get" {
 			continue
 		}
 		if edge.Meta[basetypes.MetaReceiverPath] != "request.URL.Query()" ||

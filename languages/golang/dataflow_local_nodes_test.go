@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -50,8 +49,8 @@ func Handler(x int) int {
 		if n.StartLine <= 0 {
 			t.Errorf("local %q should carry a source line > 0", want)
 		}
-		if !strings.Contains(n.ID, "::["+want+"]::[") {
-			t.Errorf("local node ID must follow function-relative offset convention, got %q", n.ID)
+		if !n.HasNativeIdentity() {
+			t.Errorf("local node ID must match its declared identity, got %q", n.ID)
 		}
 	}
 
@@ -67,7 +66,7 @@ func Handler(x int) int {
 			t.Errorf("local %q must have an EdgeMemberOf edge", n.Name)
 			continue
 		}
-		if !strings.Contains(owner, "::[Handler]::[foo.go]") {
+		if result.EndpointIdentity(owner).Name != "Handler" || result.EndpointIdentity(owner).FilePath != "foo.go" {
 			t.Errorf("local %q's EdgeMemberOf target must be the enclosing function, got %q", n.Name, owner)
 		}
 	}
@@ -168,9 +167,9 @@ func Run() {
 		for _, edge := range result.Edges {
 			switch {
 			case edge.From == local.ID && edge.Kind == basetypes.EdgeMemberOf:
-				memberOf = strings.Contains(edge.To, "::[Run]::[foo.go]")
+				memberOf = result.EdgeTargetIdentity(edge).Name == "Run" && result.EdgeTargetIdentity(edge).FilePath == "foo.go"
 			case edge.From == local.ID && edge.Kind == basetypes.EdgeTypedAs:
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				typedAs = target.Name == "Runner" && target.PkgName == "example.com/contracts"
 			case edge.To == local.ID && edge.Kind == basetypes.EdgeDefines:
 				t.Fatalf("local %q must not receive a file defines edge", name)

@@ -176,14 +176,15 @@ func MergeCoincidentCallReceivers(result *basetypes.ExtractionResult, site baset
 func RefineCallableCall(edge *basetypes.Edge, fact basetypes.CallFact) bool {
 	if edge == nil || edge.Kind != basetypes.EdgeCalls || fact.CallCol <= 0 || fact.Callee == "" ||
 		edge.From != fact.Caller || edge.Line != fact.CallLine || edge.SourceCol != fact.CallCol ||
-		fact.CalleeNode.NodeKind != basetypes.KindClosure || !basetypes.IsResolvedTarget(fact.Callee) ||
-		(!basetypes.IsUnresolvedTarget(edge.To) && edge.To != fact.Callee) {
+		fact.CalleeNode.NodeKind != basetypes.KindClosure || !fact.CalleeNode.IsResolved ||
+		fact.CalleeNode.ToNodeID() != fact.Callee || (!edge.HasUnresolvedTarget() && edge.To != fact.Callee) {
 		return false
 	}
 	if !callOccurrenceMatches(edge, fact) {
 		return false
 	}
-	edge.To, edge.Origin = fact.Callee, basetypes.OriginASTResolved
+	edge.SetTargetID(fact.Callee)
+	edge.Origin = basetypes.OriginASTResolved
 	edge.ResolutionState = basetypes.ResolutionResolved
 	edge.ResolutionEvidence &^= basetypes.EvidenceSystemCatalog
 	basetypes.ClearCandidateEvidence(edge)

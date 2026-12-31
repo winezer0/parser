@@ -10,8 +10,8 @@ import (
 // TestCallableSymbolPackageConstraint prevents imported calls from rebinding local names.
 func TestCallableSymbolPackageConstraint(t *testing.T) {
 	target := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Next", TypeName: "Reader", IsResolved: false}
-	target.ID = target.ToNodeID()
-	candidate := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Next", TypeName: "Reader", PkgName: "local", IsResolved: true}.ToNodeID()
+	target.ID = target.InitToNodeID()
+	candidate := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Next", TypeName: "Reader", PkgName: "local", IsResolved: true}.InitToNodeID()
 	for _, test := range []struct {
 		name, targetPackage, importPackage string
 		want                               bool
@@ -38,10 +38,10 @@ func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 	fnID := basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: "run_child", FilePath: "func_call.c",
 		StartLine: 4, Language: basetypes.LanguageC, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	unresolvedID := basetypes.ToNode{
 		NodeKind: basetypes.KindFunction, Name: "run_child", IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result.AddNode(&basetypes.Node{
 		ID: fnID, Kind: basetypes.KindFunction, Name: "run_child",
 		FilePath: "func_call.c", StartLine: 4,
@@ -62,8 +62,8 @@ func TestResolveFileSymbolEndpointsUsesEmitterLanguageFallback(t *testing.T) {
 // TestResolveFileSymbolEndpointsKeepsUnknownReceiverFieldUnresolved checks type evidence.
 func TestResolveFileSymbolEndpointsKeepsUnknownReceiverFieldUnresolved(t *testing.T) {
 	const filePath = "shadow.cpp"
-	fieldID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", TypeName: "Box", FilePath: filePath, StartLine: 2, IsResolved: true}.ToNodeID()
-	unresolvedID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", TypeName: "Box", IsResolved: false}.ToNodeID()
+	fieldID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", TypeName: "Box", FilePath: filePath, StartLine: 2, IsResolved: true}.InitToNodeID()
+	unresolvedID := basetypes.ToNode{NodeKind: basetypes.KindField, Name: "value", TypeName: "Box", IsResolved: false}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	result.AddNode(&basetypes.Node{ID: fieldID, Kind: basetypes.KindField, Name: "value", TypeName: "Box", FilePath: filePath, StartLine: 2})
 	result.AddEdge(&basetypes.Edge{

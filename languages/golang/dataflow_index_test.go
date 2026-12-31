@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -32,7 +31,7 @@ func update(input string, values []string) {
 				if edge.Kind != basetypes.EdgeValueFlow || edge.Line != 3 {
 					continue
 				}
-				if strings.Contains(edge.From, "::[input]::[") && basetypes.ToNodeFromID(edge.To).Name == goAccessValueName {
+				if result.EdgeSourceIdentity(edge).SymbolName() == "input" && result.EdgeTargetIdentity(edge).Name == goAccessValueName {
 					if edge.Meta[basetypes.MetaValueAccess] != basetypes.ValueAccessWrite || edge.Meta[basetypes.MetaContainerKey] != (basetypes.ValueKey{Kind: basetypes.ValueKeyInteger, Value: "0"}).Identity() {
 						t.Fatalf("missing exact write binding: %+v", edge.Meta)
 					}

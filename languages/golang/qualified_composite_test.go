@@ -20,7 +20,7 @@ func closeIdleConnections() {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Method != "CloseIdleConnections" {
+		if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Method != "CloseIdleConnections" {
 			continue
 		}
 		if edge.Meta[basetypes.MetaReceiverType] != "Client" || edge.Meta[basetypes.MetaImportPath] != "net/http" {
@@ -52,7 +52,7 @@ func closeWorker() {
 				t.Fatal(err)
 			}
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Method != "Close" {
+				if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Method != "Close" {
 					continue
 				}
 				if edge.Meta[basetypes.MetaReceiverType] != "Worker" || edge.Meta[basetypes.MetaImportPath] != "example.com/widgets" {

@@ -90,7 +90,7 @@ func handler() {}
 		t.Fatal(err)
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeCalls) {
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name == "GET" {
 			t.Fatalf("route registration emitted EdgeCalls: %#v", edge)
 		}
@@ -118,7 +118,7 @@ func SetupRouter(e *gin.Engine) {
 
 	var found bool
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeReads) {
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.Name != "DigHost" {
 			continue
 		}
@@ -280,7 +280,7 @@ func ServeWS() {
 	if len(listens) == 0 {
 		t.Fatal("expected EdgeListensOn edge")
 	}
-	if len(listens[0].To) >= len("UNRS::") && listens[0].To[:len("UNRS::")] == "UNRS::" {
+	if listens[0].HasUnresolvedTarget() {
 		t.Fatalf("expected resolved WebSocket event target, got %q", listens[0].To)
 	}
 }

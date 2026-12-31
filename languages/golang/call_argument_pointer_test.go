@@ -83,7 +83,7 @@ func TestGoDeclaredArgumentTypes(t *testing.T) {
 			}
 			var got [][]string
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "consume" {
+				if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "consume" {
 					hints, _ := edge.Meta[basetypes.MetaArgTypes].([]string)
 					got = append(got, hints)
 				}

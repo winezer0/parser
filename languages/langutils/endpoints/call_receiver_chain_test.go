@@ -9,8 +9,8 @@ import (
 
 // TestReceiverRefinementDistinguishesNestedTargets selects only a unique named call at a shared start.
 func TestReceiverRefinementDistinguishesNestedTargets(t *testing.T) {
-	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "First"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
-	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Second"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "First"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Second"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{first, second}}
 	site := basetypes.CallFact{Caller: "owner", Callee: second.To, CallLine: 1, CallCol: 2}
 	require.True(t, RefineCallReceiverValues(result, site, []string{"actual"}))
@@ -22,8 +22,8 @@ func TestReceiverRefinementDistinguishesNestedTargets(t *testing.T) {
 
 // TestReceiverRefinementUpdatesOnlyMatchingResults retains frozen content across base/full handoff.
 func TestReceiverRefinementUpdatesOnlyMatchingResults(t *testing.T) {
-	function := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "join"}).ToNodeID()
-	method := (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "join"}).ToNodeID()
+	function := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "join"}).InitToNodeID()
+	method := (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "join"}).InitToNodeID()
 	meta := func(occurrence string) map[string]any {
 		return map[string]any{basetypes.MetaCallSiteID: "site", basetypes.MetaOccurrenceID: occurrence, basetypes.MetaCallerCallable: "owner"}
 	}
@@ -42,8 +42,8 @@ func TestReceiverRefinementUpdatesOnlyMatchingResults(t *testing.T) {
 
 // TestReceiverRefinementUsesMethodFields distinguishes methods sharing a position.
 func TestReceiverRefinementUsesMethodFields(t *testing.T) {
-	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "load"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
-	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "load"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "then"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{first, second}}
 	require.True(t, RefineCallReceiverValues(result, basetypes.CallFact{Caller: "owner", Callee: second.To, CallLine: 1, CallCol: 2}, []string{"actual"}))
 	require.Empty(t, basetypes.CallReceiverValues(first.Meta))
@@ -52,13 +52,13 @@ func TestReceiverRefinementUsesMethodFields(t *testing.T) {
 
 // TestSelectCallOccurrenceMethod requires an unambiguous owner, position, and method.
 func TestSelectCallOccurrenceMethod(t *testing.T) {
-	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "load"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
-	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	first := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "load"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
+	second := &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "then"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{first, second}}
 	position := basetypes.CallFact{Caller: "owner", CallLine: 1, CallCol: 2}
 	require.Equal(t, second.To, SelectCallOccurrenceMethod(result, position, "then").ID)
 	require.Empty(t, SelectCallOccurrenceMethod(result, position, "missing"))
-	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, TypeName: "other", Method: "then"}).ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
+	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: (basetypes.ToNode{NodeKind: basetypes.KindMethod, TypeName: "other", Method: "then"}).InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
 	require.Empty(t, SelectCallOccurrenceMethod(result, position, "then"))
 }
 
@@ -106,15 +106,15 @@ func TestSelectCallOccurrenceTargetMatchesNamedNestedCall(t *testing.T) {
 	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "consume"}
 	position := basetypes.CallFact{Caller: "owner", CallLine: 1, CallCol: 2}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{
-		{From: "owner", To: function.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
-		{From: "owner", To: method.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
+		{From: "owner", To: function.InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
+		{From: "owner", To: method.InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2},
 	}}
 	fallback := basetypes.ToNode{Name: "request"}
-	require.Equal(t, function.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+	require.Equal(t, function.InitToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).InitToNodeID())
 	other := function
 	other.PkgName = "other"
-	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: other.ToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
-	require.Equal(t, fallback.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+	result.Edges = append(result.Edges, &basetypes.Edge{From: "owner", To: other.InitToNodeID(), Kind: basetypes.EdgeCalls, Line: 1, SourceCol: 2})
+	require.Equal(t, fallback.InitToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).InitToNodeID())
 	position.Caller = "other-owner"
-	require.Equal(t, fallback.ToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).ToNodeID())
+	require.Equal(t, fallback.InitToNodeID(), SelectCallOccurrenceTarget(result, position, fallback).InitToNodeID())
 }

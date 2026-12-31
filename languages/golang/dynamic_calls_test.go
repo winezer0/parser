@@ -34,7 +34,7 @@ func invoke(value reflect.Value) {
 	if fact.Key != "Run" || fact.KeyKind != basetypes.DynamicKeyLiteral || fact.Mechanism != basetypes.DynamicMechanismReflection {
 		t.Fatalf("dynamic fact = %+v", fact)
 	}
-	if !basetypes.IsUnresolvedTarget(found.To) || found.Origin != basetypes.OriginSpeculative {
+	if !found.HasUnresolvedTarget() || found.Origin != basetypes.OriginSpeculative {
 		t.Fatalf("dynamic edge = %+v", found)
 	}
 }
@@ -58,7 +58,7 @@ func invoke(value reflect.Value, method string) {
 			continue
 		}
 		fact := dynamicdispatch.FactFromEdge(edge)
-		if fact.Key == "method" && fact.KeyKind == basetypes.DynamicKeyConstant && basetypes.IsUnresolvedTarget(edge.To) {
+		if fact.Key == "method" && fact.KeyKind == basetypes.DynamicKeyConstant && edge.HasUnresolvedTarget() {
 			return
 		}
 	}

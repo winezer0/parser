@@ -44,7 +44,7 @@ func run(input string, target worker) {
 		if edge.Kind != basetypes.EdgeArgOf || edge.From != inputID || edge.Meta[basetypes.MetaArgIndex] != 1 {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		targets = append(targets, edge.To)
 		switch target.Name {
 		case "generic", "Process", "Println":
@@ -79,7 +79,7 @@ func run(input string) { genericValue[string](input) }`
 		}
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeArgOf && edge.From == inputID && basetypes.ToNodeFromID(edge.To).Name == "genericValue" {
+		if edge.Kind == basetypes.EdgeArgOf && edge.From == inputID && result.EdgeTargetIdentity(edge).Name == "genericValue" {
 			return
 		}
 	}
@@ -107,10 +107,10 @@ func run(values []string, target string) int {
 			}
 			found := 0
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "Index" {
+				if edge.Kind != basetypes.EdgeArgOf || result.EdgeTargetIdentity(edge).Name != "Index" {
 					continue
 				}
-				to := basetypes.ToNodeFromID(edge.To)
+				to := result.EdgeTargetIdentity(edge)
 				if to.PkgName != "slices" || edge.Meta[basetypes.MetaArgIndex] == nil {
 					t.Fatalf("Index target = %#v, metadata = %#v", to, edge.Meta)
 				}
@@ -144,10 +144,10 @@ func run(values []string, target string) int {
 			}
 			found := 0
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "Index" {
+				if edge.Kind != basetypes.EdgeArgOf || result.EdgeTargetIdentity(edge).Name != "Index" {
 					continue
 				}
-				if target := basetypes.ToNodeFromID(edge.To); target.PkgName != "slices" {
+				if target := result.EdgeTargetIdentity(edge); target.PkgName != "slices" {
 					t.Fatalf("Index target package = %q, want slices; target=%#v", target.PkgName, target)
 				}
 				found++
@@ -233,7 +233,7 @@ func run(input string) { func(value string) {}(input) }`
 			found := false
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeArgOf {
-					target := basetypes.ToNodeFromID(edge.To)
+					target := result.EdgeTargetIdentity(edge)
 					if target.NodeKind != basetypes.KindClosure || target.Name == "" || target.StartLine != 2 || target.StartCol != 26 {
 						t.Fatalf("invalid anonymous call argument target: %#v", edge)
 					}

@@ -9,8 +9,8 @@ import (
 // TestCallOccurrenceTarget verifies exact ownership, source position and ambiguity handling.
 func TestCallOccurrenceTarget(t *testing.T) {
 	call := basetypes.CallFact{Caller: "owner", CallLine: 3, CallCol: 5}
-	target := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "target", IsResolved: true}).ToNodeID()
-	other := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "other", IsResolved: true}).ToNodeID()
+	target := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "target", IsResolved: true}).InitToNodeID()
+	other := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "other", IsResolved: true}).InitToNodeID()
 	for _, test := range []struct {
 		name   string
 		result *basetypes.ExtractionResult

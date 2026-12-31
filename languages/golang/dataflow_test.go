@@ -30,7 +30,7 @@ func Handler(x int) int {
 	// verify param x -> local y flow exists -> local y exists
 	found := false
 	for _, e := range flows {
-		if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "x" && result.EdgeTargetIdentity(e).SymbolName() == "y" {
 			found = true
 			break
 		}
@@ -66,13 +66,13 @@ func Pipeline(input string) string {
 	hasAToB := false
 	hasBToC := false
 	for _, e := range flows {
-		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "::[a]::[") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "input" && result.EdgeTargetIdentity(e).SymbolName() == "a" {
 			hasInputToA = true
 		}
-		if strings.Contains(e.From, "::[a]::[") && strings.Contains(e.To, "::[b]::[") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "a" && result.EdgeTargetIdentity(e).SymbolName() == "b" {
 			hasAToB = true
 		}
-		if strings.Contains(e.From, "::[b]::[") && strings.Contains(e.To, "::[c]::[") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "b" && result.EdgeTargetIdentity(e).SymbolName() == "c" {
 			hasBToC = true
 		}
 	}
@@ -110,7 +110,7 @@ func Driver(input string) {
 	// Verify param input UNRS::[local]::[method]::[Sink]
 	found := false
 	for _, e := range args {
-		if strings.Contains(e.From, "::[input]::[") && strings.Contains(e.To, "[Sink]") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "input" && result.EdgeTargetIdentity(e).SymbolName() == "Sink" {
 			if caller, _ := e.Meta[basetypes.MetaCallerCallable].(string); caller == "" {
 				t.Fatal("arg_of missing caller_callable")
 			}
@@ -140,7 +140,7 @@ func Driver(input string) {
 		if edge == nil || edge.Kind != basetypes.EdgeArgOf {
 			continue
 		}
-		if strings.Contains(edge.From, "::[input]::[") && strings.Contains(edge.To, "[Command]") {
+		if result.EdgeSourceIdentity(edge).SymbolName() == "input" && result.EdgeTargetIdentity(edge).SymbolName() == "Command" {
 			return
 		}
 	}
@@ -171,9 +171,9 @@ func Driver() {
 	found := false
 	for _, e := range rets {
 		assertNoNestedGoUnresolvedEndpoint(t, e.From)
-		if strings.Contains(e.To, "::[v]::[") {
-			if ct, ok := e.Meta[basetypes.MetaCalleeTarget].(string); ok && strings.Contains(ct, "[Source]") {
-				fromNode := basetypes.ToNodeFromID(e.From)
+		if result.EdgeTargetIdentity(e).SymbolName() == "v" {
+			if ct, ok := e.Meta[basetypes.MetaCalleeTarget].(string); ok && result.EndpointIdentity(ct).SymbolName() == "Source" {
+				fromNode := result.EdgeSourceIdentity(e)
 				if fromNode.NodeKind != basetypes.KindFunction {
 					t.Fatalf("returns_to source kind = %s, want function", fromNode.NodeKind)
 				}
@@ -203,8 +203,8 @@ func Wrapper() string { return Source().Name }
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		from := basetypes.ToNodeFromID(edge.From)
-		to := basetypes.ToNodeFromID(edge.To)
+		from := result.EdgeSourceIdentity(edge)
+		to := result.EdgeTargetIdentity(edge)
 		if from.Name == "Source" && to.Name == "Wrapper" {
 			return
 		}
@@ -236,8 +236,8 @@ func Forward(r Runner, value string) string { return r.Run(value) }
 				if edge == nil || edge.Kind != basetypes.EdgeArgOf {
 					continue
 				}
-				from := basetypes.ToNodeFromID(edge.From)
-				to := basetypes.ToNodeFromID(edge.To)
+				from := result.EdgeSourceIdentity(edge)
+				to := result.EdgeTargetIdentity(edge)
 				position, ok := edge.Meta[basetypes.MetaArgIndex].(int)
 				if from.NodeKind == basetypes.KindParam && from.Name == "value" && ok && position == 1 {
 					if _, expected := counts[to.Name]; expected {
@@ -282,7 +282,7 @@ func Range(items []string) {
 	flows := edgesOfKind(result.Edges, basetypes.EdgeValueFlow)
 	found := false
 	for _, e := range flows {
-		if strings.Contains(e.From, "::[items]::[") && strings.Contains(e.To, "::[item]::[") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "items" && result.EdgeTargetIdentity(e).SymbolName() == "item" {
 			found = true
 			break
 		}
@@ -312,7 +312,7 @@ func Driver(s *Sink, payload string) {
 	args := edgesOfKind(result.Edges, basetypes.EdgeArgOf)
 	found := false
 	for _, e := range args {
-		if strings.Contains(e.From, "::[payload]::[") && strings.Contains(e.To, "[Write]") {
+		if result.EdgeSourceIdentity(e).SymbolName() == "payload" && result.EdgeTargetIdentity(e).SymbolName() == "Write" {
 			found = true
 			break
 		}
@@ -377,7 +377,7 @@ func Outer(x int) {
 	// closure body should not leak to outer scope
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeValueFlow {
-			if strings.Contains(e.From, "::[x]::[") && strings.Contains(e.To, "::[y]::[") {
+			if result.EdgeSourceIdentity(e).SymbolName() == "x" && result.EdgeTargetIdentity(e).SymbolName() == "y" {
 				t.Error("closure body leaked to outer scope")
 			}
 		}
@@ -403,7 +403,7 @@ func Driver() {
 	// string literals should not produce arg_of edges
 	args := edgesOfKind(result.Edges, basetypes.EdgeArgOf)
 	for _, e := range args {
-		if strings.Contains(e.From, `"hello"`) || strings.Contains(e.From, "literal") {
+		if strings.Contains(result.EdgeSourceIdentity(e).Name, "hello") || result.EdgeSourceIdentity(e).SymbolName() == "literal" {
 			t.Errorf("unexpected arg_of from literal: %+v", e)
 		}
 	}
@@ -424,7 +424,7 @@ func Driver() {
 		t.Fatal(err)
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeArgOf) {
-		if strings.Contains(edge.From, "::[complex]::[") && strings.Contains(edge.To, "[Sink]") {
+		if result.EdgeSourceIdentity(edge).SymbolName() == "complex" && result.EdgeTargetIdentity(edge).SymbolName() == "Sink" {
 			return
 		}
 	}
@@ -475,13 +475,13 @@ func Driver(input string) string {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := countGoFlowEdges(result.Edges, "input", "direct"); got != boolCount(tt.wantDirect) {
+			if got := countGoFlowEdges(result, "input", "direct"); got != boolCount(tt.wantDirect) {
 				t.Fatalf("direct flow count = %d, want %d", got, boolCount(tt.wantDirect))
 			}
-			if got := countGoFlowEdges(result.Edges, "input", "complex"); got != boolCount(tt.wantComplex) {
+			if got := countGoFlowEdges(result, "input", "complex"); got != boolCount(tt.wantComplex) {
 				t.Fatalf("complex flow count = %d, want %d", got, boolCount(tt.wantComplex))
 			}
-			if got := countGoArgEdges(result.Edges, "input", "Sink"); got != tt.wantSinkArgs {
+			if got := countGoArgEdges(result, "input", "Sink"); got != tt.wantSinkArgs {
 				t.Fatalf("Sink arg edge count = %d, want %d", got, tt.wantSinkArgs)
 			}
 			if len(edgesOfKind(result.Edges, basetypes.EdgeReturnsTo)) == 0 {
@@ -523,31 +523,31 @@ func Other(input string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := countGoFlowEdges(result.Edges, "input", "value"); got != 1 {
+	if got := countGoFlowEdges(result, "input", "value"); got != 1 {
 		t.Fatalf("candidate full-flow edge count = %d, want 1", got)
 	}
 }
 
-func countGoFlowEdges(edges []*basetypes.Edge, fromName, toName string) int {
+func countGoFlowEdges(result *basetypes.ExtractionResult, fromName, toName string) int {
 	count := 0
-	for _, edge := range edges {
+	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		if strings.Contains(edge.From, "::["+fromName+"]::[") && strings.Contains(edge.To, "::["+toName+"]::[") {
+		if result.EdgeSourceIdentity(edge).Name == fromName && result.EdgeTargetIdentity(edge).Name == toName {
 			count++
 		}
 	}
 	return count
 }
 
-func countGoArgEdges(edges []*basetypes.Edge, fromName, calleeName string) int {
+func countGoArgEdges(result *basetypes.ExtractionResult, fromName, calleeName string) int {
 	count := 0
-	for _, edge := range edges {
+	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != basetypes.EdgeArgOf {
 			continue
 		}
-		if strings.Contains(edge.From, "::["+fromName+"]::[") && strings.Contains(edge.To, "["+calleeName+"]") {
+		if result.EdgeSourceIdentity(edge).Name == fromName && result.EdgeTargetIdentity(edge).SymbolName() == calleeName {
 			count++
 		}
 	}
@@ -626,10 +626,10 @@ func run(values []string, value any) {
 	seen := map[string]int{}
 	readArguments := 0
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeArgOf || basetypes.ToNodeFromID(edge.To).Name != "sink" || edge.Meta[basetypes.MetaArgIndex] != 1 {
+		if edge.Kind != basetypes.EdgeArgOf || result.EdgeTargetIdentity(edge).Name != "sink" || edge.Meta[basetypes.MetaArgIndex] != 1 {
 			continue
 		}
-		if basetypes.ToNodeFromID(edge.From).Name == goAccessValueName {
+		if result.EdgeSourceIdentity(edge).Name == goAccessValueName {
 			readArguments++
 		}
 		for name, id := range params {

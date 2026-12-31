@@ -34,7 +34,7 @@ var table = []struct{ build func(Record) Record }{
 	requireGoFixtureEdge(t, result, param.ID, closure.ID, basetypes.EdgeParamOf)
 	requireGoFixtureEdge(t, result, local.ID, closure.ID, basetypes.EdgeMemberOf)
 	returnEdge := goFixtureEdgeNamed(t, result, closure.ID, "Record", basetypes.EdgeReturns)
-	require.Equal(t, basetypes.KindType, basetypes.ToNodeFromID(returnEdge.To).NodeKind)
+	require.Equal(t, basetypes.KindType, result.EdgeTargetIdentity(returnEdge).NodeKind)
 	for _, edge := range result.Edges {
 		require.False(t, edge.Kind == basetypes.EdgeMemberOf && edge.From == closure.ID && edge.To == file.ID)
 		require.NotEqual(t, basetypes.EdgeCaptures, edge.Kind)
@@ -67,7 +67,7 @@ var lookup = map[string]func(*Record) Record{"build": func(other *Record) Record
 	goFixtureEdgeNamed(t, result, closure.ID, "Value", basetypes.EdgeWrites)
 	goFixtureEdgeNamed(t, result, closure.ID, "Value", basetypes.EdgeReads)
 	call := goFixtureEdgeNamed(t, result, closure.ID, "consume", basetypes.EdgeCalls)
-	require.Equal(t, basetypes.ToNodeFromID(closure.ID).Name, basetypes.ToNodeFromID(call.From).Name)
+	require.Equal(t, result.EndpointIdentity(closure.ID).Name, result.EdgeSourceIdentity(call).Name)
 	goFixtureEdgeNamed(t, result, closure.ID, "Record", basetypes.EdgeInstantiates)
 	goFixtureEdgeNamed(t, result, closure.ID, "target", basetypes.EdgeReferences)
 	goFixtureEdgeNamed(t, result, closure.ID, "shared", basetypes.EdgeCaptures)
@@ -75,7 +75,7 @@ var lookup = map[string]func(*Record) Record{"build": func(other *Record) Record
 	goFixtureEdgeNamed(t, result, mapped.ID, "Record", basetypes.EdgeInstantiates)
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites {
-			require.NotEqual(t, basetypes.KindFile, basetypes.ToNodeFromID(edge.From).NodeKind)
+			require.NotEqual(t, basetypes.KindFile, result.EdgeSourceIdentity(edge).NodeKind)
 		}
 	}
 	assertGoFixtureSemanticContracts(t, result)
@@ -187,7 +187,7 @@ func requireGoFixtureEdge(t *testing.T, result *basetypes.ExtractionResult, from
 func goFixtureEdgeNamed(t *testing.T, result *basetypes.ExtractionResult, from, name string, kind basetypes.EdgeKind) *basetypes.Edge {
 	t.Helper()
 	for _, edge := range result.Edges {
-		if edge.Kind == kind && edge.From == from && basetypes.ToNodeFromID(edge.To).Name == name {
+		if edge.Kind == kind && edge.From == from && result.EdgeTargetIdentity(edge).Name == name {
 			return edge
 		}
 	}
@@ -203,7 +203,7 @@ func assertGoFixtureSemanticContracts(t *testing.T, result *basetypes.Extraction
 		if !known {
 			continue
 		}
-		fromKind, toKind := basetypes.ToNodeFromID(edge.From).NodeKind, basetypes.ToNodeFromID(edge.To).NodeKind
+		fromKind, toKind := result.EdgeSourceIdentity(edge).NodeKind, result.EdgeTargetIdentity(edge).NodeKind
 		if from := result.NodeByID(edge.From); from != nil {
 			fromKind = from.Kind
 		}

@@ -33,7 +33,7 @@ func TestIndexedDeclarationTypeKeepsStaticTypeSeparateFromValueProof(t *testing.
 			var got []string
 			for _, edge := range result.Edges {
 				if locals[edge.From] && edge.Kind == basetypes.EdgeTypedAs {
-					got = append(got, basetypes.ToNodeFromID(edge.To).Name)
+					got = append(got, result.EdgeTargetIdentity(edge).Name)
 				}
 			}
 			if test.want == "" {

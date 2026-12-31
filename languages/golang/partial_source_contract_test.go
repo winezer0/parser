@@ -48,7 +48,7 @@ func TestGoPartialSourcePreservesCompleteDeclarations(t *testing.T) {
 				}
 				for _, edge := range result.Edges {
 					if edge.Kind == basetypes.EdgeCalls {
-						target := basetypes.ToNodeFromID(edge.To)
+						target := result.EdgeTargetIdentity(edge)
 						if target.Name == "" && target.Method == "" {
 							t.Fatalf("incomplete syntax created unnamed call: %#v", target)
 						}

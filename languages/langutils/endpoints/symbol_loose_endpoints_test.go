@@ -18,7 +18,7 @@ func TestResolveFileSymbolEndpointsUsesCompatibleSameFileSymbol(t *testing.T) {
 		TypeName:   "Service",
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -37,7 +37,7 @@ func TestResolveFileSymbolEndpointsUsesCompatibleSameFileSymbol(t *testing.T) {
 			NodeKind: basetypes.KindFunction,
 			Name:     "Load",
 			Language: basetypes.LanguageGo,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       20,
@@ -61,7 +61,7 @@ func TestResolveFileSymbolEndpointsUsesSameFileInterfaceForTypeEndpoint(t *testi
 		StartCol:   1,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -79,7 +79,7 @@ func TestResolveFileSymbolEndpointsUsesSameFileInterfaceForTypeEndpoint(t *testi
 			NodeKind: basetypes.KindType,
 			Name:     "Reader",
 			Language: basetypes.LanguageGo,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeReferences,
 		SourceFile: filePath,
 		Line:       4,
@@ -102,7 +102,7 @@ func TestResolveFileSymbolEndpointsDoesNotLooselyBindReceiverMethodToFunction(t 
 		StartLine:  1,
 		Language:   basetypes.LanguageJavaScript,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageJavaScript, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -115,7 +115,7 @@ func TestResolveFileSymbolEndpointsDoesNotLooselyBindReceiverMethodToFunction(t 
 		TypeName: "*",
 		Method:   "add",
 		Language: basetypes.LanguageJavaScript,
-	}.ToNodeID()
+	}.InitToNodeID()
 	edge := &basetypes.Edge{
 		From: functionID, To: methodTarget, Kind: basetypes.EdgeCalls,
 		SourceFile: filePath, Line: 8,
@@ -132,7 +132,7 @@ func TestResolveFileSymbolEndpointsDoesNotLooselyBindReceiverMethodToFunction(t 
 // TestCallableSymbolCompatible keeps ambiguous same-name calls unresolved.
 func TestCallableSymbolCompatible(t *testing.T) {
 	one, three := basetypes.ExactArity(1), basetypes.ExactArity(3)
-	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", TypeName: "Wrapper", ArgCount: &one, IsResolved: true}.ToNodeID()
+	method := basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "run", TypeName: "Wrapper", ArgCount: &one, IsResolved: true}.InitToNodeID()
 	for _, test := range []struct {
 		name   string
 		target basetypes.ToNode

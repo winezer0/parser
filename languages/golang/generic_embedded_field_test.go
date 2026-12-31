@@ -30,7 +30,7 @@ type Holder struct { Box[pkg.Type] }
 		if edge.Kind != basetypes.EdgeComposes || edge.From != holderID {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "Box" {
 			t.Fatalf("embedded target=%q, want Box", target.Name)
 		}

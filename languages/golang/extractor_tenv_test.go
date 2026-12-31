@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -26,7 +25,7 @@ func main() { fmt.Println("hello") }
 			if e.To == "" {
 				t.Error("edge To field should not be empty")
 			}
-			toNode := basetypes.ToNodeFromID(e.To)
+			toNode := result.EdgeTargetIdentity(e)
 			if toNode.Name == "" {
 				t.Error("edge ToNode.Name should not be empty")
 			}
@@ -52,7 +51,7 @@ func main() { fmt.Println("hello") }
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
 			// Verify that ToNode is set
-			toNode := basetypes.ToNodeFromID(e.To)
+			toNode := result.EdgeTargetIdentity(e)
 			if toNode.Name == "" && toNode.PkgName == "" {
 				t.Error("call edge ToNode should have Name or Package set")
 			}
@@ -87,7 +86,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(c.To, "Save") {
+		if result.EdgeTargetIdentity(c).SymbolName() == "Save" {
 			saveCall = c
 			break
 		}
@@ -128,7 +127,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(c.To, "Save") {
+		if result.EdgeTargetIdentity(c).SymbolName() == "Save" {
 			saveCall = c
 			break
 		}
@@ -166,7 +165,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var startCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(c.To, "Start") {
+		if result.EdgeTargetIdentity(c).SymbolName() == "Start" {
 			startCall = c
 			break
 		}
@@ -206,7 +205,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var connectCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(c.To, "Connect") {
+		if result.EdgeTargetIdentity(c).SymbolName() == "Connect" {
 			connectCall = c
 			break
 		}
@@ -242,7 +241,7 @@ func main() {
 	calls := edgesOfKind(result.Edges, basetypes.EdgeCalls)
 	var saveCall *basetypes.Edge
 	for _, c := range calls {
-		if strings.Contains(c.To, "Save") {
+		if result.EdgeTargetIdentity(c).SymbolName() == "Save" {
 			saveCall = c
 			break
 		}
@@ -274,7 +273,7 @@ func run() {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		switch basetypes.ToNodeFromID(edge.To).Method {
+		switch result.EdgeTargetIdentity(edge).Method {
 		case "Clone":
 			if edge.Meta[basetypes.MetaReceiverType] != "Request" {
 				t.Fatalf("primary receiver metadata = %#v", edge.Meta)
@@ -350,7 +349,7 @@ func Handle(text string) {
 	}
 	var hints [][]string
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || !strings.Contains(edge.From, "Handle") || !strings.Contains(edge.To, "consume") {
+		if edge.Kind != basetypes.EdgeCalls || result.EdgeSourceIdentity(edge).SymbolName() != "Handle" || result.EdgeTargetIdentity(edge).SymbolName() != "consume" {
 			continue
 		}
 		types, ok := edge.Meta[basetypes.MetaArgTypes].([]string)
@@ -453,7 +452,7 @@ func use(db *sql.DB) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		receiverType, exists := want[method]
 		if !exists {
 			continue
@@ -494,7 +493,7 @@ func use() {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		receiverType, exists := want[method]
 		if !exists || edge.Meta[basetypes.MetaReceiverType] != receiverType {
 			continue
@@ -551,7 +550,7 @@ func second() {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		expected, ok := want[method]
 		if !ok {
 			continue
@@ -590,7 +589,7 @@ func use() {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		if expected, ok := want[method]; ok {
 			if edge.Meta[basetypes.MetaReceiverType] != expected {
 				t.Fatalf("%s receiver type = %v, want %s", method, edge.Meta[basetypes.MetaReceiverType], expected)

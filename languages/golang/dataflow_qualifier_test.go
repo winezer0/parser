@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -30,10 +29,10 @@ func Handler(input string) string {
 	hasStringsTrimSpace := false
 	hasFmtSprintf := false
 	for _, e := range result.Edges {
-		if strings.Contains(e.To, "[TrimSpace]") && strings.Contains(e.To, "PkgName:strings") {
+		if result.EdgeTargetIdentity(e).SymbolName() == "TrimSpace" && result.EdgeTargetIdentity(e).PkgName == "strings" {
 			hasStringsTrimSpace = true
 		}
-		if strings.Contains(e.To, "[Sprintf]") && strings.Contains(e.To, "PkgName:fmt") {
+		if result.EdgeTargetIdentity(e).SymbolName() == "Sprintf" && result.EdgeTargetIdentity(e).PkgName == "fmt" {
 			hasFmtSprintf = true
 		}
 	}
@@ -47,10 +46,10 @@ func Handler(input string) string {
 
 	// The collapsed form should not appear (no package qualifier)
 	for _, e := range result.Edges {
-		if strings.Contains(e.To, "[TrimSpace]") && !strings.Contains(e.To, "PkgName:") {
+		if result.EdgeTargetIdentity(e).SymbolName() == "TrimSpace" && result.EdgeTargetIdentity(e).PkgName == "" {
 			t.Error("package-qualified TrimSpace should not appear without package qualifier")
 		}
-		if strings.Contains(e.To, "[Sprintf]") && !strings.Contains(e.To, "PkgName:") {
+		if result.EdgeTargetIdentity(e).SymbolName() == "Sprintf" && result.EdgeTargetIdentity(e).PkgName == "" {
 			t.Error("package-qualified Sprintf should not appear without package qualifier")
 		}
 	}
@@ -74,10 +73,11 @@ func Run(buf *Buffer, data []byte) {
 		t.Fatal(err)
 	}
 
-	// buf is a parameter, not an import, you should use the Write form without Package:
+	// buf is a parameter of the locally declared Buffer type.
 	seen := false
 	for _, e := range result.Edges {
-		if strings.Contains(e.To, "[Write]") && !strings.Contains(e.To, "Package:") {
+		target := result.EdgeTargetIdentity(e)
+		if e.Kind == basetypes.EdgeCalls && target.SymbolName() == "Write" && target.TypeName == "Buffer" && (target.PkgName == "" || target.PkgName == "foo") {
 			seen = true
 		}
 	}
@@ -94,7 +94,7 @@ func TestGoDataflow_UnresolvedMethodEndpointKeepsCallsite(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		endpoint := basetypes.ToNodeFromID(edge.From)
+		endpoint := result.EdgeSourceIdentity(edge)
 		if endpoint.SymbolName() == "Query" && endpoint.FilePath == "handler.go" && endpoint.StartLine == 2 {
 			return
 		}
@@ -120,8 +120,8 @@ func DefaultPerm() any {
 
 	foundProperShape := false
 	for _, e := range result.Edges {
-		if strings.Contains(e.From, "QualName:extern") ||
-			strings.Contains(e.To, "QualName:extern") {
+		if result.EdgeSourceIdentity(e).QualName == "extern" ||
+			result.EdgeTargetIdentity(e).QualName == "extern" {
 			foundProperShape = true
 		}
 	}

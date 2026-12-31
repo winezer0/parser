@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -103,7 +102,7 @@ type User struct {
 			if node == nil {
 				t.Fatalf("missing %s node %q", tt.nodeKind, tt.nodeName)
 			}
-			assertGoSyntheticScopedID(t, node.ID)
+			assertGoSyntheticScopedID(t, node)
 			if node.RepoPrefix != "repo-synthetic" || node.WorkspaceID != "ws-synthetic" || node.ProjectID != "proj-synthetic" {
 				t.Fatalf("node scope = (%q, %q, %q)", node.RepoPrefix, node.WorkspaceID, node.ProjectID)
 			}
@@ -111,7 +110,7 @@ type User struct {
 			if edge == nil {
 				t.Fatalf("missing %s edge to %q", tt.edgeKind, node.ID)
 			}
-			assertGoSyntheticScopedID(t, edge.To)
+			assertGoSyntheticScopedID(t, result.NodeByID(edge.To))
 		})
 	}
 }
@@ -134,16 +133,9 @@ func findGoSyntheticEdgeTo(edges []*basetypes.Edge, kind basetypes.EdgeKind, to 
 	return nil
 }
 
-func assertGoSyntheticScopedID(t *testing.T, id string) {
+func assertGoSyntheticScopedID(t *testing.T, node *basetypes.Node) {
 	t.Helper()
-	if strings.HasPrefix(id, "UNRS::") {
-		t.Fatalf("synthetic ID must be resolved, got %q", id)
-	}
-	for _, marker := range []string{
-		"[ScopeID:scope-synthetic]",
-	} {
-		if !strings.Contains(id, marker) {
-			t.Fatalf("ID %q missing marker %s", id, marker)
-		}
+	if node == nil || node.ScopeID != "scope-synthetic" || !node.HasNativeIdentity() {
+		t.Fatalf("expected a native identity in the parser scope, got %+v", node)
 	}
 }

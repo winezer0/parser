@@ -26,9 +26,11 @@ func TestRefineCallableCall(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			to := basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", FilePath: "app.go", Language: basetypes.LanguageGo, StartLine: 3, IsResolved: true}
 			fact := basetypes.CallFact{Caller: "caller", CalleeNode: to, Callee: to.ToNodeID(), CallLine: 4, CallCol: 2}
-			unknown := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "selected", Language: basetypes.LanguageGo}.ToNodeID()
+			pending := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "selected", Language: basetypes.LanguageGo}
+			unknown := pending.ToNodeID()
 			edge := &basetypes.Edge{From: fact.Caller, To: unknown, Kind: basetypes.EdgeCalls, Line: 4, SourceCol: 2,
 				ResolutionEvidence: basetypes.EvidenceSystemCatalog, ArgCount: basetypes.ArityPtr(basetypes.ExactArity(1)), Meta: map[string]any{basetypes.MetaCallSiteID: "site"}}
+			edge.SetTarget(pending)
 			if tc.change != nil {
 				tc.change(edge, &fact)
 			}

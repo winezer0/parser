@@ -14,7 +14,7 @@ func TestGoPackageInitializerReference(t *testing.T) {
 	require.NoError(t, err)
 	var found bool
 	for _, edge := range result.Edges {
-		if edge.Line == 3 && basetypes.ToNodeFromID(edge.To).Name == "namespace" {
+		if edge.Line == 3 && result.EdgeTargetIdentity(edge).Name == "namespace" {
 			require.Equal(t, basetypes.EdgeReferences, edge.Kind)
 			found = true
 		}
@@ -29,7 +29,7 @@ func TestGoLexicalReadClassification(t *testing.T) {
 	require.NoError(t, err)
 	got := map[string]basetypes.EdgeKind{}
 	for _, edge := range result.Edges {
-		name := basetypes.ToNodeFromID(edge.To).Name
+		name := result.EdgeTargetIdentity(edge).Name
 		if (name == "local" || name == "param" || name == "Global") && (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeReferences) {
 			got[name] = edge.Kind
 		}

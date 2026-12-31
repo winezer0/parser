@@ -28,7 +28,8 @@ func TestMaterializedClosureCallCoalesces(t *testing.T) {
 			fact := basetypes.CallFact{Caller: "caller", Callee: callee.ToNodeID(), CalleeNode: callee, CallLine: 3, CallCol: test.column}
 			unresolved := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "action", Language: basetypes.LanguageGo}
 			if test.present {
-				edge := &basetypes.Edge{Kind: basetypes.EdgeCalls, From: fact.Caller, To: unresolved.ToNodeID(), Line: fact.CallLine, SourceCol: fact.CallCol, ResolutionEvidence: basetypes.EvidenceSystemCatalog}
+				edge := &basetypes.Edge{Kind: basetypes.EdgeCalls, From: fact.Caller, Line: fact.CallLine, SourceCol: fact.CallCol, ResolutionEvidence: basetypes.EvidenceSystemCatalog}
+				edge.SetTarget(unresolved)
 				if test.meta {
 					edge.Meta = map[string]any{basetypes.MetaCandidateCount: 1}
 				}
@@ -37,7 +38,9 @@ func TestMaterializedClosureCallCoalesces(t *testing.T) {
 			if test.ambiguous {
 				other := unresolved
 				other.Name = "other"
-				result.AddEdge(&basetypes.Edge{Kind: basetypes.EdgeCalls, From: fact.Caller, To: other.ToNodeID(), Line: fact.CallLine, SourceCol: fact.CallCol})
+				edge := &basetypes.Edge{Kind: basetypes.EdgeCalls, From: fact.Caller, Line: fact.CallLine, SourceCol: fact.CallCol}
+				edge.SetTarget(other)
+				result.AddEdge(edge)
 			}
 			materializeGoBaseFacts(&basetypes.FlowFactBuilder{Calls: []basetypes.CallFact{fact}}, em)
 			want := 1

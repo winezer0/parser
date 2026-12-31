@@ -35,8 +35,8 @@ func TestGoFullOnlyNestedMethodCallAssignmentFlowsToSink(t *testing.T) {
 	for _, edge := range result.Edges {
 		callee, _ := edge.Meta[basetypes.MetaCalleeTarget].(string)
 		if edge.Kind == basetypes.EdgeReturnsTo && edge.To == callResultID &&
-			edge.Meta[basetypes.MetaReturnsToCall] == true && basetypes.IsUnresolvedTarget(callee) &&
-			basetypes.ToNodeFromID(callee).SymbolName() == "Query" &&
+			edge.Meta[basetypes.MetaReturnsToCall] == true && !result.EndpointIdentity(callee).IsResolved &&
+			result.EndpointIdentity(callee).SymbolName() == "Query" &&
 			edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
 			hasPlaceholderReturn = true
 		}

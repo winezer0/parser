@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/winezer0/parser/basetypes"
+	"github.com/winezer0/parser/languages/langutils/arity"
 	"github.com/winezer0/parser/languages/langutils/endpoints"
 	"github.com/winezer0/parser/tsemitter"
 	sitter "github.com/winezer0/parser/tsitter"
@@ -15,6 +16,11 @@ const goCallResultName = "$call_result"
 func (w *goFlowWalker) callFactFor(call *sitter.Node, target basetypes.ToNode) basetypes.CallFact {
 	if call == nil {
 		return basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target), CalleeNode: target}
+	}
+	if !target.IsResolved && target.ArgCount == nil {
+		if argc := arity.CountFieldArguments(call, "arguments"); argc != nil {
+			target.ID, target.ArgCount = "", argc
+		}
 	}
 	line, column := basetypes.SourceLineFromTreeSitterRow(call.StartPoint().Row), basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	fact := basetypes.CallFact{Caller: w.ownerID, Callee: w.em.ToNodeID(target), CalleeNode: target, CallLine: line, CallCol: column}

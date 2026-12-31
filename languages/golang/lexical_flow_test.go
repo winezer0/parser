@@ -27,7 +27,7 @@ func run(x A) {
 	result := extractLexicalFlow(t, source, false)
 	var facts []string
 	for _, edge := range result.Edges {
-		if (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites) && basetypes.ToNodeFromID(edge.To).Name == "Value" {
+		if (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites) && result.EdgeTargetIdentity(edge).Name == "Value" {
 			facts = append(facts, fmt.Sprintf("%s|%s|%d", edge.Kind, edge.Meta[basetypes.MetaReceiverType], edge.Line))
 		}
 	}
@@ -54,7 +54,7 @@ func TestGoFlowShadowRestoresOuterBinding(t *testing.T) {
 				result := extractLexicalFlow(t, source, full)
 				var sources []string
 				for _, edge := range result.Edges {
-					if edge.Kind == basetypes.EdgeArgOf && edge.Line == 5 && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+					if edge.Kind == basetypes.EdgeArgOf && edge.Line == 5 && result.EdgeTargetIdentity(edge).Name == "sink" {
 						sources = append(sources, edge.From)
 					}
 				}
@@ -92,7 +92,7 @@ func TestGoCaptureWithoutLexicalFactsPreservesConservativeFallback(t *testing.T)
 	var captures []string
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCaptures {
-			captures = append(captures, basetypes.ToNodeFromID(edge.To).Name)
+			captures = append(captures, result.EdgeTargetIdentity(edge).Name)
 		}
 	}
 	// Without lexical evidence, an import spelling may still be shadowed; preserve its unresolved boundary.
@@ -167,7 +167,7 @@ func run(x string, flag bool) string {
 				if edge.Meta[basetypes.MetaCandidate] != true {
 					t.Fatalf("full=%t joined value became certain: %+v", full, edge)
 				}
-				kinds[basetypes.ToNodeFromID(edge.From).NodeKind] = true
+				kinds[result.EdgeSourceIdentity(edge).NodeKind] = true
 			}
 			if edge.Kind == basetypes.EdgeValueFlow && edge.Line == 6 {
 				if edge.Meta[basetypes.MetaCandidate] != true {
@@ -228,7 +228,7 @@ func outer(len string) {
 	targets := map[string]string{}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCaptures {
-			targets[basetypes.ToNodeFromID(edge.To).Name] = edge.To
+			targets[result.EdgeTargetIdentity(edge).Name] = edge.To
 		}
 	}
 	if len(targets) != 2 || targets["shared"] == "" || targets["len"] == "" {
@@ -252,7 +252,7 @@ func outer(x string) {
 	result := extractLexicalFlow(t, source, false)
 	var targets []string
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCaptures && basetypes.ToNodeFromID(edge.To).Name == "x" {
+		if edge.Kind == basetypes.EdgeCaptures && result.EdgeTargetIdentity(edge).Name == "x" {
 			targets = append(targets, edge.To)
 		}
 	}
@@ -273,7 +273,7 @@ func other() { shared := "unrelated"; _ = shared }
 func run() { _ = func() { _ = shared } }`
 	result := extractLexicalFlow(t, source, false)
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCaptures || basetypes.ToNodeFromID(edge.To).Name != "shared" {
+		if edge.Kind != basetypes.EdgeCaptures || result.EdgeTargetIdentity(edge).Name != "shared" {
 			continue
 		}
 		if node := result.NodeByID(edge.To); node != nil && node.Kind == basetypes.KindLocal {

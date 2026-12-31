@@ -27,7 +27,7 @@ func use(input string) {
 		calls := map[string]int{}
 		args := map[string]int{}
 		for _, edge := range result.Edges {
-			target := basetypes.ToNodeFromID(edge.To)
+			target := result.EdgeTargetIdentity(edge)
 			if target.Name != "run" && target.Name != "Run" {
 				continue
 			}

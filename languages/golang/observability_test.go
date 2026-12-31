@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -230,7 +229,7 @@ func outer() { callback := func() { dependency.Call() }; _ = callback }
 		}
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && strings.Contains(edge.To, "[Call]") {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).SymbolName() == "Call" {
 			callOwner = edge.From
 		}
 	}

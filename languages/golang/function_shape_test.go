@@ -44,7 +44,7 @@ func Add(a, b int) int { return a + b }
 			if node == nil {
 				t.Fatalf("param %s not found", tc.name)
 			}
-			parsed := basetypes.ToNodeFromID(node.ID)
+			parsed := result.EndpointIdentity(node.ID)
 			if !parsed.IsResolved {
 				t.Fatalf("param %s ID is unresolved: %s", tc.name, node.ID)
 			}
@@ -100,8 +100,8 @@ func Driver(input string) {
 		t.Fatal("param input not found")
 	}
 	for _, edge := range edgesOfKind(result.Edges, basetypes.EdgeArgOf) {
-		from := basetypes.ToNodeFromID(edge.From)
-		to := basetypes.ToNodeFromID(edge.To)
+		from := result.EdgeSourceIdentity(edge)
+		to := result.EdgeTargetIdentity(edge)
 		if from.Name == "input" && to.Name == "Sink" && edge.From == param.ID {
 			if !from.IsResolved || from.StartCol != 13 || from.Language != basetypes.LanguageGo {
 				t.Fatalf("arg_of source parsed as %+v", from)
@@ -132,7 +132,7 @@ func Now() time.Time {
 		if edge == nil || edge.Kind != basetypes.EdgeReturns {
 			continue
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.IsResolved && to.NodeKind == basetypes.KindType && to.Name == "time.Time" && to.SystemLayer == basetypes.SystemLayerStdlib {
 			found = true
 			if edge.TargetModuleClass != basetypes.ModuleStandardLibrary || edge.ResolutionState != basetypes.ResolutionExternal {
@@ -170,7 +170,7 @@ func Load() (first, second User, err error) {
 		if !ok || position < 0 || position >= len(want) {
 			t.Fatalf("invalid return position: %#v", edge.Meta)
 		}
-		got[position] = basetypes.ToNodeFromID(edge.To).Name
+		got[position] = result.EdgeTargetIdentity(edge).Name
 		seen[position] = true
 	}
 	for position := range want {
@@ -200,7 +200,7 @@ func Values() ([]User, map[string]User, chan User, func() User) {
 	}
 	refs := 0
 	for _, edge := range result.Edges {
-		if edge != nil && edge.Kind == basetypes.EdgeReferences && basetypes.ToNodeFromID(edge.To).Name == "User" && edge.Meta[basetypes.MetaRefContext] == basetypes.RefContextType {
+		if edge != nil && edge.Kind == basetypes.EdgeReferences && result.EdgeTargetIdentity(edge).Name == "User" && edge.Meta[basetypes.MetaRefContext] == basetypes.RefContextType {
 			refs++
 		}
 	}
@@ -243,7 +243,7 @@ func Values() (*User, Box[User]) {
 		if !ok {
 			t.Fatalf("unexpected return position %d", position)
 		}
-		if target := basetypes.ToNodeFromID(edge.To); target.Name != expected.name {
+		if target := result.EdgeTargetIdentity(edge); target.Name != expected.name {
 			t.Fatalf("return %d target = %q, want %q", position, target.Name, expected.name)
 		}
 		if edge.Meta[basetypes.MetaDeclaredType] != expected.raw || edge.Meta[basetypes.MetaTypeShape] != expected.shape {
@@ -267,10 +267,10 @@ type Holder struct { Value *User }
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || basetypes.ToNodeFromID(edge.From).Name != "Value" {
+		if edge == nil || edge.Kind != basetypes.EdgeTypedAs || result.EdgeSourceIdentity(edge).Name != "Value" {
 			continue
 		}
-		if target := basetypes.ToNodeFromID(edge.To); target.Name != "User" {
+		if target := result.EdgeTargetIdentity(edge); target.Name != "User" {
 			t.Fatalf("field target = %q, want User", target.Name)
 		}
 		if edge.Meta[basetypes.MetaTypeModifier] != "pointer" || edge.Meta[basetypes.MetaPointerDepth] != 1 {

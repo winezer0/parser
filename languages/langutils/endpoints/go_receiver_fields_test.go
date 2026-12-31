@@ -18,7 +18,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 		TypeName:   "User",
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	paramID := basetypes.ToNode{
 		NodeKind:   basetypes.KindParam,
 		Name:       "name",
@@ -27,7 +27,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 		StartCol:   20,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -54,7 +54,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 		To: basetypes.ToNode{
 			NodeKind: basetypes.KindField,
 			Name:     "Name",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeWrites,
 		SourceFile: filePath,
 		Line:       11,
@@ -68,7 +68,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 			NodeKind: basetypes.KindField,
 			Name:     "Name",
 			TypeName: "*",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeValueFlow,
 		SourceFile: filePath,
 		Line:       11,
@@ -78,7 +78,7 @@ func TestResolveFileFieldEndpointsMaterializesGoReceiverField(t *testing.T) {
 
 	ResolveFileFieldEndpoints(em)
 
-	if !basetypes.IsResolvedTarget(writeEdge.To) {
+	if !result.EdgeTargetIdentity(writeEdge).IsResolved {
 		t.Fatalf("expected resolved Go receiver field, got %s", writeEdge.To)
 	}
 	if valueEdge.To != writeEdge.To {
@@ -96,7 +96,7 @@ func TestResolveFileFieldEndpointsSkipsGoFunctionFieldWithoutReceiver(t *testing
 		StartCol:   1,
 		Language:   basetypes.LanguageGo,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	result := &basetypes.ExtractionResult{}
 	em := &tsemitter.NodeEmitter{FilePath: filePath, Language: basetypes.LanguageGo, Result: result}
 	result.AddNode(&basetypes.Node{
@@ -113,7 +113,7 @@ func TestResolveFileFieldEndpointsSkipsGoFunctionFieldWithoutReceiver(t *testing
 		To: basetypes.ToNode{
 			NodeKind: basetypes.KindField,
 			Name:     "UTC",
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeReads,
 		SourceFile: filePath,
 		Line:       2,

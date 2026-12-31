@@ -20,7 +20,7 @@ func TestResolveFileCallableEndpointsUsesReceiverType(t *testing.T) {
 			TypeName: "App",
 			Method:   "create",
 			Language: basetypes.LanguageKotlin,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       11,
@@ -104,7 +104,7 @@ func TestResolveFileCallableEndpointsUsesLocalTypeForDottedCall(t *testing.T) {
 			NodeKind: basetypes.KindType,
 			Name:     "App",
 			Language: basetypes.LanguageKotlin,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeTypedAs,
 		SourceFile: filePath,
 		Line:       10,
@@ -115,7 +115,7 @@ func TestResolveFileCallableEndpointsUsesLocalTypeForDottedCall(t *testing.T) {
 			NodeKind: basetypes.KindFunction,
 			Name:     "app.transform",
 			Language: basetypes.LanguageKotlin,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       11,
@@ -142,7 +142,7 @@ func TestResolveFileCallableEndpointsRewritesCallResultSource(t *testing.T) {
 			NodeKind: basetypes.KindFunction,
 			Name:     "create",
 			Language: basetypes.LanguageKotlin,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		To:         localID,
 		Kind:       basetypes.EdgeReturnsTo,
 		SourceFile: filePath,
@@ -182,7 +182,7 @@ func TestResolveFileCallableEndpointsRewritesCallTargetFromSameLineResult(t *tes
 			TypeName: "*",
 			Method:   "create",
 			Language: basetypes.LanguageKotlin,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       10,
@@ -220,7 +220,7 @@ func TestResolveFileCallableEndpointsKeepsAmbiguousMethodCallUnresolved(t *testi
 			TypeName: "Box",
 			Method:   "convert",
 			Language: basetypes.LanguageCSharp,
-		}.ToNodeID(),
+		}.InitToNodeID(),
 		Kind:       basetypes.EdgeCalls,
 		SourceFile: filePath,
 		Line:       10,
@@ -244,7 +244,7 @@ func callableMethodID(filePath, receiver, method string, line int) string {
 		TypeName:   receiver,
 		Language:   basetypes.LanguageKotlin,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 }
 
 func callableMethodNode(id, filePath, receiver, method string, line int) *basetypes.Node {
@@ -269,7 +269,7 @@ func callableFunctionID(filePath, name string, line int) string {
 		StartCol:   1,
 		Language:   basetypes.LanguageKotlin,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 }
 
 func callableLocalID(filePath, name string, line int) string {
@@ -281,7 +281,7 @@ func callableLocalID(filePath, name string, line int) string {
 		StartCol:   1,
 		Language:   basetypes.LanguageKotlin,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 }
 
 func callableLocalNode(id, filePath, name string, line int) *basetypes.Node {

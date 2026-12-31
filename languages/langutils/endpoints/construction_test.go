@@ -14,7 +14,7 @@ func TestEmitConstructionCallPreservesInvocationIdentity(t *testing.T) {
 	fact := basetypes.CallFact{
 		Caller: "owner", Callee: "target", CallSiteID: "site", OccurrenceID: "site\x00span:12:29",
 		CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindMethod, Name: "Client", Method: "Client", Language: basetypes.LanguageJava},
-		CallLine: 5, CallCol: 7,
+		CallLine:   5, CallCol: 7,
 	}
 
 	EmitConstructionCall(emitter, fact)

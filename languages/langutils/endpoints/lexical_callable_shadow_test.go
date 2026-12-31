@@ -29,7 +29,7 @@ func TestCallableFallbackRespectsLocalOccupancy(t *testing.T) {
 				require.NoError(t, err)
 				candidate := &basetypes.Node{Kind: basetypes.KindFunction, Name: "run", FilePath: "caller.rs", StartLine: 1, StartCol: 1, Language: basetypes.LanguageRust}
 				candidate.InitNodeID()
-				target := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", Language: basetypes.LanguageRust}.ToNodeID()
+				target := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", Language: basetypes.LanguageRust}.InitToNodeID()
 				edge := &basetypes.Edge{Kind: basetypes.EdgeCalls, From: "caller", To: target, SourceFile: "caller.rs", Line: 5, SourceCol: 1,
 					Meta: map[string]any{basetypes.MetaLexicalName: "run", basetypes.MetaLexicalState: basetypes.LexicalBound}}
 				result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{candidate}, Edges: []*basetypes.Edge{edge}, LexicalIndex: query}

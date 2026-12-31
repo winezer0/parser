@@ -14,14 +14,14 @@ func TestGoReturnBindingOrigin(t *testing.T) {
 		em := tsemitter.NewNodeEmitter(tsemitter.NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo, Result: result})
 		callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "read", Language: basetypes.LanguageGo, IsResolved: true}
 		target := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", Language: basetypes.LanguageGo, IsResolved: true}
-		fact := basetypes.CallFact{Caller: "owner", Callee: callee.ToNodeID(), CallLine: 4, CallCol: 8}
-		emitGoReturnsTo(fact, basetypes.CallResultFact{Target: target.ToNodeID(), Position: 1, Meta: map[string]any{basetypes.MetaCandidate: candidate}}, em)
+		fact := basetypes.CallFact{Caller: "owner", Callee: callee.InitToNodeID(), CalleeNode: callee, CallLine: 4, CallCol: 8}
+		emitGoReturnsTo(fact, basetypes.CallResultFact{Target: target.InitToNodeID(), Position: 1, Meta: map[string]any{basetypes.MetaCandidate: candidate}}, em)
 		want := basetypes.OriginASTResolved
 		if candidate {
 			want = basetypes.OriginASTInferred
 		}
 		edge := result.Edges[0]
-		if edge.Origin != want || edge.From != callee.ToNodeID() || edge.To != target.ToNodeID() || edge.Meta[basetypes.MetaReturnPosition] != 1 {
+		if edge.Origin != want || edge.From != callee.InitToNodeID() || edge.To != target.InitToNodeID() || edge.Meta[basetypes.MetaReturnPosition] != 1 {
 			t.Fatalf("return binding = %+v, want origin %s and exact slot 1", edge, want)
 		}
 	}

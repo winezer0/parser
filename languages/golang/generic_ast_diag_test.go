@@ -142,7 +142,7 @@ type Container[T any] struct {
 	gpTypedAs := 0
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs {
-			tn := basetypes.ToNodeFromID(e.From)
+			tn := result.EdgeSourceIdentity(e)
 			if tn.NodeKind == basetypes.KindGenericParam {
 				gpTypedAs++
 				t.Logf("generic_param typed_as: %s → %s", e.From, e.To)
@@ -170,7 +170,7 @@ type Container[T any] struct {
 	paramTypedAs := 0
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeTypedAs {
-			tn := basetypes.ToNodeFromID(e.From)
+			tn := result.EdgeSourceIdentity(e)
 			if tn.NodeKind != basetypes.KindGenericParam {
 				paramTypedAs++
 			}

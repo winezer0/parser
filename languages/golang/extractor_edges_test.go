@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -14,7 +13,7 @@ func TestSameLineCallsKeepDistinctSourceColumns(t *testing.T) {
 	}
 	columns := make(map[int]struct{})
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "run" {
+		if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Name != "run" {
 			continue
 		}
 		columns[edge.SourceCol] = struct{}{}
@@ -60,7 +59,7 @@ func convert(value []byte) string { return string(value) }
 		t.Fatal(err)
 	}
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "string" {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "string" {
 			t.Fatalf("type conversion emitted a call edge: %s", edge.To)
 		}
 	}
@@ -81,7 +80,7 @@ func main() { fmt.Println("hello") }
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "Println" || target.PkgName != "fmt" {
 			continue
 		}
@@ -442,8 +441,8 @@ func main() {
 				}
 			}
 			if tc.wantType == "" {
-				// Expect unresolved (UNRS:: prefix or non-canonical)
-				if spawnEdge != nil && strings.HasPrefix(spawnEdge.To, "NODE::") {
+				// The spawn target must remain unresolved.
+				if spawnEdge != nil && !spawnEdge.HasUnresolvedTarget() {
 					t.Errorf("expected unresolved spawn, got resolved: %s", spawnEdge.To)
 				}
 				return
@@ -603,7 +602,7 @@ func TestCompositeParamTypes(t *testing.T) {
 			if typedAs == nil {
 				t.Fatalf("typed_as edge to %q not found", tt.wantTyped)
 			}
-			target := basetypes.ToNodeFromID(typedAs.To)
+			target := result.EdgeTargetIdentity(typedAs)
 			if target.Name != tt.wantTyped || target.PkgName != tt.wantPkg {
 				t.Fatalf("typed_as target = name %q pkg %q, want name %q pkg %q", target.Name, target.PkgName, tt.wantTyped, tt.wantPkg)
 			}

@@ -31,7 +31,7 @@ func execute(worker *Worker, value string) { (*Worker).Run(worker, value) }`
 				if edge.Kind != basetypes.EdgeCalls {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.Name == "Run" && edge.Meta[basetypes.MetaReceiverType] == "Worker" {
 					return
 				}
@@ -65,7 +65,7 @@ func execute(value string) { Worker := &Other{}; (*Worker).Run(value) }`
 				if edge.Kind != basetypes.EdgeCalls {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.Name == "Run" && edge.Meta[basetypes.MetaReceiverType] == "Other" {
 					return
 				}
@@ -99,7 +99,7 @@ func execute(value string) { Worker.Run(value) }`
 				if edge.Kind != basetypes.EdgeCalls {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.Name == "Run" && edge.Meta[basetypes.MetaReceiverType] == "Worker" {
 					return
 				}

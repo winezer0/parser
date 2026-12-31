@@ -28,17 +28,17 @@ func run(x, y string) {
 			require.NoError(t, err)
 			bindings := make(map[string]bool)
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.From).Name == "Command" {
+				if edge.Kind == basetypes.EdgeReturnsTo && result.EdgeSourceIdentity(edge).Name == "Command" {
 					bindings[edge.To] = true
 				}
 				callee, _ := edge.Meta[basetypes.MetaCalleeTarget].(string)
-				if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(callee).Name == "Command" {
+				if edge.Kind == basetypes.EdgeReturnsTo && result.EndpointIdentity(callee).Name == "Command" {
 					bindings[edge.To] = true
 				}
 			}
 			seen := make(map[string]bool)
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "Output" {
+				if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Name != "Output" {
 					continue
 				}
 				values := basetypes.CallReceiverValues(edge.Meta)
@@ -77,19 +77,19 @@ var _ *http.Client
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "R" && target.Name != "Get" {
 			continue
 		}
 		values := basetypes.CallReceiverValues(edge.Meta)
 		require.Len(t, values, 1)
-		if target.Name == "Get" || basetypes.ToNodeFromID(edge.From).Name == "run" {
+		if target.Name == "Get" || result.EdgeSourceIdentity(edge).Name == "run" {
 			require.True(t, results[values[0]], "receiver must have its own actual result binding")
 		}
 		if target.Name == "Get" {
 			require.Equal(t, "Request", edge.Meta[basetypes.MetaReceiverType])
 		}
-		seen[basetypes.ToNodeFromID(edge.From).Name+":"+target.Name] = true
+		seen[result.EdgeSourceIdentity(edge).Name+":"+target.Name] = true
 	}
 	require.Equal(t, map[string]bool{"run:R": true, "run:Get": true, "configured:R": true, "configured:Get": true}, seen)
 }
@@ -114,7 +114,7 @@ func shadow(url string) {
 		if edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name == "Get" {
 			packages[edge.Line], _ = edge.Meta[basetypes.MetaImportPath].(string)
 			receivers[edge.Line], _ = edge.Meta[basetypes.MetaReceiverType].(string)

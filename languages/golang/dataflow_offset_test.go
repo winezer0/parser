@@ -1,36 +1,14 @@
 package golang
 
 import (
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/winezer0/parser/basetypes"
 )
 
-// splitBracketAwareID splits by ::, ignoring :: inside []
-func splitBracketAwareID(s string) []string {
-	var parts []string
-	depth := 0
-	start := 0
-	for i := 0; i < len(s)-1; i++ {
-		if s[i] == '[' {
-			depth++
-		} else if s[i] == ']' {
-			if depth > 0 {
-				depth--
-			}
-		} else if s[i] == ':' && s[i+1] == ':' && depth == 0 {
-			parts = append(parts, s[start:i])
-			i++
-			start = i + 1
-		}
-	}
-	parts = append(parts, s[start:])
-	return parts
-}
-
-// TestGoDataflow_LocalIDsAreFunctionRelative validates local IDs using function relative offsets instead of absolute line numbers
-// adding comments above a function does not change local binding IDs
+// TestGoDataflow_LocalIDsAreFunctionRelative checks stable binding roles and relative positions.
 func TestGoDataflow_LocalIDsAreFunctionRelative(t *testing.T) {
 	original := `package foo
 
@@ -55,81 +33,26 @@ func Handler(x int) int {
 }
 `
 
-	collectLocalIDs := func(t *testing.T, src string) map[string]struct{} {
+	collect := func(t *testing.T, src string) map[string]int {
 		t.Helper()
-		extractor := NewGoExtractor()
-		result, err := extractor.Extract("foo.go", []byte(src), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ids := map[string]struct{}{}
-		for _, e := range result.Edges {
-			for _, ep := range []string{e.From, e.To} {
-				if strings.Contains(ep, "::[") {
-					ids[ep] = struct{}{}
-				}
+		result, err := NewGoExtractor().Extract("foo.go", []byte(src), nil)
+		require.NoError(t, err)
+		positions := map[string]int{}
+		for _, edge := range result.Edges {
+			if edge.Kind != basetypes.EdgeMemberOf && edge.Kind != basetypes.EdgeParamOf {
+				continue
 			}
-		}
-		return ids
-	}
-
-	origIDs := collectLocalIDs(t, original)
-	shiftedIDs := collectLocalIDs(t, shifted)
-
-	if len(origIDs) == 0 {
-		t.Fatal("extractor should emit LOCAL:: edge endpoints")
-	}
-
-	// Extract the stable key of UNRS ID (ignore ScopeStart, row number, column number)
-	// UNRS::[local]::[name]::[]::[line]::[col]::[ScopeStart:N] → UNRS::[local]::[name]
-	// NODE ID does not perform stability verification
-	stableKey := func(id string) string {
-		if !strings.HasPrefix(id, "UNRS::") {
-			return ""
-		}
-		parts := splitBracketAwareID(id)
-		if len(parts) < 3 {
-			return id
-		}
-		return parts[0] + "::" + parts[1] + "::" + parts[2]
-	}
-
-	origKeys := map[string]struct{}{}
-	for id := range origIDs {
-		if strings.HasPrefix(id, "UNRS::[local]") || strings.HasPrefix(id, "UNRS::[param]") {
-			origKeys[stableKey(id)] = struct{}{}
-		}
-	}
-	shiftedKeys := map[string]struct{}{}
-	for id := range shiftedIDs {
-		if strings.HasPrefix(id, "UNRS::[local]") || strings.HasPrefix(id, "UNRS::[param]") {
-			shiftedKeys[stableKey(id)] = struct{}{}
-		}
-	}
-
-	// Both sets of IDs must match
-	if len(origKeys) != len(shiftedKeys) {
-		t.Errorf("local IDs must stay stable when only lines ABOVE the function move")
-	}
-
-	for id := range origKeys {
-		if _, ok := shiftedKeys[id]; !ok {
-			t.Errorf("local ID %q not found in shifted version", id)
-		}
-	}
-
-	// Each local/param ID must be successfully parsed by ParseToNode and have the correct type
-	for id := range origIDs {
-		if strings.HasPrefix(id, "UNRS::[local]") {
-			tn := basetypes.ToNodeFromID(id)
-			if tn.NodeKind != basetypes.KindLocal {
-				t.Errorf("local id %q parsed with wrong kind: %q", id, tn.NodeKind)
+			from, owner := result.EdgeSourceIdentity(edge), result.EdgeTargetIdentity(edge)
+			if owner.Name != "Handler" || (from.NodeKind != basetypes.KindLocal && from.NodeKind != basetypes.KindParam) {
+				continue
 			}
-			if tn.Name == "" {
-				t.Errorf("local id %q missing name, got %q", id, tn.Name)
-			}
+			require.Equal(t, from.NativeNodeID(), edge.From)
+			positions[from.Name] = from.StartLine - owner.StartLine
 		}
+		return positions
 	}
+	require.Equal(t, map[string]int{"x": 0, "y": 1, "z": 2}, collect(t, original))
+	require.Equal(t, collect(t, original), collect(t, shifted))
 }
 
 // TestGoDataflow_LocalIDsShiftOnIntraFunctionEdit Verifies that editing inside a function changes local IDs
@@ -149,41 +72,20 @@ func Handler(x int) int {
 	return y
 }
 `
-	collect := func(t *testing.T, src string) map[string]struct{} {
+	collect := func(t *testing.T, src string) string {
 		t.Helper()
-		extractor := NewGoExtractor()
-		result, err := extractor.Extract("foo.go", []byte(src), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ids := map[string]struct{}{}
-		for _, e := range result.Edges {
-			for _, ep := range []string{e.From, e.To} {
-				if strings.Contains(ep, "::[y]::[") {
-					ids[ep] = struct{}{}
-				}
+		result, err := NewGoExtractor().Extract("foo.go", []byte(src), nil)
+		require.NoError(t, err)
+		for _, node := range result.Nodes {
+			if node.Kind == basetypes.KindLocal && node.Name == "y" {
+				require.True(t, node.HasNativeIdentity())
+				return node.ID
 			}
 		}
-		return ids
+		t.Fatal("no native local ID for y")
+		return ""
 	}
-
-	a := collect(t, base)
-	b := collect(t, withInternalShift)
-	if len(a) == 0 {
-		t.Fatal("no local IDs found")
-	}
-	if len(b) == 0 {
-		t.Fatal("no local IDs found in shifted version")
-	}
-	// Inserting rows inside the function should change the ID
-	if len(a) == len(b) {
-		for id := range a {
-			if _, ok := b[id]; ok {
-				// These IDs may or may not be the same, depending on the offset
-				// The point is that editing inside the function should produce different IDs
-			}
-		}
-	}
+	require.NotEqual(t, collect(t, base), collect(t, withInternalShift))
 }
 
 // TestGoClosureIDsAreFunctionRelative verifies closure capture edges use function-relative offsets

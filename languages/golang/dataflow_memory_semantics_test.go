@@ -2,6 +2,7 @@ package golang
 
 import (
 	"reflect"
+	"sort"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -470,6 +471,12 @@ func goReadValueSourcesAt(result *basetypes.ExtractionResult, line int) []goRead
 			}
 		}
 	}
+	sort.Slice(sources, func(i, j int) bool {
+		if sources[i].line != sources[j].line {
+			return sources[i].line < sources[j].line
+		}
+		return !sources[i].candidate && sources[j].candidate
+	})
 	return sources
 }
 

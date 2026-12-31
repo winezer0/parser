@@ -14,15 +14,15 @@ func TestRewriteNestedCallableEdgesPreservesOwnershipAndReachingLocal(t *testing
 	owner.InitNodeID()
 	closure := &basetypes.Node{Kind: basetypes.KindClosure, Name: "callback", FilePath: "nested.js", StartLine: 3, StartCol: 1, EndLine: 7, Language: basetypes.LanguageJavaScript}
 	closure.InitNodeID()
-	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "callee", Language: basetypes.LanguageJavaScript}.ToNodeID()
+	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "callee", Language: basetypes.LanguageJavaScript}.InitToNodeID()
 	local := &basetypes.Node{Kind: basetypes.KindLocal, Name: "value", FilePath: "nested.js", StartLine: 4, StartCol: 2, Language: basetypes.LanguageJavaScript}
 	local.InitNodeID()
-	unknown := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", Language: basetypes.LanguageJavaScript}.ToNodeID()
+	unknown := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", Language: basetypes.LanguageJavaScript}.InitToNodeID()
 	read := &basetypes.Edge{Kind: basetypes.EdgeReads, From: owner.ID, To: unknown, Line: 5, SourceCol: 3}
 	call := &basetypes.Edge{Kind: basetypes.EdgeCalls, From: owner.ID, To: callee, Line: 5, SourceCol: 4}
 	outside := &basetypes.Edge{Kind: basetypes.EdgeReads, From: owner.ID, To: unknown, Line: 2}
 	unrelated := &basetypes.Edge{Kind: basetypes.EdgeValueFlow, From: owner.ID, To: unknown, Line: 5}
-	missing := &basetypes.Edge{Kind: basetypes.EdgeReads, From: owner.ID, To: (basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "missing"}).ToNodeID(), Line: 5}
+	missing := &basetypes.Edge{Kind: basetypes.EdgeReads, From: owner.ID, To: (basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "missing"}).InitToNodeID(), Line: 5}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{nil, read, call, outside, unrelated, missing}}
 	earlier, future := *local, *local
 	earlier.StartLine, earlier.StartCol, earlier.ID = 3, 1, ""
@@ -51,8 +51,8 @@ func TestRewriteNestedCallableEdgesPreservesOwnershipAndReachingLocal(t *testing
 
 // TestResolverBoundaryReasonPreservation keeps unresolved facts explicit without overriding producer reasons.
 func TestResolverBoundaryReasonPreservation(t *testing.T) {
-	owner := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "owner", FilePath: "source.py", StartLine: 1, StartCol: 1, Language: basetypes.LanguagePython, IsResolved: true}.ToNodeID()
-	unknown := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", Language: basetypes.LanguagePython}.ToNodeID()
+	owner := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "owner", FilePath: "source.py", StartLine: 1, StartCol: 1, Language: basetypes.LanguagePython, IsResolved: true}.InitToNodeID()
+	unknown := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", Language: basetypes.LanguagePython}.InitToNodeID()
 	first := &basetypes.Edge{From: owner, To: unknown, Kind: basetypes.EdgeCalls}
 	second := &basetypes.Edge{From: owner, To: unknown, Kind: basetypes.EdgeCalls, Meta: map[string]any{basetypes.MetaResolverReason: "producer reason"}}
 	result := &basetypes.ExtractionResult{Edges: []*basetypes.Edge{nil, first, second, {From: owner, To: owner, Kind: basetypes.EdgeCalls}}}
