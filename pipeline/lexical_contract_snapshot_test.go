@@ -120,6 +120,9 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 			result, err := tc.newPipe().Extract(tc.filePath, tc.source, nil)
 			require.NoError(t, err)
 			removeHistoricalGraphExtensions(t, result)
+			if tc.filePath == "Main.kt" {
+				projectLegacyLocalFlow(t, result)
+			}
 			require.NotNil(t, result.LexicalSnapshot)
 			require.Equal(t, basetypes.LexicalVersion, result.LexicalSnapshot.Version)
 			found := false

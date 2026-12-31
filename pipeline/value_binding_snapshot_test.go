@@ -51,8 +51,8 @@ func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionR
 	}
 }
 
-// projectLegacyCLocalFlow restores provisional endpoint annotations for the historical C fixture.
-func projectLegacyCLocalFlow(t *testing.T, result *basetypes.ExtractionResult) {
+// projectLegacyLocalFlow restores provisional endpoint annotations for a historical local assignment.
+func projectLegacyLocalFlow(t *testing.T, result *basetypes.ExtractionResult) {
 	t.Helper()
 	flows := 0
 	for _, edge := range result.Edges {

@@ -28,7 +28,7 @@ func materializeKotlinBaseFacts(facts *basetypes.FlowFactBuilder, em *tsemitter.
 // materializeKotlinAssignmentFact preserves actual assignment ownership and source columns in both modes.
 func materializeKotlinAssignmentFact(fact basetypes.AssignmentFact, em *tsemitter.NodeEmitter) {
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.Source, To: em.Result.EndpointIdentity(fact.Target), Kind: basetypes.EdgeValueFlow,
-		Line: fact.Line, SourceCol: fact.SourceCol, Meta: fact.Meta}))
+		Line: fact.Line, SourceCol: fact.SourceCol, Origin: basetypes.OriginASTInferred, Meta: fact.Meta}))
 }
 
 // materializeKotlinCallFact owns argument/result emission for both collected and Full-only calls.
@@ -43,7 +43,7 @@ func materializeKotlinCallFact(fact basetypes.CallFact, em *tsemitter.NodeEmitte
 		if source == "" {
 			source = fact.Callee
 		}
-		edge := em.Edge(tsemitter.EdgeSpec{From: source, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Meta: fact.ResultMetadata(result)})
+		edge := em.Edge(tsemitter.EdgeSpec{From: source, To: em.Result.EndpointIdentity(result.Target), Kind: basetypes.EdgeReturnsTo, Line: fact.CallLine, SourceCol: fact.CallCol, Origin: basetypes.OriginASTInferred, Meta: fact.ResultMetadata(result)})
 		em.Result.AddEdge(edge)
 	}
 }

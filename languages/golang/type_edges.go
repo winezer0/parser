@@ -129,7 +129,7 @@ func (h *GoHandler) resolveTypeToNode(typeName, pkg, filePath string, em *tsemit
 		}
 		for _, n := range nodes {
 			if n.Kind == basetypes.KindType && n.Name == typeName && n.FilePath == filePath {
-				return basetypes.ToNode{ID: n.ID, IsResolved: true}
+				return n.IdentityTarget()
 			}
 		}
 	}

@@ -294,33 +294,33 @@ func (w *ktFlowWalker) resolveKotlinExprType(node *sitter.Node) string {
 	}
 }
 
-// ensureKotlinParamNode ensures that the parameter node exists, if it does not exist, create it
-func (w *ktFlowWalker) ensureKotlinParamNode(paramID, name string, line, col int) {
-	for _, node := range w.em.Result.Nodes {
-		if node.ID == paramID {
-			return
-		}
-	}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: paramID, Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
+// ensureKotlinParamNode reuses the actual parameter emitted by the function signature.
+func (w *ktFlowWalker) ensureKotlinParamNode(name string, line, col int) string {
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindParam, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageKotlin,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: paramID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
+	})
+	if w.em.Result.NodeByID(node.ID) != nil {
+		return node.ID
+	}
+	w.em.Result.AddNode(node)
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeParamOf, Line: line}))
+	return node.ID
 }
 
 // ensureKotlinLocalNode ensures that the local variable node exists, if it does not exist, create it
 func (w *ktFlowWalker) ensureKotlinLocalNode(name string, line, col int) string {
-	id := w.em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: name, StartLine: line, StartCol: col, FilePath: w.filePath, IsResolved: false})
-	if _, ok := w.emittedLocals[id]; ok {
-		return id
-	}
-	w.emittedLocals[id] = struct{}{}
-	w.em.Result.AddNode(w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
-		ID: id, Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
+	node := w.em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		Kind: basetypes.KindLocal, Name: name, FilePath: w.filePath,
 		StartLine: line, StartCol: col, EndLine: line, EndCol: col + len(name), Language: basetypes.LanguageKotlin,
-	}))
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: id, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
-	return id
+	})
+	if _, ok := w.emittedLocals[node.ID]; ok {
+		return node.ID
+	}
+	w.emittedLocals[node.ID] = struct{}{}
+	w.em.Result.AddNode(node)
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: node.ID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: basetypes.EdgeMemberOf, Line: line}))
+	return node.ID
 }
 
 func (w *ktFlowWalker) kotlinCallSourceToNode(name string) basetypes.ToNode {

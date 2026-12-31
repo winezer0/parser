@@ -120,10 +120,12 @@ func TestKotlinAbsentSyntaxHasNoSemanticEvidence(t *testing.T) {
 
 // TestKotlinFileLocalCallableEvidence preserves exact file identity and deduplication.
 func TestKotlinFileLocalCallableEvidence(t *testing.T) {
+	param := &basetypes.Node{Kind: basetypes.KindParam, Name: "value", FilePath: "one.kt", StartLine: 1, StartCol: 1, Language: basetypes.LanguageKotlin}
+	param.InitNodeID()
 	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{
 		{ID: "type-a", Kind: basetypes.KindType, Name: "A", FilePath: "one.kt"},
 		{ID: "type-b", Kind: basetypes.KindType, Name: "B", FilePath: "other.kt"},
-		{ID: "param-a", Kind: basetypes.KindParam, Name: "value", FilePath: "one.kt"},
+		param,
 	}}
 	w := &ktFlowWalker{filePath: "one.kt", em: &tsemitter.NodeEmitter{FilePath: "one.kt", Result: result}}
 	if !w.isCurrentFileKotlinType("A") || w.isCurrentFileKotlinType("B") || w.isCurrentFileKotlinType("Missing") {
@@ -132,8 +134,7 @@ func TestKotlinFileLocalCallableEvidence(t *testing.T) {
 	if w.kotlinCallSourceToNode("A").NodeKind != basetypes.KindType || w.kotlinCallSourceToNode("B").NodeKind != basetypes.KindFunction {
 		t.Fatal("call-source kind ignored file-local evidence")
 	}
-	w.ensureKotlinParamNode("param-a", "value", 1, 1)
-	if len(result.Nodes) != 3 || len(result.Edges) != 0 {
+	if id := w.ensureKotlinParamNode("value", 1, 1); id != param.ID || len(result.Nodes) != 3 || len(result.Edges) != 0 {
 		t.Fatalf("existing param was duplicated: nodes=%d edges=%d", len(result.Nodes), len(result.Edges))
 	}
 	if got := dedupeStrings([]string{"a", "", "b", "a", "b"}); len(got) != 2 || got[0] != "a" || got[1] != "b" {
@@ -143,23 +144,24 @@ func TestKotlinFileLocalCallableEvidence(t *testing.T) {
 
 // TestKotlinFlowMaterializesMissingParameter retains parameter ownership in partial graphs.
 func TestKotlinFlowMaterializesMissingParameter(t *testing.T) {
-	ownerID := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "run", FilePath: "one.kt", StartLine: 1, Language: basetypes.LanguageKotlin, IsResolved: true}.ToNodeID()
-	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{{ID: ownerID, Kind: basetypes.KindFunction, Name: "run", FilePath: "one.kt"}}}
+	owner := &basetypes.Node{Kind: basetypes.KindFunction, Name: "run", FilePath: "one.kt", StartLine: 1, Language: basetypes.LanguageKotlin}
+	ownerID := owner.InitNodeID()
+	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{owner}}
 	w := &ktFlowWalker{filePath: "one.kt", ownerID: ownerID, em: &tsemitter.NodeEmitter{FilePath: "one.kt", Language: basetypes.LanguageKotlin, Result: result}}
-	w.ensureKotlinParamNode("param", "value", 3, 5)
+	paramID := w.ensureKotlinParamNode("value", 3, 5)
 	var nodeCount, edgeCount int
 	for _, node := range result.Nodes {
-		if node != nil && node.ID == "param" && node.Name == "value" && node.StartLine == 3 && node.StartCol == 5 {
+		if node != nil && node.ID == paramID && node.Name == "value" && node.StartLine == 3 && node.StartCol == 5 {
 			nodeCount++
 		}
 	}
 	for _, edge := range result.Edges {
-		if edge != nil && edge.Kind == basetypes.EdgeParamOf && edge.From == "param" && edge.To == ownerID {
+		if edge != nil && edge.Kind == basetypes.EdgeParamOf && edge.From == paramID && edge.To == ownerID {
 			edgeCount++
 		}
 	}
 	if nodeCount != 1 || edgeCount != 1 {
-		t.Fatalf("materialized parameter nodes=%d ownership=%d edge=%+v", nodeCount, edgeCount, result.Edges[0])
+		t.Fatalf("materialized parameter nodes=%d ownership=%d edges=%+v", nodeCount, edgeCount, result.Edges)
 	}
 }
 

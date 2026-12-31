@@ -113,7 +113,6 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 	if params == nil {
 		return
 	}
-	pos := 0
 	for i := 0; i < int(params.NamedChildCount()); i++ {
 		param := params.NamedChild(i)
 		if param == nil || param.Type() != "parameter" {
@@ -121,23 +120,9 @@ func (w *ktFlowWalker) seedKotlinParams(fn *sitter.Node) {
 		}
 		name := kotlinParameterName(param, w.src)
 		if name == "" {
-			pos++
 			continue
 		}
-		paramID :=
-
-			w.em.ToNodeID(basetypes.ToNode{
-				NodeKind:   basetypes.KindParam,
-				Name:       name,
-				FilePath:   w.filePath,
-				StartLine:  int(param.StartPoint().Row) + 1,
-				StartCol:   basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column),
-				Language:   basetypes.LanguageKotlin,
-				IsResolved: true,
-			})
-
-		pos++
-		w.ensureKotlinParamNode(paramID, name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
+		paramID := w.ensureKotlinParamNode(name, int(param.StartPoint().Row)+1, basetypes.SourceColumnFromTreeSitterColumn(param.StartPoint().Column))
 		w.scope.bindings[name] = []string{paramID}
 		if typeName := kotlinParameterTypeName(param, w.src); typeName != "" {
 			w.scope.types[name] = typeName
