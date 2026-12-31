@@ -3004,3 +3004,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 采用现有 SHA-256 实现，输入按身份版本、对象类别和字段组依次编码。组数、字段数和 UTF-8 字节长度使用无符号 varint。摘要前八字节按大端序编码为无填充的大写 Base36。节点沿用现有规范字段的选取、排列和缺省值归一化。身份比较直接检查规范字段，供后续短 ID 去重与持久化拒绝碰撞使用。
 
 本阶段交付编码、解析、结构化节点身份和跨平台测试向量。现有 Node.InitNodeID 仍以旧契约生成生产节点，切换前需迁移反向解析消费者并接通 Parser 去重和存储碰撞检查。定向 basetypes 测试通过，语句覆盖率 81.5%，go vet 通过。
+
+## 结构化节点身份与碰撞门禁
+
+- `Node.IdentityTarget` 直接投影 Node 身份字段供上层读取。早期局部变量和参数去重比较结构化身份，遇到相同 ID 的不同事实时记录不可恢复的提取错误。统一最终整理在重写边、元数据和常量引用之前检查计算结果，碰撞时拒绝整个提取结果。PHP 的阶段内整理也报告同一错误。
+- `edgevalidation.ValidateEndpointKinds` 复用同一端点语义规则，允许已持有节点事实的调用方直接传入端点类型。旧格式的验证入口暂供尚未切换的提取链路使用。
+- 强制碰撞用例验证不改写旧端点、不同身份被拒绝、相同身份正常去重。正常模式 basetypes 82.8%、edgevalidation 80.7%、Pipeline 83.2%、PHP 90.4%，定向 vet 通过。生产 `Node.InitNodeID` 尚待未解析端点迁移后切换。

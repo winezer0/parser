@@ -115,7 +115,12 @@ func (h *PhpHandler) ExtractNodes(src []byte, em *tsemitter.NodeEmitter, ctx *ba
 	}
 	expressions := newPHPExpressionContext(src, em.Result, em.Root)
 	expressions.stampDeclarations(em.Root)
-	basetypes.CanonicalizeNodeIDs(em.Result)
+	if err := basetypes.CanonicalizeNodeIDs(em.Result); err != nil {
+		ctx.ReportStageDiagnostic(basetypes.StageDiagnostic{
+			Code: basetypes.DiagnosticExtractionFailed, Message: err.Error(), FilePath: em.FilePath,
+		})
+		return
+	}
 	functionBodies = phpExactFunctionBodies(em.Root, em.Result)
 	closureBodies = phpCanonicalClosureBodies(closureBodies, em.Result)
 	expressions.materializeVariables(em, closureBodies)

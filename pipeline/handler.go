@@ -370,7 +370,9 @@ func (p *ExtractPipeline) Run(filePath string, src []byte, pc *basetypes.ParserC
 	langreferences.ResolveFileCaptureEndpoints(em)
 	langparserowned.MaterializeParserOwnedEndpoints(em)
 	packages.FillPkgNames(em)
-	basetypes.CanonicalizeNodeIDs(result)
+	if err := basetypes.CanonicalizeNodeIDs(result); err != nil {
+		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))
+	}
 	if err := basetypes.ValidateCanonicalNodeIDs(result); err != nil {
 		return finalizeFailure(fmt.Errorf("pipeline: canonical node contract: %w", err))
 	}

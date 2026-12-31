@@ -41,6 +41,7 @@ type ExtractionResult struct {
 	// for multi-binding persistence.
 	ImportBindingFacts     []ImportBindingFact
 	nodeIndex              map[string]*Node
+	nodeIdentityErr        error
 	edgeIndex              map[string]*Edge
 	fullValueFlowEdgeLimit int
 	fullValueFlowEdgeCount int
@@ -115,6 +116,10 @@ func (r *ExtractionResult) AddNode(n *Node) string {
 	if n.ID != "" && (n.Kind == KindLocal || n.Kind == KindParam) {
 		r.ensureNodeIndex()
 		if existing := r.nodeIndex[n.ID]; existing != nil {
+			if existing != n && !existing.IdentityTarget().SameNodeIdentity(n.IdentityTarget()) {
+				r.recordNodeIdentityConflict(n.ID, existing, n)
+				return ""
+			}
 			return existing.ID
 		}
 	}

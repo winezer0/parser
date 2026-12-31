@@ -32,17 +32,29 @@ func Validate(edge *basetypes.Edge) error {
 	if edge == nil {
 		return fmt.Errorf("edge is nil")
 	}
-	contract, ok := basetypes.EdgeSemanticContractFor(edge.Kind)
+	_, ok := basetypes.EdgeSemanticContractFor(edge.Kind)
 	if !ok {
 		return nil
 	}
 	from := basetypes.ToNodeFromID(edge.From)
 	to := basetypes.ToNodeFromID(edge.To)
-	if !containsNodeKind(contract.From, from.NodeKind) {
-		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from.NodeKind)
+	return ValidateEndpointKinds(edge, from.NodeKind, to.NodeKind)
+}
+
+// ValidateEndpointKinds checks the relation using the authoritative endpoint kinds.
+func ValidateEndpointKinds(edge *basetypes.Edge, from, to basetypes.NodeKind) error {
+	if edge == nil {
+		return fmt.Errorf("edge is nil")
 	}
-	if !containsNodeKind(contract.To, to.NodeKind) {
-		return fmt.Errorf("%s to kind %q is not allowed (edge %q -> %q at %s:%d:%d)", edge.Kind, to.NodeKind, edge.From, edge.To, edge.SourceFile, edge.Line, edge.SourceCol)
+	contract, ok := basetypes.EdgeSemanticContractFor(edge.Kind)
+	if !ok {
+		return nil
+	}
+	if !containsNodeKind(contract.From, from) {
+		return fmt.Errorf("%s from kind %q is not allowed", edge.Kind, from)
+	}
+	if !containsNodeKind(contract.To, to) {
+		return fmt.Errorf("%s to kind %q is not allowed (edge %q -> %q at %s:%d:%d)", edge.Kind, to, edge.From, edge.To, edge.SourceFile, edge.Line, edge.SourceCol)
 	}
 	return nil
 }

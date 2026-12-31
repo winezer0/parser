@@ -7,7 +7,7 @@ func (t *Node) InitNodeID() string {
 	if t == nil {
 		return ""
 	}
-	t.ID = t.identityToNode().InitToNodeID()
+	t.ID = t.IdentityTarget().InitToNodeID()
 	return t.ID
 }
 
@@ -18,7 +18,9 @@ func (t *Node) NodeID() string {
 	return t.InitNodeID()
 }
 
-func (t *Node) identityToNode() ToNode {
+// IdentityTarget projects the resolved identity from a graph node's own fields.
+// The returned arity descriptor is borrowed and must be treated as immutable.
+func (t *Node) IdentityTarget() ToNode {
 	return ToNode{
 		ID:          t.ID,
 		FilePath:    t.FilePath,
@@ -34,6 +36,9 @@ func (t *Node) identityToNode() ToNode {
 		Ecosys:      t.Ecosys,
 		Version:     t.Version,
 		ScopeID:     t.ScopeID,
+		WorkspaceID: t.WorkspaceID,
+		RepoPrefix:  t.RepoPrefix,
+		ProjectID:   t.ProjectID,
 		ArgCount:    t.ArgCount,
 		IsResolved:  true,
 	}

@@ -1,9 +1,13 @@
 package basetypes
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 )
+
+// ErrNodeIdentityCollision identifies equal IDs assigned to distinct node identities.
+var ErrNodeIdentityCollision = errors.New("parser: node identity collision")
 
 // CanonicalizeKnownNodeEndpoints rewrites resolved edge endpoints to the
 // canonical ID of a unique node in the same extraction result.
@@ -23,28 +27,58 @@ func CanonicalizeKnownNodeEndpoints(result *ExtractionResult) {
 
 // CanonicalizeNodeIDs rebuilds all persisted-node IDs after final enrichment
 // and rewrites result references that still point to the pre-enrichment IDs.
-func CanonicalizeNodeIDs(result *ExtractionResult) {
+func CanonicalizeNodeIDs(result *ExtractionResult) error {
+	return canonicalizeNodeIDs(result, ToNode.InitToNodeID)
+}
+
+// canonicalizeNodeIDs checks each derived identity before rewriting endpoints or dropping duplicates.
+func canonicalizeNodeIDs(result *ExtractionResult, encode func(ToNode) string) error {
 	if result == nil {
-		return
+		return nil
 	}
-	idMap := make(map[string]string, len(result.Nodes))
-	seen := make(map[string]bool, len(result.Nodes))
+	if result.nodeIdentityErr != nil {
+		return result.nodeIdentityErr
+	}
 	assignDistinctRouteQualNames(result.Nodes)
+	ids := make([]string, len(result.Nodes))
+	byID := make(map[string]*Node, len(result.Nodes))
+	for index, node := range result.Nodes {
+		if node == nil {
+			continue
+		}
+		identity := node.IdentityTarget()
+		id := encode(identity)
+		ids[index] = id
+		if first := byID[id]; first != nil {
+			if !first.IdentityTarget().SameNodeIdentity(identity) {
+				return result.recordNodeIdentityConflict(id, first, node)
+			}
+			continue
+		}
+		byID[id] = node
+	}
+	rewriteCanonicalNodeIDs(result, ids, byID)
+	return nil
+}
+
+// rewriteCanonicalNodeIDs installs verified IDs and remaps every dependent record.
+func rewriteCanonicalNodeIDs(result *ExtractionResult, ids []string, first map[string]*Node) {
+	idMap := make(map[string]string, len(result.Nodes))
 	nodes := result.Nodes[:0]
-	for _, node := range result.Nodes {
+	for index, node := range result.Nodes {
 		if node == nil {
 			nodes = append(nodes, node)
 			continue
 		}
 		oldID := node.ID
-		node.InitNodeID()
+		node.ID = ids[index]
 		if oldID != "" {
 			idMap[oldID] = node.ID
 		}
-		if seen[node.ID] {
+		if _, exists := first[node.ID]; !exists {
 			continue
 		}
-		seen[node.ID] = true
+		delete(first, node.ID)
 		nodes = append(nodes, node)
 	}
 	result.Nodes = nodes
@@ -82,12 +116,26 @@ func CanonicalizeNodeIDs(result *ExtractionResult) {
 	result.rebuildIndexes()
 }
 
+// recordNodeIdentityConflict prevents further finalization of an invalid extraction.
+func (result *ExtractionResult) recordNodeIdentityConflict(id string, first, next *Node) error {
+	if result.nodeIdentityErr == nil {
+		result.nodeIdentityErr = fmt.Errorf("%w: %q identifies %s %q at %s:%d:%d and %s %q at %s:%d:%d",
+			ErrNodeIdentityCollision, id,
+			first.Kind, first.Name, first.FilePath, first.StartLine, first.StartCol,
+			next.Kind, next.Name, next.FilePath, next.StartLine, next.StartCol)
+	}
+	return result.nodeIdentityErr
+}
+
 // ValidateCanonicalNodeIDs verifies the final parser node boundary. Every
 // persisted parser node must be resolved and its ID must be reproducible from
 // the node fields; unresolved targets belong only in Edge.To.
 func ValidateCanonicalNodeIDs(result *ExtractionResult) error {
 	if result == nil {
 		return nil
+	}
+	if result.nodeIdentityErr != nil {
+		return result.nodeIdentityErr
 	}
 	for index, node := range result.Nodes {
 		if node == nil {
@@ -96,7 +144,7 @@ func ValidateCanonicalNodeIDs(result *ExtractionResult) error {
 		if !IsResolvedTarget(node.ID) {
 			return fmt.Errorf("node %d has non-canonical persisted ID %q", index, node.ID)
 		}
-		if expected := node.identityToNode().InitToNodeID(); expected != node.ID {
+		if expected := node.IdentityTarget().InitToNodeID(); expected != node.ID {
 			return fmt.Errorf("node %d ID %q does not match canonical identity %q", index, node.ID, expected)
 		}
 	}
