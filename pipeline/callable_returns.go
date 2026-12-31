@@ -236,6 +236,6 @@ func emitReturnedValue(em *tsemitter.NodeEmitter, value returnedValue) {
 		}
 		return
 	}
-	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: value.source, To: basetypes.ToNodeFromID(value.owner),
+	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: value.source, To: em.Result.EndpointIdentity(value.owner),
 		Kind: basetypes.EdgeValueFlow, SourceNode: value.at, Meta: meta}))
 }

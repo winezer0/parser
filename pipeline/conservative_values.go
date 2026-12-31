@@ -58,7 +58,7 @@ func emitConservativeReadWithReferences(em *tsemitter.NodeEmitter, diagnostic ba
 			continue
 		}
 		seen[source] = true
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(read.ID), Kind: basetypes.EdgeValueFlow,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: source, To: read.IdentityTarget(), Kind: basetypes.EdgeValueFlow,
 			SourceFile: read.FilePath, Line: read.StartLine, SourceCol: read.StartCol, Origin: basetypes.OriginASTInferred, Meta: graphcopy.CloneMeta(meta)}))
 	}
 }

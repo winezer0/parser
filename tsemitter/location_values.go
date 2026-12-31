@@ -178,7 +178,7 @@ func (values *LocationValues) Read(access LocationAccess) string {
 		values.refineReadEvidence(result, access.Assumption)
 	}
 	definitions := values.State.Read(access.Location)
-	if len(definitions) == 0 && basetypes.ToNodeFromID(access.Location.ObjectID).NodeKind == basetypes.KindParam {
+	if len(definitions) == 0 && values.emitter.Result.EndpointIdentity(access.Location.ObjectID).NodeKind == basetypes.KindParam {
 		definitions = []valueflow.Value{{ID: access.Location.ObjectID, Candidate: true}}
 	}
 	if len(definitions) == 0 {
@@ -218,7 +218,19 @@ func (values *LocationValues) Emit(from, to string, access LocationAccess, bindi
 	if from == "" || to == "" || from == to {
 		return
 	}
-	values.emitter.Result.AddEdge(values.emitter.Edge(EdgeSpec{From: from, To: basetypes.ToNodeFromID(to), Kind: basetypes.EdgeValueFlow,
+	target := values.emitter.Result.EndpointIdentity(to)
+	if target.ID == "" {
+		diagnostic := basetypes.StageDiagnostic{Code: basetypes.GapOpaqueValueFlow, FilePath: values.emitter.FilePath, Symbol: access.OwnerID, NodeID: to, Count: 1}
+		if access.Node != nil {
+			diagnostic.Line = basetypes.SourceLineFromTreeSitterRow(access.Node.StartPoint().Row)
+			diagnostic.Column = basetypes.SourceColumnFromTreeSitterColumn(access.Node.StartPoint().Column)
+		}
+		quality := &values.emitter.Result.Quality
+		quality.SetOverallStatus(basetypes.StageStatusPartial)
+		quality.AddDiagnostic(diagnostic)
+		return
+	}
+	values.emitter.Result.AddEdge(values.emitter.Edge(EdgeSpec{From: from, To: target, Kind: basetypes.EdgeValueFlow,
 		SourceNode: access.Node, SourceFile: values.emitter.FilePath, Origin: basetypes.OriginASTResolved, Meta: binding.Metadata()}))
 }
 

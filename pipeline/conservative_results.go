@@ -28,7 +28,7 @@ func emitConservativeCallResults(em *tsemitter.NodeEmitter, owners map[string]bo
 		delete(meta, basetypes.MetaCallReceiverValues)
 		meta[basetypes.MetaValueProof], meta[basetypes.MetaCandidate] = basetypes.ValueProofCandidate, true
 		meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionOpaqueCall
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.CallerCallable, To: basetypes.ToNodeFromID(edge.To), Kind: basetypes.EdgeReturnsTo,
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fact.CallerCallable, To: em.Result.EdgeTargetIdentity(edge), Kind: basetypes.EdgeReturnsTo,
 			SourceFile: edge.SourceFile, Line: edge.Line, SourceCol: edge.SourceCol, Origin: basetypes.OriginASTInferred, Meta: meta}))
 	}
 }

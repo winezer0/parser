@@ -11,6 +11,32 @@ import (
 	"github.com/winezer0/parser/tsitter/golang"
 )
 
+// TestLocationValuePathsUseNativeEndpoints preserves materialized IDs and reports missing targets.
+func TestLocationValuePathsUseNativeEndpoints(t *testing.T) {
+	result := &basetypes.ExtractionResult{}
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "value.go", Language: basetypes.LanguageGo, Result: result})
+	values := NewLocationValues(emitter, nil)
+	add := func(kind basetypes.NodeKind, name string) string {
+		node := &basetypes.Node{Kind: kind, Name: name, FilePath: emitter.FilePath, Language: emitter.Language}
+		node.ID = node.IdentityTarget().NativeNodeID()
+		return result.AddNode(node)
+	}
+	input := add(basetypes.KindParam, "input")
+	callback := add(basetypes.KindFunction, "callback")
+	require.Equal(t, []string{input}, opaqueCallContentInputs(result, []string{input, callback}))
+
+	access := LocationAccess{OwnerID: callback}
+	values.Emit(input, callback, access, basetypes.ValueBinding{})
+	require.Len(t, result.Edges, 1)
+	require.Equal(t, callback, result.Edges[0].To)
+	require.False(t, result.Edges[0].HasUnresolvedTarget())
+
+	missing := (basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "missing", IsResolved: true}).NativeNodeID()
+	values.Emit(input, missing, access, basetypes.ValueBinding{})
+	require.Len(t, result.Edges, 1)
+	require.Equal(t, []basetypes.StageDiagnostic{{Code: basetypes.GapOpaqueValueFlow, FilePath: emitter.FilePath, Symbol: callback, NodeID: missing, Count: 1}}, result.Quality.Diagnostics)
+}
+
 // TestPossibleResultObject preserves weak writes and isolates unrelated objects.
 func TestPossibleResultObject(t *testing.T) {
 	parser := sitter.NewParser()

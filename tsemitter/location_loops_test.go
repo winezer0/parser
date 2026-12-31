@@ -107,7 +107,7 @@ func TestLocationLoopReadBudgetReportsTruncation(t *testing.T) {
 	values := NewLocationValues(NewNodeEmitter(NodeEmitterConfig{Result: result, FilePath: "f.go", Language: basetypes.LanguageGo}), state)
 	access := LocationAccess{Node: tree.RootNode(), OwnerID: "owner", Location: valueflow.Location{OwnerID: "owner", ObjectID: "object"}}
 	values.EnterLoop()
-	values.recordLoopRead("read", access)
+	values.recordLoopRead(values.ValueNode(access, basetypes.ValueAccessRead), access)
 	for _, key := range []string{"a", "b"} {
 		location := access.Location
 		location.Key = basetypes.ValueKey{Kind: basetypes.ValueKeyString, Value: key}

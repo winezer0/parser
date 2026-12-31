@@ -1,3 +1,9 @@
+## 2027-01-01 Structured endpoints in shared value-flow emission
+
+Location values, conservative fallback edges and returned callable slots reuse the prepared node or the original edge target facts. Locally emitted native IDs remain intact, and opaque-call content propagation excludes callable inputs by their actual node kind. A missing opaque target records an explicit value-flow gap instead of emitting an anonymous endpoint.
+
+The loop-budget regression previously supplied a synthetic read name without a node. It now creates the real read node before exhausting the same budget and keeps the original single-truncation assertion. The native regression checks the exact target and the separate missing-evidence diagnostic. The emitter and Pipeline passed with 85.2% and 83.2% coverage. Go, JavaScript, TypeScript and Python passed at 90.0%–90.3%.
+
 ## 2027-01-01 Native identity in local endpoint resolution
 
 Local symbol, call and field resolvers inspect declared node and edge facts. A successful binding installs the exact node ID and clears the old target facts. Unknown dynamic field keys and incompatible packages or arities remain unresolved. The node index rejects a conflicting compact ID before another callable consumes that entry, while retaining matching non-local declarations for existing enrichment.
