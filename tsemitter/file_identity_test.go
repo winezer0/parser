@@ -20,7 +20,8 @@ func TestNodeEmitterPreservesEncodedFileIdentity(t *testing.T) {
 			target := basetypes.ToNode{NodeKind: basetypes.KindType, Name: "Controller", PkgName: pkg, Language: basetypes.LanguagePHP, IsResolved: true}
 			edge := em.Edge(EdgeSpec{From: em.FileID, To: target, Kind: basetypes.EdgeDefines})
 			require.Equal(t, file.ID, edge.From)
-			require.Equal(t, pkg, basetypes.ToNodeFromID(edge.From).PkgName)
+			require.Equal(t, pkg, file.PkgName)
+			require.True(t, file.HasNativeIdentity())
 			require.Equal(t, target.ToNodeID(), edge.To)
 		})
 	}

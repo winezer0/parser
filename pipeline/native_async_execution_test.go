@@ -61,7 +61,7 @@ func TestNativeAsyncExecutionFacts(t *testing.T) {
 			positions := make(map[string]bool)
 			awaited := 0
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeCalls || basetypes.ToNodeFromID(edge.To).Name != "selected" {
+				if edge.Kind != basetypes.EdgeCalls || result.EdgeTargetIdentity(edge).Name != "selected" {
 					continue
 				}
 				id, _ := edge.Meta[basetypes.MetaOccurrenceID].(string)
@@ -111,7 +111,7 @@ func TestNativeAsyncClosureOwnership(t *testing.T) {
 			found := false
 			for _, edge := range result.Edges {
 				require.NotEqual(t, basetypes.EdgeSpawns, edge.Kind)
-				name := basetypes.ToNodeFromID(edge.To).Name
+				name := result.EdgeTargetIdentity(edge).Name
 				if edge.Kind == basetypes.EdgeCalls && (name == "selected" || name == "Selected") {
 					require.True(t, closures[edge.From])
 					found = true

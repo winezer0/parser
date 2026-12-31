@@ -40,7 +40,7 @@ void run(const char *input) {
 				if edge.Kind != basetypes.EdgeValueFlow {
 					continue
 				}
-				sourceCandidate = sourceCandidate || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+				sourceCandidate = sourceCandidate || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 				laterRead = laterRead || edge.From == write.ID && edge.Line == 7
 				earlierRead = earlierRead || edge.From == write.ID && (edge.Line == 5 || edge.Line == 8)
 			}
@@ -72,7 +72,7 @@ void run(int input) {
 	for _, edge := range result.Edges {
 		read = read || edge.Kind == basetypes.EdgeValueFlow && edge.From == write.ID && edge.Line == 6
 		before = before || edge.Kind == basetypes.EdgeValueFlow && edge.From == write.ID && edge.Line == 4
-		candidate = candidate || edge.Kind == basetypes.EdgeValueFlow && edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		candidate = candidate || edge.Kind == basetypes.EdgeValueFlow && edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 	}
 	require.True(t, read)
 	require.False(t, before)

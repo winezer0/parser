@@ -268,7 +268,7 @@ int run(Box box, int value) { return box.convert(value); }`
 			continue
 		}
 		calls++
-		if basetypes.IsResolvedTarget(edge.To) {
+		if result.EdgeTargetIdentity(edge).IsResolved {
 			t.Errorf("ambiguous convert call resolved to %q", edge.To)
 		}
 	}

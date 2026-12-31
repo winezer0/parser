@@ -197,7 +197,7 @@ func TestRustLiteralAndParenthesizedFlow(t *testing.T) {
 			var actual []string
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeValueFlow && edge.To == local {
-					actual = append(actual, basetypes.ToNodeFromID(edge.From).Name)
+					actual = append(actual, result.EdgeSourceIdentity(edge).Name)
 				}
 			}
 			if len(actual) != 1 || actual[0] != tc.want {

@@ -114,7 +114,7 @@ fun run(box: Box, input: Int) {
 				if edge == nil || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.NodeKind != basetypes.KindField {
 					t.Fatalf("property access target kind = %q, edge=%#v", target.NodeKind, edge)
 				}
@@ -146,7 +146,7 @@ fun main() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := e.To
+			to := result.EdgeTargetIdentity(e).SymbolName()
 			if strings.Contains(to, "User") && e.Meta != nil {
 				if isCtor, ok := e.Meta[basetypes.MetaIsConstructor].(bool); ok && isCtor {
 					found = true
@@ -179,7 +179,7 @@ fun main() {
 	found := false
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeCalls {
-			to := e.To
+			to := result.EdgeTargetIdentity(e).SymbolName()
 			if strings.Contains(to, "create") && e.Meta != nil {
 				if rcv, ok := e.Meta[basetypes.MetaReceiverType].(string); ok && strings.Contains(rcv, "Factory") {
 					found = true
@@ -236,7 +236,7 @@ func TestKotlinClosureNode(t *testing.T) {
 	if strings.Contains(closureNode.ID, "#closure@+") {
 		t.Fatalf("expected canonical closure ID, got %s", closureNode.ID)
 	}
-	toNode := basetypes.ToNodeFromID(closureNode.ID)
+	toNode := closureNode.IdentityTarget()
 	if toNode.NodeKind != basetypes.KindClosure {
 		t.Fatalf("closure ID kind mismatch: got %q", toNode.NodeKind)
 	}
@@ -275,7 +275,7 @@ func TestKotlinClosureMemberOf(t *testing.T) {
 	}
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && result.EdgeTargetIdentity(e).Name == "runner" {
 			found = true
 			break
 		}

@@ -34,8 +34,8 @@ func TestRustClosureNodeUsesCanonicalID(t *testing.T) {
 	if strings.Contains(closureNode.ID, "#closure@+") {
 		t.Fatalf("closure ID should use canonical ToNode format, got %s", closureNode.ID)
 	}
-	if !strings.HasPrefix(closureNode.ID, basetypes.ResolvedNodePrefix) {
-		t.Fatalf("closure ID should use canonical resolved prefix, got %s", closureNode.ID)
+	if !closureNode.HasNativeIdentity() {
+		t.Fatalf("closure ID should match its native identity, got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
 		t.Fatalf("expected is_closure meta on closure node")
@@ -84,7 +84,7 @@ func TestRustClosureMemberOfUsesCanonicalID(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && result.EdgeTargetIdentity(e).Name == "runner" {
 			found = true
 			break
 		}

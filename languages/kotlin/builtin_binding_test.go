@@ -19,7 +19,7 @@ func TestBareBuiltinHomonymRemainsDeferred(t *testing.T) {
 	}
 	for _, edge := range r.Edges {
 		if edge.Kind == basetypes.EdgeCalls {
-			if !basetypes.IsUnresolvedTarget(edge.To) {
+			if !edge.HasUnresolvedTarget() {
 				t.Fatalf("premature target: %s", edge.To)
 			}
 			return

@@ -21,13 +21,15 @@ func TestCanonicalEndpointRequiresExplicitContext(t *testing.T) {
 			t.Run(test.name+LexicalPosition{Line: 2, Column: column}.Identity(), func(t *testing.T) {
 				node := &Node{Kind: KindFunction, Name: "run", Language: LanguageGo, PkgName: "local", FilePath: "main.go", StartLine: 2, StartCol: 1}
 				node.InitNodeID()
-				target := ToNode{NodeKind: KindFunction, Name: "run", Language: test.language, PkgName: test.pkg, FilePath: "main.go", StartLine: 2, StartCol: column, IsResolved: true}.ToNodeID()
-				result := &ExtractionResult{Nodes: []*Node{node}, Edges: []*Edge{{Kind: EdgeReferences, From: node.ID, To: target}}}
+				target := ToNode{NodeKind: KindFunction, Name: "run", Language: test.language, PkgName: test.pkg, FilePath: "main.go", StartLine: 2, StartCol: column}
+				edge := &Edge{Kind: EdgeReferences, From: node.ID}
+				edge.SetTarget(target)
+				result := &ExtractionResult{Nodes: []*Node{node}, Edges: []*Edge{edge}}
 				CanonicalizeKnownNodeEndpoints(result)
 				if test.matches {
 					require.Equal(t, node.ID, result.Edges[0].To)
 				} else {
-					require.Equal(t, target, result.Edges[0].To)
+					require.Equal(t, target.NativeNodeID(), result.Edges[0].To)
 				}
 			})
 		}

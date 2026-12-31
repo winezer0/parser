@@ -46,7 +46,7 @@ fun run(first: Box, second: Box) { val action = fun() { sink(first.value) }; val
 			callOwners := map[string]bool{}
 			readOwners := map[string]bool{}
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+				if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "sink" {
 					callEdges++
 					if !closures[edge.From] {
 						t.Errorf("sink call owner=%q is not an anonymous function (outer=%q)", edge.From, outerID)
@@ -54,7 +54,7 @@ fun run(first: Box, second: Box) { val action = fun() { sink(first.value) }; val
 					callOwners[edge.From] = true
 				}
 				if edge.Kind == basetypes.EdgeReads {
-					target := basetypes.ToNodeFromID(edge.To)
+					target := result.EdgeTargetIdentity(edge)
 					if target.Name == "value" && target.TypeName == "Box" {
 						fieldReads++
 						if !closures[edge.From] || edge.SourceCol <= 0 {

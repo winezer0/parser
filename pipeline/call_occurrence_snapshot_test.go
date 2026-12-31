@@ -73,7 +73,7 @@ func TestJavaBindingsReceiveCallOccurrencesAfterAllStages(t *testing.T) {
 
 	var call *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.From).Name == "callback_parameter" && basetypes.ToNodeFromID(edge.To).Name == "invoke_callback" {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeSourceIdentity(edge).Name == "callback_parameter" && result.EdgeTargetIdentity(edge).Name == "invoke_callback" {
 			call = edge
 		}
 	}
@@ -84,7 +84,7 @@ func TestJavaBindingsReceiveCallOccurrencesAfterAllStages(t *testing.T) {
 			continue
 		}
 		siteID, _ := edge.Meta[basetypes.MetaCallSiteID].(string)
-		if siteID != call.Meta[basetypes.MetaCallSiteID] || !bindingMatchesCallTarget(edge, call) {
+		if siteID != call.Meta[basetypes.MetaCallSiteID] || !bindingMatchesCallTarget(result, edge, call) {
 			continue
 		}
 		require.Equal(t, call.Meta[basetypes.MetaOccurrenceID], edge.Meta[basetypes.MetaOccurrenceID])
@@ -120,7 +120,7 @@ func TestJavaConditionalReceiverBindingsReceiveCallOccurrences(t *testing.T) {
 
 	var call *basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.From).Name == "caller" && basetypes.ToNodeFromID(edge.To).Name == "read" {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeSourceIdentity(edge).Name == "caller" && result.EdgeTargetIdentity(edge).Name == "read" {
 			call = edge
 		}
 	}
@@ -128,7 +128,7 @@ func TestJavaConditionalReceiverBindingsReceiveCallOccurrences(t *testing.T) {
 
 	matched := 0
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeArgOf || edge.Meta[basetypes.MetaCallerCallable] != call.From || !bindingMatchesCallTarget(edge, call) {
+		if edge.Kind != basetypes.EdgeArgOf || edge.Meta[basetypes.MetaCallerCallable] != call.From || !bindingMatchesCallTarget(result, edge, call) {
 			continue
 		}
 		if edge.Meta[basetypes.MetaCallSiteID] != call.Meta[basetypes.MetaCallSiteID] {
@@ -161,7 +161,7 @@ func TestNestedSameTargetCallFactsKeepExactOccurrences(t *testing.T) {
 
 	var thenCalls []*basetypes.Edge
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "then" {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "then" {
 			thenCalls = append(thenCalls, edge)
 		}
 	}
@@ -177,7 +177,7 @@ func TestNestedSameTargetCallFactsKeepExactOccurrences(t *testing.T) {
 		relevant := false
 		matchedOccurrence := false
 		for _, call := range thenCalls {
-			if edge.Meta[basetypes.MetaCallSiteID] == call.Meta[basetypes.MetaCallSiteID] && bindingMatchesCallTarget(edge, call) {
+			if edge.Meta[basetypes.MetaCallSiteID] == call.Meta[basetypes.MetaCallSiteID] && bindingMatchesCallTarget(result, edge, call) {
 				relevant = true
 				if edge.Meta[basetypes.MetaOccurrenceID] == call.Meta[basetypes.MetaOccurrenceID] {
 					matchedOccurrence = true
@@ -225,7 +225,7 @@ function callback_parameter(callback_parameterInput) {
 		}
 		siteID, _ := edge.Meta[basetypes.MetaCallSiteID].(string)
 		call := callsBySite[siteID]
-		if call == nil || edge.Meta[basetypes.MetaCallerCallable] != call.From || !bindingMatchesCallTarget(edge, call) {
+		if call == nil || edge.Meta[basetypes.MetaCallerCallable] != call.From || !bindingMatchesCallTarget(result, edge, call) {
 			continue
 		}
 		require.NotContains(t, edge.Meta[basetypes.MetaOccurrenceID], "occurrence:0", "matching binding was left with a provisional identity")
@@ -235,7 +235,7 @@ function callback_parameter(callback_parameterInput) {
 	require.Equal(t, 5, checked, "expected the callback arg/result and wrapper args/result to align")
 }
 
-func bindingMatchesCallTarget(edge, call *basetypes.Edge) bool {
+func bindingMatchesCallTarget(result *basetypes.ExtractionResult, edge, call *basetypes.Edge) bool {
 	targets := make([]string, 0, 3)
 	if target, _ := edge.Meta[basetypes.MetaCalleeTarget].(string); target != "" {
 		targets = append(targets, target)
@@ -246,20 +246,21 @@ func bindingMatchesCallTarget(edge, call *basetypes.Edge) bool {
 	if edge.Kind == basetypes.EdgeReturnsTo && edge.From != "" {
 		targets = append(targets, edge.From)
 	}
+	callTarget := result.EdgeTargetIdentity(call)
 	for _, target := range targets {
-		if target == call.To || basetypes.UnresolvedCallTargetMatches(target, call.To) ||
-			basetypes.UnresolvedCallTargetMatches(call.To, target) || sameUnresolvedTargetIdentity(target, call.To) {
+		identity := result.EndpointIdentity(target)
+		if target == call.To || identity.MatchesResolvedCallTarget(callTarget) ||
+			callTarget.MatchesResolvedCallTarget(identity) || sameUnresolvedTargetIdentity(identity, callTarget) {
 			return true
 		}
 	}
 	return false
 }
 
-func sameUnresolvedTargetIdentity(leftID, rightID string) bool {
-	if !basetypes.IsUnresolvedTarget(leftID) || !basetypes.IsUnresolvedTarget(rightID) {
+func sameUnresolvedTargetIdentity(left, right basetypes.ToNode) bool {
+	if left.ID == "" || right.ID == "" || left.IsResolved || right.IsResolved {
 		return false
 	}
-	left, right := basetypes.ToNodeFromID(leftID), basetypes.ToNodeFromID(rightID)
 	if left.NodeKind == "" || !sameInvocationCallableKind(left.NodeKind, right.NodeKind) || left.SymbolName() == "" || left.SymbolName() != right.SymbolName() {
 		return false
 	}

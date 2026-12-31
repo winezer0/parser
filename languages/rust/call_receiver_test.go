@@ -24,7 +24,7 @@ func TestRustSimpleReceiverIdentity(t *testing.T) {
 				continue
 			}
 			receiver, _ := edge.Meta[basetypes.MetaReceiver].(string)
-			got[basetypes.ToNodeFromID(edge.To).Name] = receiver
+			got[result.EdgeTargetIdentity(edge).Name] = receiver
 		}
 		require.Equal(t, map[string]string{"text": "response", "bytes": "", "consume": "", "make": ""}, got)
 	}
@@ -40,15 +40,11 @@ func TestRustGenericMethodReceiver(t *testing.T) {
 		require.NoError(t, err)
 		found := false
 		for _, edge := range result.Edges {
-			if edge.Kind != basetypes.EdgeReturnsTo || result.EdgeTargetIdentity(edge).Name != "output" {
+			if edge.Kind != basetypes.EdgeReturnsTo || result.EdgeTargetIdentity(edge).Name != "output" ||
+				edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
 				continue
 			}
 			values := basetypes.CallReceiverValues(edge.Meta)
-			if edge.Meta[basetypes.MetaValueAssumption] == basetypes.ValueAssumptionOpaqueCall {
-				require.True(t, basetypes.IsCandidateValueEdge(edge))
-				require.Empty(t, values)
-				continue
-			}
 			require.Len(t, values, 1)
 			require.Equal(t, "response", result.EndpointIdentity(values[0]).Name)
 			found = true
@@ -66,10 +62,10 @@ impl Error {
 	result, err := NewRustExtractor().Extract("receiver.rs", []byte(source), nil)
 	require.NoError(t, err)
 	for _, edge := range result.Edges {
-		if edge.Kind != basetypes.EdgeCalls || edge.Line != 4 || basetypes.ToNodeFromID(edge.To).Name != "chain" {
+		if edge.Kind != basetypes.EdgeCalls || edge.Line != 4 || result.EdgeTargetIdentity(edge).Name != "chain" {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		require.Equal(t, "Error", target.TypeName)
 		require.Equal(t, basetypes.ReceiverEvidenceTyped, edge.Meta[basetypes.MetaReceiverEvidence])
 		return

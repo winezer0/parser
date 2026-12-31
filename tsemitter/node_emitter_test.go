@@ -51,9 +51,9 @@ func TestNativeSyntheticEdgeContext(t *testing.T) {
 
 // TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown matches parser placeholders without weakening known scope conflicts.
 func TestSameUnresolvedInvocationTargetTreatsWildcardAsUnknown(t *testing.T) {
-	wildcard := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "*", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()
-	concrete := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.ToNodeID()
-	foreignScope := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "other", IsResolved: false}.ToNodeID()
+	wildcard := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "*", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.InitToNodeID()
+	concrete := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "scope", IsResolved: false}.InitToNodeID()
+	foreignScope := basetypes.ToNode{NodeKind: basetypes.KindMethod, Method: "build", TypeName: "Builder", Language: basetypes.LanguageKotlin, ScopeID: "other", IsResolved: false}.InitToNodeID()
 
 	require.True(t, sameUnresolvedInvocationTarget(basetypes.ToNodeFromID(wildcard), basetypes.ToNodeFromID(concrete)))
 	require.True(t, sameUnresolvedInvocationTarget(basetypes.ToNodeFromID(concrete), basetypes.ToNodeFromID(wildcard)))
@@ -99,11 +99,13 @@ func TestNodeEmitterEdgeUsesTargetResolutionState(t *testing.T) {
 
 // TestNodeEmitterReturnBindingOrigin grades complete bindings without upgrading opaque results.
 func TestNodeEmitterReturnBindingOrigin(t *testing.T) {
-	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo})
-	callee := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "read", IsResolved: true}
-	value := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "value", IsResolved: true}
+	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "flow.go", Language: basetypes.LanguageGo, Result: &basetypes.ExtractionResult{}})
+	callee := emitter.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "read"})
+	value := emitter.Node(NodeSpec{Kind: basetypes.KindLocal, Name: "value"})
+	emitter.Result.AddNode(callee)
+	emitter.Result.AddNode(value)
 	for _, candidate := range []bool{false, true} {
-		meta := map[string]any{basetypes.MetaCallerCallable: "owner", basetypes.MetaCalleeTarget: callee.ToNodeID(),
+		meta := map[string]any{basetypes.MetaCallerCallable: "owner", basetypes.MetaCalleeTarget: callee.ID,
 			basetypes.MetaReturnsToCall: true, basetypes.MetaReturnPosition: 0}
 		want := basetypes.OriginASTResolved
 		if candidate {
@@ -111,10 +113,14 @@ func TestNodeEmitterReturnBindingOrigin(t *testing.T) {
 			meta[basetypes.MetaValueAssumption] = basetypes.ValueAssumptionOpaqueCall
 			want = basetypes.OriginASTInferred
 		}
-		edge := emitter.Edge(EdgeSpec{From: callee.ToNodeID(), To: value, Kind: basetypes.EdgeReturnsTo,
+		edge := emitter.Edge(EdgeSpec{From: callee.ID, To: value.IdentityTarget(), Kind: basetypes.EdgeReturnsTo,
 			Origin: basetypes.OriginASTInferred, Line: 4, SourceCol: 8, Meta: meta})
+		require.Equal(t, callee.ID, edge.From)
+		require.Equal(t, value.ID, edge.To)
+		require.True(t, emitter.Result.EndpointIdentity(edge.From).IsResolved)
+		require.True(t, emitter.Result.EndpointIdentity(edge.To).IsResolved)
 		if edge.Origin != want {
-			t.Fatalf("candidate=%t origin=%q, want %q", candidate, edge.Origin, want)
+			t.Fatalf("candidate=%t origin=%q, want %q, fact=%+v", candidate, edge.Origin, want, basetypes.DataflowFactFromEdge(edge))
 		}
 	}
 }
@@ -169,11 +175,11 @@ func TestApplyParserContextToToNodeAffectsGeneratedID(t *testing.T) {
 	basetypes.ApplyParserContextToToNode(&toNode, parserContextFixture())
 	id := toNode.ToNodeID()
 
-	for _, marker := range []string{"[ScopeID:scope-1]"} {
-		if !strings.Contains(id, marker) {
-			t.Fatalf("expected id %q to contain %q", id, marker)
-		}
-	}
+	unscoped := toNode
+	unscoped.ScopeID = ""
+	require.NotEqual(t, unscoped.NativeNodeID(), id)
+	require.Equal(t, "scope-1", toNode.ScopeID)
+	require.Equal(t, toNode.NativeNodeID(), id)
 }
 
 func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
@@ -190,9 +196,8 @@ func TestNodeEmitterNewNodeAppliesParserContext(t *testing.T) {
 	if node.ID != id || node.RepoPrefix != "repo-a" || node.Meta[basetypes.MetaModuleLanguage] != "go" {
 		t.Fatalf("unexpected node context: id=%q node=%#v", id, node)
 	}
-	if !strings.Contains(id, "[ScopeID:scope-1]") {
-		t.Fatalf("expected generated id to contain scope ID, got %q", id)
-	}
+	require.Equal(t, "scope-1", node.ScopeID)
+	require.True(t, node.HasNativeIdentity())
 }
 
 func TestNodeEmitterNodeBuildsCanonicalID(t *testing.T) {
@@ -202,7 +207,7 @@ func TestNodeEmitterNodeBuildsCanonicalID(t *testing.T) {
 
 	id := em.Result.AddNode(node)
 
-	parsed := basetypes.ToNodeFromID(id)
+	parsed := result.EndpointIdentity(id)
 	if id == "custom-id" || node.ID != id || parsed.Name != "Run" || parsed.ScopeID != "scope-1" {
 		t.Fatalf("expected canonical id to be regenerated, got %q/%q", id, node.ID)
 	}
@@ -219,7 +224,7 @@ func TestNodeEmitterNodeIDAppliesParserContext(t *testing.T) {
 
 	id := node.ID
 
-	if node.ID != id || !strings.Contains(id, "[ScopeID:scope-1]") {
+	if !node.HasNativeIdentity() || node.ScopeID != "scope-1" {
 		t.Fatalf("expected context-aware node id, got %q node=%#v", id, node)
 	}
 	if node.RepoPrefix != "repo-a" || node.ProjectID != "proj-1" || node.Meta[basetypes.MetaProjectID] != nil {
@@ -233,9 +238,9 @@ func TestNodeEmitterToNodeIDAppliesParserContext(t *testing.T) {
 
 	id := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindModule, Name: "fmt", IsResolved: false})
 
-	if !strings.Contains(id, "[ScopeID:scope-1]") {
-		t.Fatalf("expected context-aware ToNode ID, got %q", id)
-	}
+	target := result.EndpointIdentity(id)
+	require.Equal(t, "scope-1", target.ScopeID)
+	require.Equal(t, target.NativeNodeID(), target.ID)
 }
 
 func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
@@ -248,7 +253,7 @@ func TestNodeEmitterNewEdgeAppliesParserContext(t *testing.T) {
 		t.Fatalf("expected one edge, got %d", len(result.Edges))
 	}
 	edge := result.Edges[0]
-	if !strings.Contains(edge.To, "[ScopeID:scope-1]") || edge.Meta[basetypes.MetaModuleRoot] != "/workspace/app" {
+	if edge.TargetIdentity().ScopeID != "scope-1" || edge.Meta[basetypes.MetaModuleRoot] != "/workspace/app" {
 		t.Fatalf("expected edge To/meta context, got to=%q meta=%#v", edge.To, edge.Meta)
 	}
 }
@@ -351,7 +356,7 @@ func TestNodeEmitterEdgeAppliesContextToUnresolvedTo(t *testing.T) {
 
 	em.Result.AddEdge(edge)
 
-	if !strings.Contains(edge.To, "[ScopeID:scope-1]") {
+	if edge.TargetIdentity().ScopeID != "scope-1" {
 		t.Fatalf("expected enriched To to contain scope ID, got %q", edge.To)
 	}
 	if edge.SourceFile != "main.go" || edge.Meta[basetypes.MetaWorkspaceID] != "ws-1" {

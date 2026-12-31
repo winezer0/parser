@@ -27,7 +27,7 @@ func TestRustSameLineIndexAccessKeepsCallableOwner(t *testing.T) {
 		if edge.Line != 1 || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 			continue
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.TypeName != "values[]" || (to.Name != "0" && to.Name != "1") {
 			continue
 		}
@@ -61,7 +61,7 @@ func TestRustGlobalIndexDoesNotClaimSameLineFunction(t *testing.T) {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeReads && edge.Line == 1 {
-			to := basetypes.ToNodeFromID(edge.To)
+			to := result.EdgeTargetIdentity(edge)
 			if to.Name == "0" && to.TypeName == "[1, 2][]" {
 				t.Errorf("global index assigned to a function: %+v", edge)
 			}

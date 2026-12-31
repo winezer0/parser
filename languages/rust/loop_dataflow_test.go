@@ -16,7 +16,7 @@ func TestRsDataflow_LoopCallReturnsToLocal(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		if basetypes.ToNodeFromID(edge.From).Name == "source" && basetypes.ToNodeFromID(edge.To).Name == "result" {
+		if result.EdgeSourceIdentity(edge).Name == "source" && result.EdgeTargetIdentity(edge).Name == "result" {
 			return
 		}
 	}

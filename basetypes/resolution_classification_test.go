@@ -43,8 +43,8 @@ func TestResolutionStateName(t *testing.T) {
 
 // TestEffectiveEdgeResolutionState prioritizes persisted state over endpoint shape.
 func TestEffectiveEdgeResolutionState(t *testing.T) {
-	resolved := ToNode{NodeKind: KindFunction, Name: "target", IsResolved: true}.ToNodeID()
-	unresolved := ToNode{NodeKind: KindFunction, Name: "target"}.ToNodeID()
+	resolved := ToNode{NodeKind: KindFunction, Name: "target", IsResolved: true}.InitToNodeID()
+	unresolved := ToNode{NodeKind: KindFunction, Name: "target"}.InitToNodeID()
 	tests := []struct {
 		name string
 		edge *Edge

@@ -27,10 +27,10 @@ func TestRustActualResultProjection(t *testing.T) {
 			require.NoError(t, err)
 			got := map[string][2]bool{}
 			for _, edge := range result.Edges {
-				if edge.Kind != basetypes.EdgeReturnsTo || edge.Meta[basetypes.MetaReturnsToCall] != true || basetypes.ToNodeFromID(edge.To).NodeKind != basetypes.KindLocal {
+				if edge.Kind != basetypes.EdgeReturnsTo || edge.Meta[basetypes.MetaReturnsToCall] != true || result.EdgeTargetIdentity(edge).NodeKind != basetypes.KindLocal {
 					continue
 				}
-				got[basetypes.ToNodeFromID(edge.To).Name] = [2]bool{edge.Meta[basetypes.MetaCallResultAwaited] == true, edge.Meta[basetypes.MetaCallResultSucceeded] == true}
+				got[result.EdgeTargetIdentity(edge).Name] = [2]bool{edge.Meta[basetypes.MetaCallResultAwaited] == true, edge.Meta[basetypes.MetaCallResultSucceeded] == true}
 			}
 			require.Equal(t, map[string][2]bool{"pending": {false, false}, "result": {true, false}, "success": {true, true}, "sync": {false, true}, "nested": {true, true}}, got)
 		})

@@ -68,12 +68,12 @@ func nativeAwaitBindingSnapshot(t *testing.T, result *basetypes.ExtractionResult
 	seen := map[string]bool{}
 	var snapshot []string
 	for _, edge := range result.Edges {
-		target := basetypes.ToNodeFromID(edge.To).Name
+		target := result.EdgeTargetIdentity(edge).Name
 		callee, ok := wanted[target]
 		if !ok {
 			continue
 		}
-		from := basetypes.ToNodeFromID(edge.From)
+		from := result.EdgeSourceIdentity(edge)
 		if from.Name != callee {
 			continue
 		}

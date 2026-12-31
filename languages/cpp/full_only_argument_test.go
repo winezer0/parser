@@ -33,7 +33,7 @@ void run(int item) { sink(item); }
 			continue
 		}
 		count++
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if edge.From != paramID || to.Name != "sink" || edge.Meta[basetypes.MetaArgIndex] != 1 {
 			t.Errorf("full-only argument=%#v target=%#v", edge, to)
 		}
@@ -93,7 +93,7 @@ void run(int item = 42) { sink(item); }
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeArgOf && edge.Line == 2 && edge.From == paramID {
-			if to := basetypes.ToNodeFromID(edge.To); to.Name == "sink" && edge.Meta[basetypes.MetaArgIndex] == 1 {
+			if to := result.EdgeTargetIdentity(edge); to.Name == "sink" && edge.Meta[basetypes.MetaArgIndex] == 1 {
 				return
 			}
 		}

@@ -39,7 +39,7 @@ func EnclosingFromID(id string, kind NodeKind) (ownerID, ownerName string) {
 		Name:     tn.TypeName,
 		FilePath: tn.FilePath,
 	}
-	ownerID = ownerTn.ToNodeID()
+	ownerID = ownerTn.InitToNodeID()
 	return
 }
 

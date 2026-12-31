@@ -150,7 +150,7 @@ func TestRustGenericMultipleBoundsEmitTypedAsEdges(t *testing.T) {
 		if edge.From != genericID || edge.Kind != basetypes.EdgeTypedAs {
 			continue
 		}
-		found[basetypes.ToNodeFromID(edge.To).Name] = true
+		found[result.EdgeTargetIdentity(edge).Name] = true
 	}
 	if !found["Clone"] || !found["Send"] {
 		t.Fatalf("typed_as bounds = %#v, want Clone and Send", found)

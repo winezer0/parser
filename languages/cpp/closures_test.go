@@ -43,7 +43,7 @@ func TestCppClosureNode(t *testing.T) {
 	if closureNode.ID != expectedID {
 		t.Fatalf("closure ID mismatch, got %s want %s", closureNode.ID, expectedID)
 	}
-	if strings.Contains(closureNode.ID, "#closure@+") {
+	if strings.Contains(closureNode.Name, "#closure@+") {
 		t.Fatalf("closure ID should use canonical format, got %s", closureNode.ID)
 	}
 	if closureNode.Meta == nil || closureNode.Meta[basetypes.MetaIsClosure] != true {
@@ -76,7 +76,7 @@ func TestCppClosureMemberOf(t *testing.T) {
 
 	var found bool
 	for _, e := range result.Edges {
-		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && strings.Contains(e.To, "runner") {
+		if e.Kind == basetypes.EdgeMemberOf && e.From == closureID && result.EdgeTargetIdentity(e).Name == "runner" {
 			found = true
 			break
 		}

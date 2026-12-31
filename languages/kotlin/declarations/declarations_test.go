@@ -102,7 +102,7 @@ func TestAnnotationAndRelationEmission(t *testing.T) {
 	var relations []string
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeExtends || edge.Kind == basetypes.EdgeImplements {
-			relations = append(relations, string(edge.Kind)+":"+basetypes.ToNodeFromID(edge.To).Name)
+			relations = append(relations, string(edge.Kind)+":"+result.EdgeTargetIdentity(edge).Name)
 		}
 	}
 	require.Equal(t, []string{string(basetypes.EdgeExtends) + ":Base", string(basetypes.EdgeImplements) + ":Runnable"}, relations)

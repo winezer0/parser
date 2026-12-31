@@ -3,7 +3,7 @@ package basetypes
 import "testing"
 
 // TestNodeIDConsistency verifies that identical structured nodes generate stable IDs
-// and that the ID can be reconstructed through ToNode.
+// and that the ID matches the structured ToNode.
 func TestNodeIDConsistency(t *testing.T) {
 	argCount := ExactArity(2)
 	first := &Node{Kind: KindMethod, Name: "Run", QualName: "pkg.Worker.Run", FilePath: "pkg/worker.go", StartLine: 7, StartCol: 3, Language: LanguageGo, PkgName: "pkg", TypeName: "Worker", ScopeID: "scope-1", ArgCount: &argCount}
@@ -13,9 +13,11 @@ func TestNodeIDConsistency(t *testing.T) {
 	if firstID != secondID {
 		t.Fatalf("equal nodes generated different IDs: %q != %q", firstID, secondID)
 	}
-	parsed := ToNodeFromID(firstID)
-	if parsed.ToNodeID() != firstID {
-		t.Fatalf("Node ID round trip changed: %q != %q", parsed.ToNodeID(), firstID)
+	if !first.HasNativeIdentity() || first.IdentityTarget().ToNodeID() != firstID {
+		t.Fatalf("node ID does not match its structured identity: %q", firstID)
+	}
+	if got := ToNodeFromID(firstID); got.ID != "" {
+		t.Fatalf("native ID unexpectedly decoded into a node: %+v", got)
 	}
 }
 
@@ -34,8 +36,8 @@ func TestNodeIDRecomputesAfterIdentityChange(t *testing.T) {
 	if first == second {
 		t.Fatalf("NodeID returned stale ID after identity change: %q", second)
 	}
-	if got := ToNodeFromID(second).Name; got != "Serve" {
-		t.Fatalf("recomputed NodeID name = %q, want Serve", got)
+	if want := node.IdentityTarget().NativeNodeID(); second != want {
+		t.Fatalf("recomputed NodeID = %q, want %q", second, want)
 	}
 }
 
@@ -82,7 +84,7 @@ func TestNodeIDCollisionDimensions(t *testing.T) {
 }
 
 // TestPersistedNodeIdentityMatchesToNodeEncoding locks the persisted-node adapter
-// to the existing ToNode codec without introducing a second identity format.
+// to the native ToNode codec.
 func TestPersistedNodeIdentityMatchesToNodeEncoding(t *testing.T) {
 	argCount := ExactArity(2)
 	node := &Node{
@@ -122,7 +124,7 @@ func TestPersistedNodeIdentityMatchesToNodeEncoding(t *testing.T) {
 	if got := node.InitNodeID(); got != want {
 		t.Fatalf("persisted node ID = %q, want ToNode encoding %q", got, want)
 	}
-	if !IsResolvedTarget(node.ID) {
+	if !node.HasNativeIdentity() || !node.IdentityTarget().IsResolved {
 		t.Fatalf("persisted node ID is not resolved: %q", node.ID)
 	}
 }
@@ -130,12 +132,17 @@ func TestPersistedNodeIdentityMatchesToNodeEncoding(t *testing.T) {
 // TestUnresolvedTargetIDRemainsUnresolved locks unresolved edge-target encoding.
 func TestUnresolvedTargetIDRemainsUnresolved(t *testing.T) {
 	target := ToNode{NodeKind: KindFunction, Name: "Missing", Language: LanguageGo}
-	id := target.ToNodeID()
-	parsed := ToNodeFromID(id)
-	if !IsCanonicalUnresolvedTarget(id) || parsed.IsResolved {
-		t.Fatalf("unresolved target changed state: %q", id)
+	edge := &Edge{Kind: EdgeCalls}
+	edge.SetTarget(target)
+	parsed, ok := edge.UnresolvedTargetInfo()
+	if !ok || parsed.IsResolved || parsed.ID != target.NativeNodeID() {
+		t.Fatalf("unresolved target changed state: %+v", parsed)
 	}
-	if got := parsed.ToNodeID(); got != id {
-		t.Fatalf("unresolved target round trip = %q, want %q", got, id)
+	if got := parsed.ToNodeID(); got != edge.To {
+		t.Fatalf("unresolved target round trip = %q, want %q", got, edge.To)
+	}
+	historical := target.InitToNodeID()
+	if got := ToNodeFromID(historical).ToNodeID(); got != historical {
+		t.Fatalf("historical target round trip = %q, want %q", got, historical)
 	}
 }

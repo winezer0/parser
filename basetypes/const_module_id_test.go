@@ -57,7 +57,7 @@ func TestModuleNodeID(t *testing.T) {
 				Language:   tt.ecosystem,
 				Version:    tt.version,
 				IsResolved: true,
-			}.ToNodeID()
+			}.InitToNodeID()
 			// ParseUnifiedNodeID validates fields after a round trip without depending on string field order.
 			tn := ToNodeFromID(got)
 			if tn.NodeKind != KindModule {

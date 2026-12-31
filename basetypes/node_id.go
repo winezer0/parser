@@ -2,14 +2,14 @@ package basetypes
 
 import "strconv"
 
-// InitNodeID generates the strict persisted-node ID from the node's own fields.
+// InitNodeID generates the native persisted-node ID from the node's own fields.
 // It always recomputes the ID so changes to identity fields cannot leave a stale
 // canonical ID in place.
 func (t *Node) InitNodeID() string {
 	if t == nil {
 		return ""
 	}
-	t.ID = encodePreparedNodeIdentity(t.IdentityTarget())
+	t.ID = t.IdentityTarget().NativeNodeID()
 	return t.ID
 }
 

@@ -37,7 +37,7 @@ fn run(mut item: Unknown, input: i32) { sink(item.value); item.value += input; }
 				if edge.From != ownerID || edge.Line != 2 || (edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites) {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.IsResolved || target.Name != "value" || target.TypeName != "Unknown" {
 					t.Fatalf("field edge target=%+v", target)
 				}

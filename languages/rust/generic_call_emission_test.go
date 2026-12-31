@@ -31,7 +31,7 @@ func TestGenericCallEmissionPreservesShape(t *testing.T) {
 				}
 			}
 			require.Len(t, calls, 1)
-			target := basetypes.ToNodeFromID(calls[0].To)
+			target := result.EdgeTargetIdentity(calls[0])
 			name := target.Name
 			if target.Method != "" {
 				name = target.Method

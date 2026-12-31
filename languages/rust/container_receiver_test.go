@@ -28,7 +28,7 @@ func TestRustContainerReceiverIdentity(t *testing.T) {
 					continue
 				}
 				seen = true
-				if edge.Meta[basetypes.MetaReceiverType] != tc.owner || basetypes.IsResolvedTarget(edge.To) {
+				if edge.Meta[basetypes.MetaReceiverType] != tc.owner || result.EdgeTargetIdentity(edge).IsResolved {
 					t.Fatalf("unexpected container call: %+v", edge)
 				}
 			}
@@ -36,7 +36,7 @@ func TestRustContainerReceiverIdentity(t *testing.T) {
 				t.Fatal("missing container call")
 			}
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeReads && basetypes.IsResolvedTarget(edge.To) && basetypes.ToNodeFromID(edge.To).Name == "name" {
+				if edge.Kind == basetypes.EdgeReads && result.EdgeTargetIdentity(edge).IsResolved && result.EdgeTargetIdentity(edge).Name == "name" {
 					t.Fatalf("container selected element field: %+v", edge)
 				}
 			}
@@ -55,7 +55,7 @@ func TestRustSmartPointerOwnMemberPrecedesDeref(t *testing.T) {
 	}
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeCalls && edge.Meta[basetypes.MetaReceiver] == "value" {
-			if edge.Meta[basetypes.MetaReceiverType] != "Box" || !basetypes.IsResolvedTarget(edge.To) {
+			if edge.Meta[basetypes.MetaReceiverType] != "Box" || !result.EdgeTargetIdentity(edge).IsResolved {
 				t.Fatalf("own member lost: %+v", edge)
 			}
 			return
@@ -87,7 +87,7 @@ func TestRustSmartPointerDerefRequiresStandardIdentity(t *testing.T) {
 			}
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeCalls && edge.Meta[basetypes.MetaReceiver] == "value" {
-					if basetypes.IsResolvedTarget(edge.To) != tc.resolved {
+					if result.EdgeTargetIdentity(edge).IsResolved != tc.resolved {
 						t.Fatalf("pointer identity mismatch: %+v", edge)
 					}
 					if tc.resolved && edge.Meta[basetypes.MetaReceiverType] != "User" {

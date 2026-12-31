@@ -40,7 +40,7 @@ func TestKotlinOpaqueArrayCall(t *testing.T) {
 				if edge.Kind != basetypes.EdgeValueFlow {
 					continue
 				}
-				sourceCandidate = sourceCandidate || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+				sourceCandidate = sourceCandidate || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "input" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 				laterRead = laterRead || edge.From == write.ID && edge.Line == 7
 				unrelatedRead = unrelatedRead || edge.From == write.ID && (edge.Line == 5 || edge.Line == 8)
 			}

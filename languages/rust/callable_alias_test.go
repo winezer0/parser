@@ -36,7 +36,7 @@ func TestRustCallableAliasUsesInitializer(t *testing.T) {
 				calls++
 				require.Empty(t, dynamicdispatch.FactFromEdge(edge).Mechanism)
 				if test.target == "" {
-					require.True(t, basetypes.IsUnresolvedTarget(edge.To), "%s %+v", edge.To, edge.Meta)
+					require.True(t, edge.HasUnresolvedTarget(), "%s %+v", edge.To, edge.Meta)
 					continue
 				}
 				target := result.NodeByID(edge.To)

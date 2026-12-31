@@ -1,7 +1,6 @@
 package rust
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -39,23 +38,24 @@ func TestExtractFunction(t *testing.T) {
 	if funcNode.Meta[basetypes.MetaReturnType] != "String" {
 		t.Fatalf("expected return_type String, got %#v", funcNode.Meta[basetypes.MetaReturnType])
 	}
-	assertRustTypeShapeTargetKind(t, result.Edges, funcNode.ID, basetypes.EdgeReturns, "String")
-	assertRustTypeShapeTargetKind(t, result.Edges, "", basetypes.EdgeTypedAs, "i32")
+	assertRustTypeShapeTargetKind(t, result, funcNode.ID, basetypes.EdgeReturns, "String")
+	assertRustTypeShapeTargetKind(t, result, "", basetypes.EdgeTypedAs, "i32")
 }
 
-func assertRustTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from string, kind basetypes.EdgeKind, name string) {
+func assertRustTypeShapeTargetKind(t *testing.T, result *basetypes.ExtractionResult, from string, kind basetypes.EdgeKind, name string) {
 	t.Helper()
-	for _, edge := range edges {
+	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != kind {
 			continue
 		}
 		if from != "" && edge.From != from {
 			continue
 		}
-		if strings.Contains(edge.To, "::[type]::["+name+"]") {
+		target := result.EdgeTargetIdentity(edge)
+		if target.NodeKind == basetypes.KindType && target.SymbolName() == name {
 			return
 		}
-		if strings.Contains(edge.To, "::[function]::["+name+"]") {
+		if target.NodeKind == basetypes.KindFunction && target.SymbolName() == name {
 			t.Fatalf("%s target %q must use KindType, not KindFunction", kind, edge.To)
 		}
 	}
@@ -300,7 +300,7 @@ func TestExtractConsoleMacroCall(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeCalls {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.NodeKind == basetypes.KindFunction && target.Name == "println" &&
 			target.SystemLayer == basetypes.SystemLayerStdlib && target.PkgName == rustStdPackage && target.Language == basetypes.LanguageRust {
 			return

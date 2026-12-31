@@ -182,6 +182,9 @@ func applySystemResolutionEvidence(edge *basetypes.Edge, source system.EvidenceS
 		return
 	}
 	edge.ResolutionEvidence |= basetypes.EvidenceSystemCatalog
+	if edge.Origin == basetypes.OriginASTInferredFallback {
+		edge.Origin = basetypes.OriginASTInferred
+	}
 	if isCallContextEdge(edge.Kind) && target.NodeKind == basetypes.KindFunction &&
 		(source == system.EvidenceBuiltin || source == system.EvidenceIdentity && target.SystemLayer == basetypes.SystemLayerBuiltin) {
 		if basetypes.OriginScore(edge.Origin) < basetypes.OriginScore(basetypes.OriginASTResolved) {

@@ -28,7 +28,7 @@ func checkUnknownCallResultObligation(t *testing.T, kind basetypes.NodeKind) {
 		result.AddNode(owner)
 		result.AddNode(value)
 		target := basetypes.ToNode{NodeKind: kind, Name: "Unknown", Language: basetypes.LanguageGo}
-		original := em.Edge(tsemitter.EdgeSpec{From: target.ToNodeID(), To: basetypes.ToNodeFromID(value.ID), Kind: basetypes.EdgeReturnsTo, Line: 2, SourceCol: 3,
+		original := em.Edge(tsemitter.EdgeSpec{From: em.ToNodeID(target), To: value.IdentityTarget(), Kind: basetypes.EdgeReturnsTo, Line: 2, SourceCol: 3,
 			Meta: map[string]any{basetypes.MetaCallerCallable: owner.ID, basetypes.MetaReturnsToCall: true, basetypes.MetaReturnPosition: 1}})
 		result.AddEdge(original)
 		emitConservativeCallResults(em, map[string]bool{owner.ID: admitted})

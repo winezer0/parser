@@ -131,7 +131,7 @@ func TestRustUnknownDispatchCannotSelectSameSpelledMembers(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, edge := range result.Edges {
-			if edge.Kind == basetypes.EdgeCalls && (basetypes.ToNodeFromID(edge.To).IsResolved || edge.Meta[basetypes.MetaReceiverType] != nil) {
+			if edge.Kind == basetypes.EdgeCalls && (result.EdgeTargetIdentity(edge).IsResolved || edge.Meta[basetypes.MetaReceiverType] != nil) {
 				t.Fatalf("unknown source dispatch resolved: %+v", edge)
 			}
 		}

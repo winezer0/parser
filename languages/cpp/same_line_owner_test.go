@@ -80,7 +80,7 @@ void first() { Alpha item; item.ping(); } void second() { Beta item; item.pong()
 		if edge.Kind != basetypes.EdgeCalls || edge.Line != 2 {
 			continue
 		}
-		method := basetypes.ToNodeFromID(edge.To).Method
+		method := result.EdgeTargetIdentity(edge).Method
 		if method == "" {
 			for _, node := range result.Nodes {
 				if node.ID == edge.To {

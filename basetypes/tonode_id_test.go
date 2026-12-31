@@ -27,7 +27,7 @@ func TestEcosysRoundTrip(t *testing.T) {
 				Ecosys:     tc.ecosys,
 				IsResolved: true,
 			}
-			id := tn.ToNodeID()
+			id := tn.InitToNodeID()
 			parsed := ToNodeFromID(id)
 			if parsed.Ecosys != tc.ecosys {
 				t.Errorf("Ecosys round-trip failed: got %q, want %q", parsed.Ecosys, tc.ecosys)
@@ -64,7 +64,7 @@ func TestNegativePositionRoundTrip(t *testing.T) {
 				Language:   LanguageGo,
 				IsResolved: tc.resolved,
 			}
-			id := tn.ToNodeID()
+			id := tn.InitToNodeID()
 			parsed := ToNodeFromID(id)
 			if parsed.StartLine != tc.wantLine {
 				t.Errorf("StartLine round-trip failed: got %d, want %d (id=%s)", parsed.StartLine, tc.wantLine, id)
@@ -256,7 +256,7 @@ func TestStrictCanonicalIDStructureValidation(t *testing.T) {
 				return
 			}
 
-			parsed := ToNodeFromID(got)
+			parsed := ToNodeFromID(tc.to.InitToNodeID())
 			if parsed.Ecosys != tc.wantEcosys {
 				t.Fatalf("Ecosys = %q, want %q", parsed.Ecosys, tc.wantEcosys)
 			}
@@ -281,7 +281,7 @@ func TestRescopeToNodeIDPreservesExtensions(t *testing.T) {
 		StartLine: 7, StartCol: 2, PkgName: "pkg", TypeName: "Worker",
 		ImportType: ImportTypeModule, Alias: "w", Version: "v1", ScopeID: "old",
 		Language: LanguageGo, IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	got := ToNodeFromID(RescopeToNodeID(id, "new"))
 	if got.ID == "" || got.ScopeID != "new" {
@@ -352,13 +352,13 @@ func TestToNodeIDRoundTripsSystemLayer(t *testing.T) {
 		NodeKind: KindFunction, Name: "Println", Language: LanguageGo,
 		PkgName: "fmt", SystemLayer: SystemLayerStdlib, IsResolved: true,
 	}
-	parsed := ToNodeFromID(original.ToNodeID())
+	parsed := ToNodeFromID(original.InitToNodeID())
 	if parsed.SystemLayer != SystemLayerStdlib || parsed.PkgName != "fmt" {
 		t.Fatalf("system identity = %#v", parsed)
 	}
 
 	builtin := ToNode{NodeKind: KindFunction, Name: "len", Language: LanguageGo, SystemLayer: SystemLayerBuiltin, IsResolved: true}
-	if got := ToNodeFromID(builtin.ToNodeID()); got.SystemLayer != SystemLayerBuiltin || got.PkgName != "" {
+	if got := ToNodeFromID(builtin.InitToNodeID()); got.SystemLayer != SystemLayerBuiltin || got.PkgName != "" {
 		t.Fatalf("builtin identity = %#v", got)
 	}
 }

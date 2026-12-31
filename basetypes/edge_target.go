@@ -84,6 +84,8 @@ func (e *Edge) RescopeTarget(scopeID string) {
 	target.ScopeID = scopeID
 	if nativeErr == nil {
 		target.ID = target.NativeNodeID()
+	} else {
+		target.ID = target.InitToNodeID()
 	}
 	e.SetTarget(target)
 }

@@ -85,7 +85,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 					node.Meta[basetypes.MetaLexicalSnapshot] = strings.Replace(wire, current, `"version":5`, 1)
 				}
 			}
-			if got := snapshotDigest(extractionSnapshot(first)); got != fixture.expectedDigest {
+			if got := snapshotDigest(historicalIdentitySnapshot(first)); got != fixture.expectedDigest {
 				t.Fatalf("snapshot digest = %s, want %s", got, fixture.expectedDigest)
 			}
 			if fixture.filePath == "main.go" {
@@ -98,7 +98,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 						delete(node.Meta, basetypes.MetaLexicalDeclaration)
 					}
 				}
-				if got := snapshotDigest(extractionSnapshot(first)); got != "63c526555ae89ad7b50b3824489b5f0e489ea6f4823da92dbdce147c507e3c15" {
+				if got := snapshotDigest(historicalIdentitySnapshot(first)); got != "63c526555ae89ad7b50b3824489b5f0e489ea6f4823da92dbdce147c507e3c15" {
 					t.Fatalf("Go graph changed beyond declaration identity: %s", got)
 				}
 			}
@@ -114,7 +114,7 @@ func TestRepeatedExtractionPreservesNodeAndEdgeSnapshot(t *testing.T) {
 					delete(node.Meta, basetypes.MetaCPPDefinition)
 					delete(node.Meta, basetypes.MetaCPPOutOfLine)
 				}
-				if got := snapshotDigest(extractionSnapshot(first)); got != "1931bbfab8ed21bcce8e98feeb47747ef5e45bebb7655e75395905deff677bd2" {
+				if got := snapshotDigest(historicalIdentitySnapshot(first)); got != "1931bbfab8ed21bcce8e98feeb47747ef5e45bebb7655e75395905deff677bd2" {
 					t.Fatalf("C++ legacy graph changed beyond redeclaration facts: %s", got)
 				}
 			}
@@ -179,7 +179,7 @@ func TestCSharpLexicalMetadataRoundTrip(t *testing.T) {
 	if len(checked) != len(declarations) {
 		t.Fatalf("checked %d exact declarations, want %d", len(checked), len(declarations))
 	}
-	if got := snapshotDigest(extractionSnapshot(result)); got != "6261cbfe6c77c5d64a44ccc9ed8cadd812a360a4962ace8b85458eab724c84b2" {
+	if got := snapshotDigest(historicalIdentitySnapshot(result)); got != "6261cbfe6c77c5d64a44ccc9ed8cadd812a360a4962ace8b85458eab724c84b2" {
 		t.Fatalf("C# graph with exact declaration spans changed: %s", got)
 	}
 }
@@ -256,6 +256,44 @@ func extractionSnapshot(result *basetypes.ExtractionResult) extractionSnapshotVa
 	}
 	for _, edge := range result.Edges {
 		snapshot.Edges = append(snapshot.Edges, marshalSnapshotRecord(edge))
+	}
+	sort.Strings(snapshot.Nodes)
+	sort.Strings(snapshot.Edges)
+	return snapshot
+}
+
+// historicalIdentitySnapshot projects native declarations and virtual endpoints into
+// the archived encoding for comparison with independent saved fixture digests.
+func historicalIdentitySnapshot(result *basetypes.ExtractionResult) extractionSnapshotValue {
+	ids := make(map[string]string, len(result.Nodes))
+	for _, node := range result.Nodes {
+		ids[node.ID] = node.IdentityTarget().InitToNodeID()
+	}
+	for _, edge := range result.Edges {
+		for _, endpoint := range []*basetypes.ToNode{edge.UnresolvedSource, edge.UnresolvedTarget, edge.SyntheticTarget} {
+			if endpoint != nil && ids[endpoint.ID] == "" {
+				ids[endpoint.ID] = endpoint.InitToNodeID()
+			}
+		}
+	}
+	pairs := make([]string, 0, 2*len(ids))
+	for id, historical := range ids {
+		if id != "" && id != historical {
+			pairs = append(pairs, id, historical)
+		}
+	}
+	replacer := strings.NewReplacer(pairs...)
+	snapshot := extractionSnapshotValue{
+		Nodes: make([]string, 0, len(result.Nodes)),
+		Edges: make([]string, 0, len(result.Edges)),
+	}
+	for _, node := range result.Nodes {
+		snapshot.Nodes = append(snapshot.Nodes, replacer.Replace(marshalSnapshotRecord(node)))
+	}
+	for _, edge := range result.Edges {
+		historical := *edge
+		historical.UnresolvedSource, historical.SyntheticTarget = nil, nil
+		snapshot.Edges = append(snapshot.Edges, replacer.Replace(marshalSnapshotRecord(&historical)))
 	}
 	sort.Strings(snapshot.Nodes)
 	sort.Strings(snapshot.Edges)

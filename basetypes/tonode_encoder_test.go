@@ -25,7 +25,7 @@ func TestFieldEncodingRoundTrip(t *testing.T) {
 		IsResolved:  true,
 	}
 
-	id := tn.ToNodeID()
+	id := tn.InitToNodeID()
 	tn.ID = id
 	if id != "NODE::[function%5B%5D%25]::[name%5B%5D%2525]::[pkg/%5Bfile%5D%2525.go]::[0]::[0]::[QualName:pkg.Type%5BMethod%5D%25]::[PkgName:example/%5Bpkg%5D%25]::[SystemLayer:layer%5B%5D%25]::[ScopeID:scope%5B%5D%25]::[TypeName:Type%5B%5D%25]::[Method:Run%5B%5D%25]::[ImportType:module%5B%5D%25]::[Language:go%5B%5D%25]::[Ecosys:gin%5B%5D%25]::[Alias:alias%5B%5D%25]::[Version:v%5B%5D%25]" {
 		t.Fatalf("encoded ID = %q", id)

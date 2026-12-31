@@ -1,7 +1,6 @@
 package basetypes
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -41,7 +40,7 @@ func TestPrepareFileNodeAppliesParserContextAndID(t *testing.T) {
 	if node.Meta[MetaModuleName] != "example/app" {
 		t.Fatalf("parser context meta missing: %#v", node.Meta)
 	}
-	if !strings.Contains(node.ID, "[ScopeID:scope-1]") || !strings.Contains(node.ID, "[PkgName:app]") {
+	if !node.HasNativeIdentity() || node.ScopeID != "scope-1" || node.PkgName != "app" {
 		t.Fatalf("context-aware file ID mismatch: %s", node.ID)
 	}
 }

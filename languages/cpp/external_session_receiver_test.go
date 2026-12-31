@@ -21,7 +21,7 @@ void run() {
 			result, err := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("session.cpp", []byte(strings.Replace(source, "DECLARATION", declaration, 1)), nil)
 			require.NoError(t, err)
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "Get" {
+				if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).SymbolName() == "Get" {
 					require.Equal(t, "cpr::Session", edge.Meta[basetypes.MetaReceiverType], "%+v", edge.Meta)
 					return
 				}
@@ -41,7 +41,7 @@ void run() {
 	result, err := NewCppExtractorWithOptions(pipeline.FullValueFlowOptions()).Extract("session.cpp", []byte(source), nil)
 	require.NoError(t, err)
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "Get" {
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).SymbolName() == "Get" {
 			require.Empty(t, edge.Meta[basetypes.MetaReceiverType])
 			return
 		}
@@ -64,7 +64,7 @@ func TestCppOpaqueReceiverState(t *testing.T) {
 	require.NoError(t, err)
 	var write, read string
 	for _, edge := range result.Edges {
-		from, to := basetypes.ToNodeFromID(edge.From), basetypes.ToNodeFromID(edge.To)
+		from, to := result.EdgeSourceIdentity(edge), result.EdgeTargetIdentity(edge)
 		if edge.Kind == basetypes.EdgeValueFlow && from.Name == "input" && edge.Meta[basetypes.MetaValueAccess] == basetypes.ValueAccessWrite {
 			require.Equal(t, basetypes.ValueProofCandidate, edge.Meta[basetypes.MetaValueProof])
 			require.Equal(t, basetypes.ValueAssumptionOpaqueOutput, edge.Meta[basetypes.MetaValueAssumption])
@@ -86,7 +86,7 @@ func TestCppOpaqueReceiverState(t *testing.T) {
 		if edge.Kind == basetypes.EdgeValueFlow && edge.From == write && edge.Line == 7 {
 			t.Fatal("receiver state crossed into a separate object")
 		}
-		if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.To).Name == "output" {
+		if edge.Kind == basetypes.EdgeReturnsTo && result.EdgeTargetIdentity(edge).Name == "output" {
 			values := basetypes.CallReceiverValues(edge.Meta)
 			found = found || len(values) > 0 && values[0] == read
 		}

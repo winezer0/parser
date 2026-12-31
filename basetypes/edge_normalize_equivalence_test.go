@@ -15,7 +15,7 @@ func frozenNormalizeEdge(e *Edge) {
 		return
 	}
 	if target := ToNodeFromID(e.To); target.NodeKind != "" {
-		e.To = target.ToNodeID()
+		e.To = target.InitToNodeID()
 	}
 	e.Vias = NormalizeVias(e.Vias)
 	if e.Meta != nil && len(e.Meta) == 0 {
@@ -62,26 +62,26 @@ func normalizeEndpointCases() []struct{ name, id string } {
 	extendedUnresolved := extended
 	extendedUnresolved.IsResolved = false
 	return []struct{ name, id string }{
-		{"resolved", resolved.ToNodeID()}, {"unresolved", unresolved.ToNodeID()},
-		{"extensions", extended.ToNodeID()}, {"escaped", escaped.ToNodeID()},
-		{"resolved empty kind", emptyKind.ToNodeID()},
-		{"unresolved empty kind", emptyKindUnresolved.ToNodeID()},
-		{"arbitrary escaped kind", arbitraryKind.ToNodeID()},
-		{"unresolved extensions", extendedUnresolved.ToNodeID()},
+		{"resolved", resolved.InitToNodeID()}, {"unresolved", unresolved.InitToNodeID()},
+		{"extensions", extended.InitToNodeID()}, {"escaped", escaped.InitToNodeID()},
+		{"resolved empty kind", emptyKind.InitToNodeID()},
+		{"unresolved empty kind", emptyKindUnresolved.InitToNodeID()},
+		{"arbitrary escaped kind", arbitraryKind.InitToNodeID()},
+		{"unresolved extensions", extendedUnresolved.InitToNodeID()},
 		{"empty", ""}, {"opaque", "legacy-target"}, {"prefix only", ResolvedNodePrefix},
 		{"malformed resolved", "NODE::[function]::[Run]::[main.go]::[x]::[2]"},
 		{"malformed unresolved", "UNRS::[function]::[Run]::[]::[-1]::[x]"},
-		{"unbalanced", resolved.ToNodeID() + "::[broken"},
-		{"unknown extension", resolved.ToNodeID() + "::[Unknown:value]"},
-		{"invalid escape", strings.Replace(resolved.ToNodeID(), "Run", "Run%zz", 1)},
-		{"noncanonical zero", strings.Replace(resolved.ToNodeID(), "[3]", "[03]", 1)},
-		{"signed zero", strings.Replace(resolved.ToNodeID(), "[2]", "[+2]", 1)},
-		{"duplicate extension", resolved.ToNodeID() + "::[Language:go]"},
-		{"explicit empty extension", resolved.ToNodeID() + "::[Alias:]"},
-		{"noncanonical percent", strings.Replace(escaped.ToNodeID(), "%5B", "%5b", 1)},
-		{"leading whitespace", " " + resolved.ToNodeID()},
-		{"trailing whitespace", resolved.ToNodeID() + " "},
-		{"wrong prefix", strings.Replace(resolved.ToNodeID(), ResolvedNodePrefix, "node::", 1)},
+		{"unbalanced", resolved.InitToNodeID() + "::[broken"},
+		{"unknown extension", resolved.InitToNodeID() + "::[Unknown:value]"},
+		{"invalid escape", strings.Replace(resolved.InitToNodeID(), "Run", "Run%zz", 1)},
+		{"noncanonical zero", strings.Replace(resolved.InitToNodeID(), "[3]", "[03]", 1)},
+		{"signed zero", strings.Replace(resolved.InitToNodeID(), "[2]", "[+2]", 1)},
+		{"duplicate extension", resolved.InitToNodeID() + "::[Language:go]"},
+		{"explicit empty extension", resolved.InitToNodeID() + "::[Alias:]"},
+		{"noncanonical percent", strings.Replace(escaped.InitToNodeID(), "%5B", "%5b", 1)},
+		{"leading whitespace", " " + resolved.InitToNodeID()},
+		{"trailing whitespace", resolved.InitToNodeID() + " "},
+		{"wrong prefix", strings.Replace(resolved.InitToNodeID(), ResolvedNodePrefix, "node::", 1)},
 		{"short legacy", "NODE::Run"}, {"invalid utf8", string([]byte{0xff, 0xfe})},
 	}
 }
@@ -218,7 +218,7 @@ func TestNormalizeEdgeDecodeReuseAliasing(t *testing.T) {
 
 // TestNormalizeEdgeEmptyKindFallback keeps resolved-state handling outside the NodeKind guard.
 func TestNormalizeEdgeEmptyKindFallback(t *testing.T) {
-	id := (ToNode{Name: "UnknownKind", FilePath: "main.go", IsResolved: true}).ToNodeID()
+	id := (ToNode{Name: "UnknownKind", FilePath: "main.go", IsResolved: true}).InitToNodeID()
 	parsed := ToNodeFromID(id)
 	if parsed.ID == "" || !parsed.IsResolved || parsed.NodeKind != "" {
 		t.Fatalf("empty-kind fixture does not cover the guard boundary: %#v", parsed)
@@ -240,7 +240,7 @@ func TestNormalizeEdgeDecodeReuseRandomized(t *testing.T) {
 		target := ToNode{NodeKind: KindFunction, Name: fmt.Sprintf("Call[%d]::%d", i, random.IntN(9)),
 			FilePath: fmt.Sprintf("pkg%d/file.go", random.IntN(7)), StartLine: random.IntN(200),
 			StartCol: random.IntN(30), ScopeID: "scope", Language: LanguageGo,
-			ArgCount: &arity, IsResolved: random.IntN(2) == 0}.ToNodeID()
+			ArgCount: &arity, IsResolved: random.IntN(2) == 0}.InitToNodeID()
 		if i%7 == 0 {
 			target += "::[broken"
 		}

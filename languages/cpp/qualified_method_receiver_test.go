@@ -25,7 +25,7 @@ int run(api::Client client) { return client.ping(); }
 		if edge.Kind != basetypes.EdgeCalls || edge.From != owner || edge.Line != 4 {
 			continue
 		}
-		if !basetypes.IsResolvedTarget(edge.To) || edge.Meta[basetypes.MetaReceiverType] != "api::Client" {
+		if !result.EdgeTargetIdentity(edge).IsResolved || edge.Meta[basetypes.MetaReceiverType] != "api::Client" {
 			t.Fatalf("qualified receiver call=%#v", edge)
 		}
 		return

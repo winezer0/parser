@@ -16,12 +16,9 @@ const (
 	SystemLayerMark = "SystemLayer"
 )
 
-// ToNodeID encodes a ToNode into the unified format.
+// ToNodeID returns an existing valid endpoint ID or derives a native ID.
 func (t ToNode) ToNodeID() string {
 	if t.ID != "" {
-		if t.IsResolved && isCanonicalID(t.ID) {
-			return t.ID
-		}
 		if _, err := ParseNativeID(t.ID); err == nil {
 			if t.IsResolved && t.NodeKind == "" && t.Name == "" && t.QualName == "" && t.Method == "" {
 				return t.ID
@@ -29,12 +26,14 @@ func (t ToNode) ToNodeID() string {
 			if t.NativeNodeID() == t.ID {
 				return t.ID
 			}
+		} else if t.IsResolved && isCanonicalID(t.ID) || IsCanonicalUnresolvedTarget(t.ID) && t.ID == t.InitToNodeID() {
+			return t.ID
 		}
 	}
-	return t.InitToNodeID()
+	return t.NativeNodeID()
 }
 
-// InitToNodeID initializes a ToNode as a unified-format ID.
+// InitToNodeID reconstructs a historical encoded ID from its structured fields.
 func (t ToNode) InitToNodeID() string {
 	t.ID = t.encodeToNode()
 	return t.ID

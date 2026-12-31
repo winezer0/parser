@@ -106,9 +106,20 @@ func (h *CppHandler) emitCppDeferredCalls(em *tsemitter.NodeEmitter, src []byte,
 func (h *CppHandler) emitCppNewCallEdge(em *tsemitter.NodeEmitter, call cppDeferredCall, callerID string, declarations *cppDeclarationContext) {
 	result := em.Result
 	meta, receiverType := declarations.callEvidence(call)
-	target := basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: receiverType, IsResolved: false}
+	target := basetypes.ToNode{NodeKind: basetypes.KindType, Name: call.name, TypeName: receiverType}
 	if receiverType != "" {
 		basetypes.StampReceiverTypeEvidence(meta, result, receiverType, basetypes.ReceiverEvidenceExplicit)
+		selected := declarations.lookup(call.node.ChildByFieldName("type"), call.name, basetypes.LexicalNamespaceType)
+		if selected.State == basetypes.LexicalBound && selected.Binding.Kind == basetypes.LexicalType {
+			at := selected.Binding.Declaration
+			for _, node := range result.Nodes {
+				if node.Kind == basetypes.KindType && node.Name == call.name && node.QualName == receiverType &&
+					node.StartLine == at.Line && node.StartCol == at.Column && node.Meta[basetypes.MetaTypeAlias] != true {
+					target = node.IdentityTarget()
+					break
+				}
+			}
+		}
 	}
 	edge := em.Edge(tsemitter.EdgeSpec{From: callerID, To: target, Kind: basetypes.EdgeCalls, Line: call.line, SourceNode: call.node, ArgCount: call.argCount, Meta: meta})
 	result.AddEdge(edge)

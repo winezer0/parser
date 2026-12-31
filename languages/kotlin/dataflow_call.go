@@ -55,7 +55,9 @@ func (w *ktFlowWalker) kotlinCallTarget(node *sitter.Node) basetypes.ToNode {
 		return target
 	}
 	target := w.kotlinCallSyntaxTarget(node)
-	target.ArgCount = kotlinCallArity(node)
+	if !target.IsResolved {
+		target.ArgCount = kotlinCallArity(node)
+	}
 	return target
 }
 
@@ -83,7 +85,7 @@ func (w *ktFlowWalker) kotlinCallSyntaxTarget(node *sitter.Node) basetypes.ToNod
 						}
 						candidateReceiver, _ := candidate.Meta[basetypes.MetaReceiver].(string)
 						if candidateReceiver == recvType {
-							return basetypes.ToNode{ID: candidate.ID, NodeKind: candidate.Kind, Name: candidate.Name, Language: basetypes.LanguageKotlin, IsResolved: true}
+							return candidate.IdentityTarget()
 						}
 					}
 				}

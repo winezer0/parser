@@ -1,7 +1,6 @@
 package kotlin
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -186,23 +185,24 @@ func TestExtractFunctionShape(t *testing.T) {
 	if funcID == "" {
 		t.Fatal("expected function node 'getUser' not found")
 	}
-	assertKotlinTypeShapeTargetKind(t, result.Edges, funcID, basetypes.EdgeReturns, "String")
-	assertKotlinTypeShapeTargetKind(t, result.Edges, "", basetypes.EdgeTypedAs, "Int")
+	assertKotlinTypeShapeTargetKind(t, result, funcID, basetypes.EdgeReturns, "String")
+	assertKotlinTypeShapeTargetKind(t, result, "", basetypes.EdgeTypedAs, "Int")
 }
 
-func assertKotlinTypeShapeTargetKind(t *testing.T, edges []*basetypes.Edge, from string, kind basetypes.EdgeKind, name string) {
+func assertKotlinTypeShapeTargetKind(t *testing.T, result *basetypes.ExtractionResult, from string, kind basetypes.EdgeKind, name string) {
 	t.Helper()
-	for _, edge := range edges {
+	for _, edge := range result.Edges {
 		if edge == nil || edge.Kind != kind {
 			continue
 		}
 		if from != "" && edge.From != from {
 			continue
 		}
-		if strings.Contains(edge.To, "::[type]::["+name+"]") {
+		target := result.EdgeTargetIdentity(edge)
+		if target.NodeKind == basetypes.KindType && target.SymbolName() == name {
 			return
 		}
-		if strings.Contains(edge.To, "::[function]::["+name+"]") {
+		if target.NodeKind == basetypes.KindFunction && target.SymbolName() == name {
 			t.Fatalf("%s target %q must use KindType, not KindFunction", kind, edge.To)
 		}
 	}

@@ -15,7 +15,7 @@ func TestCppExplicitQualNameSurvivesNodeEmission(t *testing.T) {
 			if node.QualName != "ns::User::member" {
 				t.Fatalf("qualified declaration changed: %q", node.QualName)
 			}
-			if target := basetypes.ToNodeFromID(node.ID); target.QualName != node.QualName {
+			if !node.HasNativeIdentity() {
 				t.Fatalf("node identity lost qualified declaration: %q", node.ID)
 			}
 		})

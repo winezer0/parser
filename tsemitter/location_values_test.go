@@ -153,7 +153,7 @@ func TestLocationValues(t *testing.T) {
 	require.Equal(t, values.ObjectID("object"), values.ObjectID("alias"))
 	values.BindObject("ignored", "object", "owner", nil)
 	require.Equal(t, "ignored", values.ObjectID("ignored"))
-	source := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: "input", FilePath: "flow.go", StartLine: 2, IsResolved: true}.ToNodeID()
+	source := result.AddNode(emitter.Node(NodeSpec{Kind: basetypes.KindParam, Name: "input", StartLine: 2}))
 	write := values.Write(access, []string{source}, false)
 	read := values.Read(access)
 	require.Len(t, result.Edges, 2)

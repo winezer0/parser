@@ -36,7 +36,7 @@ fun closure(size: Int) { val make = { Widget(size) } }
 					continue
 				}
 				seen[edge.Line]++
-				if basetypes.ToNodeFromID(edge.To).Name != "Widget" {
+				if result.EdgeTargetIdentity(edge).Name != "Widget" {
 					t.Errorf("unexpected target: %+v", edge)
 				}
 				owner := owners[edge.From]
@@ -179,7 +179,7 @@ func TestKotlinConstructorFlowEndpoint(t *testing.T) {
 				}
 				if edge.Kind == basetypes.EdgeReturnsTo {
 					returns++
-					if edge.From != call.To || basetypes.ToNodeFromID(edge.To).Name != "result" || edge.SourceCol != call.SourceCol {
+					if edge.From != call.To || result.EdgeTargetIdentity(edge).Name != "result" || edge.SourceCol != call.SourceCol {
 						t.Errorf("return/call mismatch: %+v / %+v", edge, call)
 					}
 				}

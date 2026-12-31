@@ -31,7 +31,7 @@ func TestCallReturnUsage(t *testing.T) {
 func assertRustCallReturnUsage(t *testing.T, result *basetypes.ExtractionResult, target, want string) {
 	t.Helper()
 	for _, edge := range result.Edges {
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if edge.Kind == basetypes.EdgeCalls && (to.Name == target || to.Method == target) {
 			if got := edge.MetaReturnUsage(); got != want {
 				t.Fatalf("return usage = %q, want %q", got, want)

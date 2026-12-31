@@ -26,11 +26,11 @@ func TestKotlinAssignmentPositions(t *testing.T) {
 				if edge.Kind != basetypes.EdgeValueFlow {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To).Name
+				target := result.EdgeTargetIdentity(edge).Name
 				if target != "first" && target != "second" {
 					continue
 				}
-				require.Equal(t, "copy", basetypes.ToNodeFromID(basetypes.DataflowFactFromEdge(edge).CallerCallable).Name)
+				require.Equal(t, "copy", result.EndpointIdentity(basetypes.DataflowFactFromEdge(edge).CallerCallable).Name)
 				actual[target] = [2]int{edge.Line, edge.SourceCol}
 			}
 			require.Equal(t, map[string][2]int{"first": {2, 9}, "second": {3, 9}}, actual)

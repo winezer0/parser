@@ -36,13 +36,13 @@ func removeHistoricalGraphExtensions(t *testing.T, result *basetypes.ExtractionR
 	result.Nodes = nodes
 	for _, edge := range result.Edges {
 		require.False(t, removed[edge.From] || removed[edge.To], "historical fixtures must retain all original edges")
-		if basetypes.ToNodeFromID(edge.From).Language == basetypes.LanguageKotlin && edge.Kind == basetypes.EdgeArgOf {
+		if result.EdgeSourceIdentity(edge).Language == basetypes.LanguageKotlin && edge.Kind == basetypes.EdgeArgOf {
 			require.NotNil(t, edge.ArgCount)
 			edge.ArgCount = nil // Kotlin argument facts now retain the call arity.
 			delete(edge.Meta, basetypes.MetaCallerCallable)
 			delete(edge.Meta, basetypes.MetaCalleeTarget)
 		}
-		if basetypes.ToNodeFromID(edge.From).Language == basetypes.LanguageKotlin && edge.Kind == basetypes.EdgeValueFlow {
+		if result.EdgeSourceIdentity(edge).Language == basetypes.LanguageKotlin && edge.Kind == basetypes.EdgeValueFlow {
 			if owner, exists := edge.Meta[basetypes.MetaCallerCallable]; exists {
 				require.NotEmpty(t, owner)
 				delete(edge.Meta, basetypes.MetaCallerCallable)

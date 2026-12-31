@@ -105,8 +105,11 @@ fun caller() {
 		t.Fatal("expected meta on return edge")
 	}
 	target, _ := returnsEdge.Meta[basetypes.MetaCalleeTarget].(string)
-	if target != "UNRS::[function]::[getValue]::[]::[-1]::[-1]::[Language:kotlin]::[ArgCount:0]" {
-		t.Fatalf("unexpected callee identity %s", target)
+	identity := result.EndpointIdentity(target)
+	if result.EdgeSourceIdentity(returnsEdge).SymbolName() != "getValue" || identity.IsResolved || identity.NodeKind != basetypes.KindFunction ||
+		identity.Name != "getValue" || identity.Language != basetypes.LanguageKotlin ||
+		identity.ArgCount == nil || !identity.ArgCount.IsExact() || identity.ArgCount.Min != 0 {
+		t.Fatalf("unexpected callee identity %s: %+v", target, identity)
 	}
 }
 
@@ -160,7 +163,7 @@ fun producer(): Int {
 	if returnsEdge == nil {
 		t.Fatal("expected EdgeReturnsTo to producer from return expression")
 	}
-	if !strings.Contains(returnsEdge.From, "getValue") {
+	if result.EdgeSourceIdentity(returnsEdge).Name != "getValue" {
 		t.Fatalf("expected callee 'getValue' in From field, got %s", returnsEdge.From)
 	}
 }
@@ -229,7 +232,7 @@ fun readName(u: User) {
 	var hasReadEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads {
-			toStr := e.To
+			toStr := result.EdgeTargetIdentity(e).SymbolName()
 			if strings.Contains(toStr, "name") {
 				hasReadEdge = true
 				break
@@ -257,7 +260,7 @@ fun setConfig(c: Config) {
 	var hasWriteEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeWrites {
-			toStr := e.To
+			toStr := result.EdgeTargetIdentity(e).SymbolName()
 			if strings.Contains(toStr, "value") {
 				hasWriteEdge = true
 				break
@@ -285,7 +288,7 @@ func TestKotlinDataflow_ThisFieldReadUnresolvedFallback(t *testing.T) {
 	var hasReadEdge bool
 	for _, e := range result.Edges {
 		if e.Kind == basetypes.EdgeReads {
-			toStr := e.To
+			toStr := result.EdgeTargetIdentity(e).SymbolName()
 			if strings.Contains(toStr, "status") {
 				hasReadEdge = true
 				break
@@ -346,8 +349,8 @@ fun run() {
 			continue
 		}
 		position, _ := edge.Meta[basetypes.MetaArgIndex].(int)
-		to := basetypes.ToNodeFromID(edge.To)
-		from := basetypes.ToNodeFromID(edge.From)
+		to := result.EdgeTargetIdentity(edge)
+		from := result.EdgeSourceIdentity(edge)
 		if to.Name == "apply" && position == 1 && from.Name == "inc" && from.NodeKind == basetypes.KindFunction {
 			applyFunctionRef = true
 		}
@@ -365,7 +368,7 @@ fun run() {
 		if edge == nil || edge.Kind != basetypes.EdgeReads {
 			continue
 		}
-		if from := basetypes.ToNodeFromID(edge.From); from.Name == "run" && strings.Contains(edge.To, "bump") {
+		if from := result.EdgeSourceIdentity(edge); from.Name == "run" && result.EdgeTargetIdentity(edge).SymbolName() == "bump" {
 			t.Fatalf("extension call target was emitted as a field read: %#v", edge)
 		}
 	}

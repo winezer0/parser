@@ -41,13 +41,13 @@ func TestRustMutableBorrowCallRecordsTimedCandidateWrites(t *testing.T) {
 				if edge.Kind != basetypes.EdgeValueFlow {
 					continue
 				}
-				if edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" {
+				if edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" {
 					readerInput = edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 				}
 				if edge.From == write.ID && edge.Line == 5 {
 					laterRead = true
 				}
-				if basetypes.ToNodeFromID(edge.To).Name == "output" && edge.Line == 5 && basetypes.ToNodeFromID(edge.From).Name == "$access_value" {
+				if result.EdgeTargetIdentity(edge).Name == "output" && edge.Line == 5 && result.EdgeSourceIdentity(edge).Name == "$access_value" {
 					outputBinding = true
 				}
 			}
@@ -80,7 +80,7 @@ func TestRustParenthesizedMutableBorrow(t *testing.T) {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		readerInput = readerInput || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		readerInput = readerInput || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 		laterRead = laterRead || edge.From == write.ID && edge.Line == 4
 	}
 	require.True(t, readerInput)
@@ -110,7 +110,7 @@ func TestRustReborrowedMutableCallTracksOriginal(t *testing.T) {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		readerInput = readerInput || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		readerInput = readerInput || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 		laterRead = laterRead || edge.From == write.ID && edge.Line == 5
 	}
 	require.True(t, readerInput)
@@ -169,7 +169,7 @@ func TestRustMutableBorrowPassedByName(t *testing.T) {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		readerInput = readerInput || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		readerInput = readerInput || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 		laterRead = laterRead || edge.From == write.ID && edge.Line == 7
 	}
 	require.True(t, readerInput)
@@ -198,7 +198,7 @@ func TestRustMutableParameterPassedByName(t *testing.T) {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		readerInput = readerInput || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		readerInput = readerInput || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 		laterRead = laterRead || edge.From == write.ID && edge.Line == 4
 	}
 	require.True(t, readerInput)
@@ -228,7 +228,7 @@ func TestRustMutableSliceBorrowPassedByName(t *testing.T) {
 		if edge.Kind != basetypes.EdgeValueFlow {
 			continue
 		}
-		readerInput = readerInput || edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		readerInput = readerInput || edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 		laterRead = laterRead || edge.From == write.ID && edge.Line == 5
 	}
 	require.True(t, readerInput)
@@ -255,7 +255,7 @@ func TestRustConditionalSliceBorrowKeepsCandidate(t *testing.T) {
 	require.Equal(t, basetypes.ValueAssumptionOpaqueOutput, write.Meta[basetypes.MetaValueAssumption])
 	var candidate bool
 	for _, edge := range result.Edges {
-		candidate = candidate || edge.Kind == basetypes.EdgeValueFlow && edge.To == write.ID && basetypes.ToNodeFromID(edge.From).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
+		candidate = candidate || edge.Kind == basetypes.EdgeValueFlow && edge.To == write.ID && result.EdgeSourceIdentity(edge).Name == "reader" && edge.Meta[basetypes.MetaValueProof] == basetypes.ValueProofCandidate
 	}
 	require.True(t, candidate, "branch-local write must retain the reader as a candidate")
 }

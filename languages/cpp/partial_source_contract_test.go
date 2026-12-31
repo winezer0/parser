@@ -60,7 +60,7 @@ func TestCppPartialSourceKeepsCompleteDeclarations(t *testing.T) {
 				}
 				for _, edge := range result.Edges {
 					if edge.Kind == basetypes.EdgeCalls {
-						target := basetypes.ToNodeFromID(edge.To)
+						target := result.EdgeTargetIdentity(edge)
 						if target.Name == "" {
 							t.Fatalf("unnamed call target=%s", edge.To)
 						}

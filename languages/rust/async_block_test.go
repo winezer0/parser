@@ -27,7 +27,7 @@ func TestRustAsyncBlockOwnership(t *testing.T) {
 		require.NotEmpty(t, closure)
 		called := false
 		for _, edge := range result.Edges {
-			if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+			if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "sink" {
 				require.Equal(t, closure, edge.From)
 				called = true
 			}

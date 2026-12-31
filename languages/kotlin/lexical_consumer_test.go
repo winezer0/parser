@@ -17,8 +17,8 @@ func TestFileInitializerRetainsBareCalls(t *testing.T) {
 	assertCompleteKotlinLexicalFacts(t, result)
 	var owners []basetypes.NodeKind
 	for _, edge := range result.Edges {
-		if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "println" {
-			owners = append(owners, basetypes.ToNodeFromID(edge.From).NodeKind)
+		if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "println" {
+			owners = append(owners, result.EdgeSourceIdentity(edge).NodeKind)
 			require.Equal(t, 1, edge.Line)
 			require.Equal(t, 19, edge.SourceCol)
 		}
@@ -46,7 +46,7 @@ func TestClosureCapturesUseSelectedBindings(t *testing.T) {
 			var got []string
 			for _, edge := range result.Edges {
 				if edge.Kind == basetypes.EdgeCaptures {
-					got = append(got, basetypes.ToNodeFromID(edge.To).Name)
+					got = append(got, result.EdgeTargetIdentity(edge).Name)
 				}
 			}
 			sort.Strings(got)
@@ -72,7 +72,7 @@ func TestConstructorParameterUsesOneCallableIdentity(t *testing.T) {
 	require.True(t, result.LexicalSnapshot.Complete)
 	found := false
 	for _, edge := range result.Edges {
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name != "Widget" {
 			continue
 		}

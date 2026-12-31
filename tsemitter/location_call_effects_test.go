@@ -114,7 +114,7 @@ func TestOpaqueCallEffectsDoesNotTreatCallableIdentityAsContent(t *testing.T) {
 	em := NewNodeEmitter(NodeEmitterConfig{Result: result, FilePath: "f.go", Language: basetypes.LanguageGo})
 	values := NewLocationValues(em, nil)
 	location := valueflow.Location{OwnerID: "owner", ObjectID: "object", Field: basetypes.ContentStorageField}
-	callable := em.ToNodeID(basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "callback", Language: basetypes.LanguageGo, IsResolved: true})
+	callable := result.AddNode(em.Node(NodeSpec{Kind: basetypes.KindFunction, Name: "callback"}))
 	call := basetypes.CallFact{Caller: "owner", Callee: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "opaque", Language: basetypes.LanguageGo}.ToNodeID(),
 		CalleeNode: basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "opaque", Language: basetypes.LanguageGo}, CallLine: 2, CallCol: 14}
 	values.OpaqueCallEffects(call, []MutableCallArgument{{Position: 1, Access: LocationAccess{Node: tree.RootNode(), OwnerID: "owner", Location: location}}}, []string{"content", callable})

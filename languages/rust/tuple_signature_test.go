@@ -30,7 +30,7 @@ func TestRustTupleSignatureKeepsComponentTypes(t *testing.T) {
 		if edge.Kind != basetypes.EdgeReferences || edge.Meta[basetypes.MetaRefContext] != basetypes.RefContextType || refs[edge.From] == nil {
 			continue
 		}
-		refs[edge.From][basetypes.ToNodeFromID(edge.To).Name] = true
+		refs[edge.From][result.EdgeTargetIdentity(edge).Name] = true
 	}
 	for _, id := range []string{owner, param} {
 		if !refs[id]["i32"] || !refs[id]["String"] {

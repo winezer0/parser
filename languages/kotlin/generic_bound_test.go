@@ -70,7 +70,7 @@ func TestKotlinWhereConstraintsKeepEachBound(t *testing.T) {
 	got := map[string]bool{}
 	for _, edge := range result.Edges {
 		if edge != nil && edge.Kind == basetypes.EdgeTypedAs && edge.From == generic.ID {
-			got[basetypes.ToNodeFromID(edge.To).Name] = true
+			got[result.EdgeTargetIdentity(edge).Name] = true
 		}
 	}
 	if !got["CharSequence"] || !got["Comparable"] || len(got) != 2 {

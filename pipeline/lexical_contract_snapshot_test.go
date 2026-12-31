@@ -104,7 +104,7 @@ func TestJavaLexicalSnapshotContract(t *testing.T) {
 		}
 		delete(node.Meta, basetypes.MetaLexicalDeclaration)
 	}
-	require.Equal(t, "0fb473619c4fc062f4ef68d2357b915646c654bc98814b1c4329455ab6735863", snapshotDigest(extractionSnapshot(result)))
+	require.Equal(t, "0fb473619c4fc062f4ef68d2357b915646c654bc98814b1c4329455ab6735863", snapshotDigest(historicalIdentitySnapshot(result)))
 }
 
 // TestNamespaceWireVersionMigration pins the namespace migration snapshot with exact call identity metadata.
@@ -146,7 +146,7 @@ func TestNamespaceWireVersionMigration(t *testing.T) {
 				found = true
 			}
 			require.True(t, found)
-			require.Equal(t, tc.expectedDigest, snapshotDigest(extractionSnapshot(result)))
+			require.Equal(t, tc.expectedDigest, snapshotDigest(historicalIdentitySnapshot(result)))
 		})
 	}
 }
@@ -185,7 +185,7 @@ func TestLexicalSnapshotContractMigration(t *testing.T) {
 					delete(node.Meta, basetypes.MetaLexicalSnapshot)
 				}
 			}
-			require.Equal(t, tc.expectedDigest, snapshotDigest(extractionSnapshot(result)))
+			require.Equal(t, tc.expectedDigest, snapshotDigest(historicalIdentitySnapshot(result)))
 		})
 	}
 }
@@ -213,7 +213,7 @@ func TestKotlinLexicalSnapshotContract(t *testing.T) {
 		if edge.Kind != basetypes.EdgeCalls && edge.Kind != basetypes.EdgeArgOf {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		require.NotZero(t, edge.ResolutionEvidence&basetypes.EvidenceSystemCatalog)
 		targets = append(targets, fmt.Sprintf("%s|%s|%s|%s|%t|%d:%d", edge.Kind, target.NodeKind, target.Name, target.SystemLayer, target.IsResolved, edge.Line, edge.SourceCol))
 	}

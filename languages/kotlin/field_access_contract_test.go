@@ -50,7 +50,7 @@ func TestKotlinFieldReceiverLexicalOrder(t *testing.T) {
 					seen[edge.Line] = map[basetypes.EdgeKind]int{}
 				}
 				seen[edge.Line][edge.Kind]++
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if edge.From != owners[expected.owner] || edge.SourceFile != "lexical.kt" || edge.SourceCol != expected.col || target.NodeKind != basetypes.KindField || target.TypeName != expected.receiver || target.Name != expected.name {
 					t.Errorf("line %d fact = %#v, target = %#v, want %#v", edge.Line, edge, target, expected)
 				}
@@ -155,7 +155,7 @@ fun run(p: A) {
 				if expected.closure {
 					wantOwner = closureID
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if edge.From != wantOwner || edge.SourceFile != "control.kt" || edge.SourceCol != expected.col || target.NodeKind != basetypes.KindField || target.Name != "x" || target.TypeName != expected.receiver || edge.Meta[basetypes.MetaReceiverType] != expected.receiver {
 					t.Errorf("line %d fact = %#v, target = %#v, want %#v", edge.Line, edge, target, expected)
 				}
@@ -195,10 +195,10 @@ fun run(box: Box, svc: Service) {
 				if edge.Kind != basetypes.EdgeReads || edge.Line != 4 {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.Name == "value" && target.TypeName == "Box" {
 					reads++
-					if basetypes.ToNodeFromID(edge.From).Name != "run" {
+					if result.EdgeSourceIdentity(edge).Name != "run" {
 						t.Errorf("property read owner = %q, want run", edge.From)
 					}
 				}
@@ -232,7 +232,7 @@ fun run(p: Box) {
 			}
 			seen := map[int]map[basetypes.EdgeKind]int{}
 			for _, edge := range result.Edges {
-				if (edge.Line != 3 && edge.Line != 4) || basetypes.ToNodeFromID(edge.To).Name != "x" {
+				if (edge.Line != 3 && edge.Line != 4) || result.EdgeTargetIdentity(edge).Name != "x" {
 					continue
 				}
 				if seen[edge.Line] == nil {
@@ -295,7 +295,7 @@ func TestKotlinBranchReceiverJoin(t *testing.T) {
 				for _, edge := range result.Edges {
 					if edge.Line == 6 && (edge.Kind == basetypes.EdgeReads || edge.Kind == basetypes.EdgeWrites) {
 						facts[edge.Kind]++
-						target := basetypes.ToNodeFromID(edge.To)
+						target := result.EdgeTargetIdentity(edge)
 						if tc.want == "" {
 							if target.NodeKind != basetypes.KindField || target.Name != "p.x" || edge.Meta[basetypes.MetaReceiverType] != nil {
 								t.Errorf("unknown branch field: target=%#v meta=%#v", target, edge.Meta)

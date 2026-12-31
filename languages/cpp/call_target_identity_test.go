@@ -20,7 +20,8 @@ func TestCppFlowCallTargetIsCanonical(t *testing.T) {
 		t.Run(tc.expr, func(t *testing.T) {
 			node, src := cppContractSyntax(t, "void use(){"+tc.expr+";}", "call_expression")
 			target := cppCallTarget(node.ChildByFieldName("function"), src)
-			if target.NodeKind != tc.kind || (target.Name != tc.name && target.Method != tc.name) || !basetypes.IsCanonicalUnresolvedTarget(target.ToNodeID()) {
+			_, idErr := basetypes.ParseNativeID(target.ToNodeID())
+			if target.IsResolved || target.NodeKind != tc.kind || (target.Name != tc.name && target.Method != tc.name) || idErr != nil || target.ToNodeID() != target.NativeNodeID() {
 				t.Fatalf("noncanonical target=%#v id=%s", target, target.ToNodeID())
 			}
 		})

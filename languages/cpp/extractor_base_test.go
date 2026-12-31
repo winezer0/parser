@@ -238,8 +238,8 @@ private:
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' not found")
 	}
-	// Parse ID via ParseToNode to verify key fields ID
-	tn := basetypes.ToNodeFromID(tparamNode.ID)
+	// Verify the structured generic parameter identity.
+	tn := tparamNode.IdentityTarget()
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
 	}
@@ -287,9 +287,9 @@ struct Map {
 	if params["Value"] == nil {
 		t.Fatal("expected generic param 'Value' not found")
 	}
-	// Verify fields via ParseToNode instead of hardcoded ID format ID
+	// Verify the structured generic parameter identities.
 	for _, expect := range []string{"Key", "Value"} {
-		tn := basetypes.ToNodeFromID(params[expect].ID)
+		tn := params[expect].IdentityTarget()
 		if tn.NodeKind != basetypes.KindGenericParam {
 			t.Fatalf("expected KindGenericParam for %q, got %q", expect, tn.NodeKind)
 		}
@@ -335,8 +335,8 @@ T max(T a, T b) {
 	if tparamNode == nil {
 		t.Fatal("expected generic param node 'T' for function not found")
 	}
-	// Verify fields via ParseToNode instead of hardcoded ID format
-	tn := basetypes.ToNodeFromID(tparamNode.ID)
+	// Verify the structured generic parameter identity.
+	tn := tparamNode.IdentityTarget()
 	if tn.NodeKind != basetypes.KindGenericParam {
 		t.Fatalf("expected KindGenericParam, got %q", tn.NodeKind)
 	}

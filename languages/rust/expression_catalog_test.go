@@ -26,13 +26,13 @@ func TestRustCatalogExpressionReceivers(t *testing.T) {
 			require.NoError(t, err)
 			var call *basetypes.Edge
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Name == "spawn" {
+				if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Name == "spawn" {
 					require.Nil(t, call)
 					call = edge
 				}
 			}
 			require.NotNil(t, call)
-			target := basetypes.ToNodeFromID(call.To)
+			target := result.EdgeTargetIdentity(call)
 			require.Equal(t, test.receiver, target.TypeName)
 			if test.receiver != "" {
 				require.Equal(t, basetypes.KindMethod, target.NodeKind)

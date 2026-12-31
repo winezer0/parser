@@ -10,12 +10,12 @@ func TestCanonicalTargetState(t *testing.T) {
 		StartLine:  1,
 		StartCol:   1,
 		IsResolved: true,
-	}.ToNodeID()
+	}.InitToNodeID()
 	unresolvedID := ToNode{
 		NodeKind:   KindFunction,
 		Name:       "Run",
 		IsResolved: false,
-	}.ToNodeID()
+	}.InitToNodeID()
 
 	cases := []struct {
 		name           string

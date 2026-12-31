@@ -59,7 +59,7 @@ func TestRsDataflow_AssignmentVersions(t *testing.T) {
 	values := map[int][]string{}
 	for _, e := range result.Edges {
 		if line, ok := locals[e.To]; ok && e.Kind == basetypes.EdgeValueFlow {
-			values[line] = append(values[line], basetypes.ToNodeFromID(e.From).Name)
+			values[line] = append(values[line], result.EdgeSourceIdentity(e).Name)
 		}
 	}
 	if len(locals) != 2 || len(values[2]) != 1 || values[2][0] != "1" || len(values[3]) != 1 || values[3][0] != "42" {
@@ -206,8 +206,8 @@ fn wrapper() -> i32 { return source().value; }
 		if edge == nil || edge.Kind != basetypes.EdgeReturnsTo {
 			continue
 		}
-		from := basetypes.ToNodeFromID(edge.From)
-		to := basetypes.ToNodeFromID(edge.To)
+		from := result.EdgeSourceIdentity(edge)
+		to := result.EdgeTargetIdentity(edge)
 		if from.Name == "source" && to.Name == "wrapper" {
 			return
 		}

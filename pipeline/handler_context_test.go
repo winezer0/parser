@@ -63,7 +63,7 @@ func TestRunWithContextPassesParserContextToEmitter(t *testing.T) {
 	if fileNode.Meta[basetypes.MetaModuleName] != "example/app" || fileNode.Meta[basetypes.MetaWorkspaceRoot] != "/workspace" {
 		t.Fatalf("expected file node context meta, got %#v", fileNode.Meta)
 	}
-	if !strings.Contains(fileNode.ID, "[ScopeID:scope-1]") {
+	if !fileNode.HasNativeIdentity() || fileNode.ScopeID != pc.Workspace.ScopeID {
 		t.Fatalf("expected file node id to include context, got %q", fileNode.ID)
 	}
 }

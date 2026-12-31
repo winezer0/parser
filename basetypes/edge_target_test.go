@@ -13,6 +13,7 @@ func TestUnresolvedEdgeTargetRescopeAndRetarget(t *testing.T) {
 				target.ID = target.NativeNodeID()
 				edge.To, edge.UnresolvedTarget = target.ID, target.Clone()
 			} else {
+				target.ID = target.InitToNodeID()
 				edge.SetTarget(target)
 			}
 			originalID := edge.To

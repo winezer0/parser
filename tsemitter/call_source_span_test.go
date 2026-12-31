@@ -59,8 +59,8 @@ func TestGoNestedCallsKeepExactSourceSpans(t *testing.T) {
 func TestInvocationBindingsInheritOnlyUniqueCallOccurrences(t *testing.T) {
 	const owner = "owner"
 	const site = "site"
-	targetA := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "first", IsResolved: true}).ToNodeID()
-	targetB := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "second", IsResolved: true}).ToNodeID()
+	targetA := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "first", IsResolved: true}).InitToNodeID()
+	targetB := (basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "second", IsResolved: true}).InitToNodeID()
 	call := func(target, occurrence string) *basetypes.Edge {
 		return &basetypes.Edge{From: owner, To: target, Kind: basetypes.EdgeCalls, SourceFile: "main.js", Line: 4, SourceCol: 8,
 			Meta: map[string]any{basetypes.MetaCallSiteID: site, basetypes.MetaOccurrenceID: occurrence}}
@@ -72,7 +72,7 @@ func TestInvocationBindingsInheritOnlyUniqueCallOccurrences(t *testing.T) {
 	newBinding := func(kind basetypes.EdgeKind, target string) *basetypes.Edge {
 		emitter := newEmitter()
 		from, to := "input", basetypes.ToNodeFromID(target)
-		calleeMetadata := (basetypes.ToNode{Name: basetypes.ToNodeFromID(target).Name}).ToNodeID()
+		calleeMetadata := (basetypes.ToNode{Name: basetypes.ToNodeFromID(target).Name}).InitToNodeID()
 		if kind == basetypes.EdgeReturnsTo {
 			from, to = target, basetypes.ToNode{Name: "output", NodeKind: basetypes.KindLocal, IsResolved: true}
 		}

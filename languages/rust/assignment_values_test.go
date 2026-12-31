@@ -72,10 +72,10 @@ func TestRustAssignmentValues(t *testing.T) {
 					if tc.callReadsBefore {
 						var arguments, returns []string
 						for _, edge := range result.Edges {
-							if edge.Kind == basetypes.EdgeArgOf && basetypes.ToNodeFromID(edge.To).Name == "identity" {
+							if edge.Kind == basetypes.EdgeArgOf && result.EdgeTargetIdentity(edge).Name == "identity" {
 								arguments = append(arguments, edge.From)
 							}
-							if edge.Kind == basetypes.EdgeReturnsTo && basetypes.ToNodeFromID(edge.From).Name == "identity" {
+							if edge.Kind == basetypes.EdgeReturnsTo && result.EdgeSourceIdentity(edge).Name == "identity" {
 								returns = append(returns, edge.To)
 							}
 						}

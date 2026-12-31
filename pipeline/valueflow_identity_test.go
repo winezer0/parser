@@ -25,7 +25,7 @@ func TestFullValueFlowIdentityComplexityRejection(t *testing.T) {
 	native := &basetypes.Node{ID: "native", Kind: basetypes.KindFunction, Name: "run", FilePath: "flow.py", StartLine: 3, StartCol: 1,
 		Meta: map[string]any{basetypes.MetaCanonicalCallableID: "canonical", basetypes.MetaComplexity: 9}}
 	result := &basetypes.ExtractionResult{Nodes: []*basetypes.Node{native}}
-	serialized := (basetypes.ToNode{Name: native.Name, NodeKind: native.Kind, FilePath: native.FilePath, StartLine: native.StartLine, StartCol: native.StartCol, Language: basetypes.LanguagePython, IsResolved: true}).ToNodeID()
+	serialized := (basetypes.ToNode{Name: native.Name, NodeKind: native.Kind, FilePath: native.FilePath, StartLine: native.StartLine, StartCol: native.StartCol, Language: basetypes.LanguagePython, IsResolved: true}).InitToNodeID()
 	ctx := &basetypes.HandlerCtx{FullValueFlowMaxComplexity: 2, FullValueFlowCandidates: map[string]bool{serialized: true, callable.CallableIdentity(native): true}}
 	applyFullValueFlowComplexityBudget(result, ctx)
 	if len(ctx.FullValueFlowCandidates) != 0 || result.FullValueFlow.ComplexityRejectedCount != 1 || result.FullValueFlow.CandidateCount != 1 {

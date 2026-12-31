@@ -12,9 +12,9 @@ func TestRebindCallableParameters(t *testing.T) {
 	absent.RebindCallableParameters(nil)
 	(&NodeEmitter{}).RebindCallableParameters(nil)
 	emitter := NewNodeEmitter(NodeEmitterConfig{FilePath: "arrow.js", Language: basetypes.LanguageJavaScript, Result: &basetypes.ExtractionResult{}})
-	parameter := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: "value", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
-	local := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "local", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
-	owner := basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", FilePath: "arrow.js", IsResolved: true}.ToNodeID()
+	parameter := basetypes.ToNode{NodeKind: basetypes.KindParam, Name: "value", FilePath: "arrow.js", IsResolved: true}.InitToNodeID()
+	local := basetypes.ToNode{NodeKind: basetypes.KindLocal, Name: "local", FilePath: "arrow.js", IsResolved: true}.InitToNodeID()
+	owner := basetypes.ToNode{NodeKind: basetypes.KindClosure, Name: "literal", FilePath: "arrow.js", IsResolved: true}.InitToNodeID()
 	for _, test := range []struct {
 		name            string
 		kind            basetypes.EdgeKind

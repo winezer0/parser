@@ -1,7 +1,6 @@
 package kotlin
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -42,10 +41,10 @@ enum class Color { RED, GREEN }
 		if edge == nil {
 			continue
 		}
-		if edge.From == childID && edge.Kind == basetypes.EdgeExtends && strings.Contains(edge.To, "Parent") {
+		if edge.From == childID && edge.Kind == basetypes.EdgeExtends && result.EdgeTargetIdentity(edge).SymbolName() == "Parent" {
 			extends++
 		}
-		if edge.From == childID && edge.Kind == basetypes.EdgeImplements && strings.Contains(edge.To, "Carrier") {
+		if edge.From == childID && edge.Kind == basetypes.EdgeImplements && result.EdgeTargetIdentity(edge).SymbolName() == "Carrier" {
 			implements++
 		}
 		if edge.Kind == basetypes.EdgeMemberOf && edge.To == colorID && (edge.From == memberIDs["RED"] || edge.From == memberIDs["GREEN"]) {

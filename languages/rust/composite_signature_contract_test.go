@@ -34,7 +34,7 @@ fn inspect(callback: fn(i32) -> bool, values: [i32; 2], service: &dyn Service) -
 		if refs[edge.From] == nil {
 			refs[edge.From] = map[string]bool{}
 		}
-		refs[edge.From][basetypes.ToNodeFromID(edge.To).Name] = true
+		refs[edge.From][result.EdgeTargetIdentity(edge).Name] = true
 	}
 	for _, item := range []struct{ id, component string }{{params["callback"], "i32"}, {params["callback"], "bool"}, {params["values"], "i32"}, {owner, "i32"}} {
 		if !refs[item.id][item.component] {

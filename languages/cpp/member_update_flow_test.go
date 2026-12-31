@@ -35,7 +35,7 @@ void run() {
 			seen[edge.Line] = map[basetypes.EdgeKind]int{}
 		}
 		seen[edge.Line][edge.Kind]++
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if edge.From != owner || target.Name != "age" || target.TypeName != "User" || edge.Meta[basetypes.MetaReceiverType] != "User" {
 			t.Errorf("line %d: member update=%#v target=%#v", edge.Line, edge, target)
 		}
@@ -67,7 +67,7 @@ void run(Parent parent) { ++parent.next.value; }`
 		if edge == nil || edge.Line != 3 || edge.Kind != basetypes.EdgeReads && edge.Kind != basetypes.EdgeWrites {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := result.EdgeTargetIdentity(edge)
 		if target.Name == "value" {
 			accesses[edge.Kind]++
 			if edge.From != owner || target.TypeName != "Child" || edge.Meta[basetypes.MetaReceiverType] != "Child" {

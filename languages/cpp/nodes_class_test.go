@@ -20,7 +20,7 @@ class Derived : public Base {};
 		if edge.Kind != basetypes.EdgeExtends {
 			continue
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.Name != "Base" {
 			continue
 		}
@@ -46,7 +46,7 @@ class Derived : public common::Base {};
 		if edge.Kind != basetypes.EdgeExtends {
 			continue
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.NodeKind == basetypes.KindType && to.Name == "Base" {
 			return
 		}
@@ -101,7 +101,7 @@ public:
 			edge.Meta[basetypes.MetaProjectID] != "project-1" {
 			t.Fatalf("edge %s lacks parser context metadata: %#v", edge.Kind, edge.Meta)
 		}
-		to := basetypes.ToNodeFromID(edge.To)
+		to := result.EdgeTargetIdentity(edge)
 		if to.ScopeID != "scope-cpp" {
 			t.Fatalf("edge %s target lacks parser context: %#v", edge.Kind, to)
 		}

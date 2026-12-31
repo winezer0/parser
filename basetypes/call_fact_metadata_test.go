@@ -40,7 +40,9 @@ func TestReturnBindingOrigin(t *testing.T) {
 					MetaCallerCallable: "owner", MetaReturnsToCall: true, MetaReturnPosition: 0,
 				}}
 			tt.change(edge)
-			require.Equal(t, tt.want, ReturnBindingOrigin(edge, IsResolvedTarget))
+			require.Equal(t, tt.want, ReturnBindingOrigin(edge, func(id string) bool {
+				return id == callee || id == value
+			}))
 		})
 	}
 	require.Equal(t, OriginUnknown, ReturnBindingOrigin(nil, IsResolvedTarget))

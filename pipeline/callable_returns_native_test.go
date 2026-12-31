@@ -141,7 +141,7 @@ func TestNativeCapturedReturnIdentity(t *testing.T) {
 				}
 			}
 			for _, edge := range result.Edges {
-				if edge.Kind == basetypes.EdgeValueFlow && edge.To == factory && (basetypes.ToNodeFromID(edge.From).NodeKind == basetypes.KindClosure || basetypes.ToNodeFromID(edge.From).NodeKind == basetypes.KindFunction) {
+				if edge.Kind == basetypes.EdgeValueFlow && edge.To == factory && (result.EdgeSourceIdentity(edge).NodeKind == basetypes.KindClosure || result.EdgeSourceIdentity(edge).NodeKind == basetypes.KindFunction) {
 					executable = edge.From
 				}
 			}
@@ -181,7 +181,7 @@ func assertReturnedIdentity(t *testing.T, result *basetypes.ExtractionResult, ki
 	var actual []basetypes.NodeKind
 	for _, edge := range result.Edges {
 		if edge.Kind == basetypes.EdgeValueFlow && edge.To == factory {
-			actual = append(actual, basetypes.ToNodeFromID(edge.From).NodeKind)
+			actual = append(actual, result.EdgeSourceIdentity(edge).NodeKind)
 		}
 	}
 	require.Equal(t, []basetypes.NodeKind{kind}, actual)

@@ -3124,3 +3124,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - Go 全量值流通过提取结果确认来源身份，移除按旧标识分隔符筛选的逻辑。真实内存访问节点可继续连接赋值目标。
 - Java 全量赋值通过提取结果取得目标端点。尚未解析的字段保留结构化身份，避免在索引阶段被误认为缺失的真实声明。
 - Go 90.3%、Java 91.8%，相关包与定向 vet 通过。与 CodeIndex 修复联合预演时，Go 值流冷重开以及 Java 跨文件调用和返回链的 Memory/SQLite 对照通过。
+
+## 原生节点 ID 默认生成
+
+- 节点声明及未解析端点直接由结构化身份生成大写 Base36 ID。历史编码仍可由旧数据读取，测试快照按原摘要核验。
+- C++ 构造调用通过精确的词法类型声明定位已发布节点，命名空间、结构体及类型别名的关系复用声明 ID。Kotlin 调用结果沿用已选目标的声明身份，调用点参数数量单独携带。系统符号的来源以目录校验和结构化证据为准。
+- 定向语句覆盖率为 basetypes 82.4%、tsemitter 86.4%、C++ 90.1%、Kotlin 90.2%、Kotlin declarations 95.0%、Rust 90.4%、pipeline 83.5%。定向 go vet 通过。跨仓库联合验收继续在功能工作区执行。

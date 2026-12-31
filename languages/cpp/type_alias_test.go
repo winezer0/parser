@@ -15,7 +15,7 @@ func TestExtractTypeAliasEmitsAliasTarget(t *testing.T) {
 		if edge == nil || edge.Kind != basetypes.EdgeAliases {
 			continue
 		}
-		if basetypes.ToNodeFromID(edge.From).Name == "UserID" && basetypes.ToNodeFromID(edge.To).Name == "unsigned long" {
+		if result.EdgeSourceIdentity(edge).Name == "UserID" && result.EdgeTargetIdentity(edge).Name == "unsigned long" {
 			return
 		}
 	}

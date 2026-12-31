@@ -42,17 +42,17 @@ func TestKotlinCallFlowReceiverJoin(t *testing.T) {
 					if edge == nil || edge.Line != 6 {
 						continue
 					}
-					if edge.Kind == basetypes.EdgeCalls && basetypes.ToNodeFromID(edge.To).Method == "sink" {
+					if edge.Kind == basetypes.EdgeCalls && result.EdgeTargetIdentity(edge).Method == "sink" {
 						call = edge
 					}
-					if edge.Kind == basetypes.EdgeArgOf && basetypes.ToNodeFromID(edge.To).Name == "sink" {
+					if edge.Kind == basetypes.EdgeArgOf && result.EdgeTargetIdentity(edge).Name == "sink" {
 						arg = edge
 					}
 				}
 				if call == nil || arg == nil {
 					t.Fatalf("missing call/arg_of: call=%#v arg=%#v", call, arg)
 				}
-				if target := basetypes.ToNodeFromID(arg.To); target.TypeName != tc.want {
+				if target := result.EdgeTargetIdentity(arg); target.TypeName != tc.want {
 					t.Errorf("arg_of target=%#v, want receiver %q", target, tc.want)
 				}
 				if tc.want == "*" && call.Meta[basetypes.MetaReceiverType] != nil || tc.want != "*" && call.Meta[basetypes.MetaReceiverType] != tc.want {
@@ -86,7 +86,7 @@ func TestKotlinParenthesizedReceiverTarget(t *testing.T) {
 				}
 				switch edge.Kind {
 				case basetypes.EdgeCalls:
-					target := basetypes.ToNodeFromID(edge.To)
+					target := result.EdgeTargetIdentity(edge)
 					if target.Method != "sink" && target.Name != "sink" {
 						continue
 					}
@@ -95,11 +95,11 @@ func TestKotlinParenthesizedReceiverTarget(t *testing.T) {
 						t.Errorf("wrapped call receiver=%#v, want A", edge.Meta)
 					}
 				case basetypes.EdgeArgOf:
-					if basetypes.ToNodeFromID(edge.To).Name != "sink" {
+					if result.EdgeTargetIdentity(edge).Name != "sink" {
 						continue
 					}
 					args++
-					if basetypes.ToNodeFromID(edge.To).TypeName != "A" {
+					if result.EdgeTargetIdentity(edge).TypeName != "A" {
 						t.Errorf("wrapped arg target=%#v, want A", edge.To)
 					}
 				}

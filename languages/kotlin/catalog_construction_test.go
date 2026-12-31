@@ -34,7 +34,7 @@ func TestKotlinCatalogConstruction(t *testing.T) {
 				if edge.Kind != basetypes.EdgeCalls || edge.Meta[basetypes.MetaIsConstructor] != true {
 					continue
 				}
-				target := basetypes.ToNodeFromID(edge.To)
+				target := result.EdgeTargetIdentity(edge)
 				if target.PkgName == "" {
 					continue
 				}
