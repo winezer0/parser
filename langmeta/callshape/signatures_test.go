@@ -89,7 +89,11 @@ func TestFromEdgeRestoresActualFacts(t *testing.T) {
 		edge := &basetypes.Edge{ArgCount: &one, Meta: map[string]any{basetypes.MetaArgTypes: value}}
 		require.Equal(t, Call{Arity: &one, ArgumentTypes: []string{"String"}}, FromEdge(edge))
 	}
-	target := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "f", ArgCount: &one}.ToNodeID()
-	require.Equal(t, &one, FromEdge(&basetypes.Edge{To: target}).Arity)
+	target := basetypes.ToNode{NodeKind: basetypes.KindFunction, Name: "f", ArgCount: &one}
+	require.Equal(t, &one, FromEdge(&basetypes.Edge{To: target.InitToNodeID()}).Arity)
+	target.ID = target.NativeNodeID()
+	edge := &basetypes.Edge{}
+	edge.SetTarget(target)
+	require.Equal(t, &one, FromEdge(edge).Arity)
 	require.Equal(t, []string{""}, FromEdge(&basetypes.Edge{Meta: map[string]any{basetypes.MetaArgTypes: []any{1}}}).ArgumentTypes)
 }

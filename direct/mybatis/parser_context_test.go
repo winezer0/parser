@@ -1,7 +1,6 @@
 package mybatis
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/winezer0/parser/basetypes"
@@ -36,15 +35,15 @@ func TestMyBatisExtractorUsesParserContextForNodeAndEdgeIDs(t *testing.T) {
 	if stmt == nil {
 		t.Fatal("missing MyBatis statement node")
 	}
-	assertMyBatisScopedID(t, stmt.ID)
-	if stmt.RepoPrefix != "repo-mybatis" || stmt.WorkspaceID != "ws-mybatis" || stmt.ProjectID != "proj-mybatis" {
-		t.Fatalf("node scope = (%q, %q, %q)", stmt.RepoPrefix, stmt.WorkspaceID, stmt.ProjectID)
+	if stmt.RepoPrefix != "repo-mybatis" || stmt.WorkspaceID != "ws-mybatis" || stmt.ProjectID != "proj-mybatis" || stmt.ScopeID != "scope-mybatis" {
+		t.Fatalf("node scope = (%q, %q, %q, %q)", stmt.RepoPrefix, stmt.WorkspaceID, stmt.ProjectID, stmt.ScopeID)
 	}
-	edge := findMyBatisStatementDefineEdge(result.Edges, "selectUser")
-	if edge == nil {
-		t.Fatal("missing defines edge to MyBatis statement")
+	for _, edge := range result.Edges {
+		if edge.Kind == basetypes.EdgeDefines && edge.To == stmt.ID && edge.UnresolvedTarget == nil {
+			return
+		}
 	}
-	assertMyBatisScopedID(t, edge.To)
+	t.Fatal("missing defines edge to the stored MyBatis statement")
 }
 
 func findMyBatisNode(nodes []*basetypes.Node, kind basetypes.NodeKind, name string) *basetypes.Node {
@@ -54,24 +53,4 @@ func findMyBatisNode(nodes []*basetypes.Node, kind basetypes.NodeKind, name stri
 		}
 	}
 	return nil
-}
-
-func findMyBatisStatementDefineEdge(edges []*basetypes.Edge, name string) *basetypes.Edge {
-	for _, edge := range edges {
-		if edge == nil || edge.Kind != basetypes.EdgeDefines {
-			continue
-		}
-		toNode := basetypes.ToNodeFromID(edge.To)
-		if toNode.NodeKind == basetypes.KindMethod && toNode.Name == name && toNode.Language == "mybatis" {
-			return edge
-		}
-	}
-	return nil
-}
-
-func assertMyBatisScopedID(t *testing.T, id string) {
-	t.Helper()
-	if !strings.Contains(id, "[ScopeID:scope-mybatis]") {
-		t.Fatalf("ID %q missing ScopeID marker", id)
-	}
 }

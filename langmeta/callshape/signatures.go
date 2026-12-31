@@ -31,7 +31,7 @@ func FromEdge(edge *basetypes.Edge) Call {
 	call := Call{Arity: edge.ArgCount}
 	call.Expanded, _ = edge.Meta[basetypes.MetaCallVariadicExpanded].(bool)
 	if call.Arity == nil {
-		call.Arity = basetypes.ToNodeFromID(edge.To).ArgCount
+		call.Arity = edge.TargetIdentity().ArgCount
 	}
 	switch values := edge.Meta[basetypes.MetaArgTypes].(type) {
 	case []string:

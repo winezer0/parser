@@ -10,8 +10,8 @@ type referenceIdentity struct {
 // myBatisReferenceToNode preserves qualified namespaces while leaving unproved references unresolved.
 func myBatisReferenceToNode(namespace, reference string, kind basetypes.NodeKind, pc *basetypes.ParserContext) basetypes.ToNode {
 	namespace, name := myBatisSplitRefID(namespace, reference)
-	target := myBatisToNode(namespace, name, kind, pc)
-	target.IsResolved = false
+	target := basetypes.ToNode{NodeKind: kind, Name: name, PkgName: namespace, Language: "mybatis"}
+	basetypes.ApplyParserContextToToNode(&target, pc)
 	return target
 }
 
@@ -30,10 +30,13 @@ func (s *myBatisExtractionState) bindLocalReferences() {
 		if edge.Kind != basetypes.EdgeReferences {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target, unresolved := edge.UnresolvedTargetInfo()
+		if !unresolved {
+			continue
+		}
 		key := referenceIdentity{target.NodeKind, target.PkgName, target.Name}
 		if id := nodes[key]; id != "" && !ambiguous[key] {
-			edge.To = id
+			edge.SetTargetID(id)
 		}
 	}
 }

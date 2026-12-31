@@ -29,36 +29,6 @@ var myBatisStatementElems = map[string]bool{
 // myBatisFragKeyPrefix is the deduplication key prefix for SQL fragments.
 const myBatisFragKeyPrefix = "sql:"
 
-// myBatisToNode constructs a ToNode for a MyBatis entity used as an edge target.
-// Does not include FilePath/StartLine; intended for edge references only.
-// A node's own ID should use myBatisResolvedNodeID (includes full position info → RSV prefix).
-func myBatisToNode(namespace, id string, kind basetypes.NodeKind, pc *basetypes.ParserContext) basetypes.ToNode {
-	toNode := basetypes.ToNode{
-		NodeKind:   kind,
-		Name:       id,
-		PkgName:    namespace,
-		Language:   "mybatis",
-		IsResolved: true,
-	}
-	basetypes.ApplyParserContextToToNode(&toNode, pc)
-	return toNode
-}
-
-// myBatisResolvedNodeID generates the ID for a resolved MyBatis node (used as Node.ID).
-// Includes FilePath + StartLine, ensuring isComplete() returns true → RSV prefix.
-func myBatisResolvedNodeID(filePath, namespace, id string, kind basetypes.NodeKind, startLine int, pc *basetypes.ParserContext) string {
-	toNode := basetypes.ToNode{
-		NodeKind:   kind,
-		Name:       id,
-		PkgName:    namespace,
-		Language:   "mybatis",
-		FilePath:   filePath,
-		StartLine:  startLine,
-		IsResolved: true,
-	}
-	return basetypes.ToNodeIDWithContext(toNode, pc)
-}
-
 // myBatisUnresolvedToNode constructs a ToNode for an unresolved MyBatis reference
 // (creates edges uniformly via NodeEmitter.Edge).
 func myBatisUnresolvedToNode(namespace, id string, pc *basetypes.ParserContext) basetypes.ToNode {
@@ -113,7 +83,7 @@ type myBatisExtractionState struct {
 	decoder     *xml.Decoder
 	namespace   string
 	currentStmt string
-	seenID      map[string]bool
+	seenID      map[string]string
 	databaseID  string
 }
 
@@ -138,7 +108,7 @@ func newMyBatisExtractionState(filePath string, src []byte, pc *basetypes.Parser
 		fileNode: fileNode,
 		em:       em,
 		decoder:  dec,
-		seenID:   map[string]bool{},
+		seenID:   map[string]string{},
 	}
 }
 
@@ -223,19 +193,19 @@ func (s *myBatisExtractionState) handleSQLFragment(se xml.StartElement, elemLine
 	if fragID == "" || s.namespace == "" {
 		return
 	}
-	fragNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, fragID, basetypes.KindFunction, elemLine, s.pc)
-	rawSQL := myBatisStatementBody(s.src, s.decoder.InputOffset(), "sql")
-	if !s.seenID[myBatisFragKeyPrefix+fragID] {
-		s.seenID[myBatisFragKeyPrefix+fragID] = true
-		s.emitSQLFragment(fragID, fragNodeID, elemLine, rawSQL)
+	key := myBatisFragKeyPrefix + fragID
+	if existing := s.seenID[key]; existing != "" {
+		s.currentStmt = existing
+		return
 	}
-	s.currentStmt = fragNodeID
+	rawSQL := myBatisStatementBody(s.src, s.decoder.InputOffset(), "sql")
+	s.currentStmt = s.emitSQLFragment(fragID, elemLine, rawSQL)
+	s.seenID[key] = s.currentStmt
 }
 
-func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elemLine int, rawSQL []byte) {
+func (s *myBatisExtractionState) emitSQLFragment(fragID string, elemLine int, rawSQL []byte) string {
 	node := s.em.Node(tsemitter.NodeSpec{
 		OwnedByCurrentModule: true,
-		ID:                   fragNodeID,
 		Kind:                 basetypes.KindFunction,
 		Name:                 fragID,
 		PkgName:              s.namespace,
@@ -251,21 +221,19 @@ func (s *myBatisExtractionState) emitSQLFragment(fragID, fragNodeID string, elem
 	})
 	applyMyBatisSQLMeta(node.Meta, rawSQL)
 	s.result.AddNode(node)
-	toNode := myBatisToNode(s.namespace, fragID, basetypes.KindFunction, s.pc)
-	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: toNode, Kind: basetypes.EdgeDefines, Line: elemLine})
+	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: node.IdentityTarget(), Kind: basetypes.EdgeDefines, Line: elemLine})
 	s.result.AddEdge(edge)
+	return node.ID
 }
 
 func (s *myBatisExtractionState) handleResultMap(se xml.StartElement, elemLine int) {
 	id := myBatisAttr(se, "id")
-	if id == "" || s.namespace == "" || s.seenID["resultmap:"+id] {
+	if id == "" || s.namespace == "" || s.seenID["resultmap:"+id] != "" {
 		return
 	}
-	s.seenID["resultmap:"+id] = true
-	nodeID := myBatisResolvedNodeID(s.filePath, s.namespace, id, basetypes.KindResource, elemLine, s.pc)
 	node := s.em.Node(tsemitter.NodeSpec{
 		OwnedByCurrentModule: true,
-		ID:                   nodeID, Kind: basetypes.KindResource, Name: id, FilePath: s.filePath,
+		Kind:                 basetypes.KindResource, Name: id, FilePath: s.filePath,
 		PkgName:   s.namespace,
 		StartLine: elemLine, EndLine: elemLine, Language: "mybatis",
 		Meta: map[string]any{
@@ -279,7 +247,8 @@ func (s *myBatisExtractionState) handleResultMap(se xml.StartElement, elemLine i
 		node.Meta[basetypes.MetaDialect] = s.databaseID
 	}
 	s.result.AddNode(node)
-	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: myBatisToNode(s.namespace, id, basetypes.KindResource, s.pc), Kind: basetypes.EdgeDefines, Line: elemLine})
+	s.seenID["resultmap:"+id] = node.ID
+	edge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: node.IdentityTarget(), Kind: basetypes.EdgeDefines, Line: elemLine})
 	s.result.AddEdge(edge)
 }
 
@@ -307,32 +276,29 @@ func myBatisSplitRefID(defaultNamespace, refid string) (string, string) {
 
 func (s *myBatisExtractionState) handleStatement(se xml.StartElement, local string) {
 	stmtID := myBatisAttr(se, "id")
-	if stmtID == "" || s.namespace == "" || s.seenID[stmtID] {
+	if stmtID == "" || s.namespace == "" || s.seenID[stmtID] != "" {
 		return
 	}
-	s.seenID[stmtID] = true
 
 	stmtOffset := int(myBatisClampOffset(s.decoder.InputOffset(), len(s.src)))
 	startLine := 1 + bytes.Count(s.src[:stmtOffset], []byte{'\n'})
 	sql := myBatisStatementSQL(s.src, stmtOffset)
 	rawSQL := myBatisStatementBody(s.src, int64(stmtOffset), local)
-	stmtNodeID := myBatisResolvedNodeID(s.filePath, s.namespace, stmtID, basetypes.KindMethod, startLine, s.pc)
-
-	stmt := s.buildStatementNode(se, local, stmtID, stmtNodeID, startLine, sql)
+	stmt := s.buildStatementNode(se, local, stmtID, startLine, sql)
 	applyMyBatisSQLMeta(stmt.Meta, rawSQL)
 	s.result.AddNode(stmt)
-	s.currentStmt = stmtNodeID
-	s.emitStatementEdges(stmtID, stmtNodeID, startLine)
+	s.seenID[stmtID] = stmt.ID
+	s.currentStmt = stmt.ID
+	s.emitStatementEdges(stmt)
 	if resultMap := myBatisAttr(se, "resultMap"); resultMap != "" {
-		edge := s.em.Edge(tsemitter.EdgeSpec{From: stmtNodeID, To: myBatisReferenceToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), Kind: basetypes.EdgeReferences, Line: startLine, Vias: []string{basetypes.ViaMybatisMapper}, Meta: map[string]any{basetypes.MetaMybatisResultMap: resultMap}})
+		edge := s.em.Edge(tsemitter.EdgeSpec{From: stmt.ID, To: myBatisReferenceToNode(s.namespace, resultMap, basetypes.KindResource, s.pc), Kind: basetypes.EdgeReferences, Line: startLine, Vias: []string{basetypes.ViaMybatisMapper}, Meta: map[string]any{basetypes.MetaMybatisResultMap: resultMap}})
 		s.result.AddEdge(edge)
 	}
 }
 
-func (s *myBatisExtractionState) buildStatementNode(se xml.StartElement, local, stmtID, stmtNodeID string, startLine int, sql string) *basetypes.Node {
+func (s *myBatisExtractionState) buildStatementNode(se xml.StartElement, local, stmtID string, startLine int, sql string) *basetypes.Node {
 	stmt := s.em.Node(tsemitter.NodeSpec{
 		OwnedByCurrentModule: true,
-		ID:                   stmtNodeID,
 		Kind:                 basetypes.KindMethod,
 		Name:                 stmtID,
 		PkgName:              s.namespace,
@@ -373,17 +339,16 @@ func (s *myBatisExtractionState) enrichStatementMeta(stmt *basetypes.Node, se xm
 	}
 }
 
-func (s *myBatisExtractionState) emitStatementEdges(stmtID, stmtNodeID string, startLine int) {
-	stmtToNode := myBatisToNode(s.namespace, stmtID, basetypes.KindMethod, s.pc)
-	definesEdge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: stmtToNode, Kind: basetypes.EdgeDefines, Line: startLine})
+func (s *myBatisExtractionState) emitStatementEdges(stmt *basetypes.Node) {
+	definesEdge := s.em.Edge(tsemitter.EdgeSpec{From: s.fileNode.ID, To: stmt.IdentityTarget(), Kind: basetypes.EdgeDefines, Line: stmt.StartLine})
 	s.result.AddEdge(definesEdge)
 	edge := s.em.Edge(tsemitter.EdgeSpec{
-		From: stmtNodeID, To: myBatisUnresolvedToNode(s.namespace, stmtID, s.pc),
-		Kind: basetypes.EdgeCalls, Line: startLine,
+		From: stmt.ID, To: myBatisUnresolvedToNode(s.namespace, stmt.Name, s.pc),
+		Kind: basetypes.EdgeCalls, Line: stmt.StartLine,
 		Vias: []string{basetypes.ViaMybatisMapper},
 		Meta: map[string]any{
 			basetypes.MetaMybatisNamespace: s.namespace,
-			basetypes.MetaMybatisStatement: stmtID,
+			basetypes.MetaMybatisStatement: stmt.Name,
 		},
 	})
 	s.result.AddEdge(edge)
