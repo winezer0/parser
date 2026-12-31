@@ -18,6 +18,15 @@ func (t *Node) NodeID() string {
 	return t.InitNodeID()
 }
 
+// HasNativeIdentity verifies that a node currently carries its structured compact ID.
+func (t *Node) HasNativeIdentity() bool {
+	if t == nil {
+		return false
+	}
+	_, err := ParseNativeID(t.ID)
+	return err == nil && t.IdentityTarget().NativeNodeID() == t.ID
+}
+
 // IdentityTarget projects the resolved identity from a graph node's own fields.
 // The returned arity descriptor is borrowed and must be treated as immutable.
 func (t *Node) IdentityTarget() ToNode {

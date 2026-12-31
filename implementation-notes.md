@@ -1,3 +1,7 @@
+## 2027-01-01 Recognizing an existing native node identity
+
+The scope and publication boundaries can verify an incoming native node ID against its structured fields before stamping a new scope. The node codec still generates the legacy ID on the default Parser entry point.
+
 ## 2027-01-01 Materialized endpoint projection in extractors
 
 Selected Go, TypeScript, JavaScript, Python, PHP, C#, Java and Kotlin relations project a materialized node directly into their target facts. This covers call and value-flow targets, captures, declarations and event boundaries. The emitter retains a verified native resolved ID when the target already has one.
