@@ -53,7 +53,7 @@ func (w *phpFlowWalker) handlePhpYield(node *tsitter.Node) {
 			return
 		}
 		w.asyncBindings++
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(w.ownerID),
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: w.em.Result.EndpointIdentity(w.ownerID),
 			Kind: basetypes.EdgeValueFlow, SourceNode: node, Meta: map[string]any{
 				basetypes.MetaReturnPosition: 0, basetypes.MetaValueProof: basetypes.ValueProofCandidate,
 				basetypes.MetaCandidate: true, basetypes.MetaValueAssumption: basetypes.ValueAssumptionAsync}}))

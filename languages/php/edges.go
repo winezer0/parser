@@ -97,7 +97,7 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 		return
 	}
 	name := nameNode.Content(src)
-	methodNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+	methodNode := newPHPCallableNode(em, node, src, tsemitter.NodeSpec{OwnedByCurrentModule: true,
 		Kind: basetypes.KindMethod, Name: name, TypeName: ownerName, PkgName: em.PkgName,
 		FilePath: em.FilePath, StartLine: int(node.StartPoint().Row) + 1,
 		EndLine: int(node.EndPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
@@ -107,7 +107,6 @@ func (h *PhpHandler) extractMethod(node *sitter.Node, src []byte, em *tsemitter.
 	if !em.TryAddID(methodNode.ID) {
 		return
 	}
-	h.emitPHPFunctionShape(node, src, methodNode)
 	em.Result.AddNode(methodNode)
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: em.FileID, To: basetypes.ToNode{ID: methodNode.ID, IsResolved: true}, Kind: basetypes.EdgeDefines, Line: int(node.StartPoint().Row) + 1}))
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: methodNode.ID, To: basetypes.ToNode{ID: ownerID, IsResolved: true}, Kind: basetypes.EdgeMemberOf, Line: int(node.StartPoint().Row) + 1}))

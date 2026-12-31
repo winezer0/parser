@@ -106,7 +106,7 @@ func (w *phpFlowWalker) memberLocation(node *sitter.Node) (tsemitter.LocationAcc
 	if location.ObjectID == "" {
 		return tsemitter.LocationAccess{}, false
 	}
-	if basetypes.ToNodeFromID(location.ObjectID).NodeKind == basetypes.KindParam {
+	if w.em.Result.EndpointIdentity(location.ObjectID).NodeKind == basetypes.KindParam {
 		location.AliasGroup = w.ownerID
 	}
 	return tsemitter.LocationAccess{Node: node, Location: location, OwnerID: w.ownerID, Conditional: w.controlDepth > 0}, true

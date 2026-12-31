@@ -279,7 +279,7 @@ func (w *phpFlowWalker) emitPhpValueFlow(fromID, toID string, line, col int) {
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: fromID, To: basetypes.ToNodeFromID(toID), Kind: basetypes.EdgeValueFlow,
+		From: fromID, To: w.em.Result.EndpointIdentity(toID), Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, SourceCol: col,
 	}))
 }
@@ -294,7 +294,7 @@ func (w *phpFlowWalker) handlePhpReturnsToExpr(node *sitter.Node, localID string
 		return
 	}
 	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-		From: w.em.ToNodeID(calleeNode), To: basetypes.ToNodeFromID(localID),
+		From: w.em.ToNodeID(calleeNode), To: w.em.Result.EndpointIdentity(localID),
 		Kind: basetypes.EdgeReturnsTo, SourceFile: w.filePath,
 		Line: int(node.StartPoint().Row) + 1, SourceCol: basetypes.SourceColumnFromTreeSitterColumn(node.StartPoint().Column),
 		Meta: map[string]any{basetypes.MetaCalleeTarget: w.em.ToNodeID(calleeNode), basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaReturnsToCall: true, basetypes.MetaCallReceiverValues: w.exprSources(node.ChildByFieldName(sourceAccessObject))},
@@ -381,7 +381,7 @@ func (w *phpFlowWalker) handlePhpReturnExpression(expr *sitter.Node) {
 			continue
 		}
 		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{
-			From: srcID, To: basetypes.ToNodeFromID(w.ownerID), Kind: kind,
+			From: srcID, To: w.em.Result.EndpointIdentity(w.ownerID), Kind: kind,
 			SourceFile: w.filePath, Line: line, SourceCol: col,
 		}))
 	}

@@ -183,7 +183,7 @@ func phpCallableParamID(result *basetypes.ExtractionResult, ownerID, name string
 		if edge == nil || edge.Kind != basetypes.EdgeParamOf || edge.To != ownerID {
 			continue
 		}
-		param := basetypes.ToNodeFromID(edge.From)
+		param := result.EdgeSourceIdentity(edge)
 		if param.NodeKind == basetypes.KindParam && param.Name == name {
 			return edge.From
 		}

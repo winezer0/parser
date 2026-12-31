@@ -8,14 +8,12 @@ func (context *phpExpressionContext) resolveQualifiedTypeEdges() {
 		if edge.Kind != basetypes.EdgeExtends && edge.Kind != basetypes.EdgeImplements {
 			continue
 		}
-		target := basetypes.ToNodeFromID(edge.To)
+		target := context.result.EdgeTargetIdentity(edge)
 		if target.QualName == "" {
 			continue
 		}
 		if selected := context.uniqueQualifiedType(target); selected != nil {
-			copy := *selected
-			copy.InitNodeID()
-			edge.To = copy.ID
+			edge.SetTargetID(selected.ID)
 		}
 	}
 }

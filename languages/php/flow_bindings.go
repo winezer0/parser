@@ -37,7 +37,7 @@ func (context *phpExpressionContext) materializeVariables(em *tsemitter.NodeEmit
 			continue
 		}
 		owner := phpAccessOwnerAt(site, context.result, closures)
-		fileScope := owner == "" || basetypes.ToNodeFromID(owner).NodeKind == basetypes.KindFile
+		fileScope := owner == "" || context.result.EndpointIdentity(owner).NodeKind == basetypes.KindFile
 		kind := basetypes.KindLocal
 		if fileScope {
 			kind = basetypes.KindVariable
@@ -53,13 +53,13 @@ func (context *phpExpressionContext) materializeVariables(em *tsemitter.NodeEmit
 // phpAddVariableOwnership records callable-local ownership, or file definition
 // for top-level variables whose lexical scope is the file itself.
 func phpAddVariableOwnership(em *tsemitter.NodeEmitter, nodeID, ownerID string, site *tsitter.Node) {
-	owner := basetypes.ToNodeFromID(ownerID)
+	owner := em.Result.EndpointIdentity(ownerID)
 	if ownerID == "" || owner.NodeKind == basetypes.KindFile {
 		fileID := em.FileID
 		if owner.NodeKind == basetypes.KindFile {
 			fileID = ownerID
 		}
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fileID, To: basetypes.ToNodeFromID(nodeID), Kind: basetypes.EdgeDefines, SourceNode: site}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: fileID, To: em.Result.EndpointIdentity(nodeID), Kind: basetypes.EdgeDefines, SourceNode: site}))
 		return
 	}
 	em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: nodeID, To: owner, Kind: basetypes.EdgeMemberOf, SourceNode: site}))

@@ -68,7 +68,7 @@ func (w *phpFlowWalker) phpDynamicEdge(site *tsitter.Node, from, to string) {
 	w.dynamicBindingSeen[key] = true
 	meta := map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaCandidate: true,
 		basetypes.MetaValueProof: basetypes.ValueProofCandidate, basetypes.MetaValueAssumption: basetypes.ValueAssumptionOpaqueBinding}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: basetypes.ToNodeFromID(to), Kind: basetypes.EdgeValueFlow,
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: from, To: w.em.Result.EndpointIdentity(to), Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, SourceNode: site, Origin: basetypes.OriginASTInferred, Meta: meta}))
 	w.phpDynamicBindingGap(site, to)
 }

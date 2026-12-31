@@ -73,7 +73,7 @@ func (w *phpFlowWalker) phpPossibleOpaqueObject(value *tsitter.Node) string {
 	if object == "" {
 		return ""
 	}
-	if w.opaqueObjects[object] || basetypes.ToNodeFromID(object).NodeKind == basetypes.KindParam {
+	if w.opaqueObjects[object] || w.em.Result.EndpointIdentity(object).NodeKind == basetypes.KindParam {
 		return object
 	}
 	return ""

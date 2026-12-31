@@ -52,13 +52,12 @@ func (h *PhpHandler) emitPhpClosureDeclarations(ownerID string, body *sitter.Nod
 		if n.Type() != "anonymous_function" && n.Type() != "arrow_function" {
 			return true
 		}
-		closureNode := em.Node(tsemitter.NodeSpec{OwnedByCurrentModule: true,
+		closureNode := newPHPCallableNode(em, n, src, tsemitter.NodeSpec{OwnedByCurrentModule: true,
 			Kind: basetypes.KindClosure, Name: langnaming.MakeClosureName(int(n.StartPoint().Row) + 1), FilePath: em.FilePath,
 			StartLine: int(n.StartPoint().Row) + 1, StartCol: basetypes.SourceColumnFromTreeSitterColumn(n.StartPoint().Column),
 			EndLine: int(n.EndPoint().Row) + 1, EndCol: basetypes.SourceColumnFromTreeSitterColumn(n.EndPoint().Column),
 			Language: basetypes.LanguagePHP, Meta: map[string]any{basetypes.MetaIsClosure: true},
 		})
-		h.emitPHPFunctionShape(n, src, closureNode)
 		em.Result.AddNode(closureNode)
 		emitPHPClosureOwnership(ownerID, closureNode.ID, n, em)
 		h.emitPHPFunctionShapeSubGraph(closureNode.ID, n, src, em, closureNode.StartLine)
@@ -72,12 +71,12 @@ func (h *PhpHandler) emitPhpClosureDeclarations(ownerID string, body *sitter.Nod
 
 func emitPHPClosureOwnership(ownerID, closureID string, sourceNode *sitter.Node, em *tsemitter.NodeEmitter) {
 	spec := tsemitter.EdgeSpec{
-		From: closureID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeMemberOf,
+		From: closureID, To: em.Result.EndpointIdentity(ownerID), Kind: basetypes.EdgeMemberOf,
 		SourceNode: sourceNode, Origin: basetypes.OriginASTResolved,
 	}
-	if basetypes.ToNodeFromID(ownerID).NodeKind == basetypes.KindFile {
+	if spec.To.NodeKind == basetypes.KindFile {
 		spec.From = ownerID
-		spec.To = basetypes.ToNodeFromID(closureID)
+		spec.To = em.Result.EndpointIdentity(closureID)
 		spec.Kind = basetypes.EdgeDefines
 	}
 	em.Result.AddEdge(em.Edge(spec))
@@ -123,6 +122,6 @@ func (h *PhpHandler) emitPhpClosureCaptures(closureID string, closure *sitter.No
 		name := strings.TrimPrefix(fact.Name, "$")
 		meta := map[string]any{basetypes.MetaCapturedVar: name, basetypes.MetaName: name}
 		phpStampDeclaration(meta, fact.Declaration)
-		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: basetypes.ToNodeFromID(target), Kind: basetypes.EdgeCaptures, Line: phpPosition(closure).Line, Meta: meta, Origin: basetypes.OriginASTResolved}))
+		em.Result.AddEdge(em.Edge(tsemitter.EdgeSpec{From: closureID, To: em.Result.EndpointIdentity(target), Kind: basetypes.EdgeCaptures, Line: phpPosition(closure).Line, Meta: meta, Origin: basetypes.OriginASTResolved}))
 	}
 }

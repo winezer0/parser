@@ -174,7 +174,7 @@ func (w *phpFlowWalker) bindPhpCapturedOutput(node *tsitter.Node, result string)
 	for _, source := range w.phpCapturedOutputRead(node) {
 		meta := map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaCandidate: true,
 			basetypes.MetaValueProof: basetypes.ValueProofCandidate, basetypes.MetaValueAssumption: basetypes.ValueAssumptionOpaqueOutput}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result), Kind: basetypes.EdgeValueFlow,
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: w.em.Result.EndpointIdentity(result), Kind: basetypes.EdgeValueFlow,
 			SourceFile: w.filePath, SourceNode: node, Meta: meta, Origin: basetypes.OriginASTInferred}))
 		w.em.Result.Quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapOpaqueValueFlow,
 			FilePath: w.filePath, Symbol: w.ownerID, NodeID: result,

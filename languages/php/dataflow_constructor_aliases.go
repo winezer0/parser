@@ -48,7 +48,7 @@ func (w *phpFlowWalker) rememberPhpArrayCallableWrite(left, right *tsitter.Node,
 
 // phpConstructorCallableAliases follows bounded local value aliases to their actual closure declarations.
 func (w *phpFlowWalker) phpConstructorCallableAliases(call *tsitter.Node, source, result string) []string {
-	kind := basetypes.ToNodeFromID(source).NodeKind
+	kind := w.em.Result.EndpointIdentity(source).NodeKind
 	if kind != basetypes.KindLocal && kind != basetypes.KindClosure {
 		return nil
 	}
@@ -66,7 +66,7 @@ func (w *phpFlowWalker) phpConstructorCallableAliases(call *tsitter.Node, source
 			if edge == nil || edge.Kind != basetypes.EdgeValueFlow || edge.To != current || seen[edge.From] {
 				continue
 			}
-			kind := basetypes.ToNodeFromID(edge.From).NodeKind
+			kind := w.em.Result.EdgeSourceIdentity(edge).NodeKind
 			if kind != basetypes.KindLocal && kind != basetypes.KindClosure {
 				continue
 			}

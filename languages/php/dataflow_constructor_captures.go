@@ -90,7 +90,7 @@ func phpIsReferenceCapture(closure *tsitter.Node, name string, source []byte) bo
 
 // rememberPhpConstructorReference follows later writes to the same lexical slot conservatively.
 func (w *phpFlowWalker) rememberPhpConstructorReference(call *tsitter.Node, declaration, result string) {
-	target := basetypes.ToNodeFromID(declaration)
+	target := w.em.Result.EndpointIdentity(declaration)
 	if target.StartLine <= 0 || target.StartCol <= 0 {
 		return
 	}
@@ -128,7 +128,7 @@ func (w *phpFlowWalker) bindPhpDeferredConstructorCapture(key, source string) {
 
 // phpCurrentCaptureSources selects the active values of the captured lexical slot at object construction.
 func (w *phpFlowWalker) phpCurrentCaptureSources(declaration string) []string {
-	target := basetypes.ToNodeFromID(declaration)
+	target := w.em.Result.EndpointIdentity(declaration)
 	if target.StartLine > 0 && target.StartCol > 0 {
 		key := fmt.Sprintf("%d:%d", target.StartLine, target.StartCol)
 		if values := w.scope.bindings[key]; len(values) > 0 {
@@ -148,7 +148,7 @@ func (w *phpFlowWalker) bindPhpConstructorSource(call *tsitter.Node, source, res
 	column := basetypes.SourceColumnFromTreeSitterColumn(call.StartPoint().Column)
 	meta := map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaCandidate: true,
 		basetypes.MetaValueProof: basetypes.ValueProofCandidate, basetypes.MetaValueAssumption: basetypes.ValueAssumptionOpaqueCall}
-	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(result), Kind: basetypes.EdgeValueFlow,
+	w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: w.em.Result.EndpointIdentity(result), Kind: basetypes.EdgeValueFlow,
 		SourceFile: w.filePath, Line: line, SourceCol: column, Meta: meta, Origin: basetypes.OriginASTInferred}))
 	w.em.Result.Quality.AddDiagnostic(basetypes.StageDiagnostic{Code: basetypes.GapOpaqueValueFlow,
 		FilePath: w.filePath, Symbol: w.ownerID, NodeID: result, Line: line, Column: column, Count: 1})

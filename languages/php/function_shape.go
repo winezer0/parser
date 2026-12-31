@@ -14,7 +14,7 @@ import (
 //   - KindParam nodes + EdgeParamOf + EdgeTypedAs (parameters)
 //   - EdgeReturns (return value type)
 //
-// It runs independently from emitPHPFunctionShape (metadata population) without interfering with it.
+// The signature subgraph consumes a callable that has already been published.
 func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitter.Node, src []byte, em *tsemitter.NodeEmitter, declLine int) {
 	filePath := em.FilePath
 	result := em.Result
@@ -56,7 +56,7 @@ func (h *PhpHandler) emitPHPFunctionShapeSubGraph(ownerID string, declNode *sitt
 		})
 		result.AddNode(node)
 		result.AddEdge(em.Edge(tsemitter.EdgeSpec{
-			From: node.ID, To: basetypes.ToNodeFromID(ownerID), Kind: basetypes.EdgeParamOf,
+			From: node.ID, To: result.EndpointIdentity(ownerID), Kind: basetypes.EdgeParamOf,
 			SourceFile: filePath, Line: startLine, Origin: basetypes.OriginASTResolved,
 		}))
 		declare.MustEmitDeclaredTypeEdge(em, declare.DeclaredTypeEdgeSpec{
@@ -137,22 +137,16 @@ func phpDeclaredTypeRef(raw string, level basetypes.TypeEvidenceLevel, source st
 }
 
 // emitPHPFunctionShape extracts parameter and return type metadata for PHP functions and methods.
-func (h *PhpHandler) emitPHPFunctionShape(node *sitter.Node, src []byte, target *basetypes.Node) {
-	if node == nil || target == nil {
-		return
-	}
-	meta := target.Meta
-	if meta == nil {
-		meta = map[string]any{}
-		target.Meta = meta
-	}
+// newPHPCallableNode computes identity-bearing arity before allocating the declaration ID.
+func newPHPCallableNode(em *tsemitter.NodeEmitter, node *sitter.Node, src []byte, spec tsemitter.NodeSpec) *basetypes.Node {
 	if params := phpParamNames(node, src); len(params) > 0 {
-		meta[basetypes.MetaParams] = params
+		spec.Meta[basetypes.MetaParams] = params
 	}
-	target.ArgCount = arity.CountFieldParameterRange(node, "parameters", src)
+	spec.ArgCount = arity.CountFieldParameterRange(node, "parameters", src)
 	if ret := phpReturnType(node, src); ret != "" {
-		meta[basetypes.MetaReturnType] = ret
+		spec.Meta[basetypes.MetaReturnType] = ret
 	}
+	return em.Node(spec)
 }
 
 func phpParamNames(node *sitter.Node, src []byte) []string {

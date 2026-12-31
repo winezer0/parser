@@ -3096,3 +3096,9 @@ Call-edge persistence now includes the parser's occurrence identity so nested sa
 - JavaScript 历史赋值样例只在测试投影中恢复原临时目标标签。原始摘要、边拓扑和直接返回边的来源断言保持有效。
 - 双短 ID 预演通过 JavaScript、TypeScript 的单文件边语义、返回关系、TypeScript 泛型和消息主题、共享参数身份以及 Express 路由。普通模式 JavaScript 90.2%、TypeScript 90.0%、JavaScript 路由 91.9%、jsts 95.5%、endpoints 86.8%、Pipeline 83.5%，定向 vet 通过。CodeIndex 七项索引回归通过，包含 Memory、SQLite 和路由注册一致性。
 - 下一组预演复现 Java、PHP、Python 的归属边错误，涉及重算容器标识及从标识读取声明字段。默认编码仍待该组迁移及下游验证后切换。
+
+## PHP 函数与数据流端点身份
+
+- 参数归属失败有两个原因。参数边依赖长 ID 解码，函数也会在分配 ID 后补写参与身份生成的参数数量。函数、方法和闭包在构造节点时一次性确定签名，后续参数、闭包和局部变量关系复用声明身份。
+- 结构化端点查询覆盖 PHPDoc、限定类型、闭包捕获、构造器别名、字段写入、调用结果和输出值。精确限定类型匹配后引用已发布节点并清除此前的未解析目标。
+- 双短 ID 预演通过 PHP 单文件边语义及返回关系。普通模式 PHP 90.5%、Pipeline 83.5%，定向 vet 通过。CodeIndex 的限定调用和词法生命周期测试通过，覆盖 Memory 和 SQLite。

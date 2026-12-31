@@ -175,7 +175,7 @@ func buildPHPFieldWriteSites(result *basetypes.ExtractionResult) map[phpFieldWri
 		return sites
 	}
 	for _, edge := range result.Edges {
-		if edge == nil || edge.Kind != basetypes.EdgeWrites || basetypes.ToNodeFromID(edge.To).NodeKind != basetypes.KindField {
+		if edge == nil || edge.Kind != basetypes.EdgeWrites || result.EdgeTargetIdentity(edge).NodeKind != basetypes.KindField {
 			continue
 		}
 		sites[phpFieldWriteSite{ownerID: edge.From, line: edge.Line, col: edge.SourceCol}] = struct{}{}

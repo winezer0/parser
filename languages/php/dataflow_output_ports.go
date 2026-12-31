@@ -24,7 +24,7 @@ func phpLocalOutputPorts(input phpDataflowInput, expressions *phpExpressionConte
 	var allMethods []string
 	var allCallables []string
 	for _, owner := range input.functionBodies.Order {
-		decl := basetypes.ToNodeFromID(owner)
+		decl := input.em.Result.EndpointIdentity(owner)
 		allCallables = append(allCallables, owner)
 		if decl.NodeKind == basetypes.KindMethod && decl.Name != "" {
 			key := strings.ToLower(decl.Name)
@@ -227,7 +227,7 @@ func (w *phpFlowWalker) phpRecordOutputPort(node *tsitter.Node, inputs []string)
 		}
 		meta := map[string]any{basetypes.MetaCallerCallable: w.ownerID, basetypes.MetaCandidate: true,
 			basetypes.MetaValueProof: basetypes.ValueProofCandidate, basetypes.MetaValueAssumption: basetypes.ValueAssumptionOpaqueOutput}
-		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: basetypes.ToNodeFromID(port),
+		w.em.Result.AddEdge(w.em.Edge(tsemitter.EdgeSpec{From: source, To: w.em.Result.EndpointIdentity(port),
 			Kind: basetypes.EdgeValueFlow, SourceFile: w.filePath, SourceNode: node, Meta: meta, Origin: basetypes.OriginASTInferred}))
 	}
 }
